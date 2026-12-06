@@ -9,4 +9,6 @@ export default {sessions: [
     {id: "21213581737", sport_type: "Run", start_local: "2026-12-03T20:05:54Z", metres: 3041.8, moving_seconds: 1160, elapsed_seconds: 1160},
     {id: "21214281103", sport_type: "WeightTraining", start_local: "2026-12-03T21:00:01Z", metres: 0, moving_seconds: 1867, elapsed_seconds: 1867},
     {id: "21231732760", sport_type: "Run", start_local: "2026-12-05T07:23:19Z", metres: 5840.5, moving_seconds: 2681, elapsed_seconds: 2770},
+    {id: "21244503480", sport_type: "Walk", start_local: "2026-12-06T02:54:31Z", metres: 1616.8, moving_seconds: 1009, elapsed_seconds: 1086},
+    {id: "21244512081", sport_type: "Run", start_local: "2026-12-06T04:45:06Z", metres: 42890, moving_seconds: 17488, elapsed_seconds: 17703},
 ]} satisfies TrainingWeek
