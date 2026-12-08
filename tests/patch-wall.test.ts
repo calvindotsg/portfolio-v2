@@ -2922,8 +2922,17 @@ describe("the bib and the markdown twin agree about the official account", () =>
             // a clock word fails with a message that reads like a missing label rather than like
             // a broken instrument, which is exactly how long it took to spot the first time.
             const bib = await container.renderToString(Patch, {props: {event, state: patchState(event)}});
-            expect(bib, `${event.name}: the bib does not name the clock its own account came off`)
-                .toContain(account.clock);
+            // A result with no published sheet has no such link, so the bib prints the figure
+            // and names no clock. The twin below is still held to naming it.
+            if (event.official?.url !== undefined) {
+                expect(bib, `${event.name}: the bib does not name the clock its own account came off`)
+                    .toContain(account.clock);
+            } else {
+                expect(bib, `${event.name}: the bib does not print its official time`)
+                    .toContain(account.time);
+                expect(bib, `${event.name}: the bib links a sheet this race does not have`)
+                    .not.toContain(PATCHES.official_link);
+            }
             expect(bib, `${event.name}: the bib names BOTH clocks, so one of them is wrong`)
                 .not.toContain(other);
 
