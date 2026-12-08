@@ -75,25 +75,23 @@ describe("date handling", () => {
         expect(daysRemaining("2027-01-01")).toBe(0);     // and the year is over the day after
         expect(daysRemaining("2027-03-01")).toBe(0);
 
-        // The pairing, pinned to values rather than to an inequality. The Singapore
-        // marathon is a single-day RUNNING event on 6 December. On that date its whole
-        // 42.20 km is still owed, and the day count must still contain the day it is run
-        // on; the day after, both drop by exactly that event and exactly that day. (It was
-        // the Kiprun on 27 September until that race gained its recording.)
+        // The pairing, pinned to values rather than to an inequality. A single-day running
+        // race on 6 December: on that date its whole 42.20 km is still owed, and the day
+        // count must still contain the day it is run on; the day after, both drop by exactly
+        // that race and exactly that day.
         //
         // An inequality here is not enough: `>` and `-1` are satisfied by a version
         // that books the event on the WRONG side of its own start date, so long as it
         // does so consistently.
         //
-        // IT NEEDS A SINGLE-DAY EVENT WITH NO RECORDING, which is why it is a running race
-        // rather than the cycling one it was written against. `bookedAhead` skips a race
-        // with a recording, and a multi-day event moves pro rata by one day's share instead
-        // of dropping whole — so a sport whose only un-booked race is a tour cannot state
-        // this property at all. Whichever sport can changes as races are run: if this goes
-        // red, find a sport with a single-day race still ahead rather than loosening it to
-        // an inequality.
-        expect(bookedAhead("running", "2026-12-06")).toBeCloseTo(42.20, 2);
-        expect(bookedAhead("running", "2026-12-07")).toBeCloseTo(0, 2);
+        // THE RACE IS A FIXTURE, NOT A ROW FROM `EVENTS`. `bookedAhead` skips a race with a
+        // recording, and the 6 December marathon, which this was pinned to, was the last
+        // un-recorded single-day race in the goal year.
+        const stillToRun: RaceEvent[] = [
+            {date: "2026-12-06", name: "Not Yet Run", advertised_km: 42.20, sport: "running", country: "Nowhere"},
+        ];
+        expect(bookedAhead("running", "2026-12-06", stillToRun)).toBeCloseTo(42.20, 2);
+        expect(bookedAhead("running", "2026-12-07", stillToRun)).toBeCloseTo(0, 2);
         expect(daysRemaining("2026-12-06")).toBe(26);
         expect(daysRemaining("2026-12-07")).toBe(25);
     });
@@ -244,8 +242,7 @@ describe("the site's clock", () => {
 
 describe("booked race distance", () => {
     it("counts only future events, per sport", () => {
-        // At 2026-07-27 the cycling race still ahead is the November tour, so 1022.00 is the
-        // whole of it. The October city ride (42.00) is out because the organiser CANCELLED it,
+        // The October city ride (42.00) is out because the organiser CANCELLED it,
         // a third mechanism: `bookedAhead` asks `patchState`, which is told the cancellation. TWO DIFFERENT MECHANISMS get
         // everything else out, and conflating them is easy: this year's ridden races (both
         // July DCR legs, the May virtual ride, the August round-island) are excluded because
@@ -253,14 +250,11 @@ describe("booked race distance", () => {
         // never reach the arithmetic at all — `bookedAhead` defaults to `GOAL_YEAR_EVENTS`, so
         // a 2024 race is out by YEAR and would be out even with no recording at all.
         //
-        // THE SUM IS SPELLED OUT, so that adding or removing a booked race shows up here as a
-        // term rather than as a digit. Running is the
-        // December marathon alone: the September Kiprun is out by its RECORDING, the first
-        // mechanism, even though 27 July is before it.
-        // RE-PINNED when the November tour was ridden: it carries recordings now, so it is out by
-        // the first mechanism like the rest, and cycling has nothing booked left on this calendar.
+        // RE-PINNED as the November tour and then the December marathon were recorded: both are
+        // out by the first mechanism like the rest, and neither sport has anything booked left
+        // on this calendar. The September Kiprun is out the same way, though 27 July is before it.
         expect(bookedAhead("cycling", "2026-07-27")).toBe(0);
-        expect(bookedAhead("running", "2026-07-27")).toBeCloseTo(42.20, 2);
+        expect(bookedAhead("running", "2026-07-27")).toBe(0);
     });
 
     it("drops an event once it is past", () => {
@@ -459,10 +453,10 @@ describe("required rate", () => {
         const base = goalBySport("running");
         const skewed: Goal = {...base, raw_progress: 100, current_progress: 590};
         // From raw: 500 km short, races cover 63.3 of it, so a rate is owed.
-        expect(goalStatus(skewed, AS_OF).kind).toBe("rate");
+        expect(goalStatus(skewed, AS_OF, REFERENCE_CALENDAR).kind).toBe("rate");
         // From the clamped field it would read 10 km short with 63.3 km booked,
         // and report the goal as already covered.
-        expect(goalStatus({...base, raw_progress: 590}, AS_OF).kind).toBe("covered");
+        expect(goalStatus({...base, raw_progress: 590}, AS_OF, REFERENCE_CALENDAR).kind).toBe("covered");
     });
 
     it("handles every degenerate state distinctly", () => {
@@ -472,7 +466,7 @@ describe("required rate", () => {
         const base = at("running", RUNNING_KM);
         expect(goalStatus({...base, raw_progress: base.total_goal}, AS_OF).kind).toBe("met");
         // Booked races alone cover the remainder.
-        expect(goalStatus({...base, raw_progress: 560}, AS_OF).kind).toBe("covered");
+        expect(goalStatus({...base, raw_progress: 560}, AS_OF, REFERENCE_CALENDAR).kind).toBe("covered");
         // Year over — from 1 JANUARY. 31 December is the last riding day, not the
         // first dead one, so it belongs to `final`; see `daysRemaining`.
         expect(goalStatus({...base, raw_progress: 0}, "2027-01-01").kind).toBe("closed");
@@ -513,7 +507,7 @@ describe("required rate", () => {
         const MEASURED = new Set(["Goal met", "Races cover it"]);
         const base = goalBySport("running");
         expect(goalStatusLine({...base, raw_progress: base.total_goal}, AS_OF)).toSatisfy((l: string) => MEASURED.has(l));
-        expect(goalStatusLine({...base, raw_progress: 560}, AS_OF)).toSatisfy((l: string) => MEASURED.has(l));
+        expect(goalStatusLine({...base, raw_progress: 560}, AS_OF, REFERENCE_CALENDAR)).toSatisfy((l: string) => MEASURED.has(l));
     });
 
     it("keeps the generated branches inside the worst case that was measured", () => {
