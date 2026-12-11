@@ -1833,15 +1833,15 @@ describe("dist/patches", () => {
 
             const current = links.filter((a) => a.getAttribute("aria-current") === "page");
             expect(current.length, `${page} must mark exactly one filter as current`).toBe(1);
-            const href = key === "all" ? "/patches" : `/patches/${GOALS.find((g) => g.goal_name.toLowerCase() === key)!.sport}`;
+            const href = key === "all" ? "/patches/" : `/patches/${GOALS.find((g) => g.goal_name.toLowerCase() === key)!.sport}/`;
             expect(current[0].getAttribute("href"), `${page} marks the wrong filter current`).toBe(href);
 
             // Each count is the number of bibs the page it points at renders. This is
             // the one number on the page that could quietly disagree with the wall.
             for (const a of links) {
-                const target = a.getAttribute("href") === "/patches"
+                const target = a.getAttribute("href") === "/patches/"
                     ? PAGES.all
-                    : `dist${a.getAttribute("href")}/index.html`;
+                    : `dist${a.getAttribute("href")}index.html`;
                 const shown = Number(a.querySelector(".patch-filter-count")?.textContent);
                 const actual = parseHTML(read(target)).document.querySelectorAll(".bib").length;
                 expect(shown, `${page}: "${a.textContent?.trim()}" advertises ${shown} but ${target} renders ${actual}`).toBe(actual);

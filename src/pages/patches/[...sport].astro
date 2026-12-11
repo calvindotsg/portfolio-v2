@@ -56,7 +56,7 @@ const goal = sport === undefined ? undefined : goalForSport(sport);
  * lengths of the same arrays.
  */
 const filters = [
-    {href: "/patches", label: PATCHES.all_label, count: patchWall().length, active: sport === undefined},
+    {href: "/patches/", label: PATCHES.all_label, count: patchWall().length, active: sport === undefined},
     /*
      * THE CHIP SAYS THE SAME WORD THE CONTROL THAT OPENED THIS PAGE SAID. It used to read
      * `short_name` — "Ride" and "Run" — which is the bib's word, and the bib has a reason
@@ -70,7 +70,7 @@ const filters = [
      * changed to close, in the one element whose whole job is to say where you are.
      */
     ...GOALS.map((g) => ({
-        href: `/patches/${g.sport}`,
+        href: `/patches/${g.sport}/`,
         label: g.goal_name,
         count: patchWall(g.sport).length,
         active: g.sport === sport,

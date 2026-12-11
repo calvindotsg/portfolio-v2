@@ -165,7 +165,7 @@ const props = Astro.props;
  * which `src/lib/icons.ts` drags a content module into the moment it DECLARES AN ICON. Giving that
  * module an icon id to satisfy a symmetry would join it to that graph for nothing.
  */
-const href = props.goal ? `/training/${props.goal.sport}` : props.href;
+const href = props.goal ? `/training/${props.goal.sport}/` : props.href;
 const label = props.goal
     ? TRAINING.control.replace("{sport}", props.goal.goal_name.toLowerCase())
     : props.label;

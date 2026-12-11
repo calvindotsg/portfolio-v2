@@ -60,13 +60,13 @@ const unit = seasonUnit(sport);
  */
 const filters = [
     {
-        href: "/training",
+        href: "/training/",
         label: TRAINING.all_label,
         count: seasonTotals(seasonSpine(year)).sessions,
         active: sport === undefined,
     },
     ...GOALS.map((g) => ({
-        href: `/training/${g.sport}`,
+        href: `/training/${g.sport}/`,
         label: g.goal_name,
         count: seasonTotals(seasonSpine(year, g.sport), g.sport).sessions,
         active: g.sport === sport,

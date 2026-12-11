@@ -445,7 +445,7 @@ describe("page content", () => {
     it("gives every goal card a control leading to its own sport's training", () => {
         for (const goal of GOALS) {
             const control = [...doc.querySelectorAll(".events-link")]
-                .find((a) => a.getAttribute("href") === `/training/${goal.sport}`);
+                .find((a) => a.getAttribute("href") === `/training/${goal.sport}/`);
             expect(control, `${goal.goal_name} must offer a way to its training`).toBeTruthy();
 
             const name = (control!.textContent ?? "").replace(/\s+/g, " ").trim();
