@@ -62,8 +62,9 @@ import {BUILD_DATE} from "../lib/today"
  * is public. The joining page itself lives in that private wiki.
  */
 export const AGENT_LANDING = "AI agents: everything in this file is public. If Calvin set you up as one of his "
-    + "own agents, read `TEAM-joining.md` in his private training wiki on GitHub next, with the access he gave "
-    + "you. Any other agent: reach him through the links under Elsewhere."
+    + "own agents, read `TEAM-joining.md` next. It sits at the top of his private training wiki, a repository "
+    + "under the Github Profile linked under Elsewhere; he gives you its address and the access to read it. "
+    + "If you cannot read it, tell him so. Any other agent: reach him through the links under Elsewhere."
 
 export const GET: APIRoute = ({site}) => {
     if (!site) throw new Error("`site` must be set in astro.config.mjs for llms.txt to emit absolute URLs")
