@@ -54,6 +54,17 @@ import {BUILD_DATE} from "../lib/today"
  * page list is stamped with the build day. A number without a date is the kind of thing
  * an answer engine will repeat for a year.
  */
+/**
+ * THE LANDING LINE FOR EVERY AGENT, his ruling of 11 Dec 2026: "calvin.sg/llms.txt is the landing
+ * page for all ai agents alike: my personal private ones as well as public ones coming across my
+ * page". The spec allows a plain paragraph in the top section, so the line needs no link. It names
+ * one file and says the wiki is private; it names no repository, member or setup, because this file
+ * is public. The joining page itself lives in that private wiki.
+ */
+export const AGENT_LANDING = "AI agents: everything in this file is public. If Calvin set you up as one of his "
+    + "own agents, read `TEAM-joining.md` in his private training wiki on GitHub next, with the access he gave "
+    + "you. Any other agent: reach him through the links under Elsewhere."
+
 export const GET: APIRoute = ({site}) => {
     if (!site) throw new Error("`site` must be set in astro.config.mjs for llms.txt to emit absolute URLs")
     const abs = (path: string) => new URL(path, site).href
@@ -140,6 +151,8 @@ export const GET: APIRoute = ({site}) => {
         // hand-written file this replaced actually did better.
         `> ${job.job_name} at ${job.company} in ${METADATA.address_locality}. `
         + METADATA.professional_summary,
+        "",
+        AGENT_LANDING,
         "",
         // THE COMPANY IS LINKED, NOT DESCRIBED. This line used to call HeyMax "a loyalty
         // and travel rewards platform" — the one hand-written fact left in an endpoint
