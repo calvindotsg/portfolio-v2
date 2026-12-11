@@ -165,7 +165,7 @@ export const ABOUT_ME: {
     description: string[]
 } = {
     description: [
-        "If you tell me to wake up before sunrise, I'd say you're crazy. But if it's for cycling? Count me in!"
+        "Wake me before sunrise and I'd call you crazy. Cycling? Count me in! A long run? Anytime!"
     ]
 }
 
