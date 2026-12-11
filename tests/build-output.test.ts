@@ -827,6 +827,40 @@ describe("dist/", () => {
     });
 
     /**
+     * EVERY LINK TO A PAGE USES THE ADDRESS THE SITEMAP LISTS, which is the one the host
+     * answers with a 200. Cloudflare Pages serves `dist/patches/index.html` at `/patches/` and
+     * answers `/patches` with a 308 to it, so a link written without the slash costs a reader a
+     * round trip and hands a crawler a redirect for every page on the site. Search Console
+     * listed those addresses under "Page with redirect" (Coord #2172, December 2026), and the
+     * walk above could not see it: it adds the slash before it looks the page up, because its
+     * question is reachability, not address.
+     *
+     * Read from `<a href>` only. A `<link rel="alternate">` names a markdown twin, which is a
+     * file and takes no slash.
+     */
+    it("links every page by the address the host serves it at, not one it redirects", () => {
+        const pagePaths = new Set(builtPages().filter((p) => p !== NOT_FOUND_PAGE)
+            .map((page) => page.replace(/^dist/, "").replace(/index\.html$/, "")));
+        const redirected: string[] = [];
+        let checked = 0;
+        for (const page of builtPages()) {
+            for (const a of parseHTML(read(page)).document.querySelectorAll("a[href]")) {
+                const href = a.getAttribute("href") ?? "";
+                const internal = href.startsWith("/") ? href
+                    : href.startsWith(METADATA.site_url) ? `/${href.slice(METADATA.site_url.length).replace(/^\//, "")}`
+                        : undefined;
+                if (internal === undefined) continue;
+                const path = internal.replace(/[?#].*$/, "");
+                if (pagePaths.has(path)) checked++;
+                else if (pagePaths.has(`${path}/`)) redirected.push(`${page}: ${href}`);
+            }
+        }
+        expect(checked + redirected.length, "no links to pages found — this assertion would be vacuous").toBeGreaterThan(1);
+        expect(redirected, "these links name a page without its trailing slash, so the host answers them with a redirect")
+            .toEqual([]);
+    });
+
+    /**
      * THE ONE DAY THE BUILD WAS DRAWN FOR, asserted on the artifact rather than recomputed.
      *
      * `<meta name="build-date">` is what the wall assertions read to avoid comparing a page

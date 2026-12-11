@@ -160,9 +160,9 @@ describe("mobile hero legibility", () => {
          * 97.55% of the photo veiled against 81.63%, i.e. the mask's job undone and the
          * portrait's focal point with it.
          */
-        const wall = document.querySelector('main a[href="/patches"]');
+        const wall = document.querySelector('main a[href="/patches/"]');
         expect(wall, "the hero's way to the whole wall must be on the page").toBeTruthy();
-        expect(type!.querySelector('a[href="/patches"]'),
+        expect(type!.querySelector('a[href="/patches/"]'),
             "the way to the wall is a plated control and must stay OUT of the type block: this "
             + "block stretches to what it holds and the scrim is a pseudo-element of it, so a "
             + "full-width control inside drags the veil across the portrait").toBeNull();

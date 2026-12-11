@@ -257,10 +257,10 @@ type Specimen =
     | {form: "mark", href: string, label: string, icon: string}
 
 const SPECIMENS: Record<string, Specimen> = {
-    "control-cta": {form: "cta", href: "/patches", label: PATCHES.heading, icon: NEXT_RACE.icon},
-    "text-link": {form: "words", href: `/patches/${firstGoal.sport}`, label: sportLabel},
-    "chip": {form: "chip", href: `/patches/${lastGoal.sport}`, label: lastGoal.goal_name},
-    "chip-icon": {form: "mark", href: `/patches/${firstGoal.sport}`, label: firstGoal.goal_name, icon: firstGoal.goal_logo},
+    "control-cta": {form: "cta", href: "/patches/", label: PATCHES.heading, icon: NEXT_RACE.icon},
+    "text-link": {form: "words", href: `/patches/${firstGoal.sport}/`, label: sportLabel},
+    "chip": {form: "chip", href: `/patches/${lastGoal.sport}/`, label: lastGoal.goal_name},
+    "chip-icon": {form: "mark", href: `/patches/${firstGoal.sport}/`, label: firstGoal.goal_name, icon: firstGoal.goal_logo},
 };
 
 const CONTROL_ROWS = CONTROLS.map(({name, role}) => {
