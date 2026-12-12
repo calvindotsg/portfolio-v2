@@ -88,11 +88,9 @@ block above it before giving either consumer the other's list.
 - `pnpm eslint` and `pnpm check` — not `lint`, not `typecheck`; neither of those
   script names exists. The `build` job in `.github/workflows/ci.yml` runs all
   three (`check`, `eslint`, `test`), and both deploy jobs sit behind
-  `needs: build`, so a red run of any of them blocks the deploy — and now blocks the
-  MERGE as well, because `build and test` is a required status check on `main`. Those
-  are two different guarantees and only the second one is new: `needs: build` always
-  stopped a red run from publishing, but nothing stopped a red pull request from
-  landing on `main` in the first place. **The required check lives in repository
+  `needs: build`, so a red run of any of them blocks the deploy; separately, `build and
+  test` is a required status check on `main`, so a red run also blocks the merge. Those
+  are two different guarantees. **The required check lives in repository
   settings rather than in this tree**, so nothing here can assert it and no gate will
   notice if it is removed
   `eslint` globs `src/**/*.{js,astro}` and `scripts/**/*.mjs`, so a clean run
@@ -146,8 +144,7 @@ block above it before giving either consumer the other's list.
     findings, `README.md` 10, `scripts/README.md` 20, and every one of the 32 is
     prose the document exists to carry. **Re-derive rather than trust: nothing
     gates these four figures**, so an edit to any of the three moves them
-    silently — as one did here, deleting a single paragraph from
-    `CONTRIBUTING.md` and taking the total from 33 to 32 with nothing reddening
+    silently
   - a numbered plan under `plans/` is a **proposal** — it describes a repository
     that does not exist yet, so it is exempt from the three gates that check a name
     against the tree that does, and gated for everything else. `plans/README.md` is
@@ -171,12 +168,10 @@ block above it before giving either consumer the other's list.
   `.github/workflows/ci.yml`'s `build` job, in order. Add a check to CI and that
   document reddens until it learns about it — which is the point, since it is the
   one list a contributor copies verbatim
-- **A SUITE SAYS WHAT IT IS FOR, ABOVE ITS OWN FIRST `describe(`.** `README.md`
-  used to carry a complete list of the suites and was gated on it, which put an
-  enumeration of `tests/` in prose on the front page — the exact failure the rest
-  of `docs-drift` exists to catch. The explanation moved to the suite instead, so
-  a reader asking what one is for opens it, and a suite added without a reason is
-  red rather than merely unmentioned. The floor is measured rather than chosen;
+- **A SUITE SAYS WHAT IT IS FOR, ABOVE ITS OWN FIRST `describe(`.** No document
+  lists the suites — an enumeration of `tests/` in prose is the exact failure the rest
+  of `docs-drift` exists to catch — so a reader asking what one is for opens it, and a
+  suite added without a reason is red rather than merely unmentioned. The floor is measured rather than chosen;
   the argument and the measurement sit beside the gate in
   `tests/docs-drift.test.ts`
 - **`pnpm test` does not cover the DNS zone.** What a plan would actually do to
@@ -229,8 +224,7 @@ block above it before giving either consumer the other's list.
     everywhere it appears — including the last cell of that block, where nothing
     marks it out but its own stroked mark, its `button` element and its position
 
-  There is deliberately **no plated box for a mark alone**. There was one, worn nine
-  times on the home page, and retiring it is what this vocabulary is: an action names
+  There is deliberately **no plated box for a mark alone**: an action names
   itself in words, so a control that is only a glyph is a member of a set or a
   preference, which is the quiet kind.
   **A control PINS its box or FLOORS it, and which one is decided by whether its
@@ -249,8 +243,7 @@ block above it before giving either consumer the other's list.
   absence let five links ship drawn exactly like the prose beside them. A bib's stub
   is the one exception the gate names: a `.bib-stub-link` on a `.bib-stub` carries its
   signifier in the bib's own idiom — a mark, an imperative label at the bib's emphatic
-  weight, and the perforation the stub is drawn with — rather than as a text link. It
-  was TWO exemptions until every destination became a stub line
+  weight, and the perforation the stub is drawn with — rather than as a text link
 - **THE SITE HAS A BRAND MARK AND IT IS NOT AN ICON.** A sunrise over a two-tone
   bar, authored as geometry in `src/lib/brand-mark.ts` — the only module in `src/`
   that writes a number of its own — and drawn from tokens `src/lib/palette.ts`
@@ -290,10 +283,9 @@ block above it before giving either consumer the other's list.
   is the only way to ask — on most days the committed snapshot is current and a fresh dependence
   on that data is invisible. **The rule generalises past the mark**: a committed rendering may
   only derive from source a person edits in the same change
-- **The `components` token group is PUBLISHED, and the omission it replaces was
-  true about a different question.** That reason said the source is Astro, nothing
-  mounts, so the namespace is empty by construction — which is a fact about the
-  EXPORTED BUNDLE and keeps its home in `src/lib/design-doc.ts`. The DESIGN.md
+- **The `components` token group is PUBLISHED.** "The source is Astro, nothing mounts"
+  is a fact about the EXPORTED BUNDLE, not about this group, and keeps its home in
+  `src/lib/design-doc.ts`. The DESIGN.md
   format's group has no notion of mounting: it is a map of style tokens, and
   `src/lib/component-tokens.ts` derives it by asking UnoCSS what each kind of
   control resolves to. **Which kinds get published is derived too** — a shortcut
@@ -407,20 +399,17 @@ block above it before giving either consumer the other's list.
   SC 1.4.12, which lets a reader enlarge the type without touching any font-size the
   page can see, so a grid that cannot grow deletes the difference. Read the note in
   `index.astro` before putting any ceiling — `max-height`, `height`, or a fraction row
-  track — back on `<main>`. The right-hand stack no longer has a fixed height to
-  exhaust, so the old "remove something before adding a line" rule is retired;
-  `components/Goal.astro` records what it used to cost
-- **A goal card leads with the WEEK and its one plate opens the SPINE, and BOTH halves of
-  that REVERSE what this file used to say.** The body is a hero figure holding this week's
+  track — back on `<main>`. The goal cards' own height budget is below
+- **A goal card leads with the WEEK and its one plate opens the SPINE.** The body is a
+  hero figure holding this week's
   volume, a row carrying the year's fraction with a twelve-week series
   (`components/VolumeSpark.astro`) at its trailing edge, the required rate, the countdown,
   and a full-width CTA (`components/EventsLink.astro`) reading `My <sport> training →` to
-  `/training/<sport>`. **The reason the old rule is gone rather than merely restated**: the
-  hero was the year's fraction against a 2px progress rule, and `goalStatus` returns
-  `{kind: "met"}` from the day the kilometres pass the target until 31 December and `0 / 600`
-  on 1 January — so for roughly six weeks a year, twice over, the loudest mark on the card
-  carried nothing. What the training is doing is interesting on every one of those days.
-  `Goal met` is still printed and is now a LINE, which is the fix and not a regression.
+  `/training/<sport>`. **Do not put the year's fraction back in the hero**: `goalStatus`
+  returns `{kind: "met"}` from the day the kilometres pass the target until 31 December and
+  `0 / 600` on 1 January — so for roughly six weeks a year, twice over, a year-fraction hero
+  carries nothing, while what the training is doing is interesting on every one of those
+  days. `Goal met` is printed as a LINE, on purpose.
   **`components/ProgressBar.astro` has no consumer as a result** and is owed a deletion that
   plan 047 left out of scope — four comments outside that scope name it
 - **THE INTRO CARD'S PLATE IS THE ONLY DIRECT LINK FROM `/` TO THE WALL — AND IT IS NOT WHAT
@@ -536,14 +525,12 @@ block above it before giving either consumer the other's list.
   where the rider pressed the button. Each part's own figures are printed on its own link
   so no link promises the bib's summed hero; see `Recording` in `src/lib/race.ts` for why they
   are stored
-- **NO BIB IS EVER THE ANCHOR. Every destination is a line on the stub.** The rule it comes
-  from is unchanged — a bib is the link when there is one place to go, and HOLDS the links
-  when there is more than one — but a race can now have a published results sheet as well as
-  a recording, so "more than one" is the ordinary case rather than the exception. Anchors do
-  not nest, so one destination would have had to sit inside the other. What paid for it is
-  `race_name` in `src/content/races.ts`: every stub link's accessible name carries the race and its
-  date, which is the disambiguation the whole-bib form used to get for free from announcing
-  the bib's entire text. **The results link goes ABOVE the Strava one**, because both cited
+- **NO BIB IS EVER THE ANCHOR. Every destination is a line on the stub.** A bib HOLDS its
+  links, because a race can have a published results sheet as well as a recording, so
+  "more than one destination" is the ordinary case, and anchors do not nest. Because the bib
+  is not the link, `race_name` in `src/content/races.ts` gives every stub link an accessible
+  name carrying the race and its date — without it, the links on a wall are
+  indistinguishable to a screen reader. **The results link goes ABOVE the Strava one**, because both cited
   sheets render for a logged-out visitor and every Strava link on the wall is a login wall.
   See `Patch.astro` for the whole argument
 
@@ -575,9 +562,9 @@ The entries below are the ones carrying non-obvious constraints:
   regenerated. **The recipe is beside that gate**, and it is acceptance criteria rather than
   advice: a regeneration that cannot reproduce the composition is recomposing the hero. A
   restyle still slips past, because the fingerprint watches the copy rather than the drawing.
-  **There is no `greeting_icon` any more** — the brand mark replaced `ri:open-arm-line`, and
-  `mark_label` is what took its place in `WELCOME`: the accessible name, carrying the figure
-  and its scale, which is the Data Visualization obligation discharged where there is room
+  The `<h1>` opens with the brand mark, not an icon; `mark_label` in `WELCOME` is its
+  accessible name, carrying the figure and its scale, which is the Data Visualization
+  obligation discharged where there is room
 - `CAREER[0].job_name`: the site's only record of the current job. Most surfaces derive from
   it; `README.md`'s lede and `public/resume.pdf` are typed copies, and one of them has been
   wrong before. The README is gated — including against a title from further down the list,
@@ -603,12 +590,11 @@ The entries below are the ones carrying non-obvious constraints:
   kilometre to one recording, which took exactly that one test red. A past-year row feeds no
   derived figure and is green everywhere; only
   `tests/strava-verify.test.ts` reads the API, and it is opt-in.
-  **`advertised_km` IS THE ORGANISER'S DISTANCE AND MAY SIT BESIDE THE METRES**, which is the
-  one guard the ledger cost: that field was `km?: never` on a recorded race, so the compiler
-  refused the pair. It cannot now, because the pair is the ledger's whole subject. What the
-  type used to enforce is the PRECEDENCE, and that moved into `raceKm` — the metres win
-  wherever both exist — with a test in `tests/content.test.ts` that names the rule and
-  three more gates that redden on the mutation. `official` may only appear beside an
+  **`advertised_km` IS THE ORGANISER'S DISTANCE AND MAY SIT BESIDE THE METRES**, because the
+  pair is the ledger's whole subject, so the type does not enforce which one wins. That
+  PRECEDENCE lives in `raceKm` — the metres win wherever both exist — with a test in
+  `tests/content.test.ts` that names the rule and three more gates that redden on the
+  mutation. `official` may only appear beside an
   `advertised_km`; the `Documented | Undocumented` pairing is what says so.
   **EVERY FIELD `RaceEvent` DECLARES ALSO HAS A DECLARED ORIGIN**, in `src/lib/provenance.ts`
   — which carries the site's position on Strava's API Policy and the argument for it, and is
@@ -617,7 +603,7 @@ The entries below are the ones carrying non-obvious constraints:
   gate walks the built output to keep it that way.** An origin names the original source of
   record and never a store the fact passed through, so `src/data/strava-progress.json` is not
   a legal value — read the rule at the top of the file before adding one
-- `PATCHES`: the wall's own prose, now one lede rather than a scope sentence plus a key.
+- `PATCHES`: the wall's own prose, one lede.
   Its heading is `My events`; "patch wall" survives in the URL and the metaphor, not as a
   visible title
 - `src/content/design.ts`: the one authored description of this design system, and every
@@ -636,9 +622,9 @@ The entries below are the ones carrying non-obvious constraints:
   THIS SITE'S.** The DESIGN.md format names two of these sections itself; the rest take the term a
   reader arriving from another design system would search for. A heading is a lookup key, so it is
   not the place to be distinctive — the prose under it still says `a mark`, `a press`, `a word`.
-  There was briefly a mapping in the renderer that let the page and the document disagree; it is
-  gone, the content module authors the names, and `tests/design-system.test.ts` asserts the module
-  and the format agree rather than translating between them. **A SECTION'S KEY IS NOT ITS HEADING
+  The content module authors the names — never a mapping in the renderer, which would let the
+  page and the document disagree — and `tests/design-system.test.ts` asserts the module and the
+  format agree rather than translating between them. **A SECTION'S KEY IS NOT ITS HEADING
   and does not follow it** — the key is a public `#design-<key>` URL, so `palette` still addresses
   the section headed `Colors`. The argument for all of it is in `src/content/design.ts`
 
