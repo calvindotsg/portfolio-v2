@@ -609,6 +609,13 @@ describe("prose blocks", () => {
  *   UNCHANGED card reproduced the committed file to a mean absolute difference of 1.35/255 and
  *   within 1.1% of its byte size, which is what makes the retake a regeneration rather than a
  *   redraw. Reproduce the previous file that way before trusting a new one.
+ *
+ *   THE CARD IS 824x387.30 TODAY, NOT 824x357, and the portrait is not why. Measured on a Mac on
+ *   14 Dec 2026 at 1200x800, 1200x848 and 1200x900, with the previous portrait and with the
+ *   current one: 387.30 every time, and 398.30 with Roboto loaded as a web font and put first. The
+ *   card shares a grid row with the goal cards, so its height follows theirs. Squashing that into
+ *   1180x511 would distort it by 8%, so the current file keeps the card's own aspect: 1180x555, at
+ *   (10, 38). It was rendered in SF on that Mac, not in Roboto on Linux.
  */
 describe("public/preview.jpg", () => {
     it("still depicts the content the intro card renders", () => {
@@ -623,7 +630,7 @@ describe("public/preview.jpg", () => {
 
         expect(fingerprint, "the intro card's content has changed, so public/preview.jpg now "
             + "disagrees with the page it is a render of. Regenerate it by the recipe above, then "
-            + `record the new fingerprint here: ${fingerprint}`).toBe("9bd4aa884204467c");
+            + `record the new fingerprint here: ${fingerprint}`).toBe("95d5b4955b63fff7");
     });
 });
 

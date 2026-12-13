@@ -238,10 +238,17 @@ export const WELCOME: {
      * grep does not care that the only remaining hit is a note explaining its own absence.
      */
     mark_label: string
+    /**
+     * THE PORTRAIT'S ALT TEXT, and it describes the photo rather than repeating the name,
+     * because the greeting beside it already says who this is. It belongs to the bytes in
+     * `src/assets/me.webp`: replace the photo and this line is owed in the same change.
+     */
+    portrait_alt: string
     description: string[]
 } = {
     mark_label: "Calvin's mark — its bar is {percent}% full, the average of this year's "
         + "cycling and running goals",
+    portrait_alt: "Calvin smiling and making a peace sign, in a black T-shirt in front of green leaves",
     description: ["Hi, I'm Calvin", "Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
 }
 

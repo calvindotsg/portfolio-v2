@@ -1020,6 +1020,14 @@ describe("page content", () => {
         expect(img?.getAttribute("alt")).toBeTruthy();
     });
 
+    // The portrait is the home page's largest contentful paint at a phone width and a desktop
+    // width alike, so a lazy load or a normal fetch priority delays the page's main paint.
+    it("fetches the portrait eagerly and at high priority, since it is the largest paint", () => {
+        const img = doc.querySelector("main img");
+        expect(img?.getAttribute("loading")).toBe("eager");
+        expect(img?.getAttribute("fetchpriority")).toBe("high");
+    });
+
     /**
      * `goal_logo` LEFT THIS LIST DELIBERATELY, and the narrowing is the interesting part.
      * The sport's icon used to ride the end of the goal card's progress fill; the bar is

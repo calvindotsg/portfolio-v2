@@ -4,7 +4,7 @@ import Card from "./Card/index.astro";
 import {WELCOME} from "../content/home";
 import {markFill} from "../lib/brand-mark";
 import {PATCHES} from "../content/races";
-import {LINKS, METADATA} from "../content/site";
+import {LINKS} from "../content/site";
 import {iconClass} from "../lib/icons";
 import EventsLink from "./EventsLink.astro";
 import ThemeSwitcher from "./ThemeSwitcher.astro";
@@ -271,16 +271,26 @@ const lastRowIsFull = linkRows[linkRows.length - 1].length >= PER_ROW
             */}
             <EventsLink href="/patches/" label={PATCHES.heading}/>
         </div>
+        {/*
+            THE PORTRAIT IS THE PAGE'S LARGEST CONTENTFUL PAINT at 390 and at 1440, measured, so it
+            is fetched at high priority and never lazily. One square master serves both frames:
+            the in-flow square at `md` and up and the bleeding square below it are the same shape,
+            so there is nothing for art direction or an object-position to choose. The master is
+            cropped so the eyes sit on the upper third, with the head and the whole peace sign and
+            both hands inside it; below `md` the right quarter bleeds off the card, which costs only
+            the far hand.
+        */}
         <div class="flex items-center justify-center p-4 shrink-0">
             <Image
                     src={portfolioImage}
-                    alt={`${METADATA.name}`}
+                    alt={WELCOME.portrait_alt}
                     width="275"
                     height="275"
                     densities={[2]}
                     format="webp"
                     class="portrait w-auto max-h-full md:max-h-[415px] select-none absolute right-[-72px] top-1/2 -translate-y-1/2 z-[-2] md:relative md:right-auto md:top-auto md:transform-none md:z-auto pointer-events-none md:shadow-[10px_10px_0_var(--shadow)] rounded-[8px]"
                     loading="eager"
+                    fetchpriority="high"
             />
         </div>
     </div>
