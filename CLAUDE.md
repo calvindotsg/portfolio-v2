@@ -125,8 +125,8 @@ block above it before giving either consumer the other's list.
     accuracy — a path, a `pnpm` script or a configured name in backticks must
     exist; this file must name every shortcut
     and how many there are, by **canonical phrase**: the number is derived from
-    `uno.config.ts` and the sentence must contain it spelled out (`four
-    shortcuts`), so reword around it freely and never edit the number by hand
+    `uno.config.ts` and the sentence must contain it spelled out, followed by the
+    word `shortcuts`, so reword around it freely and never edit the number by hand
   - `.devin/wiki.json` is a **standing instruction** for a wiki generator, read on
     every future run against code that has moved. It is gated for durability, not
     accuracy: **no counts, no component filenames, no exported constant names**,
@@ -379,15 +379,16 @@ block above it before giving either consumer the other's list.
 
 ### Layout Hierarchy
 - `src/layouts/BasicLayout.astro` wraps every page
-- **`src/components/PageHeader.astro` is the site's chrome, and it is ONE component
-  with four consumers.** The layout renders it from a `header` prop: the way back, the
+- **`src/components/PageHeader.astro` is the site's chrome, and it is ONE component.**
+  The layout renders it from a `header` prop: the way back, the
   markdown twin where the page has one, and the theme toggle, every item drawn as a
-  chip. `/design` and the three wall routes carry it; **`index.astro` and `404.astro`
+  chip. `/design`, the three wall routes and the three spine routes carry it;
+  **`index.astro` and `404.astro`
   do not**, and both are decisions — the home page's `<main>` has a measured height
   budget with zero slack and keeps its chrome in the intro card, and the 404's way back
-  IS its content. A fifth page gets the header by setting the prop; do not draw a fifth
-  way back by hand, which is the duplication this closed — only one of the four pages
-  had a theme toggle, so a reader landing on the wall could not change theme at all.
+  IS its content. A new page gets the header by setting the prop; do not draw a way
+  back by hand, or the pages drift apart on what their chrome holds, such as whether a
+  reader can change theme.
   **The header is a sibling of `<main>` and never a descendant, because that is what
   makes it a `banner` landmark**: nested inside `<main>` it is silently demoted to a
   generic box, nothing renders differently, and `tests/page-header.test.ts` is the only
