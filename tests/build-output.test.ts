@@ -2447,7 +2447,7 @@ describe("dist/index.html is prerendered", () => {
      *
      * This asserts pixels, not markup, because Astro silently *drops* a density
      * that would upscale the source. Raise the layout width past half the
-     * source's 1000 px and the srcset disappears with a green build; this test is
+     * source's 900 px and the srcset disappears with a green build; this test is
      * the only thing that would say so.
      */
     it("offers the portrait at 2x density for high-DPI screens", async () => {
