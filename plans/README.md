@@ -383,7 +383,7 @@ recreated.
 | 047 | Let the goal card lead with the build, and point its one plate at the spine | P2 | M | 045, 046 | **DONE** (`b47b120`) |
 | 048 | Give the site a brand mark, wear it, and publish it | P3 | M | — | **DONE** (`4a3a78e`) |
 | 049 | Make the share card a real component of this design system | P3 | L | 048 | **DONE** (`8baa79a`) |
-| 050 | Take the page's ground, its live dot and one still texture from the sunrise photo | P3 | M | — | BLOCKED (awaiting the maintainer's pick of direction A, B or C) |
+| 050 | Re-tone the site palette from the sunrise photo, with one still texture | P3 | M | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
