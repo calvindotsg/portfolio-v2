@@ -626,3 +626,54 @@ export const OMISSIONS: readonly {section: string, reason: string}[] = [
             + "rather than a measurement. Neither is a scale.",
     },
 ]
+
+/**
+ * WHAT THE DESIGN LINT IS TOLD TO LET THROUGH, AND WHY. `./gate` runs the design skill's static
+ * lint over `dist/` with `DESIGN.md` as its config, and that lint reads exactly two sections out of
+ * it: `## Copy exemptions` and `## Waivers`. They are authored here and rendered into the full
+ * document only, beside the guardrails, because the lint reads the document and the document is a
+ * rendering of this module — a hand edit to `DESIGN.md` would be overwritten and turn the suite red.
+ *
+ * A COPY EXEMPTION IS FOR WORDS CALVIN WROTE HIMSELF, never a string a session wrote, and it
+ * exempts only its own words: the rest of the text they sit in is still checked. Each carries the
+ * record or commit that shows he wrote it.
+ *
+ * A WAIVER SWITCHES A RULE OFF FOR THE WHOLE SITE, because that is the only grain the lint has. So
+ * each one says every place the rule fires today and why each is right, and a new place the rule
+ * would fire is not covered by the reasoning even though the lint will not notice. The lint refuses
+ * a waiver with no reason or no record or commit id. Prefer a fix to a waiver.
+ */
+export const LINT_EXCEPTIONS: {
+    copy: readonly {words: string, why: string}[]
+    waivers: readonly {rule: string, why: string}[]
+} = {
+    copy: [
+        {
+            words: "Hi, I'm Calvin",
+            why: "the intro card's greeting, in his own first commit of this site, commit 106ffca. "
+                + "His record 9d682b61 replaces it with his name in the homepage rebuild",
+        },
+        {
+            words: "Cycling? Count me in! A long run? Anytime!",
+            why: "the homepage quote, his own words: record 8846e15c wrote it, record 8fdadc07 "
+                + "picked today's cut and record 9771183b cut it to this line for the rebuild",
+        },
+    ],
+    waivers: [
+        {
+            rule: "S06",
+            why: "a literal color outside the theme block is right in four places today. Print "
+                + "draws black on white because paper is white in either theme (commit 17c1232). "
+                + "A mask reads only alpha (commit 72f4b1e). `/design` prints the value of each "
+                + "token as read from the layout (commit b3e4837). The utility engine's reset ships "
+                + "its own. The finisher patch art adds a fifth: organiser colors, flag lines "
+                + "and a black base, on his records 12451811, 04c4ea22 and c5104b1b",
+        },
+        {
+            rule: "S16",
+            why: "every color token sits under a data-theme block on purpose, since the inline "
+                + "head script sets data-theme before first paint (see Set data-theme, or nothing "
+                + "is styled; commit dc2790c)",
+        },
+    ],
+}

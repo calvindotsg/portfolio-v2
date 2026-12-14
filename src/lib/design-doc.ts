@@ -1,4 +1,4 @@
-import {CONTROLS, DESIGN_PAGE, OMISSIONS, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design"
+import {CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, OMISSIONS, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design"
 import {MARK_GEOMETRY, SIZE_LADDER} from "./brand-mark"
 import {COMPONENT_TOKENS} from "./component-tokens"
 import {ICON_IDS, iconClass} from "./icons"
@@ -588,6 +588,26 @@ const guardrailSection = () => {
     ].join("\n")
 }
 
+/**
+ * `## Copy exemptions` AND `## Waivers`, IN THE SHAPE THE LINT PARSES: one bullet each, an exemption
+ * opening on its words in double quotes, a waiver opening on its rule id. The headings are the
+ * lint's, so they are not this module's to rename. `LINT_EXCEPTIONS` has the argument.
+ */
+const lintSections = () => [
+    "## Copy exemptions",
+    "",
+    "Words Calvin wrote himself, which the design lint's copy rule lets through. Each exempts only",
+    "its own words, and each names the record or commit that shows he wrote it.",
+    "",
+    bullets(LINT_EXCEPTIONS.copy.map(({words, why}) => `"${words}" — ${why}.`)),
+    "",
+    "## Waivers",
+    "",
+    "Lint rules switched off for the whole site, each with every place it fires today and why.",
+    "",
+    bullets(LINT_EXCEPTIONS.waivers.map(({rule, why}) => `${rule}: ${why}.`)),
+].join("\n")
+
 /** The complete spec, for a reader who can open this repository. */
 function renderFull(): string {
     const guidance = (section: typeof SECTIONS[keyof typeof SECTIONS]) => [
@@ -641,6 +661,10 @@ function renderFull(): string {
                 "",
             ]
         }),
+        // THE LINT'S TWO SECTIONS, read by the design skill's lint when `./gate` runs it over
+        // `dist/`. Full rendering only: the design agent never runs that lint.
+        lintSections(),
+        "",
         // LAST, because the format sequences it last, and because a guardrail aggregated from
         // sections a reader has not met yet is a list of rules about nothing.
         guardrailSection(),

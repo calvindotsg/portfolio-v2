@@ -3,7 +3,7 @@ import {describe, expect, it} from "vitest";
 
 import unoConfig from "../uno.config";
 import {
-    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, SECTIONS, THEMING, TOKEN_ROLES,
+    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, SECTIONS, THEMING, TOKEN_ROLES,
 } from "../src/content/design";
 import {
     AGENT_DROPS, AGENT_SECTIONS, CANONICAL_SECTIONS, GUARDRAILS_HEADING, renderDesignDoc,
@@ -12,7 +12,7 @@ import {
 import {ICON_IDS, iconClass} from "../src/lib/icons";
 import {PALETTE} from "../src/lib/palette";
 import {pageCss} from "./helpers/css";
-import {classTokens} from "./helpers/pages";
+import {builtPages, classTokens} from "./helpers/pages";
 
 /**
  * THE PALETTE IS PUBLISHED SOMEWHERE THIS SUITE CANNOT SEE, AND THIS IS THE HALF THAT CAN.
@@ -1125,5 +1125,42 @@ describe("the design system this site publishes", () => {
         expect([...steps].filter((s) => !worn.has(s)).sort(),
             `${DESIGN_PAGE_FILE} is the site's own type specimen and does not show these steps`)
             .toEqual([]);
+    });
+});
+
+/**
+ * THE DESIGN LINT'S EXCEPTIONS STAY TRUE OR GO. `./gate` runs the design skill's lint with
+ * `DESIGN.md` as its config, but CI does not, and the lint cannot tell an exemption that still
+ * matches a page from one whose words left the site. So the two facts the lint cannot see are
+ * asked here: every exempt string is still on a built page, and every entry names the record or
+ * commit it rests on, in the shape the lint parses.
+ */
+describe("the design lint's exceptions in DESIGN.md", () => {
+    const text = (html: string) => html.replace(/<[^>]*>/g, " ")
+        .replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&");
+    const site = builtPages().map((page) => text(readFileSync(page, "utf8"))).join("\n");
+    const cites = /\b(?:record|commit) [0-9a-f]{7,40}\b/;
+
+    it("exempts only words a built page still carries, each with its record", () => {
+        expect(LINT_EXCEPTIONS.copy.length, "no copy exemptions — this gate would assert nothing")
+            .toBeGreaterThan(0);
+        for (const {words, why} of LINT_EXCEPTIONS.copy) {
+            expect(site.includes(words), `"${words}" is exempt from the copy rule but no page carries `
+                + "it any more: delete the exemption").toBe(true);
+            expect(why, `the exemption for "${words}" names no record or commit`).toMatch(cites);
+            expect(words, "an exempt string may not hold a double quote, which ends it for the lint")
+                .not.toContain("\"");
+        }
+    });
+
+    it("waives each rule once, with a reason and a record or commit", () => {
+        const rules = LINT_EXCEPTIONS.waivers.map(({rule}) => rule);
+        expect(rules.length, "no waivers — this gate would assert nothing").toBeGreaterThan(0);
+        expect(new Set(rules).size, "a rule is waived twice; removing one line would then change "
+            + "nothing").toBe(rules.length);
+        for (const {rule, why} of LINT_EXCEPTIONS.waivers) {
+            expect(rule).toMatch(/^S\d\d$/);
+            expect(why, `the ${rule} waiver names no record or commit`).toMatch(cites);
+        }
     });
 });
