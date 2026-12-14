@@ -451,7 +451,14 @@ function swatch(fill: string, label: string, ink: Ink, font: string): string {
         + `color:${dim(ink.text, 70)}">${text(label)}</div></div>`
 }
 
-/** The footer: the legend, the provenance, and the join key with its progression. */
+/**
+ * The footer: the legend, the provenance, and the join key with its progression.
+ *
+ * THE QUIETEST INK IS 60%, NOT LOWER, because that is where body text on the light ground still
+ * clears 4.5:1 (5.1:1). The provenance was at 50% and the counter at 55%, which measured 3.7:1 and
+ * 4.3:1 and failed axe's colour-contrast rule on `/design` when `./gate` first ran it. The three
+ * steps keep their order: provenance 60, counter 62, legend 70.
+ */
 function footer(session: Session, shading: Shading["shading"], ink: Ink, font: string): string {
     return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;`
         + `border-top:1px solid ${ink.rule};padding-top:20px">`
@@ -461,12 +468,12 @@ function footer(session: Session, shading: Shading["shading"], ink: Ink, font: s
         + swatch(ink.track, "not worked", ink, font)
         + `</div>`
         + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
-        + `color:${dim(ink.text, 50)}">${text(PROVENANCE[shading])}</div></div>`
+        + `color:${dim(ink.text, 60)}">${text(PROVENANCE[shading])}</div></div>`
         + `<div style="text-align:right">`
         + `<div style="font-family:${font};font-size:${TYPE.code}px;font-weight:750;`
         + `letter-spacing:-0.015em;color:${ink.text}">${text(session.code)}</div>`
         + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
-        + `color:${dim(ink.text, 55)};padding-top:6px">`
+        + `color:${dim(ink.text, 62)};padding-top:6px">`
         + `${text(session.progressionCounter)}</div></div></div>`
 }
 

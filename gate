@@ -19,6 +19,18 @@
 #     python dns/test_filters.py and octodns-validate. CI uses pip; here it is uv pip with --require-hashes,
 #     into a throwaway venv, on the workflow's PYTHON_VERSION.
 #
+# Two rows no workflow runs, both over the dist/ the pnpm test row builds (design plan PR 4,
+# ~/.claude/plans/design-orchestration.md section 7). They call the design skill in Calvin's ~/.claude
+# (DESIGN_SKILL overrides the path), so they run only in a local run on a Mac (platform "mac-local", which no
+# GATE_RUNNER selects): a hosted job never has that skill or dist/. A Mac run without the skill is "not run".
+#   design lint: slop_lint.py over dist/ with DESIGN.md as its config. DESIGN.md's "Copy exemptions" and
+#     "Waivers" sections are authored in src/content/design.ts (LINT_EXCEPTIONS). A block finding fails;
+#     warn findings print and pass, as the skill's steps say.
+#   accessibility: a11y_check.mjs on every page in dist/, served on a loopback port, at its four sizes in
+#     both themes. Only its accessibility checks gate: axe, keyboard, alt, title, h1, main. Its other ids
+#     are design signs (S21, S23, S24) and a motion check that also counts colour fades; the redesign PRs
+#     clear those, and each joins A11Y_ONLY when it passes here.
+#
 # Out, never counted, each with its reason:
 #   - ci.yml "the deploy token must be unreadable outside a deployment environment": asserts the repository's
 #     secret settings, which only an Actions run can read
@@ -50,7 +62,8 @@ export UMAMI_ID="${UMAMI_ID:-gate-local-umami-id}"
 export ASTRO_TELEMETRY_DISABLED=1
 
 LOG="$(mktemp -d "${TMPDIR:-/tmp}/gate.XXXXXX")" || exit 2
-trap 'rm -rf "$LOG"' EXIT
+SERVE_PID=""   # the a11y row's loopback server, stopped on any exit
+trap '[ -n "$SERVE_PID" ] && kill "$SERVE_PID" 2> /dev/null; rm -rf "$LOG"' EXIT
 passed=0 failed=0 notrun=0 n=0
 needs="none"
 
@@ -83,7 +96,8 @@ check() {
 # exit 0 AND its own passing summary as its last line, with N > 0:
 #   dns/test_filters.py   "N passed, 0 failed"
 #   vitest                "Tests  N passed (N)" or "Tests  N passed | M skipped (N+M)"; vitest prints a
-#                         "Start at" / "Duration" trailer after it, so those two lines are skipped first
+#                         "Start at" / "Duration" trailer after it, and sometimes an "Isolate" hint of two
+#                         lines ("at least ~Nms faster with isolate: false"), so those lines are skipped first
 SUM_COUNT='^(Results: )?[1-9][0-9]* passed, 0 failed(, 0 not run)?$'
 SUM_RATIO='^([1-9][0-9]*)/([0-9]+) (assertions pass|passed|mutations caught)$'
 SUM_VITEST='^ *Tests +([1-9][0-9]*) passed( [|] ([0-9]+) skipped)? \(([0-9]+)\)$'
@@ -97,7 +111,7 @@ suite() { # suite <command...>: run it, then require exit 0 and a passing summar
   cat "$LOG/suite"
   [ "$rc" = 0 ] || return 1
   last="$(sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$LOG/suite" | grep -v '^[[:space:]]*$' \
-          | grep -Ev '^ *(Start at|Duration) ' | tail -1)"
+          | grep -Ev '^ *(Start at|Duration|Isolate) |^ +at least ~[0-9]+ms faster ' | tail -1)"
   summary_ok "$last" || { echo "gate: exit 0 but no passing summary line (last line: ${last:-none})"; return 1; }
 }
 
@@ -124,6 +138,36 @@ dns_install() { # exit status is its contract
 }
 # octodns-validate's contract is its exit status; the token is the same placeholder dns.yml sets.
 dns_validate() { CLOUDFLARE_DNS_TOKEN=unused-by-validate "$DNS_VENV/bin/octodns-validate" --config-file dns/config.yaml; }
+DESIGN_SKILL="${DESIGN_SKILL:-$HOME/.claude/skills/design}"
+A11Y_ONLY="axe,keyboard,alt,title,h1,main"
+# slop_lint's contract: exit 0 and its own summary line with 0 block, so a lint that exits 0 early does not pass.
+design_lint() { local out rc
+  out="$("$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md dist 2>&1)"; rc=$?
+  echo "$out" | grep -Ev '^(S(07|19|20) warn|waived) '
+  [ "$rc" = 0 ] && echo "$out" | tail -1 | grep -Eq '^slop_lint: 0 block, [0-9]+ warn, [0-9]+ waived$'
+}
+# Serve dist/ on a free loopback port (the pages link /_astro/ from the root, so file:// would lose the CSS),
+# then check every page. a11y_check.mjs exits 1 on a block finding and 2 with no Chromium or a page that fails
+# to load; its last line counts what it found.
+design_a11y() { local port urls f rc out
+  [ -d dist ] || { echo "no dist/: the pnpm test row builds it"; return 1; }
+  port="$("$PY" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+  "$PY" -m http.server "$port" --bind 127.0.0.1 --directory dist > /dev/null 2>&1 & SERVE_PID=$!
+  urls=""
+  for f in $(cd dist && find . -name '*.html' | sort); do
+    f="${f#./}"; f="${f%index.html}"; urls="$urls http://127.0.0.1:$port/$f"
+  done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.3; done
+  # shellcheck disable=SC2086 # one word per URL
+  out="$(node "$DESIGN_SKILL/scripts/a11y_check.mjs" --sizes --only "$A11Y_ONLY" $urls 2>&1)"; rc=$?
+  kill "$SERVE_PID" 2> /dev/null; wait "$SERVE_PID" 2> /dev/null; SERVE_PID=
+  echo "$out" | grep -v '^axe review '
+  echo "pages: $(echo $urls | wc -w | tr -d ' '); axe needs-review lines (for the reviewer, not gating): $(echo "$out" | grep -c '^axe review ')"
+  [ "$rc" = 0 ] && echo "$out" | tail -1 | grep -qx 'a11y_check: no block findings'
+}
+# A missing skill is "not run", which check() reports for a tool it cannot find: name the skill as the tool.
+DESIGN_TOOL="design-skill-at-$DESIGN_SKILL"
+[ -f "$DESIGN_SKILL/scripts/slop_lint.py" ] && [ -f "$DESIGN_SKILL/scripts/a11y_check.mjs" ] && DESIGN_TOOL=node
 rules_pinned() { [ "$("$PY" -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' scripts/gate/gate-rules.py)" = "$(cut -d' ' -f1 scripts/gate/gate-rules.sha256)" ]; }
 
 check "node matches .nvmrc"            "linux" node node_matches
@@ -139,6 +183,8 @@ check "dns: install requirements.txt"  "linux" uv   dns_install
 check "dns/test_filters.py"            "linux" uv   suite "$DNS_VENV/bin/python" dns/test_filters.py
 check "dns: octodns-validate"          "linux" uv   dns_validate
 check "gate-rules.py matches its pin"  "linux" ""   rules_pinned
+check "design lint over dist/"         "mac-local" "$DESIGN_TOOL" design_lint
+check "accessibility over dist/"       "mac-local" "$DESIGN_TOOL" design_a11y
 
 # The needs-Calvin rules (plan § 3.4). Run only when the vendored copy matches its pin.
 if applies linux; then

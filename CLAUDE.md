@@ -100,7 +100,12 @@ block above it before giving either consumer the other's list.
   matches no config and reports zero problems, which reads exactly like a pass
 - `./gate` runs every check a pull request runs (the `build` job's steps, plus `dns.yml`'s
   `filter semantics`) and ends with one line, `GATE <passed>/<total> failed=<n> notrun=<n>
-  needs-calvin=<reason|none>`; it exits 0 only when that line has nothing failed or not run
+  needs-calvin=<reason|none>`; it exits 0 only when that line has nothing failed or not run.
+  **It also runs two rows that NO workflow runs**: the design skill's lint and its accessibility
+  check, over `dist/`, from Calvin's own machine. So a green CI run says nothing about either.
+  The lint reads its exceptions out of `DESIGN.md`, which is generated: author them as
+  `LINT_EXCEPTIONS` in `src/content/design.ts`, never in the document. A waiver turns a rule off
+  site-wide, so its reason must name every place the rule fires
 - `pnpm preview` serves the built `dist/` directory locally on
   http://localhost:4321 — the site is a static build with no adapter, and the
   deploy jobs upload the very `dist/` the suite asserted against rather than

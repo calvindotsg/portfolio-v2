@@ -582,8 +582,10 @@ const MARKDOWN = "/design.md";
                                     <dl class="design-brand-legend">
                                         {MARK_REGIONS.map(({token, says}) => (
                                                 <div class="design-brand-region">
-                                                    <span class="design-swatch" style={`background: var(${token})`}></span>
-                                                    <dt class="design-name">{token}</dt>
+                                                    <dt class="design-brand-key">
+                                                        <span class="design-swatch" style={`background: var(${token})`}></span>
+                                                        <span class="design-name">{token}</span>
+                                                    </dt>
                                                     <dd class="m-0 text-sm">{says}</dd>
                                                 </div>
                                         ))}
@@ -858,7 +860,18 @@ const MARKDOWN = "/design.md";
      */
     .design-brand-region {
         display: grid;
-        grid-template-columns: auto auto 1fr;
+        grid-template-columns: auto 1fr;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+
+    /*
+     * THE SWATCH SITS INSIDE THE `dt`, because a `div` in a `dl` may hold only `dt` and `dd`, and a
+     * bare swatch beside them failed axe's definition-list rule. The flex row keeps the old three
+     * columns' look: swatch, name, then the sentence in the grid's second column.
+     */
+    .design-brand-key {
+        display: flex;
         align-items: baseline;
         gap: 0.5rem;
     }
