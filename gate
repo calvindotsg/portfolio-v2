@@ -76,7 +76,8 @@ applies() {
   esac
 }
 
-# check <name> <platforms> <tool> <command...>: run one check and tally it.
+# check <name> <platforms> <tool> <command...>: run one check and tally it. A pass prints only its row, plus any line
+# the command wrote as "note: ...": that is how a row's non-blocking findings reach the reader, since the log goes.
 check() {
   local name="$1" where="$2" tool="$3"; shift 3
   applies "$where" || return 0
@@ -87,6 +88,7 @@ check() {
   local t0=$SECONDS
   if "$@" > "$LOG/$n" 2>&1; then
     passed=$((passed + 1)); echo "ok     $name ($((SECONDS - t0)) s)"
+    grep '^note: ' "$LOG/$n" | sed 's/^note: /       /'   # what a passing row still has to say (its warnings)
   else
     failed=$((failed + 1)); echo "FAIL   $name ($((SECONDS - t0)) s)"; tail -20 "$LOG/$n" | sed 's/^/       /'
   fi
@@ -144,6 +146,9 @@ A11Y_ONLY="axe,keyboard,alt,title,h1,main"
 design_lint() { local out rc
   out="$("$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md dist 2>&1)"; rc=$?
   echo "$out" | grep -Ev '^(S(07|19|20) warn|waived) '
+  echo "$out" | awk '$2 == "warn" && $1 ~ /^S[0-9]+$/ { w[$1]++ } $1 == "waived" { v[$2]++ }
+    END { for (k in w) ws = ws (ws ? ", " : "") k " x" w[k]; for (k in v) vs = vs (vs ? ", " : "") k " x" v[k]
+          print "note: lint warn " (ws ? ws : "none") "; waived " (vs ? vs : "none") }'
   [ "$rc" = 0 ] && echo "$out" | tail -1 | grep -Eq '^slop_lint: 0 block, [0-9]+ warn, [0-9]+ waived$'
 }
 # Serve dist/ on a free loopback port (the pages link /_astro/ from the root, so file:// would lose the CSS),
@@ -162,7 +167,7 @@ design_a11y() { local port urls f rc out
   out="$(node "$DESIGN_SKILL/scripts/a11y_check.mjs" --sizes --only "$A11Y_ONLY" $urls 2>&1)"; rc=$?
   kill "$SERVE_PID" 2> /dev/null; wait "$SERVE_PID" 2> /dev/null; SERVE_PID=
   echo "$out" | grep -v '^axe review '
-  echo "pages: $(echo $urls | wc -w | tr -d ' '); axe needs-review lines (for the reviewer, not gating): $(echo "$out" | grep -c '^axe review ')"
+  echo "note: a11y $(echo $urls | wc -w | tr -d ' ') pages; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
   [ "$rc" = 0 ] && echo "$out" | tail -1 | grep -qx 'a11y_check: no block findings'
 }
 # A missing skill is "not run", which check() reports for a tool it cannot find: name the skill as the tool.
