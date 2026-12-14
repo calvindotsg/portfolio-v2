@@ -1,4 +1,4 @@
-# Plan 050: Re-tone the site palette from the sunrise photo, with one still texture
+# Plan 050: A palette built from the sunrise photo for the redesign, with one still texture
 
 > **Executor instructions**: Follow this plan step by step. Run every verification command
 > and confirm the expected result before moving to the next step. If anything in the "STOP
@@ -16,18 +16,22 @@
 > ```
 >
 > If any of those files changed since `354c5da`, compare the "Current state" excerpts below
-> with the live code before you go on. **A mismatch is a STOP condition.**
+> with the live code before you go on. **A mismatch is a STOP condition**, except a change made
+> by one of the redesign's own PRs (see "Depends on"): those are expected, and this plan is
+> written against the redesign's pages.
 
 ## Status
 
 - **Priority**: P3
 - **Effort**: M
-- **Risk**: LOW. Five colour values change in each theme, one colour token is added, keyboard
-  focus gets one shared drawing, and one still, decorative SVG is added. No layout or data
-  changes.
-- **Depends on**: none in this repository. It feeds PR 5 ("token changes") of the redesign
-  plan kept outside this repository (`~/.claude/plans/design-orchestration.md`, section 7).
-  It can land before PR 5 or with it.
+- **Risk**: MEDIUM. Every colour token changes value in both themes and six role tokens are
+  added; keyboard focus gets one shared drawing; one still, decorative SVG is added. No layout
+  or data changes: the layout is the redesign proposal's.
+- **Depends on**: the redesign plan kept outside this repository
+  (`~/.claude/plans/design-orchestration.md`; its page is the "Design Orchestration Plan"
+  Artifact, version `1797190395-36ea`). That proposal decides what is on each page; this plan
+  only colours it. It is PR 5 ("token changes") of that plan's section 7, and step 5 needs the
+  proposal's home page (its who block) to exist.
 - **Category**: direction
 - **Planned at**: commit `354c5da`, 2026-12-14
 
@@ -41,8 +45,16 @@ transcript, record `d057e112`):
 2. On the texture library: "you decide, weigh based on best practices and how you need,
    effectiveness, efficiency/performance, …"
 
-So this plan now re-tones the whole palette, not only the ground and the live dot. The two
-decisions and their runners-up are in "Decisions". No secret, account or purchase is needed.
+At 07:33:47 he added (record `ad15ce9f`): "you should have used the latest calvin.sg redesign
+proposal … you do not have to keep any colors from the current color palette and you are free
+to build color palette for the redesign from scratch (this is the second time i am saying
+this)."
+
+So this plan now builds the whole palette from scratch, for the redesign proposal's pages, and
+keeps no colour of today's by default. The decisions and their runners-up are in "Decisions".
+No secret, account or purchase is needed. The mockups of the proposal's pages in this palette
+are on the canvas "calvin.sg redesign: the sunrise palette"
+(`https://claude.ai/artifact/QEDoRRhzeDGPJ4EqGC4cEV`).
 
 ## Why this matters
 
@@ -60,12 +72,15 @@ mark.
 
 When this plan lands:
 
-- the ground, the card, its edge and the ink take the photo's cloud and rock;
-- the live dot takes the colour of the sun;
-- keyboard focus gets one ring, in the ink, on every control;
-- a faint, still field of cloud ripples sits behind the intro card from `md` up.
+- every colour on the redesign's pages is a step on one of five scales measured from the photo:
+  rock for ground, edges and ink; sun for the brand mark and links; sky, a red from the sun's
+  glow, and a sea green for the three sports;
+- keyboard focus gets one ring, in sky-11, on every control;
+- a faint, still field of cloud ripples sits behind the home page's who block from `md` up.
 
-The brand's red, the brand mark and the two sports' colours do not change.
+The brand mark keeps its shape and its rule (one ink, never recoloured by itself). Its ink is a
+new value, sun-11 in light and sun-9 in dark. The finisher patches' own colours are content and
+do not change.
 
 **The photo itself is never published.** Private people are in it, so no crop, asset or pattern
 in this repository may trace a person. Only measured colours and spacings are taken from it.
@@ -77,108 +92,145 @@ Each source was read on 14 Dec 2026. What this plan takes from it:
 | Source | What it says | What this plan does with it |
 |---|---|---|
 | [WCAG 2.2, SC 1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | Text needs 4.5:1, large text 3:1. Ratios are not rounded: 4.499:1 does not meet 4.5:1. Logotypes are exempt. | Every text pair below is measured unrounded and held at 4.5:1, small text included. |
-| [WCAG 2.2, SC 1.4.11 Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) | 3:1 for what identifies a control and its state, and for graphics needed to understand content, focus indicators included. | The live dot, the focus ring, control borders and data marks are held at 3:1. |
-| [WCAG 2.2, SC 1.4.6 Contrast (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) | AAA: 7:1, large text 4.5:1. | A stretch goal. Body ink and muted ink reach it in both themes; the brand red in light does not (6.49:1), and that red does not change. |
-| [WCAG 2.2, SC 2.4.13 Focus Appearance](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html) | AAA: a ring at least as large as a 2px perimeter, with 3:1 between the same pixels focused and unfocused. | The new ring is 2px, ink against the card: 17.44:1 light, 16.59:1 dark. |
+| [WCAG 2.2, SC 1.4.11 Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) | 3:1 for what identifies a control and its state, and for graphics needed to understand content, focus indicators included. | The focus ring, control borders and data marks are held at 3:1. |
+| [WCAG 2.2, SC 1.4.6 Contrast (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) | AAA: 7:1, large text 4.5:1. | A stretch goal, not a floor. Body ink reaches it in both themes (17.42:1 light, 16.87:1 dark on the ground). |
+| [WCAG 2.2, SC 2.4.13 Focus Appearance](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html) | AAA: a ring at least as large as a 2px perimeter, with 3:1 between the same pixels focused and unfocused. | The new ring is 2px, sky-11 against the card: 6.89:1 light, 9.84:1 dark. |
 | [APCA in a Nutshell](https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell) | Lc 90 preferred for body text, 75 the floor for body columns, 60 for other content text, 15 for non-text. It is the candidate method for WCAG 3, not part of WCAG 2. | A cross-check only, beside each WCAG figure. It finds one thing WCAG does not: see "What the cross-check found". |
 | [MDN, `oklch()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) and [caniuse](https://caniuse.com/mdn-css_types_color_oklch) | Baseline since May 2023; 95.32% of global use (November 2026). | Values are **authored** in OKLCH, so lightness steps are even to the eye, and **shipped as hex**. See "Decisions". |
 | [MDN, `prefers-color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme) | Follows the reader's system setting. | Already honoured: the inline script in `src/layouts/BasicLayout.astro` (line 249) reads it before first paint. Unchanged. |
 | [MDN, `forced-colors`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors) | Author colours on `color`, `background-color`, `border-color` and `outline-color` are dropped; system colours (`Canvas`, `CanvasText`, `LinkText`, `Highlight`) take over. Make small tweaks only. | Six components already carry `forced-colors` blocks. The texture is hidden there; the ring keeps its width and takes the system colour. |
 | [Radix Colors, understanding the scale](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) | Twelve steps by job: 1–2 backgrounds, 3–5 component fills, 6–8 borders (8 also focus rings), 9–10 solid fills, 11–12 text. Dark uses its own scale, not an inversion. | A pattern, not a dependency: each token below names its job, and dark values are chosen, not flipped. |
-| `DESIGN.md`, Colors and its Don'ts | One token per role, defined once per theme. Never hardcode a hex. Dark is not light inverted. The brand mark is never recoloured. | Every change is a token value, plus one new role token. |
+| `DESIGN.md`, Colors and its Don'ts | One token per role, defined once per theme. Never hardcode a hex. Dark is not light inverted. The brand mark is never recoloured. | Every change is a token value, plus six new role tokens. |
 
 Material Design 3's colour pages did not render without script on the day, so they are not
 cited.
 
-## The palette, role by role
+## The palette, built from scratch
 
-The photo was measured with k-means in Oklab on 172,800 pixels. Four of its colours carry the
-palette:
+He asked twice for a palette built from scratch, keeping nothing from today's by default: 07:07:45 (record `d057e112`, "rethink my calvin.sg redesign site color palette") and 07:33:47 (record `ad15ce9f`, "you do not have to keep any colors from the current color palette"). This section replaces the first draft, which kept the brand red and the sport colours.
 
-- **Cloud** (median hue 67.5°): the light ground, card and edge, and the dark theme's ink.
-- **Rock** (hues 55.7–57.5°, chroma 0.004–0.008): the light theme's ink and the dark ground.
-- **Sun** (at the horizon: lightness 0.824, chroma 0.139, hue 70.7°): the live dot, and only it.
-- **Sky** (median hue 261°): already in the palette. `--sport-run` sits at hue 260.1°, so the
-  running mark keeps its value.
+**Five scales of twelve steps, one set per theme**, authored in OKLCH (Radix's pattern: 1–2 grounds, 3–5 fills, 6–8 borders, 9–10 solid, 11–12 text; dark is its own set). Each comes from a measured part of the photo:
 
-The brand red (`#A82334`, hue 19.9°) stays the identity and the interactive colour. Changing it
-would recolour the brand mark, which `DESIGN.md` refuses.
+| Scale | From the photo | Hue, light | Hue, dark | Wears |
+|---|---|---|---|---|
+| rock | the shore before light, warm and almost grey | 68 | 62 | grounds, borders, ink |
+| sun | the sun at the horizon (#FEB555, L 0.82, hue 71) | 62 | 66 | the brand mark, links' underline, the accent, the portrait block |
+| sky | the blue above it (median hue 261) | 258 | 258 | running, the focus ring |
+| ride | the red edge of the sun's glow | 38 | 40 | cycling |
+| sea | the water under the horizon, turned green so it parts from the sky | 168 | 165 | swimming |
 
-| Token | Job | Light today | Light new (authored as OKLCH) | Dark today | Dark new (authored as OKLCH) | From |
+Steps outside sRGB had their chroma lowered at the same lightness and hue, by bisection (`pal3.py`, the planning session's scratch folder).
+
+### Every token
+
+**No value from today's palette is kept**: the script compares each new value with every value in today's two token blocks and finds no match. The brand mark keeps its shape and its rule (one ink, never recoloured by itself); its ink is a new value.
+
+| Token | Job | Light | Light OKLCH | Dark | Dark OKLCH | Today light / dark |
 |---|---|---|---|---|---|---|
-| `--background` | the page ground | `#FAFAFA` | `#FDFAF6` (0.987 0.006 75) | `#111111` | `#100F0D` (0.168 0.004 56) | cloud / rock |
-| `--card-background` | a card's plate | `#F5F5F5` | `#F8F4EF` (0.968 0.008 72) | `#171717` | `#1A1715` (0.207 0.006 57) | cloud / rock |
-| `--card-border` | the plate's edge | `#E5E5E5` | `#E9E3DC` (0.918 0.012 68) | `#2C2C2C` | `#322C29` (0.300 0.010 50) | cloud / rock |
-| `--text` | body ink | `#0B0B0B` | `#120F0D` (0.170 0.006 57) | `#FAFAFA` | `#FAF6F2` (0.975 0.007 75) | rock / cloud |
-| `--status-live` | the live dot | `#A82334` | `#C3610D` (0.600 0.150 52) | `#F3A3AA` | `#FEB556` (0.824 0.139 70.7) | sun |
-| `--status-halo` | the dot's halo | `#A82334` | `#C3610D` | `#F9CDD3` | `#FEB556` | sun |
-| `--focus-ring` (new) | keyboard focus | browser default (`--accent` on the events link) | `#120F0D` | browser default (`--accent` on the events link) | `#FAF6F2` | the ink |
-| `--accent`, `--shadow`, `--brand-ink`, `--progress-fill`, `--progress-track`, `--sport-ride`, `--sport-ride-on-ink`, `--sport-run`, `--sport-run-on-ink` | brand, controls, data | unchanged | unchanged | unchanged | unchanged | — |
+| `--background` | the page ground | `#FDFBF8` (rock-1) | oklch(0.988 0.004 68) | `#100E0C` (rock-1) | oklch(0.165 0.005 62) | `#FAFAFA` / `#111111` |
+| `--card-background` | a card's plate | `#F9F5F2` (rock-2) | oklch(0.972 0.006 68) | `#171412` (rock-2) | oklch(0.195 0.006 62) | `#F5F5F5` / `#171717` |
+| `--card-border` | the plate's edge, and the ripple's stroke | `#DCD6D0` (rock-6) | oklch(0.880 0.011 68) | `#332E2A` (rock-6) | oklch(0.305 0.010 62) | `#E5E5E5` / `#2C2C2C` |
+| `--text` | body ink | `#1A1612` (rock-12) | oklch(0.205 0.010 68) | `#F4EFEB` (rock-12) | oklch(0.955 0.008 62) | `#0B0B0B` / `#FAFAFA` |
+| `--muted` | the muted line (new: replaces ink at an opacity) | `#5F5A54` (rock-11) | oklch(0.470 0.012 68) | `#CCC6C1` (rock-11) | oklch(0.830 0.010 62) | new |
+| `--track` | the empty part of a bar | `#EBE6E1` (rock-4) | oklch(0.928 0.009 68) | `#25211E` (rock-4) | oklch(0.250 0.008 62) | new |
+| `--patch-hairline` | the 1px ring outside a patch (new) | `#B7B0A8` (rock-8) | oklch(0.760 0.013 68) | `#554E49` (rock-8) | oklch(0.430 0.012 62) | new |
+| `--accent` | links' underline, hover and press, control borders | `#985602` (sun-11) | oklch(0.520 0.119 62) | `#FFBF7F` (sun-11) | oklch(0.850 0.109 66) | `#A82334` / `#F9CDD3` |
+| `--shadow` | the portrait's offset block | `#FFA753` (sun-9) | oklch(0.800 0.143 62) | `#FFB15E` (sun-9) | oklch(0.820 0.134 66) | `#A82334` / `#F3A3AA` |
+| `--brand-ink` | the brand mark's ink | `#985602` (sun-11) | oklch(0.520 0.119 62) | `#FFB15E` (sun-9) | oklch(0.820 0.134 66) | `#A82334` / `#F3A3AA` |
+| `--focus-ring` | keyboard focus (new) | `#2B5591` (sky-11) | oklch(0.450 0.110 258) | `#A0C0EE` (sky-11) | oklch(0.800 0.075 258) | new |
+| `--progress-fill` | the brand mark's bar fill | `#985602` (sun-11) | oklch(0.520 0.119 62) | `#FFB15E` (sun-9) | oklch(0.820 0.134 66) | `#A82334` / `#F9CDD3` |
+| `--progress-track` | the brand mark's bar track | `#FFD3AD` (sun-5) | oklch(0.895 0.070 62) | `#4E2C01` (sun-5) | oklch(0.330 0.073 66) | `#E3B3B8` / `#462F32` |
+| `--sport-ride` | cycling | `#CA4B20` (ride-9) | oklch(0.580 0.170 38) | `#D6673F` (ride-9) | oklch(0.640 0.150 40) | `#A82334` / `#F3A3AA` |
+| `--sport-run` | running | `#2F62AC` (sky-9) | oklch(0.500 0.130 258) | `#5787CE` (sky-9) | oklch(0.620 0.120 258) | `#1F4E9C` / `#9FC0F0` |
+| `--sport-swim` | swimming (new) | `#269573` (sea-9) | oklch(0.600 0.110 168) | `#4BAE87` (sea-9) | oklch(0.680 0.110 165) | new |
+| `--chart-ride` | cycling in a chart | `#CA4B20` (ride-9) | oklch(0.580 0.170 38) | `#D6673F` (ride-9) | oklch(0.640 0.150 40) | new |
+| `--chart-run` | running in a chart | `#2F62AC` (sky-9) | oklch(0.500 0.130 258) | `#5787CE` (sky-9) | oklch(0.620 0.120 258) | new |
+| `--chart-swim` | swimming in a chart (new) | `#269573` (sea-9) | oklch(0.600 0.110 168) | `#4BAE87` (sea-9) | oklch(0.680 0.110 165) | new |
+| `--ride-track` | a ride bar's track (new) | `#FFD9CE` (ride-4) | oklch(0.915 0.045 38) | `#491B0A` (ride-4) | oklch(0.290 0.075 40) | new |
+| `--run-track` | a run bar's track (new) | `#D8E6FA` (sky-4) | oklch(0.920 0.032 258) | `#1B2A42` (sky-4) | oklch(0.285 0.048 258) | new |
 
-Muted ink is not a token here: components paint `--text` at opacity 0.7 or 0.8, and hairlines
-mix it at 32%. Both follow `--text`, and both are measured below.
-
-The light live dot is the sun **deepened** until it holds 3:1 on the light card. The photo's
-own sun (`#FEB556`) measures 1.60:1 there, so it is used only in dark.
-
-`--focus-ring` matches `--text` in value today. It is a separate token because it is a
-separate job, as `--shadow` and `--progress-fill` are (the header comment above the token
-blocks says why two equal values are still two tokens).
+The finisher patches are not palette. Their black base, white letters, the organiser's colours on the mark and a 2px edge, and the flag line are content, ruled by him on 28 Nov (records `12451811`, `04c4ea22`, `c5104b1b`) and kept as the redesign proposal draws them.
 
 ### Every pair, measured
 
-Measured by `palette.py` (WCAG 2.2 relative luminance, unrounded; APCA-W3 0.0.98G-4g, shown as
-the size of Lc). "Today" is the live palette at `354c5da`.
+Measured by script (WCAG 2.2 relative luminance, unrounded; APCA-W3 0.0.98G-4g as Lc). Floors: text 4.5:1 (1.4.3), controls and chart marks 3:1 (1.4.11). APCA cross-check on text: Lc 75 body, 60 for the muted line. A row with no floor says why.
 
-| Pair | Floor | Light today | Light new | Light APCA Lc | Dark today | Dark new | Dark APCA Lc |
-|---|---|---|---|---|---|---|---|
-| body ink on background | 4.5 (text) | 18.86 | 18.35 (AAA) | 103 | 18.09 | 17.82 (AAA) | 102 |
-| muted ink (opacity 0.8) on background | 4.5 (text) | 10.73 | 10.20 (AAA) | 92 | 11.64 | 11.49 (AAA) | 73 |
-| muted ink (opacity 0.7) on background | 4.5 (text) | 7.37 | 7.03 (AAA) | 83 | 9.11 | 8.97 (AAA) | 60 |
-| hover and press ink (`--accent`) on background | 4.5 (text) | 6.81 | 6.83 | 80 | 13.22 | 13.41 (AAA) | 82 |
-| brand ink (a word in prose) on background | 4.5 (text) | 6.81 | 6.83 | 80 | 9.56 | 9.70 (AAA) | 64 |
-| live dot on background | 3 (graphic) | 6.81 | 4.01 | 65 | 9.56 | 10.91 | 70 |
-| focus ring on background | 3 (graphic) | 6.81 | 18.35 | 103 | 13.22 | 17.82 | 102 |
-| control border (`--accent`) on background | 3 (graphic) | 6.81 | 6.83 | 80 | 13.22 | 13.41 | 82 |
-| body ink on card | 4.5 (text) | 18.05 | 17.44 (AAA) | 99 | 17.18 | 16.59 (AAA) | 101 |
-| muted ink (opacity 0.8) on card | 4.5 (text) | 10.43 | 9.85 (AAA) | 89 | 11.28 | 10.84 (AAA) | 73 |
-| muted ink (opacity 0.7) on card | 4.5 (text) | 7.28 | 6.87 | 80 | 8.84 | 8.57 (AAA) | 60 |
-| hover and press ink (`--accent`) on card | 4.5 (text) | 6.52 | 6.49 | 77 | 12.55 | 12.49 (AAA) | 82 |
-| brand ink (a word in prose) on card | 4.5 (text) | 6.52 | 6.49 | 77 | 9.08 | 9.03 (AAA) | 63 |
-| live dot on card | 3 (graphic) | 6.52 | 3.81 | 62 | 9.08 | 10.16 | 70 |
-| focus ring on card | 3 (graphic) | 6.52 | 17.44 | 99 | 12.55 | 16.59 | 101 |
-| control border (`--accent`) on card | 3 (graphic) | 6.52 | 6.49 | 77 | 12.55 | 12.49 | 82 |
-| progress fill on card | 3 (graphic) | 6.52 | 6.49 | 77 | 12.55 | 12.49 | 82 |
-| ride mark on card | 3 (graphic) | 6.52 | 6.49 | 77 | 9.08 | 9.03 | 63 |
-| run mark on card | 3 (graphic) | 7.33 | 7.30 | 81 | 9.62 | 9.57 | 66 |
-| ride mark on the ink face | 3 (graphic) | 9.96 | 9.67 | 64 | 6.81 | 6.61 | 78 |
-| run mark on the ink face | 3 (graphic) | 10.57 | 10.25 | 67 | 7.66 | 7.43 | 82 |
-| ground-coloured words on the ink face | 4.5 (text) | 18.86 | 18.35 (AAA) | 104 | 18.09 | 17.82 (AAA) | 100 |
-| body ink over a ripple stroke (worst case under text) | 4.5 (text) | n/a | 14.99 (AAA) | 90 | n/a | 12.78 (AAA) | 98 |
-| focus ring beside the control plate (`--shadow`) | none: a 1px lane of card separates them | 1.00 | 2.69 | 20 | 1.38 | 1.84 | 37 |
-| chip hairline (ink at 32%) on background | none: the chip's own words identify it | 2.13 | 2.10 | 40 | 2.82 | 2.74 | 17 |
-| not-earned outline (ink at 32%) on card | none: the printed word carries the state | 2.13 | 2.09 | 39 | 2.85 | 2.78 | 19 |
-| progress track on card | none: a quiet channel, aim near 1.5 | 1.69 | 1.68 | 28 | 1.46 | 1.46 | 0 |
-| card on background | none | 1.04 | 1.05 | 0 | 1.05 | 1.07 | 0 |
-| card border on card | none: decorative | 1.16 | 1.16 | 7 | 1.28 | 1.30 | 0 |
-| live dot against `--accent` | none: they differ by hue, 52° against 20° | 1.00 | 1.70 | 14 | 1.38 | 1.23 | 9 |
+**Light**
 
-**Every pair with a floor passes in both themes.** The lowest is the light live dot on the card,
-3.81:1 against 3:1.
+| Pair | Colour | On | WCAG | APCA Lc | Floor and result |
+|---|---|---|---|---|---|
+| text on background | `#1A1612` | `#FDFBF8` | 17.42 | 102.5 | pass 4.5:1 · APCA pass |
+| text on card-background | `#1A1612` | `#F9F5F2` | 16.59 | 99.1 | pass 4.5:1 · APCA pass |
+| muted on background | `#5F5A54` | `#FDFBF8` | 6.61 | 81.3 | pass 4.5:1 · APCA pass |
+| muted on card-background | `#5F5A54` | `#F9F5F2` | 6.30 | 78.0 | pass 4.5:1 · APCA pass |
+| accent on background | `#985602` | `#FDFBF8` | 5.54 | 76.0 | pass 4.5:1 · APCA pass |
+| accent on card-background | `#985602` | `#F9F5F2` | 5.28 | 72.6 | pass 4.5:1 · APCA pass |
+| brand-ink on background | `#985602` | `#FDFBF8` | 5.54 | 76.0 | pass 3.0:1 |
+| brand-ink on card-background | `#985602` | `#F9F5F2` | 5.28 | 72.6 | pass 3.0:1 |
+| progress-track on background | `#FFD3AD` | `#FDFBF8` | 1.34 | 16.4 | no floor: the unfilled part of a bar; the figure is printed beside it |
+| brand-ink on progress-track | `#985602` | `#FFD3AD` | 4.14 | 57.2 | pass 3.0:1 |
+| focus-ring on background | `#2B5591` | `#FDFBF8` | 7.23 | 83.4 | pass 3.0:1 |
+| focus-ring on card-background | `#2B5591` | `#F9F5F2` | 6.89 | 80.1 | pass 3.0:1 |
+| card-border on background | `#DCD6D0` | `#FDFBF8` | 1.40 | 18.8 | no floor: a card is also set apart by its ground and spacing; 1.4.11 asks 3:1 only of a boundary needed to find a control |
+| card-border on card-background | `#DCD6D0` | `#F9F5F2` | 1.33 | 15.5 | no floor: a card is also set apart by its ground and spacing; 1.4.11 asks 3:1 only of a boundary needed to find a control |
+| patch-hairline on background | `#B7B0A8` | `#FDFBF8` | 2.08 | 39.9 | no floor: a 1px ring outside a patch's own 2px organiser line (his pick, row 1938); the organiser line is the boundary |
+| track on card-background | `#EBE6E1` | `#F9F5F2` | 1.14 | 0.0 | no floor: the empty part of a bar; the figure is printed beside it |
+| sport-ride on background | `#CA4B20` | `#FDFBF8` | 4.48 | 68.9 | pass 3.0:1 |
+| sport-ride on card-background | `#CA4B20` | `#F9F5F2` | 4.27 | 65.6 | pass 3.0:1 |
+| sport-run on background | `#2F62AC` | `#FDFBF8` | 5.87 | 77.7 | pass 3.0:1 |
+| sport-run on card-background | `#2F62AC` | `#F9F5F2` | 5.59 | 74.4 | pass 3.0:1 |
+| sport-swim on background | `#269573` | `#FDFBF8` | 3.61 | 62.2 | pass 3.0:1 |
+| sport-swim on card-background | `#269573` | `#F9F5F2` | 3.44 | 58.9 | pass 3.0:1 |
+| sport-ride on ride-track | `#CA4B20` | `#FFD9CE` | 3.54 | 53.6 | pass 3.0:1 |
+| sport-run on run-track | `#2F62AC` | `#D8E6FA` | 4.80 | 64.4 | pass 3.0:1 |
+| shadow on background | `#FFA753` | `#FDFBF8` | 1.86 | 34.3 | no floor: the portrait's offset block, decoration |
 
-**The focus ring's offset stays 3px.** `src/components/EventsLink.astro` (from line 282) measured
-why: at 2px the ring lands on the control's plate. At 3px a 1px lane of card sits between them,
-so the ring's neighbour is the card (17.44:1, 16.59:1), not the plate.
+**Dark**
+
+| Pair | Colour | On | WCAG | APCA Lc | Floor and result |
+|---|---|---|---|---|---|
+| text on background | `#F4EFEB` | `#100E0C` | 16.87 | 97.6 | pass 4.5:1 · APCA pass |
+| text on card-background | `#F4EFEB` | `#171412` | 16.06 | 97.1 | pass 4.5:1 · APCA pass |
+| muted on background | `#CCC6C1` | `#100E0C` | 11.39 | 72.3 | pass 4.5:1 · APCA pass |
+| muted on card-background | `#CCC6C1` | `#171412` | 10.84 | 71.9 | pass 4.5:1 · APCA pass |
+| accent on background | `#FFBF7F` | `#100E0C` | 11.93 | 75.2 | pass 4.5:1 · APCA pass |
+| accent on card-background | `#FFBF7F` | `#171412` | 11.36 | 74.7 | pass 4.5:1 · APCA pass |
+| brand-ink on background | `#FFB15E` | `#100E0C` | 10.73 | 69.3 | pass 3.0:1 |
+| brand-ink on card-background | `#FFB15E` | `#171412` | 10.22 | 68.8 | pass 3.0:1 |
+| progress-track on background | `#4E2C01` | `#100E0C` | 1.55 | 0.0 | no floor: the unfilled part of a bar; the figure is printed beside it |
+| brand-ink on progress-track | `#FFB15E` | `#4E2C01` | 6.95 | 63.2 | pass 3.0:1 |
+| focus-ring on background | `#A0C0EE` | `#100E0C` | 10.34 | 67.0 | pass 3.0:1 |
+| focus-ring on card-background | `#A0C0EE` | `#171412` | 9.84 | 66.6 | pass 3.0:1 |
+| card-border on background | `#332E2A` | `#100E0C` | 1.44 | 0.0 | no floor: a card is also set apart by its ground and spacing; 1.4.11 asks 3:1 only of a boundary needed to find a control |
+| card-border on card-background | `#332E2A` | `#171412` | 1.37 | 0.0 | no floor: a card is also set apart by its ground and spacing; 1.4.11 asks 3:1 only of a boundary needed to find a control |
+| patch-hairline on background | `#554E49` | `#100E0C` | 2.36 | 13.6 | no floor: a 1px ring outside a patch's own 2px organiser line (his pick, row 1938); the organiser line is the boundary |
+| track on card-background | `#25211E` | `#171412` | 1.15 | 0.0 | no floor: the empty part of a bar; the figure is printed beside it |
+| sport-ride on background | `#D6673F` | `#100E0C` | 5.39 | 38.6 | pass 3.0:1 |
+| sport-ride on card-background | `#D6673F` | `#171412` | 5.13 | 38.1 | pass 3.0:1 |
+| sport-run on background | `#5787CE` | `#100E0C` | 5.29 | 37.5 | pass 3.0:1 |
+| sport-run on card-background | `#5787CE` | `#171412` | 5.03 | 37.0 | pass 3.0:1 |
+| sport-swim on background | `#4BAE87` | `#100E0C` | 7.07 | 49.0 | pass 3.0:1 |
+| sport-swim on card-background | `#4BAE87` | `#171412` | 6.73 | 48.6 | pass 3.0:1 |
+| sport-ride on ride-track | `#D6673F` | `#491B0A` | 4.06 | 34.9 | pass 3.0:1 |
+| sport-run on run-track | `#5787CE` | `#1B2A42` | 3.96 | 34.0 | pass 3.0:1 |
+| shadow on background | `#FFB15E` | `#100E0C` | 10.73 | 69.3 | no floor: the portrait's offset block, decoration |
+
+**50 pairs, 0 fail a floor that applies.** Ink over a ripple stroke, the worst case under text: 12.48:1 light, 11.75:1 dark.
+
+### The three sport colours as chart colours
+
+The dataviz skill's `validate_palette.js`, all pairs, on each theme's card ground. Both themes pass every check:
+
+- **Light** (`#269573,#CA4B20,#2F62AC`): [PASS] Lightness band all 3 inside L 0.43–0.78; [PASS] Chroma floor all 3 >= 0.1; [PASS] CVD separation worst all-pairs #CA4B20↔#269573 ΔE 9.9 (deutan) · tritan 10.4; [PASS] Normal-vision floor worst all-pairs #2F62AC↔#269573 ΔE 19.9 (normal); [PASS] Contrast vs surface all 3 >= 3:1
+- **Dark** (`#4BAE87,#D6673F,#5787CE`): [PASS] Lightness band all 3 inside L 0.48–0.7; [PASS] Chroma floor all 3 >= 0.1; [PASS] CVD separation worst all-pairs #D6673F↔#4BAE87 ΔE 8.9 (deutan) · tritan 7.1; [PASS] Normal-vision floor worst all-pairs #5787CE↔#4BAE87 ΔE 17.8 (normal); [PASS] Contrast vs surface all 3 >= 3:1
+
+Dark's tritan figure (7.1) sits in the 6–8 band, which is legal only with secondary encoding. The proposal labels every bar with its sport's name, so it has that.
 
 ### What the cross-check found
 
-- **APCA agrees with WCAG everywhere but one place: muted ink in dark.** At opacity 0.7 it is
-  8.57:1 by WCAG but Lc 60 by APCA, under APCA's Lc 75 floor for body text. Light-on-dark thin
-  text reads lighter than the WCAG figure suggests, and APCA models that. It is the same today
-  (Lc 60). This plan does not change the opacities: that is a component change, outside a
-  palette plan. "Maintenance notes" records it as a follow-up.
-- **The brand red misses AAA in light (6.49:1 on the card).** It is the identity, it passes AA,
-  and changing it would recolour the brand mark.
+- **The sun is quiet in light.** As text or a mark on a light ground it must hold 4.5:1, so sun-11 is a deep amber-brown (`#985602`). The bright sun shows as fills in dark and as the portrait's offset block in light. A reviewer who wants more sun in light can only add it as a fill with no floor; that is the one taste call left.
+- **APCA and WCAG agree on every text pair.** Muted ink is now its own token (`--muted`), not ink at an opacity, so the old dark-theme gap (Lc 60) is closed: Lc 72.3 on the ground, over the muted line's 60.
+- **`--focus-ring` is sky-11, not the ink.** A focused link then differs from its own underline and from hover (`--accent`) by hue: 1.30:1 and 1.15:1 by luminance, which is why the step 7 gate asks only that the two differ.
 
 ## Decisions
 
@@ -188,7 +240,7 @@ He chose neither option and asked that each be weighed. Both are decided here.
 
 | | A · Rock and cloud | **B · Altocumulus (chosen)** | C · Horizon |
 |---|---|---|---|
-| What it adds | the warm neutrals | A, plus the sun as the live dot, the focus ring and one still ripple field | B, plus a cool sky band under the name and pebble dots |
+| What it adds | the palette alone | A, plus one still ripple field | B, plus a cool sky band under the name and pebble dots |
 | Effectiveness | the page agrees with the mark, but nothing says "sunrise" | the story reads at a glance: rock and cloud for ground, the sun only where something is live | strongest picture, but the band covers the portrait below `md` |
 | Bytes shipped on `/` | 0 | about 1 KB gzip of inline SVG, plus about 90 B of CSS | about 0.8 KB gzip, plus a token and its CSS |
 | Bytes on other pages | 0 | 0 (the texture is drawn on `/` only) | 0 |
@@ -197,7 +249,9 @@ He chose neither option and asked that each be weighed. Both are decided here.
 | Best practice | meets every floor | meets every floor; nothing moves, nothing answers the pointer | meets every floor; breaks the small-screen portrait |
 
 **Chosen: B.** It is the only direction that tells the 6 am story without costing the small-screen
-portrait. **Runner-up: A**, the same palette without the texture, if a reviewer finds the ripple
+portrait. (Amended 14 Dec: B first also gave the live dot the sun's colour. The redesign
+proposal has no live dot, since it cut the Now card's pulse as a pulse on nothing live, so that
+part is dropped.) **Runner-up: A**, the same palette without the texture, if a reviewer finds the ripple
 too busy behind the card.
 
 ### Texture: the site's own tools, no library
@@ -235,35 +289,21 @@ Each token's comment carries its OKLCH source, so the choice can be re-made by l
 
 ## The brand mark in the redesign
 
-Where it shows today (found with
-`grep -rln "markSvg\|BrandMark\|brand-mark\|/brand/" src public`):
-
-| Place | File | In this plan |
-|---|---|---|
-| The intro card's `<h1>`, at `1.4em` | `src/components/IntroCard.astro:214` | unchanged. The ripple keeps one mark-width clear of it: the rays are its thinnest ink and the first thing a texture would muddy. |
-| The tab icon (`/brand/mark.svg`), and `public/favicon.ico` frozen | `src/layouts/BasicLayout.astro:194`, `src/pages/brand/` | unchanged |
-| The share image `public/preview.jpg`, a render of the intro card | `tests/content.test.ts` (the recipe sits beside the gate) | **re-render**, step 8: the card's ground and ink change |
-| The `/design` specimen, and the share card's top-right chip | `src/pages/design.astro`, `src/lib/share-card.ts` | unchanged; both call `markSvg` |
-| `llms.txt` | `src/pages/llms.txt.ts:278` | unchanged; it links `/brand/mark.svg` |
-
-**No new place is added.** DESIGN.md's Brand Mark rules decide the places that were looked at:
-
-- The page header, the 404 and the footer are refused by its Don't: "Draw it where a control's
-  own mark belongs".
-- `/training`'s year summary was considered and refused. That page has room for words, so the
-  mark's bar would have to name its scale (the Data Visualization rules). It would also sit
-  next to a different bar, the year's kilometres. The mark's job is identity, not a second
-  chart.
-
-**How the photo and the mark speak to each other:**
-
-- The photo gives the page its sky, ground and ink.
-- The mark stays the sun he draws for himself: fetched or rendered by `markSvg`, never redrawn,
-  and drawn in `--brand-ink` over `--progress-track` in both themes. Neither token changes.
-- The photo's real sun colour goes only to the live dot, the thing that says "now".
-
-The two never share a colour, so the mark is never recoloured. That keeps DESIGN.md's Don't,
-"Recolor it".
+- **Shape and rule unchanged.** `markSvg` draws it; it never chooses a colour; it is drawn in
+  `--brand-ink` over `--progress-track` and never recoloured by itself (`DESIGN.md`, "Recolor
+  it").
+- **The ink is a new value**, because no colour is kept by default: sun-11 `#985602` in light,
+  sun-9 `#FFB15E` in dark, over sun-5 (`#FFD3AD` / `#4E2C01`). Measured on both grounds: 5.54:1
+  and 5.28:1 in light, 10.73:1 and 10.22:1 in dark; on its own track 4.14:1 light, 6.95:1 dark.
+  The canvas shows it on all four grounds.
+- **Its places are the redesign proposal's call, not this plan's.** The proposal's home page
+  draws no intro card and no mark. The tab icon (`/brand/mark.svg`), the frozen
+  `public/favicon.ico`, `/design`'s specimen, the share card's chip and `llms.txt`'s link stay
+  where they are and take the new ink from the tokens. `public/preview.jpg` is re-rendered in
+  step 8.
+- The frozen `public/favicon.ico` cannot re-tone: it is a raster with no rasteriser in the build.
+  Re-export it by hand from `/brand/mark.svg` in the same PR, or record it as frozen in the old
+  ink.
 
 ## Alternatives to React Bits
 
@@ -346,6 +386,9 @@ The ideas behind the plan, and how it differs:
 
 ## Current state
 
+- **This plan colours the redesign proposal's pages.** The excerpts below are today's tree at
+  `354c5da`; the redesign's earlier PRs change the pages around them. Where an excerpt names an
+  element the proposal removes (the intro card, the Now card), follow the proposal.
 - `src/layouts/BasicLayout.astro:473-502` holds the two token blocks, which `src/lib/palette.ts`
   reads as text at build time:
 
@@ -378,8 +421,9 @@ The ideas behind the plan, and how it differs:
   outline-offset: 3px`. Its comment says a shared rule was "the owner's call to make
   separately". That call is this plan. Its colour also matches the hover colour, which
   `DESIGN.md`'s Interaction States Do ("draw it apart from hover") asks against.
-- **The live dot is one component, `src/components/Pulse.astro`**, worn by the Now card and by
-  `/training`'s current week. `tests/build-output.test.ts` (around line 1397) asserts that the
+- **The live dot is one component, `src/components/Pulse.astro`**, worn today by the Now card and
+  by `/training`'s current week. The redesign proposal draws no live dot on any page, so this
+  plan gives it no colour (step 2). `tests/build-output.test.ts` (around line 1397) asserts that the
   dot holds at least 3:1 against its surface on every page that wears it.
 - **Below `md`, the portrait is painted behind the intro card's type, under a scrim**
   (`src/components/IntroCard.astro:291` and the `.intro-type` rule after line 315).
@@ -412,24 +456,25 @@ The ideas behind the plan, and how it differs:
 
 **In scope**:
 
-- `src/layouts/BasicLayout.astro` (five token values per theme, one new token, one shared
-  focus rule)
-- `src/components/EventsLink.astro` (its focus rule moves to the shared one)
+- `src/layouts/BasicLayout.astro` (every colour token in both blocks, six new role tokens, one
+  shared focus rule)
+- `src/components/EventsLink.astro`, or its successor in the redesign (its focus rule moves to the
+  shared one)
 - `src/lib/sky-texture.ts` (create)
-- `src/components/IntroCard.astro` (draw the texture)
-- `src/content/design.ts` (the new token's job; one Do and one Don't about the texture)
-- Comments that quote today's neutral hexes as current values (listed in "Current state")
+- the redesign's home component that holds the who block (draw the texture)
+- `src/content/design.ts` (the new tokens' jobs; one Do and one Don't about the texture)
+- Comments that quote today's hexes as current values (listed in "Current state")
 - `DESIGN.md`, `design_tokens.json` (regenerated, never hand-edited)
-- `public/preview.jpg` (re-rendered by its recipe)
+- `public/preview.jpg` (re-rendered by its recipe), and `public/favicon.ico` (see "The brand
+  mark in the redesign")
 - `CLAUDE.md` (one sentence: the second module that writes numbers)
 - `tests/palette-contrast.test.ts`, `tests/sky-texture.test.ts` (create)
 
 **Out of scope**:
 
-- `--brand-ink`, `--accent`, `--shadow`, `--progress-*`, `--sport-*`. The brand and the data
-  keep their colours.
-- `src/lib/brand-mark.ts` and every brand-mark placement.
-- The opacities that make muted ink (a follow-up; see "Maintenance notes").
+- What is on each page: the redesign proposal decides it.
+- The finisher patches' own colours (organiser colours, flag lines, black base): content.
+- `src/lib/brand-mark.ts`, the mark's shape and its places.
 - Any animation. The texture is still.
 - Any dependency.
 - The photo file, and any crop or trace of it.
@@ -438,37 +483,38 @@ The ideas behind the plan, and how it differs:
 
 - Branch: `plan/050-sunrise`
 - Conventional commits, one per step, for example
-  `feat(design): re-tone the ground and ink from the sunrise photo (plan 050)`.
+  `feat(design): colour the redesign from the sunrise photo (plan 050)`.
 - Push through `~/.config/bin/gh-bot git` and open one PR. It merges on green.
 
 ## Steps
 
-### Step 1: Re-tone the ground, card, edge and ink
+### Step 1: Set every token to the new palette
 
-In `src/layouts/BasicLayout.astro`, set `--background`, `--card-background`, `--card-border`
-and `--text` to the new values in "The palette, role by role", in both blocks. Replace each
-trailing comment with its source, for example `/* sunrise cloud: oklch(0.987 0.006 75) */`.
-Keep the selector shape, which three readers depend on.
+In `src/layouts/BasicLayout.astro`, set every token in "Every token" to its new value, in both
+blocks, and add the new ones (`--muted`, `--track`, `--patch-hairline`, `--sport-swim`,
+`--chart-swim`, `--ride-track`, `--run-track`). Each trailing comment carries its scale step
+and OKLCH source, for example `/* rock-1: oklch(0.988 0.004 68) */`. Keep the selector shape,
+which three readers depend on. Remove `--sport-ride-on-ink`, `--sport-run-on-ink`,
+`--status-live` and `--status-halo` only with their last wearer; while one remains, STOP and
+report.
 
-Then update the comments listed under "Current state" that quote an old neutral as today's
-value. Where a comment records a past measurement, leave the number and add the date it was
-measured.
+Then update the comments listed under "Current state" that quote an old hex as today's value.
+Where a comment records a past measurement, leave the number and add the date it was measured.
 
 **Verify**: `pnpm check` exits 0. Then
-`grep -c "FDFAF6\|F8F4EF\|E9E3DC\|120F0D\|100F0D\|1A1715\|322C29\|FAF6F2" src/layouts/BasicLayout.astro`
-returns 8.
+`grep -c "FDFBF8\|F9F5F2\|DCD6D0\|1A1612\|100E0C\|171412\|332E2A\|F4EFEB" src/layouts/BasicLayout.astro`
+returns 8, and no hex from the "Today" column remains in either block.
 
-### Step 2: Give the live dot the sun's colour
+### Step 2: No colour for the live dot
 
-Set `--status-live` and `--status-halo` to `#C3610D` (light) and `#FEB556` (dark).
+The redesign proposal has no live dot. This plan sets no `--status-live` or `--status-halo`
+value. If `src/components/Pulse.astro` still has a wearer when this plan runs, STOP and report:
+whether it stays is the proposal's call.
 
-**Verify**: `pnpm test -- tests/build-output.test.ts tests/training-page.test.ts` passes. The
-dot's 3:1 gate covers both pages that wear it.
+### Step 3: One focus ring, in sky-11
 
-### Step 3: One focus ring, in the ink
-
-1. Add `--focus-ring` to both token blocks: `#120F0D` light, `#FAF6F2` dark, each with a
-   comment saying it is the ink's value by choice, not by coupling.
+1. Add `--focus-ring` to both token blocks: `#2B5591` light, `#A0C0EE` dark (sky-11), each
+   with a comment saying it is drawn apart from hover (`--accent`) by hue.
 2. In the same file's global styles, add one rule, in its own selector list (never shared with
    a hover rule):
 
@@ -500,8 +546,7 @@ Create `src/lib/sky-texture.ts`, exporting `rippleSvg(): string`. It must:
   `0 0 1000 600` viewBox. An arc is drawn where the field, sampled at 2.5 wavelengths across
   and 1.2 down, is high, and more often towards the right. Segments are 10–34 units, gaps
   6–40, bulges 2–5;
-- **leave a clear zone of one mark-width around the `<h1>`'s mark**: the top-left 12% × 20% of
-  the viewBox;
+- **leave the top-left 12% × 20% of the viewBox clear**, where the who block's portrait sits;
 - **stroke with `var(--card-border)`** at 1.5 with `vector-effect="non-scaling-stroke"`,
   `fill="none"`, and carry `aria-hidden="true"`, `focusable="false"` and
   `preserveAspectRatio="xMaxYMin slice"`;
@@ -512,22 +557,26 @@ names both modules.
 
 **Verify**: `pnpm check` exits 0. The SVG is at most 1,200 B gzip (the measured draft was 975).
 
-### Step 5: Draw the texture behind the intro card, only where it may be
+### Step 5: Draw the texture behind the who block, only where it may be
 
-In `src/components/IntroCard.astro`, add the SVG as the card's first child, inside a
-`<div class="texture">` that:
+The redesign proposal's home page has no intro card. Its **who block** (the portrait, the name,
+the roles line, the quote and the links) does the same job, so the texture goes there. In the
+component that holds it, add the SVG as the block's first child, inside a `<div class="texture">`
+that:
 
-- is absolutely positioned over the card, with no pointer events;
-- is `display: none` below `md` (48rem; the portrait sits behind the type there);
+- is absolutely positioned over the block, with no pointer events, and sits under the block's
+  other children;
+- is `display: none` below `md` (48rem);
 - is hidden under the high-contrast and forced-colours settings:
 
   ```css
   @media (prefers-contrast: more), (forced-colors: active) { .texture { display: none } }
   ```
 
-There is no animation, and no `motion-safe:` rule is needed.
+There is no animation, and no `motion-safe:` rule is needed. The canvas's home boards at 1440
+show it in both themes (59 arcs, 924 B gzip in the mock).
 
-**Verify**: `pnpm test -- tests/mobile-hero-contrast.test.ts tests/rendered-html.test.ts tests/card-fill.test.ts` passes.
+**Verify**: `pnpm test -- tests/rendered-html.test.ts tests/card-fill.test.ts` passes.
 
 ### Step 6: Write the texture into the design system
 
@@ -549,17 +598,17 @@ Create `tests/palette-contrast.test.ts`. It reads each token with `token()` from
 
 - every "text" row of "Every pair, measured" is at least 4.5:1, unrounded;
 - every "graphic" row is at least 3:1, unrounded;
-- muted ink is measured as `--text` at opacity 0.7 over the surface (use `over`);
+- `--muted` is measured as a text pair on both grounds;
 - `--focus-ring` differs from `--accent` in both themes (focus is drawn apart from hover).
 
 Open the file with a line saying what the suite is for (the docs-drift gate asks for one).
 
-**Verify**: `pnpm test -- tests/palette-contrast.test.ts` passes. Then set light `--status-live`
-to the photo's own `#FEB556`, run it again, see it fail, and put the value back.
+**Verify**: `pnpm test -- tests/palette-contrast.test.ts` passes. Then set light `--muted` to
+rock-8 (`#B7B0A8`), run it again, see it fail, and put the value back.
 
 ### Step 8: Re-render the share image
 
-`public/preview.jpg` is a render of the intro card, and the card's ground and ink changed.
+`public/preview.jpg` is a render of the home page's identity block, and its ground and ink changed.
 Follow the recipe beside the gate in `tests/content.test.ts` (`describe("public/preview.jpg"`).
 It is acceptance criteria: reproduce the composition, change nothing else.
 
@@ -594,7 +643,7 @@ the new `--card-background` to within 2 in each channel.
   - `rippleSvg()` returns the same string on two calls;
   - the string contains no `#` colour literal, and contains `aria-hidden="true"` and
     `var(--card-border)`;
-  - no arc starts inside the mark's clear zone;
+  - no arc starts inside the clear zone (the top-left 12% × 20%);
   - the gzip size is at most 1,200 B;
   - the built `/` carries the guard media query, and the `.texture` rule sits under `md`.
 
@@ -613,7 +662,7 @@ Model both on `tests/palette.test.ts`.
 
 Stop and report if:
 
-- any row with a floor fails in either theme, in step 7's test or in the dot's own gate;
+- any row with a floor fails in either theme, in step 7's test;
 - a test asks for a new design-system section, rather than lines in Colors: that moves the
   `/design` entrance ladder (see the note on 048 and 049 in `plans/README.md`);
 - the shared focus rule changes a control's measured box in `tests/control-geometry.test.ts`
@@ -625,14 +674,9 @@ Stop and report if:
 
 - The texture's numbers come from one photo. If he picks another photo later, re-measure; do
   not tune by eye.
-- **Follow-up, not in this plan: muted ink in dark.** APCA puts ink at opacity 0.7 on the dark
-  card at Lc 60, under its Lc 75 body floor, though WCAG gives 8.57:1. Raising those opacities
-  to 0.8 in dark gives Lc 73. It is a component change across `WeekRow.astro`, `Patch.astro`
-  and the pages that set an opacity, so it wants its own plan.
 - The training wiki's share-card renderer (`hermes-training-wiki`, `tools/bft_card.py`) reads
-  the published tokens. Its cards take the new ground and ink on its next run; tell its owner
-  when this merges.
+  the published tokens. Every one of them changes, so tell its owner when this merges.
 - The redesign's PR 4 will put the anti-slop lint into `./gate`. Step 9's manual run then
   becomes part of the gate.
-- The review should check that the brand mark is unchanged: same function, same ink, same
-  places.
+- The review should check that the brand mark's shape and rule are unchanged: same function,
+  one ink, and no new places.
