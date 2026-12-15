@@ -281,7 +281,11 @@ export const GET: APIRoute = ({site}) => {
         "",
         "## Projects",
         "",
-        ...PROJECTS.map((project) => `- [${project.name}](${project.repo_url}): ${project.description}`),
+        // A PRIVATE ENTRY PRINTS NO LINK, because its repo is a 404 for every reader but him;
+        // see `Project` in `src/content/home.ts`. One with a label prints it as plain text.
+        ...PROJECTS.map((project) => project.repo_url
+            ? `- [${project.name}](${project.repo_url}): ${project.description}`
+            : `- ${project.name ? `${project.name}: ` : ""}${project.description}`),
         "",
         "## Elsewhere",
         "",

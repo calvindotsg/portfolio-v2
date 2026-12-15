@@ -299,11 +299,25 @@ describe("dist/", () => {
             }
             expect(row, `${event.name}'s country must be on its own line`).toContain(event.country);
         }
+        // TWO KINDS OF ENTRY. A public repo is keyed by its link and must carry its own name as
+        // the label; a private one is keyed by its line and must carry NO link at all, since its
+        // repo is a 404 for every reader but him. Its label, where it has one, leads the line.
+        // Both kinds are asserted present, so a list that loses either kind is red here.
+        expect(PROJECTS.some((p) => p.repo_url), "there must be a public project").toBe(true);
+        expect(PROJECTS.some((p) => !p.repo_url), "there must be a private project").toBe(true);
         for (const project of PROJECTS) {
-            const row = rowFor(`${project.name}'s repo link`, `](${project.repo_url})`);
-            expect(row, `${project.name} must be the label on its own repo link`)
-                .toContain(`[${project.name}](`);
-            expect(row, `${project.name} must quote its description`).toContain(project.description);
+            if (project.repo_url) {
+                const row = rowFor(`${project.name}'s repo link`, `](${project.repo_url})`);
+                expect(row, `${project.name} must be the label on its own repo link`)
+                    .toContain(`[${project.name}](`);
+                expect(row, `${project.name} must quote its description`).toContain(project.description);
+            } else {
+                const row = rowFor(`the private project "${project.description}"`, project.description);
+                expect(row, `"${project.description}" is private, so its line may carry no link`)
+                    .not.toMatch(/\]\(|https?:\/\//);
+                expect(row, `"${project.description}" must be its own list item, led by its label`)
+                    .toBe(`- ${project.name ? `${project.name}: ` : ""}${project.description}`);
+            }
         }
 
         // EVERY BUILT PAGE MUST BE LINKED, which nothing asserted: the whole `## Pages`

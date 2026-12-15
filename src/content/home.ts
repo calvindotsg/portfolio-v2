@@ -85,63 +85,54 @@ export const CAREER: {
 }]
 
 /**
- * The open-source tools, for `/llms.txt`. Not rendered on any page — the bento grid has
- * no room and gained none for this.
+ * What he is building, for `/llms.txt` today and for the home page's Building block once the
+ * redesign draws it. No page renders it yet.
  *
- * WHY IT LIVES HERE AND NOT IN `llms.txt` ITSELF. The file it feeds used to be a
- * hand-written `public/llms.txt`, and it had drifted twice over: it paraphrased the
- * descriptions rather than quoting them, and it omitted `homebrew-tap` completely — while
- * listing `granola-to-minutes`, which the profile README does not. A fact
- * written down in two places diverges; this file is the one place the rest of the site
- * already treats as the source of truth, so putting it here means the endpoint is
- * derived and the drift class is closed rather than the wording merely corrected.
+ * WHY IT LIVES HERE AND NOT IN `llms.txt` ITSELF. The file it feeds used to be a hand-written
+ * `public/llms.txt`, and it drifted: it paraphrased the descriptions rather than quoting them.
+ * A fact written down in two places diverges; this file is the one place the rest of the site
+ * already treats as the source of truth, so the endpoint is derived from it.
  *
- * THE SOURCE IS CALVIN'S OWN PROFILE README (github.com/calvindotsg/calvindotsg), read
- * 2026-07-30 — his selection, in his wording, because `llms.txt` is a self-description
- * and the alternative is me summarising a summary. DO NOT REBUILD IT FROM THE GITHUB
- * REPOS API: that gets the membership wrong, because it needs an invented inclusion rule
- * ("public, has a description") which pulls in tools he does not lead with — and because
- * a rule of that shape answers from repository METADATA rather than from his editorial
- * choice, so its membership moves whenever the metadata does and nobody decides anything.
- * This note used to make that point with a "not a fork" predicate that dropped
- * `portfolio-v2`; leaving the fork network inverted it, which demonstrates the failure
- * mode rather than being an exception to it. A curated list is not a stale API — it is
- * the answer to a different question, and it is the question `llms.txt` asks.
+ * THE MEMBERSHIP, THE ORDER AND EVERY WORD ARE HIS, and each has a record. The list and its
+ * order are the Building block he sent on 15 Dec 2026 09:53:00 SGT (record dc68f159), which
+ * also dropped `granola-to-minutes` and `homebrew-tap`. Each repo's line is the one he picked on
+ * 28 Nov (record d07b8c78): that repo's own line from his profile README, cut to one line, so
+ * the site and the READMEs say the same; mac-upkeep's is his first-person rewording of 30 Nov
+ * (record 9e507e4e). The LLM wiki line is his "Describe, no name" of 28 Nov (record bf1968ec),
+ * and the Claude Code line is his pick of 15 Dec 09:59:22 SGT (record 1c7b4113), with no name.
+ * No line ends with a period: each is a caption, not a sentence.
  *
- * ONE PUBLIC REPO IS DELIBERATELY ABSENT, and the reason changed on 2026-08-16.
- * `granola-to-minutes` used to be absent because the README omitted it — noted here as an
- * editorial call to revisit. It was revisited: the README added it, so this list did too,
- * and the two agree again. `cc-menubar` stays out on different grounds — it was archived
- * that day and deprecated in the tap, so listing it as current work would be the same
- * drift pointing the other way. Neither is a gap to "helpfully" close from the repos API,
- * which is what the paragraph above is about.
+ * DO NOT REBUILD IT FROM THE GITHUB REPOS API. Membership is his editorial choice, not a rule
+ * over repository metadata: two entries are private repos a visitor cannot open, and public
+ * repos he left out are not a gap to "helpfully" close. A line here is a self-description, so
+ * a commit date is never evidence that one has expired. Ask; do not audit.
  *
- * MAINTAINED BY HAND, with the cost named. The obvious alternative is the pattern
- * {@link GOALS} uses — a scheduled job writing a bot-owned JSON — and it was built here
- * and then deleted, because these change a few times a year where kilometres change
- * daily, and because a bot cannot curate. The cost is that this list is exactly as
- * current as the profile README; when that changes, change this.
+ * A PRIVATE ENTRY HAS NO `repo_url`, because a link to a private repo is a 404 for every reader
+ * but him. It may carry a plain `name` as its label (the LLM wiki) or none at all (the Claude
+ * Code line), and the label is never the repository's name. The type cannot tell a private repo
+ * from a public one — giving an entry a `repo_url` simply makes it public — so what it does hold
+ * is the other half: an entry with a link must have a name to label it.
+ *
+ * MAINTAINED BY HAND, with the cost named. A scheduled job writing a bot-owned JSON was built
+ * here once and deleted, because these change a few times a year and a bot cannot curate.
  */
-export const PROJECTS: {
-    name: string
-    description: string
-    repo_url: string
-}[] = [{
+export type Project =
+    | {name: string, description: string, repo_url: string}
+    | {name?: string, description: string, repo_url?: never}
+
+export const PROJECTS: Project[] = [{
     name: "portfolio-v2",
-    description: "My personal landing page calvin.sg: who I am, what I'm working on now, and a live tracker for this year's cycling and running goals.",
+    description: "My personal site, calvin.sg, with pages that update themselves from Strava overnight",
     repo_url: "https://github.com/calvindotsg/portfolio-v2"
 }, {
-    name: "granola-to-minutes",
-    description: "Why should a year of meeting notes stay locked in one vendor's storage? A CLI that migrates Granola's AI summaries, transcripts and human notes into Minutes-native markdown you keep.",
-    repo_url: "https://github.com/calvindotsg/granola-to-minutes"
+    name: "LLM wiki",
+    description: "My AI agents keep it on the Karpathy LLM-wiki pattern: training first, now much more"
+}, {
+    description: "My private Claude Code setup: skills, hooks and an orchestrator that runs my coding sessions and asks me only what needs me"
 }, {
     name: "mac-upkeep",
-    description: "Why do dev tools scatter caches and updates across macOS with no coordinated cleanup? A zero-config CLI that runs unified maintenance on boot and weekly via launchd.",
+    description: "My Mac’s upkeep in one CLI, no config: caches, updates, Brewfile and git sync on boot and weekly via launchd",
     repo_url: "https://github.com/calvindotsg/mac-upkeep"
-}, {
-    name: "homebrew-tap",
-    description: "Why ship install instructions when `brew install` exists? A personal tap that turns every CLI above into a one-line install on macOS, auto-bumped by release-please dispatch.",
-    repo_url: "https://github.com/calvindotsg/homebrew-tap"
 }]
 
 /**
