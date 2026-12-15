@@ -165,12 +165,20 @@ export const ABOUT_ME: {
     description: string[]
 } = {
     description: [
-        "Wake me before sunrise and I'd call you crazy. Cycling? Count me in! A long run? Anytime!"
+        "Cycling? Count me in! A long run? Anytime!"
     ]
 }
 
 /**
- * The intro card's hero stack — the first line is the `<h1>` greeting and carries the brand mark,
+ * Written once, read three times: as the intro card's `<h1>`, as {@link METADATA.full_name} and
+ * inside {@link METADATA.title}. It lives here rather than in `site.ts` because `site.ts` already
+ * reads this module, so the import can only run this way. The headline is his pick of 28 Nov 2026
+ * 09:55:40 SGT, record 9d682b61: "just "Calvin Loh" is good", which retired "Hi, I'm Calvin".
+ */
+export const FULL_NAME = "Calvin Loh"
+
+/**
+ * The intro card's hero stack — the first line is the `<h1>`, his name, and carries the brand mark,
  * the rest are taglines drawn as paragraphs, and THE JOB LINE IS DERIVED like every other
  * statement of the job on this site. The card splits the array, so a line added here is a
  * tagline wherever it sits after the first; see `src/components/IntroCard.astro`.
@@ -249,7 +257,7 @@ export const WELCOME: {
     mark_label: "Calvin's mark — its bar is {percent}% full, the average of this year's "
         + "cycling and running goals",
     portrait_alt: "Calvin smiling and making a peace sign, in a black T-shirt in front of green leaves",
-    description: ["Hi, I'm Calvin", "Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
+    description: [FULL_NAME, "Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
 }
 
 /**

@@ -321,7 +321,6 @@ Don't:
 Words Calvin wrote himself, which the design lint's copy rule lets through. Each exempts only
 its own words, and each names the record or commit that shows he wrote it.
 
-- "Hi, I'm Calvin" — the intro card's greeting, in his own first commit of this site, commit 106ffca. His record 9d682b61 replaces it with his name in the homepage rebuild.
 - "Cycling? Count me in! A long run? Anytime!" — the homepage quote, his own words: record 8846e15c wrote it, record 8fdadc07 picked today's cut and record 9771183b cut it to this line for the rebuild.
 
 ## Waivers
