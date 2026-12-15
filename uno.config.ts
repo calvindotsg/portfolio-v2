@@ -121,6 +121,13 @@ export default defineConfig({
          * resolve in PRESET ORDER, so this has to sit above it in the list to win; below it the
          * probe emitted zero guarded rules and looked exactly like a working config.
          *
+         * THAT ORDER IS MEASURED HERE, NOT DOCUMENTED. unocss.dev/config/, /config/presets and
+         * /config/variants say nothing about which preset's variant wins (read 16 Dec 2026), so an
+         * UnoCSS upgrade could change it with no changelog line. The guard is the
+         * `(hover: hover)` gate in tests/build-output.test.ts: moving this preset below
+         * `presetWind3` turned it red on all nine built pages (measured 16 Dec 2026), so no
+         * separate order test is needed.
+         *
          * THIS IS NOT A LOSS ON TOUCH, and the site's own prose has been saying so for three
          * revisions: `text-link` exists because a hover colour is the one cue that cannot survive
          * a phone, Patch.astro says "there is no hover on a phone", and tests/build-output.test.ts
