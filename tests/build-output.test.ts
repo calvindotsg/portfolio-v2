@@ -299,11 +299,33 @@ describe("dist/", () => {
             }
             expect(row, `${event.name}'s country must be on its own line`).toContain(event.country);
         }
+        // TWO KINDS OF ENTRY. A public repo is keyed by its link and must carry its own name as
+        // the label. A private one has no URL a reader can open, so it is a fact in the prose
+        // ABOVE the first H2 (every H2 item must be a link, see the spec test below), on a line
+        // that carries no link at all and is led by its label where it has one. Both kinds are
+        // asserted present, so a list that loses either kind is red here.
+        expect(PROJECTS.some((p) => p.repo_url), "there must be a public project").toBe(true);
+        expect(PROJECTS.some((p) => !p.repo_url), "there must be a private project").toBe(true);
+        const firstH2 = lines.findIndex((line) => line.startsWith("## "));
         for (const project of PROJECTS) {
-            const row = rowFor(`${project.name}'s repo link`, `](${project.repo_url})`);
-            expect(row, `${project.name} must be the label on its own repo link`)
-                .toContain(`[${project.name}](`);
-            expect(row, `${project.name} must quote its description`).toContain(project.description);
+            if (project.repo_url) {
+                const row = rowFor(`${project.name}'s repo link`, `](${project.repo_url})`);
+                expect(row, `${project.name} must be the label on its own repo link`)
+                    .toContain(`[${project.name}](`);
+                expect(row, `${project.name} must quote its description`).toContain(project.description);
+            } else {
+                const at = lines.findIndex((line) => line.endsWith(project.description));
+                expect(at, `the private project "${project.description}" must appear in llms.txt`)
+                    .toBeGreaterThan(-1);
+                expect(at, `"${project.description}" is private, so it belongs in the prose above the first H2`)
+                    .toBeLessThan(firstH2);
+                expect(lines[at], `"${project.description}" is private, so its line may carry no link`)
+                    .not.toMatch(/\]\(|https?:\/\//);
+                if (project.name) {
+                    expect(lines[at], `"${project.description}" must be led by its label`)
+                        .toBe(`- ${project.name}: ${project.description}`);
+                }
+            }
         }
 
         // EVERY BUILT PAGE MUST BE LINKED, which nothing asserted: the whole `## Pages`

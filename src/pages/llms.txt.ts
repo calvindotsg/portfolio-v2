@@ -1,6 +1,6 @@
 import type {APIRoute} from "astro"
 import {DESIGN_PAGE} from "../content/design"
-import {ABOUT_ME, CAREER, PROJECTS} from "../content/home"
+import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
 import {NEXT_RACE, PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {LINKS, METADATA, PAGE_HEADER} from "../content/site"
@@ -140,6 +140,10 @@ export const GET: APIRoute = ({site}) => {
     const abandoned = EVENTS.filter((event) => patchState(event) === "dnf")
     const upcoming = EVENTS.filter((event) => patchState(event) === "booked")
     const cancelled = EVENTS.filter((event) => patchState(event) === "cancelled")
+    // A type guard rather than a cast, so `name` and `repo_url` are strings on the linked half.
+    const publicProjects = PROJECTS.filter((project): project is Project & {repo_url: string} =>
+        typeof project.repo_url === "string")
+    const privateProjects = PROJECTS.filter((project) => !project.repo_url)
 
     const body = [
         `# ${METADATA.full_name}`,
@@ -205,6 +209,14 @@ export const GET: APIRoute = ({site}) => {
         "",
         ...(upcoming.length ? upcoming.map(run) : ["- nothing scheduled"]),
         "",
+        // A PRIVATE PROJECT IS A FACT, NOT A FILE, so it sits up here in the prose rather than
+        // under `## Projects`: the spec makes every H2 item a `[name](url)` link, and a private
+        // repo has no URL any reader but him can open. See `Project` in `src/content/home.ts`.
+        ...(privateProjects.length
+            ? ["Also building, in private repositories with no public page:", "",
+                ...privateProjects.map((project) =>
+                    `- ${project.name ? `${project.name}: ` : ""}${project.description}`), ""]
+            : []),
         "## Pages",
         "",
         // EACH PAGE IS CALLED WHAT THE SITE CALLS IT. These labels were hand-written as
@@ -281,7 +293,7 @@ export const GET: APIRoute = ({site}) => {
         "",
         "## Projects",
         "",
-        ...PROJECTS.map((project) => `- [${project.name}](${project.repo_url}): ${project.description}`),
+        ...publicProjects.map((project) => `- [${project.name}](${project.repo_url}): ${project.description}`),
         "",
         "## Elsewhere",
         "",
