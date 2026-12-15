@@ -177,11 +177,14 @@ describe("the palette read out of the block that declares it", () => {
  *
  * "Worn" means a `var(--token)` reference somewhere in what ships: every page's HTML (inline
  * styles and inline blocks) and every emitted CSS chunk. The declaration in the theme block is
- * `--token:` and never a `var(`, so a token does not count as wearing itself.
+ * `--token:` and never a `var(`, so a token does not count as wearing itself. `/design` is left
+ * out of the walk: a specimen there draws a token to SHOW it, so it would count a token as worn
+ * the day somebody drew a sample of it, with no real page wearing it.
  */
 describe("the tokens no page wears yet, and the roles that say so", () => {
     const shipped = () => [
-        ...builtPages().map((page) => readFileSync(page, "utf8")),
+        ...builtPages().filter((page) => !page.startsWith("dist/design"))
+            .map((page) => readFileSync(page, "utf8")),
         ...cssChunks().map(({css}) => css),
     ].join("\n");
     const worn = (text: string, token: string) =>
@@ -213,8 +216,9 @@ describe("the tokens no page wears yet, and the roles that say so", () => {
  * (SC 1.4.11), in both themes, never rounded — 4.499 fails. The values are read from the sheet
  * the site ships rather than typed here, so a re-tone that drops a pair under its floor is red
  * without anyone remembering this list. The pairs the existing tokens are drawn in are gated
- * where they are drawn (`tests/patch-wall.test.ts`, `tests/build-output.test.ts`); the two
- * goal-track rows for ride and run are here because their tracks are new.
+ * where they are drawn (`tests/patch-wall.test.ts`, `tests/build-output.test.ts`). The ride
+ * goal-track row is here beside the new run and swim ones, so the three goal bars are
+ * measured as one set.
  */
 describe("the contrast of every pair the new tokens are drawn in", () => {
     const TEXT = 4.5;
@@ -228,6 +232,9 @@ describe("the contrast of every pair the new tokens are drawn in", () => {
         ["--chart-ride", "--background", MARK],
         ["--chart-run", "--background", MARK],
         ["--chart-swim", "--background", MARK],
+        ["--chart-ride", "--card-background", MARK],
+        ["--chart-run", "--card-background", MARK],
+        ["--chart-swim", "--card-background", MARK],
         ["--chart-ride", "--track", MARK],
         ["--chart-run", "--track", MARK],
         ["--chart-swim", "--track", MARK],

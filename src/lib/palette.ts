@@ -83,7 +83,7 @@ function themeBlocks(source: string): Record<string, Record<string, string>> {
 /**
  * THIS THROWS RATHER THAN EXPORTING AN EMPTY LIST, AND THAT IS THE POINT.
  *
- * A parser that quietly returned nothing would render a page with fifteen blank cells, a spec
+ * A parser that quietly returned nothing would render a page with a blank cell per token, a spec
  * with an empty table and a green build — the same silent-staleness failure every surface here
  * was built to make impossible. The layout is a file somebody edits, so the failure has to be
  * loud at the moment it happens: `astro build` stops with the message below.
