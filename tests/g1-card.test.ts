@@ -24,6 +24,29 @@ vi.mock("../src/data/strava-progress.json", () => ({
     default: new Proxy({}, {get: (_, key: string) => (state.progress as Record<string, unknown>)[key]}),
 }));
 
+// The closing line reads the stored weeks; a fixed fixture keeps the nightly bot from moving the
+// figure under this test, and puts sessions on both sides of each New Year so the calendar-date
+// rule (not the spine's Monday rule) is what the figure proves.
+vi.mock("../src/data/weeks", () => {
+    const session = (id: string, sport_type: string, start_local: string, metres: number) =>
+        ({id, sport_type, start_local, metres, moving_seconds: 60, elapsed_seconds: 60});
+    return {WEEKS: new Map([
+        ["2026-W01", {sessions: [
+            session("1", "Ride", "2025-12-31T07:00:00Z", 50000),
+            session("2", "Run", "2026-01-01T07:00:00Z", 10000),
+        ]}],
+        ["2026-W30", {sessions: [
+            session("3", "Ride", "2026-07-20T07:00:00Z", 100049),
+            session("4", "TrailRun", "2026-07-21T07:00:00Z", 2500),
+        ]}],
+        ["2026-W53", {sessions: [
+            session("5", "Run", "2026-12-31T07:00:00Z", 5000),
+            session("6", "Ride", "2027-01-01T07:00:00Z", 80000),
+            session("7", "Swim", "2026-12-30T07:00:00Z", 1500),
+        ]}],
+    ])};
+});
+
 const {default: YearSoFar} = await import("../src/components/YearSoFar.astro");
 
 async function render(date: string, progress: typeof state.progress) {
@@ -80,7 +103,8 @@ describe("G1 on the plan's example day, 14 March 2027", () => {
         const doc = await render("2027-03-14", MARCH);
         const last = doc.querySelector(".so-far-last");
         expect([...(last?.querySelectorAll("p") ?? [])].map((p) => p.textContent))
-            .toEqual(["2026", "Ran 691.4 km · rode 3,735.2 km"]);
+            // Ran 10 + 2.5 (trail) + 5 = 17.5 km; rode only the 100.049 km of 2026, floored to 100.0.
+            .toEqual(["2026", "Ran 17.5 km · rode 100.0 km"]);
         expect(last?.querySelector("a")).toBeNull();
     });
 });
@@ -90,6 +114,15 @@ describe("G1's two quiet cases", () => {
         // On 10 January the run line is 42.3 km, under 5% of 1,650 (82.5).
         const rows = rowsOf(await render("2027-01-10", {...MARCH, running_km: 30, updated_at: "2027-01-09"}));
         expect(rows.every((r) => r.line === null)).toBe(true);
+    });
+
+    it("draws no tick where no words state the line", async () => {
+        const doc = await render("2027-01-10", {...MARCH, running_km: 30, updated_at: "2027-01-09"});
+        expect(doc.querySelectorAll(".so-far-tick")).toHaveLength(0);
+    });
+
+    it("fails the build in a year with no goal line, rather than drawing the old one", async () => {
+        await expect(render("2028-01-01", {...MARCH, updated_at: "2028-01-01"})).rejects.toThrow(/newest goal line is 2027/);
     });
 
     it("reads zero until the bot's stamp reaches the new year", async () => {

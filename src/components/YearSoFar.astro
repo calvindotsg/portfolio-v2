@@ -2,9 +2,10 @@
 /**
  * THE YEAR COLUMN: "{year} so far", then the last twelve weeks, then the way to every year.
  *
- * THE HEADING'S YEAR IS `GOAL_YEAR`, NOT THE BUILD'S. The figures under it are that goal
- * year's, so on a build in early January before the goals roll over the heading still names
- * the year those kilometres belong to. His pick of 14 December 2026 (record 7217bc7c) is the
+ * THE HEADING'S YEAR IS THE YEAR ITS FIGURES BELONG TO, NOT THE BUILD'S. Before G1 that is
+ * `GOAL_YEAR`, so a build in early January before the goals roll over still names the year those
+ * kilometres belong to; from G1 on it is the plan line's year (`LINE.year`), and `GOAL_YEAR` is
+ * read only by the card before it. His pick of 14 December 2026 (record 7217bc7c) is the
  * heading and the link; the year is computed, never typed.
  *
  * ONE SHARED GREY CHANNEL (`--track`) FOR ALL THREE ROWS, and only here. The rows sit side
@@ -64,6 +65,14 @@ const rows = (["cycling", "running"] as const).map((sport) => {
  * Until the line reaches the tool's early share of a target the row prints its km only.
  */
 const g1 = BUILD_DATE >= `${LINE.year}-01-01`;
+// A YEAR WITH NO LINE IS A FAILED BUILD, not a card for the wrong year: past the line's year the
+// bot's stamp is newer, every row would read 0 km, and each would say "Behind" a full target.
+if (Number(BUILD_DATE.slice(0, 4)) > LINE.year) {
+    throw new Error(
+        `The build is in ${BUILD_DATE.slice(0, 4)} and the newest goal line is ${LINE.year}. Run `
+        + "scripts/goal-line.mjs for this year and point YearSoFar.astro's import at the new module.",
+    );
+}
 const SITE_SPORT = {run: "running", ride: "cycling", swim: "swimming"} as const;
 const lineFigure = (km: number, target: number) =>
         km.toLocaleString("en-US", {maximumFractionDigits: target >= 100 ? 0 : 1});
@@ -109,8 +118,8 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
                                 <p class="so-far-head"><span class="so-far-name">{row.name}</span><span
                                         class="so-far-figure"><b>{row.done}</b> / {row.target} km</span></p>
                                 <div class="so-far-bar" aria-hidden="true"><span class="so-far-fill" data-sport={row.sport}
-                                                                                 style={`width: ${row.width}%`}></span><span
-                                        class="so-far-tick" style={`left: ${row.tick}%`}></span></div>
+                                                                                 style={`width: ${row.width}%`}></span>{row.line && <span
+                                        class="so-far-tick" style={`left: ${row.tick}%`}></span>}</div>
                                 {row.line && <p class="so-far-muted so-far-line">{row.line}</p>}
                             </div>
                     ))}

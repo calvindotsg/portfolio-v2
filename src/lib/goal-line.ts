@@ -65,7 +65,9 @@ export function lineOn(line: GoalLine, sport: GoalSport, date: string): number {
 /** The tool's judgement, minus red: `early` until the line is `early` of the target. */
 export function goalRowStatus(line: GoalLine, sport: GoalSport, km: number, lineKm: number): GoalRowStatus {
     if (lineKm < line.early * line.targets[sport]) return "early"
-    return km / lineKm >= line.on_pace ? "on-pace" : "behind"
+    // A tolerance, because the ratio is a float: on 21 March the ride line is 526 km and 473.4 km
+    // is exactly 90% of it, yet 473.4 / 526 evaluates to 0.8999999999999999.
+    return km / lineKm >= line.on_pace - 1e-9 ? "on-pace" : "behind"
 }
 
 /** One row of the G1 card, everything the drawing needs and nothing it has to work out. */
@@ -107,7 +109,9 @@ export function goalRows(
  * so the 2026 spine holds 1 to 3 January 2027, and a New Year's Day ride would land in "2026".
  * The line under the G1 card is last year's closing total, the figure the bot published on its
  * last night of that year, so it sums the way `tests/training.test.ts` checks the sessions
- * against the bot: by each session's own start date. That test is what holds the two equal.
+ * against the bot: by each session's own start date. That test holds the two equal only while the
+ * year is the build's own: it checks the build's year, so from 1 January it moves on, and nothing
+ * checks a closed year again. Only a backfill of that year's weeks could move this figure after that.
  */
 export function calendarYearMetres(
     year: number,

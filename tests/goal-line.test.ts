@@ -53,6 +53,13 @@ describe("a row's status", () => {
         expect(goalRowStatus(LINE_2027, "run", 278.0, 309)).toBe("behind");
     });
 
+    it("counts exactly 90% as on pace, where the float ratio falls just under", () => {
+        // Codex, on 5d-2: on 21 March the ride line is 526 km, and 473.4 / 526 is 0.8999999999999999.
+        expect(lineOn(LINE_2027, "ride", "2027-03-21")).toBeCloseTo(526, 6);
+        expect(goalRowStatus(LINE_2027, "ride", 473.4, 526)).toBe("on-pace");
+        expect(goalRowStatus(LINE_2027, "ride", 473.3, 526)).toBe("behind");
+    });
+
     it("judges nothing until the line reaches 5% of the target", () => {
         // 5% of 1,650 is 82.5 km of line.
         expect(goalRowStatus(LINE_2027, "run", 0, 82.4)).toBe("early");
