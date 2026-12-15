@@ -7,7 +7,7 @@ import {renderDesignDoc} from "../src/lib/design-doc";
 import {PALETTE} from "../src/lib/palette";
 import {contrast, expandHex} from "./helpers/contrast";
 import {pageCss} from "./helpers/css";
-import {builtPages, cssChunks} from "./helpers/pages";
+import {builtPages} from "./helpers/pages";
 
 /**
  * THE VALUES `/design` AND `DESIGN.md` PRINT ARE THE VALUES A BROWSER RESOLVES, OR THIS IS RED.
@@ -176,17 +176,16 @@ describe("the palette read out of the block that declares it", () => {
  * role that says nothing while no page wears the token is a colour `/design` presents as drawn.
  *
  * "Worn" means a `var(--token)` reference somewhere in what ships: every page's HTML (inline
- * styles and inline blocks) and every emitted CSS chunk. The declaration in the theme block is
- * `--token:` and never a `var(`, so a token does not count as wearing itself. `/design` is left
+ * styles and inline blocks) and every stylesheet that page loads. The declaration in the theme
+ * block is `--token:` and never a `var(`, so a token does not count as wearing itself. `/design` is left
  * out of the walk: a specimen there draws a token to SHOW it, so it would count a token as worn
  * the day somebody drew a sample of it, with no real page wearing it.
  */
 describe("the tokens no page wears yet, and the roles that say so", () => {
-    const shipped = () => [
-        ...builtPages().filter((page) => !page.startsWith("dist/design"))
-            .map((page) => readFileSync(page, "utf8")),
-        ...cssChunks().map(({css}) => css),
-    ].join("\n");
+    // Each real page's HTML and the CSS that page loads (`pageCss` follows its own links), so a
+    // stylesheet only `/design` loads cannot count either.
+    const shipped = () => builtPages().filter((page) => !page.startsWith("dist/design"))
+        .flatMap((page) => [readFileSync(page, "utf8"), pageCss(page)]).join("\n");
     const worn = (text: string, token: string) =>
         new RegExp(`var\\(\\s*${token}\\s*[,)]`).test(text);
 
