@@ -234,4 +234,11 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
             background-color: Highlight;
         }
     }
+    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
+       label, stays at the body size where the screen is smallest. Labels keep their own size. */
+    @media (max-width: 30rem) {
+        .so-far-line {
+            font-size: 1rem;
+        }
+    }
 </style>

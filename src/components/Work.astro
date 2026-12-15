@@ -142,4 +142,12 @@ const [now, ...before] = CAREER;
             margin-bottom: 0.75rem;
         }
     }
+    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
+       label, stays at the body size where the screen is smallest. The current role's date line
+       joins them: it reads as a label, but it is a sentence of five words under the role. */
+    @media (max-width: 30rem) {
+        .work-sub, .work-points, .work-before, .work-projects {
+            font-size: 1rem;
+        }
+    }
 </style>

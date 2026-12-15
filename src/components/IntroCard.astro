@@ -41,10 +41,12 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
                 fetchpriority="high"
         />
         <div class="who-name">
-            <h1><BrandMark size="0.8em" label={markLabel}/> {name}</h1>
+            <div class="who-title">
+                <h1><BrandMark size="0.8em" label={markLabel}/> {name}</h1>
+                <ThemeSwitcher/>
+            </div>
             <p class="who-roles">{roles.slice(0, -1).join(" ")} <span class="who-job">{roles.at(-1)}</span></p>
         </div>
-        <ThemeSwitcher/>
     </div>
     {ABOUT_ME.description.map((line) => (<p class="who-quote">{line}</p>))}
     <nav class="who-links" aria-label="Find me">
@@ -62,12 +64,12 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         gap: 0.75rem;
     }
 
-    /* Photo, name, toggle on one row. The shadow sits outside the photo's box, so the gap
+    /* Photo, then the name column. The shadow sits outside the photo's box, so the gap
        to the name is widened by exactly its offset and the two never touch. */
     .who-head {
         --photo-shadow: 6px;
         display: grid;
-        grid-template-columns: 7rem minmax(0, 1fr) auto;
+        grid-template-columns: 7rem minmax(0, 1fr);
         column-gap: calc(1rem + var(--photo-shadow));
         align-items: start;
         margin-bottom: calc(0.5rem + var(--photo-shadow));
@@ -81,7 +83,18 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         box-shadow: var(--photo-shadow) var(--photo-shadow) 0 var(--shadow);
     }
 
+    /* THE TOGGLE SITS IN THE NAME'S OWN ROW (910d36c1: beside the name), not in a third
+       column. A third column ends at 44px beside a name block about twice that tall, which
+       design sign S23 reads as open space under the shorter column, 59px at 1440 and 1280. */
+    .who-title {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
     .who-name h1 {
+        min-width: 0;
         margin: 0.5rem 0 0;
         font-size: 2.25rem;
         font-weight: 800;
@@ -90,8 +103,9 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         overflow-wrap: break-word;
     }
 
+    /* 8px under the name, the design plan's rounding of a measured 6.7 to 8.3 (its v2.4 notes, 30 Nov). */
     .who-roles {
-        margin: 0.4rem 0 0;
+        margin: 0.5rem 0 0;
         font-size: 1.0625rem;
     }
 
@@ -106,11 +120,13 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         color: var(--muted);
     }
 
-    /* THE ROW WRAPS, so at 200% text its minimum width is one control (audit finding 1). */
+    /* THE ROW WRAPS, so at 200% text its minimum width is one control (audit finding 1).
+       No column gap: `space-between` already spaces the marks wherever there is room, and a
+       gap is what wrapped the last of seven onto a row of its own at 360 wide (S23 orphan). */
     .who-links {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.25rem;
+        gap: 0.25rem 0;
         justify-content: space-between;
     }
 
@@ -118,18 +134,9 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         border-color: transparent;
     }
 
-    /* On a narrow phone the toggle takes a row of its own above, hard right, so the name
-       keeps the width beside the photo. */
     @media (max-width: 30rem) {
         .who-head {
             grid-template-columns: 5.5rem minmax(0, 1fr);
-        }
-
-        .who-head :global(.theme-toggle) {
-            grid-column: 1 / -1;
-            grid-row: 1;
-            justify-self: end;
-            margin-bottom: 0.5rem;
         }
 
         .who-name h1 {
