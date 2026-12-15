@@ -380,13 +380,14 @@ const schema = {
 
     /* Theme Variables
      *
-     * THESE FIFTEEN ARE PUBLISHED OUTSIDE THIS REPOSITORY, so renaming one costs more
+     * EVERY TOKEN BELOW IS PUBLISHED OUTSIDE THIS REPOSITORY, so renaming one costs more
      * than a find-and-replace. They are exported to a design tool, where an agent builds
      * screens out of them, and that export is a snapshot taken by hand — nothing you do
      * here re-runs it. `.design-sync/conventions.md` is the copy that tool is handed and
      * `.design-sync/NOTES.md` says how to refresh it. What you do NOT have to remember is
      * the drift: `tests/design-system.test.ts` holds that document's token table against
-     * this block and reddens when they disagree, which is also the gate that catches a
+     * this block and reddens when they disagree (less the tokens no page wears yet, which
+     * that document leaves out on purpose), which is also the gate that catches a
      * token defined in one theme and forgotten in the other.
      *
      * Seven roles, deliberately separate tokens even where several of them resolve
@@ -469,6 +470,28 @@ const schema = {
      * ratio being asserted, whether or not a token is sitting here waiting, and the 2.77:1
      * that decided its value is recorded in ProgressBar.astro. A token nothing wears is read
      * as a colour the design uses.
+     *
+     * Plus eight the redesign's layout will wear, landed ahead of it so every layout
+     * change reads them from here (Calvin's pick of 15 December 2026, the round 5
+     * palette canvas):
+     *
+     *   --muted           secondary text: dates, captions, legends
+     *   --sport-swim      the swimming figure and mark on a card
+     *   --chart-ride      a ride bar or dot in a chart
+     *   --chart-run       a run bar or dot in a chart
+     *   --chart-swim      a swim bar or dot in a chart
+     *   --track           the empty channel a chart bar is drawn in
+     *   --run-track       the run goal bar's own channel
+     *   --swim-track      the swim goal bar's own channel
+     *
+     * NO PAGE WEARS THESE YET, and their roles in `src/content/design.ts` say so in
+     * words, so `/design` and `DESIGN.md` never present one as a colour the site
+     * draws. `tests/palette.test.ts` holds that sentence to the built pages in both
+     * directions: the layout change that first wears one must drop the words in the
+     * same change, or the suite is red. Swim is ONE aqua under two names, on purpose:
+     * it passes as text and as a bar, so splitting it would be two homes for one
+     * decision. Every pair it and the others are drawn in measures at or above 4.5:1 as
+     * text and 3:1 as a mark, unrounded, and the same test asserts that.
      */
     :root[data-theme='light'] {
         --background: #FAFAFA; /* grey-50 */
@@ -486,6 +509,14 @@ const schema = {
         --sport-ride-on-ink: #F3A3AA; /* primary-200 — pale, for the inverted bib face */
         --sport-run: #1F4E9C; /* marine-600 */
         --sport-run-on-ink: #9FC0F0; /* marine-200 */
+        --muted: #55504F; /* 7.28:1 on the card */
+        --sport-swim: #067A87; /* aqua — 4.65:1 on the card */
+        --chart-ride: #A82334; /* primary-600 */
+        --chart-run: #1F4E9C; /* marine-600 */
+        --chart-swim: #067A87; /* aqua — one value under both swim names */
+        --track: #E5E5E5; /* grey-200 */
+        --run-track: #C9D6EC; /* pale marine */
+        --swim-track: #BDDCE1; /* pale aqua */
     }
 
     :root[data-theme='dark'] {
@@ -504,6 +535,14 @@ const schema = {
         --sport-ride-on-ink: #A82334; /* primary-600 — deep, for the inverted bib face */
         --sport-run: #9FC0F0; /* marine-200 */
         --sport-run-on-ink: #1F4E9C; /* marine-600 */
+        --muted: #B5ADAE; /* 8.16:1 on the card */
+        --sport-swim: #87F3F4; /* aqua — 13.79:1 on the card */
+        --chart-ride: #E46A77; /* mid primary */
+        --chart-run: #5E97E8; /* mid marine */
+        --chart-swim: #87F3F4; /* aqua — one value under both swim names */
+        --track: #2C2C2C; /* darkslate-100 */
+        --run-track: #26344A; /* deep marine */
+        --swim-track: #133B3B; /* deep aqua */
     }
 
     /* THE CONTROL ROW WRAPS, AND IT DOES NOT COUNT. Three hand-written width

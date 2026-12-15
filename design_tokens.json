@@ -17,6 +17,14 @@
     "light-sport-ride-on-ink": "#F3A3AA",
     "light-sport-run": "#1F4E9C",
     "light-sport-run-on-ink": "#9FC0F0",
+    "light-muted": "#55504F",
+    "light-sport-swim": "#067A87",
+    "light-chart-ride": "#A82334",
+    "light-chart-run": "#1F4E9C",
+    "light-chart-swim": "#067A87",
+    "light-track": "#E5E5E5",
+    "light-run-track": "#C9D6EC",
+    "light-swim-track": "#BDDCE1",
     "dark-background": "#111111",
     "dark-card-background": "#171717",
     "dark-card-border": "#2C2C2C",
@@ -31,7 +39,15 @@
     "dark-sport-ride": "#F3A3AA",
     "dark-sport-ride-on-ink": "#A82334",
     "dark-sport-run": "#9FC0F0",
-    "dark-sport-run-on-ink": "#1F4E9C"
+    "dark-sport-run-on-ink": "#1F4E9C",
+    "dark-muted": "#B5ADAE",
+    "dark-sport-swim": "#87F3F4",
+    "dark-chart-ride": "#E46A77",
+    "dark-chart-run": "#5E97E8",
+    "dark-chart-swim": "#87F3F4",
+    "dark-track": "#2C2C2C",
+    "dark-run-track": "#26344A",
+    "dark-swim-track": "#133B3B"
   },
   "components": {
     "control-cta": {

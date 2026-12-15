@@ -19,6 +19,14 @@ colors:
   light-sport-ride-on-ink: "#F3A3AA"
   light-sport-run: "#1F4E9C"
   light-sport-run-on-ink: "#9FC0F0"
+  light-muted: "#55504F"
+  light-sport-swim: "#067A87"
+  light-chart-ride: "#A82334"
+  light-chart-run: "#1F4E9C"
+  light-chart-swim: "#067A87"
+  light-track: "#E5E5E5"
+  light-run-track: "#C9D6EC"
+  light-swim-track: "#BDDCE1"
   dark-background: "#111111"
   dark-card-background: "#171717"
   dark-card-border: "#2C2C2C"
@@ -34,6 +42,14 @@ colors:
   dark-sport-ride-on-ink: "#A82334"
   dark-sport-run: "#9FC0F0"
   dark-sport-run-on-ink: "#1F4E9C"
+  dark-muted: "#B5ADAE"
+  dark-sport-swim: "#87F3F4"
+  dark-chart-ride: "#E46A77"
+  dark-chart-run: "#5E97E8"
+  dark-chart-swim: "#87F3F4"
+  dark-track: "#2C2C2C"
+  dark-run-track: "#26344A"
+  dark-swim-track: "#133B3B"
 components:
   control-cta:
     backgroundColor: "{colors.light-background}"
@@ -130,6 +146,14 @@ The tokens below carry the whole design. Each is defined twice — once per them
 | `--sport-ride-on-ink` | `#F3A3AA` | `#A82334` | the same mark on an ink-colored surface |
 | `--sport-run` | `#1F4E9C` | `#9FC0F0` | the running mark on a card |
 | `--sport-run-on-ink` | `#9FC0F0` | `#1F4E9C` | the same mark on ink |
+| `--muted` | `#55504F` | `#B5ADAE` | secondary text: dates, captions, legends — not worn by any page yet |
+| `--sport-swim` | `#067A87` | `#87F3F4` | the swimming figure and mark on a card — not worn by any page yet |
+| `--chart-ride` | `#A82334` | `#E46A77` | a ride bar or dot in a chart — not worn by any page yet |
+| `--chart-run` | `#1F4E9C` | `#5E97E8` | a run bar or dot in a chart — not worn by any page yet |
+| `--chart-swim` | `#067A87` | `#87F3F4` | a swim bar or dot in a chart, the same aqua as the figure — not worn by any page yet |
+| `--track` | `#E5E5E5` | `#2C2C2C` | the empty channel a chart bar is drawn in — not worn by any page yet |
+| `--run-track` | `#C9D6EC` | `#26344A` | the run goal bar's own channel — not worn by any page yet |
+| `--swim-track` | `#BDDCE1` | `#133B3B` | the swim goal bar's own channel — not worn by any page yet |
 
 Do:
 
