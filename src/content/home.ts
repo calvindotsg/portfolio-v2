@@ -287,3 +287,69 @@ export const NOW: {
     explainer_name: "What's a /now page?",
     explainer_icon: "ri:information-line"
 }
+
+/**
+ * THE C2 HOME PAGE'S OWN WORDS (design plan section 7 row 5, his pick of layout C2, record
+ * 826a80e8). Each string is either his or a label the plan's mock drew, and the two that
+ * are his are named: the year heading and the link under it are his pick of 14 December
+ * 2026, record 7217bc7c ("{year} so far" and "Every year, week by week"). Labels are set in
+ * sentence case, never uppercase-tracked, by his ruling fce443b3; the words stay as drawn.
+ *
+ * `{year}` is filled from the build's own year, so on 1 January the heading moves with the
+ * calendar and nobody edits it.
+ */
+export const YEAR_SO_FAR: {
+    heading: string
+    swim_name: string
+    swim_none: string
+    to_go: string
+    met: string
+    weeks_heading: string
+    link: string
+} = {
+    heading: "{year} so far",
+    swim_name: "Swimming",
+    swim_none: "no goal in {year}",
+    to_go: "{percent}% · {left} {unit} to go",
+    met: "{percent}% · Goal met",
+    weeks_heading: "The last 12 weeks",
+    link: "Every year, week by week",
+}
+
+/**
+ * The next race booked in ANY sport and ANY year, which is a different question from a
+ * goal's next race (`nextRace` in `src/lib/projection.ts` is one sport inside one goal
+ * year). The label reads "Next event · in 97 days" as the mock drew it, in days rather
+ * than weeks, because his ruling fce443b3 kept those words.
+ */
+export const NEXT_EVENT: {
+    heading: string
+    in_days: string
+    tomorrow: string
+    today: string
+    under_way: string
+    none: string
+} = {
+    heading: "Next event",
+    in_days: "in {days} days",
+    tomorrow: "tomorrow",
+    today: "today",
+    under_way: "under way",
+    none: "Nothing booked yet",
+}
+
+/**
+ * The Work and Building block. "Now" heads the current role and wears the live indicator,
+ * which is the Now card's job carried into Work, as the plan's section 6.4 merges them.
+ */
+export const WORK: {
+    heading: string
+    now_label: string
+    before: string
+    building_heading: string
+} = {
+    heading: "Work",
+    now_label: "Now · {start} to today",
+    before: "Before: {job}, ",
+    building_heading: "Building",
+}
