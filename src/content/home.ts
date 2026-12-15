@@ -237,40 +237,15 @@ export const WELCOME: {
 }
 
 /**
- * The Now card. `description` is the status line; the three `explainer_*` fields
- * are the link out to what a "/now page" even is.
- *
- * That link used to be the visible words "what's that ?", sitting on a second line
- * directly under a hand-rolled heading — which is what made this the one card whose
- * heading did not reserve the same space beneath it as the other five. The heading
- * was hand-rolled precisely because the link had to share its row. That card is
- * gone; the Now line now sits in `src/components/Work.astro`.
- *
- * `explainer_name` is the SUBJECT HALF of the link's accessible name, announced
- * verbatim and FIRST: the icon beside it is aria-hidden and there is no visible text,
- * so a screen reader gets this string followed by {@link NEW_TAB_NOTICE}. Read off the
- * accessibility tree, the whole name is "What's a /now page? (opens in a new tab)".
- * It used to be the whole name, and the sentence saying so outlived the second span. It says what the destination explains rather than gesturing at
- * it — "what's that ?" reads fine beside the word it follows and says nothing at all
- * when read out of a list of links.
- *
- * `heading` IS HERE BECAUSE IT HAS TWO READERS. The card wore it as a literal for as long as
- * the card was its only reader; `/design` now draws the live indicator's specimen as the
- * home page's own arrangement — this word with the dot after it — and a word drawn at two
- * ends is one string, for the reason `NEXT_RACE.control` is.
+ * THE WORD THE LIVE INDICATOR'S SPECIMEN WEARS ON `/design`. The Now card it once headed is
+ * gone (the C2 home page, record 826a80e8); its status line and its link out to "what a /now
+ * page is" went with it. The home page's own live line is `WORK.now_label` in the Work block,
+ * which opens with this same word.
  */
 export const NOW: {
     heading: string
-    description: string
-    explainer_url: string
-    explainer_name: string
-    explainer_icon: string
 } = {
     heading: "Now",
-    description: "Building processes at a startup, probably running when you find me",
-    explainer_url: "https://sive.rs/nowff",
-    explainer_name: "What's a /now page?",
-    explainer_icon: "ri:information-line"
 }
 
 /**

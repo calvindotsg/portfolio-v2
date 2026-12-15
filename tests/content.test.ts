@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 
 import {describe, expect, it} from "vitest";
 
-import {ABOUT_ME, CAREER, NOW, WELCOME} from "../src/content/home";
+import {ABOUT_ME, CAREER, WELCOME} from "../src/content/home";
 import {LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
 import {clampToGoal, GOALS, goalForSport, type Sport} from "../src/lib/goal";
 import {kmFromMetres, type RaceEvent, raceKm, type Recording, recordingKm} from "../src/lib/race";
@@ -542,7 +542,6 @@ describe("prose blocks", () => {
     it("are non-empty", () => {
         expect(WELCOME.description.length).toBeGreaterThan(0);
         expect(ABOUT_ME.description.length).toBeGreaterThan(0);
-        expect(NOW.description.length).toBeGreaterThan(0);
     });
 });
 
@@ -607,41 +606,6 @@ describe("public/preview.jpg", () => {
         expect(fingerprint, "the intro card's content has changed, so public/preview.jpg now "
             + "disagrees with the page it is a render of. Regenerate it by the recipe above, then "
             + `record the new fingerprint here: ${fingerprint}`).toBe("59beb41cf821ebfd");
-    });
-});
-
-describe("NOW", () => {
-    it("is a single string, so a second sentence cannot silently run together", () => {
-        expect(typeof NOW.description).toBe("string");
-        expect(Array.isArray(NOW.description)).toBe(false);
-    });
-
-    it("points its explainer somewhere absolute, at an installed icon", () => {
-        expect(NOW.explainer_url, "the explainer leaves the site, so it must be absolute").toMatch(/^https?:\/\//);
-        expect(NOW.explainer_icon, 'explainer_icon must be "collection:icon"').toContain(":");
-        expect(ICON_COLLECTIONS, `explainer_icon uses collection "${NOW.explainer_icon.split(":")[0]}"`)
-            .toContain(NOW.explainer_icon.split(":")[0]);
-    });
-
-    /**
-     * The explainer is an icon with no visible words, so this string OPENS what a screen
-     * reader announces for it — the whole name is this plus NEW_TAB_NOTICE, which the
-     * anchor carries as a second sr-only span. Two things are asserted, and the second
-     * is the one worth having.
-     *
-     * It must SAY WHAT THE DESTINATION EXPLAINS, not gesture at it. The wording this
-     * replaced was "what's that ?", which reads fine sitting under the word "Now" and
-     * says nothing at all in a list of links read out of context — and an icon link has
-     * no context to sit under. Pinning "what" out of the name is the cheap version of
-     * that rule and would reject a perfectly good rewrite, so what is pinned instead is
-     * that the name names its subject: a /now page.
-     */
-    it("gives the explainer a name that survives being read out of context", () => {
-        expect(NOW.explainer_name.trim().length, "an icon-only link with no accessible name announces as its URL").toBeGreaterThan(0);
-        expect(
-            NOW.explainer_name.toLowerCase(),
-            `the explainer's accessible name opens with "${NOW.explainer_name}"; it has to name what the link explains, because there is no visible text beside it to supply the subject`,
-        ).toContain("now page");
     });
 });
 

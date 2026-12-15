@@ -65,18 +65,21 @@ const meta = next === null ? [] : [
         color: var(--muted);
     }
 
+    /* THE MARK SITS IN THE LINE, not in a column of its own. As a flex column it took a mark's
+       width off every line, so at 200% text "Compression" split mid-word at 390px and pushed
+       the page 6px sideways at 320px (Codex on #400). Inline, the name's second line starts
+       under the mark and keeps the whole width. `break-word` is the last resort, for a word
+       wider than the block itself. */
     .next-event-name {
-        display: flex;
-        gap: 0.5rem;
-        align-items: flex-start;
         margin: 0;
         font-size: 1.0625rem;
         font-weight: 700;
         line-height: 1.3;
+        overflow-wrap: break-word;
     }
 
     .next-event-mark {
-        margin-top: 0.15em;
+        margin-right: 0.5rem;
     }
 
     .next-event-mark[data-sport="cycling"] {

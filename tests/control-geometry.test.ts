@@ -1474,11 +1474,15 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
         // there is none, so it can never push a control toward an edge; centre, end and the
         // `space-around`/`space-evenly` pair still fail. Nothing clips the Who block either.
         const packing = effectiveDecl(rowRules, ["justify-content", "place-content"], WIDE);
+        const spreadAdmitted = (rowEl.getAttribute("class") ?? "").split(/\s+/).includes("who-links");
         expect(
             packing === null ? "normal" : (packing.value.trim().split(/\s+/).pop() ?? ""),
             `the strip packs its items at "${packing?.value ?? "normal"}". Main-start packing is `
-            + `what keeps a control inside the card's clip edge when the copy column overruns it`,
-        ).toMatch(/^(normal|flex-start|start|left|space-between)$/);
+            + `what keeps a control inside the card's clip edge when the copy column overruns it`
+            + (spreadAdmitted ? "" : `; space-between is admitted only on .who-links`),
+        ).toMatch(spreadAdmitted
+            ? /^(normal|flex-start|start|left|space-between)$/
+            : /^(normal|flex-start|start|left)$/);
 
         expect(
             flow.direction,

@@ -209,13 +209,14 @@ describe("the mark as the intro card wears it", () => {
     /**
      * Decision 6, measured rather than tasted: at `text-xl` (20px) a 1em mark puts each of the
      * five rays under 2px and they close against the dome; 1.4em, 28px, is where the fan
-     * survives in a run of text. The C2 Who block sets the mark at 0.8em beside a much larger
+     * survives in a run of text. The C2 Who block sets the mark at 0.875em beside a much larger
      * h1 (2.25rem, 2rem on a narrow phone), so the argument is about the DRAWN size and not
-     * the em: 28.8px on the desktop arm and 25.6px on the phone arm, both read from the shipped
-     * sheet. The floor is 25px, the smaller arm. Read from the BUILT page rather than the
-     * component source, because what ships is what a reader sees.
+     * the em: 31.5px on the desktop arm and 28px on the phone arm, both read from the shipped
+     * sheet. The floor stays the measured 28px, at the smaller arm; 0.8em put the phone at
+     * 25.6px, under it. Read from the BUILT page rather than the component source, because
+     * what ships is what a reader sees.
      */
-    it("is drawn at least 25px high on the h1's own baseline, at every h1 size", () => {
+    it("is drawn at least 28px high on the h1's own baseline, at every h1 size", () => {
         const html = home();
         const mark = html.slice(html.indexOf("<h1"), html.indexOf("</h1>"));
         expect(mark).toContain("<svg");
@@ -228,7 +229,7 @@ describe("the mark as the intro card wears it", () => {
             .map((v) => Number(v) * 16);
         expect(sizes.length, "no h1 size arm found in the shipped sheet").toBeGreaterThanOrEqual(2);
         for (const px of sizes) {
-            expect(em * px, `the mark is ${em}em of a ${px}px h1`).toBeGreaterThanOrEqual(25);
+            expect(em * px, `the mark is ${em}em of a ${px}px h1`).toBeGreaterThanOrEqual(28);
         }
 
         /*

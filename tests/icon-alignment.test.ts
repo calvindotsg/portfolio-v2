@@ -268,29 +268,24 @@ describe("an inline icon is centred on its text's cap band", () => {
     const TOGGLE_GLYPHS = 2;
     /**
      * C2 HOME PAGE, COUNTED BY WHAT DRAWS THEM. The Who block's links (`LINKS`, in
-     * `chip-icon` anchors) and the toggle's two glyphs; the Next event block's sport mark in its
-     * label line (a flex `<p>`) and its plate's chevron (`EventsLink`, an `inline-flex`
-     * anchor); and the Year so far block's text link, whose arrow sits in an `inline-flex`
-     * anchor. Every one is a flex item, so the cap-band correction must NOT reach any of them.
+     * `chip-icon` anchors) and the toggle's two glyphs; the Next event block's plate chevron
+     * (`EventsLink`, an `inline-flex` anchor); and the Year so far block's text link, whose arrow
+     * sits in an `inline-flex` anchor. Every one is a flex item, so the cap-band correction must
+     * NOT reach any of them.
      */
-    const NEXT_EVENT_MARK = 1;
     const EVENTS_PLATE_CHEVRON = 1;
     const YEAR_SO_FAR_ARROW = 1;
-    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + NEXT_EVENT_MARK + EVENTS_PLATE_CHEVRON
-        + YEAR_SO_FAR_ARROW;
+    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW;
     /**
-     * NO ICON IS LAID OUT INLINE ON THE C2 HOME PAGE, and that is a fact about the page rather
-     * than a gap in this file. The job titles (`CAREER` icons) and the footer heart were the
-     * inline-hosted members; C2 removed the heart (plan section 6.4) and the Work block no longer
-     * draws an icon in a heading. The greeting left earlier: the brand mark that replaced its
-     * `ri:open-arm-line` is an inline `<svg>`, not a `presetIcons` mask, so none of the rules this
-     * file walks can reach it (`tests/brand-mark.test.ts` holds its baseline).
-     *
-     * The inline half of the argument is kept, not deleted: the rules are still emitted, the
-     * emission and premise tests below still read them, and the day an icon sits in a line of
-     * prose again this count goes red and names it, which is the moment its nudge must be proved.
+     * ONE ICON IS LAID OUT INLINE ON THE C2 HOME PAGE: the Next event's sport mark, in the line of
+     * the race's name. It was a flex column of its own until that column split "Compression"
+     * mid-word at 200% text (Codex on #400); in the line, the cap-band correction is what sits it
+     * on the name's capitals. The job titles (`CAREER` icons) and the footer heart were the
+     * earlier inline-hosted members; C2 removed both. The brand mark is an inline `<svg>`, not a
+     * `presetIcons` mask, so none of the rules this file walks can reach it
+     * (`tests/brand-mark.test.ts` holds its baseline).
      */
-    const EXPECTED_INLINE_HOSTED = 0;
+    const EXPECTED_INLINE_HOSTED = 1;
     const EXPECTED_ICONS = EXPECTED_FLEX_HOSTED + EXPECTED_INLINE_HOSTED;
 
     /**

@@ -35,8 +35,12 @@ const figure = (n: number) => n.toLocaleString("en-US", {minimumFractionDigits: 
 const rows = (["cycling", "running"] as const).map((sport) => {
     const goal = goalForSport(sport);
     const share = goal.raw_progress / goal.total_goal;
-    const percent = Math.round(share * 100);
     const left = Math.max(0, goal.total_goal - goal.raw_progress);
+    // FLOORED, AND HELD UNDER 100 WHILE ANYTHING IS LEFT: rounded, 599 of 600 printed
+    // "100% · 1.0 km to go", a line that contradicts itself. The remainder rounds UP to the
+    // printed tenth for the same reason, so a positive remainder never reads "0.0 km to go".
+    const percent = left > 0 ? Math.min(99, Math.floor(share * 100)) : Math.floor(share * 100);
+    const leftShown = Math.ceil(left * 10) / 10;
     return {
         sport,
         name: goal.goal_name,
@@ -47,7 +51,7 @@ const rows = (["cycling", "running"] as const).map((sport) => {
         line: left === 0
                 ? YEAR_SO_FAR.met.replace("{percent}", String(percent))
                 : YEAR_SO_FAR.to_go.replace("{percent}", String(percent))
-                        .replace("{left}", figure(left)).replace("{unit}", goal.measurable_unit),
+                        .replace("{left}", figure(leftShown)).replace("{unit}", goal.measurable_unit),
     };
 });
 
@@ -214,8 +218,15 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
     }
 
     @media (max-width: 30rem) {
+        /* The name keeps its own width and the figure takes what is left and wraps, so at
+           an enlarged text size the two never overlap. */
         .weeks-row {
-            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-columns: max-content minmax(0, 1fr);
+        }
+
+        .weeks-figure {
+            white-space: normal;
+            text-align: end;
         }
 
         .weeks-row :global(.volume-spark) {
@@ -229,7 +240,9 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
             border: 1px solid CanvasText;
         }
 
-        .so-far-fill {
+        /* Same specificity as the sport rules above, or they win and the bar keeps its
+           authored ink on a palette the reader chose. */
+        .so-far-fill[data-sport] {
             forced-color-adjust: none;
             background-color: Highlight;
         }

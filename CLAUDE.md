@@ -33,16 +33,17 @@ with no fill, so a rest week in March and a week in November are not one picture
 COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the Work block's Now line
 beside its label and by the spine's week in progress beside its date, after the name in both
 places, because both mean "this one is live". `/design` publishes it as Status
-Indicators. Three facts about it are not derivable from the drawing: the row carries
-`aria-current="date"` (the markup's own word for the dot, and the reason there is no
-printed word — `TRAINING.current_label` is what the markdown twin prints instead); the
+Indicators. Three facts about it are not derivable from the drawing: the spine's row carries
+`aria-current="date"` (the markup's own word for the dot there, and the reason there is no
+printed word — `TRAINING.current_label` is what the markdown twin prints instead), while the
+Now line needs none because its label already prints "to today"; the
 halo's animation is emitted only under `prefers-reduced-motion: no-preference` via the
 preset's `motion-safe:` variant, so no layout arm has to remember a wearer, and
 `tests/build-output.test.ts` refuses an unconditional rule; and `SpineWeek.current` is
 true for AT MOST one week, and for none on up to three days a year, because a spine holds
 weeks by their Monday and a build on 2 January sits on last year's — the zero case is a
-correct page, not a case to paper over. `NOW.heading` is one string with two ends: the
-card's title and the specimen.
+correct page, not a case to paper over. `NOW.heading` is the specimen's word; the Now
+line's own label is `WORK.now_label`.
 
 **THE RACES AND THE TRAINING ARE ONE DATASET, AND `/training` IS WHERE THAT STOPS
 BEING A CLAIM.** A race stores `recordings: [{id, metres, elapsed_time}]`, one entry
@@ -260,9 +261,11 @@ block above it before giving either consumer the other's list.
   the theme and the three files under `/brand/` that cannot. **Its bar is LIVE**,
   filled to the average of the two goals' own fractions — not the sum of kilometres
   over the sum of targets, which is the cycling goal with a rounding error attached.
-  It goes in FOUR places and each is a different job: the intro card's `<h1>`, at
-  `1.4em` because at `1em` the rays close against the dome; the favicon; the hero,
-  which arrives free because that is a render of the card; and `/design`'s specimen.
+  It goes in FOUR places and each is a different job: the Who block's `<h1>`, at
+  `0.875em` of a 2rem-plus name, because under 28px drawn the rays close against the
+  dome (`tests/brand-mark.test.ts` holds that floor at every h1 size); the favicon; the
+  hero, which arrives free because that is a render of the Who block; and `/design`'s
+  specimen.
   It does NOT go in the page header, the 404 or the footer — the first two draw
   their control's own signifier and the third is an attribution, so putting identity
   there adds a thing to press that does nothing
@@ -272,7 +275,7 @@ block above it before giving either consumer the other's list.
   a browser tab has room for none. So the Brand Mark section names the exception,
   the Data Visualization section carries one sentence pointing at it, and neither
   restates the other. The argument only holds because every placement WITH room
-  takes the caption: the intro card's mark prints the figure and its scale in its
+  takes the caption: the Who block's mark prints the figure and its scale in its
   accessible name, and the specimen names both regions. `public/favicon.ico` is the
   one placement whose fill cannot move — an `.ico` is a raster and this build has no
   rasteriser — so it is frozen at the designed proportion and documented as frozen
@@ -284,7 +287,7 @@ block above it before giving either consumer the other's list.
   goals update after the mark landed went red on two suites with nothing in its diff a reviewer
   could fix, which would have blocked every nightly behind it. The token document therefore
   carries `MARK_GEOMETRY` and the size ladder and no reading at all; the fraction reaches a
-  reader through the three `/brand/` files, the intro card's accessible name and `/design`'s
+  reader through the three `/brand/` files, the Who block's accessible name and `/design`'s
   specimen, each redrawn by the build that serves it.
   `tests/design-tokens-carry-no-reading.test.ts` holds the line by mocking the bot's JSON, which
   is the only way to ask — on most days the committed snapshot is current and a fresh dependence
@@ -553,11 +556,11 @@ collection config, that stops being true**, and these modules move rather than t
 collection. Do not add one without reading this first.
 
 The entries below are the ones carrying non-obvious constraints:
-- `WELCOME`, and everything else the intro card renders: **`public/preview.jpg` is a render
-  of that card**, and it is both README's hero and the site's `og:image`. Nothing builds it,
-  so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what the card
-  depicts — the h1 stack, the brand mark's accessible name, the link out to the wall, the
-  social glyphs in order and the portrait's bytes — so editing any of them reddens the suite
+- `WELCOME`, and everything else the Who block renders: **`public/preview.jpg` is a render
+  of that block alone**, and it is both README's hero and the site's `og:image`. Nothing builds
+  it, so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what the block
+  depicts — the h1 stack, the brand mark's accessible name, the social glyphs in order and the
+  portrait's bytes — so editing any of them reddens the suite
   until the hero is
   regenerated. **The recipe is beside that gate**, and it is acceptance criteria rather than
   advice: a regeneration that cannot reproduce the composition is recomposing the hero. A
