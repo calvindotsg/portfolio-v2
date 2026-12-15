@@ -146,12 +146,12 @@ The tokens below carry the whole design. Each is defined twice — once per them
 | `--sport-ride-on-ink` | `#F3A3AA` | `#A82334` | the same mark on an ink-colored surface |
 | `--sport-run` | `#1F4E9C` | `#9FC0F0` | the running mark on a card |
 | `--sport-run-on-ink` | `#9FC0F0` | `#1F4E9C` | the same mark on ink |
-| `--muted` | `#55504F` | `#B5ADAE` | secondary text: dates, captions, legends — not worn by any page yet |
+| `--muted` | `#55504F` | `#B5ADAE` | secondary text: dates, captions, legends |
 | `--sport-swim` | `#067A87` | `#87F3F4` | the swimming figure and mark on a card — not worn by any page yet |
-| `--chart-ride` | `#A82334` | `#E46A77` | a ride bar or dot in a chart — not worn by any page yet |
-| `--chart-run` | `#1F4E9C` | `#5E97E8` | a run bar or dot in a chart — not worn by any page yet |
+| `--chart-ride` | `#A82334` | `#E46A77` | a ride bar or dot in a chart |
+| `--chart-run` | `#1F4E9C` | `#5E97E8` | a run bar or dot in a chart |
 | `--chart-swim` | `#067A87` | `#87F3F4` | a swim bar or dot in a chart, the same aqua as the figure — not worn by any page yet |
-| `--track` | `#E5E5E5` | `#2C2C2C` | the empty channel a chart bar is drawn in — not worn by any page yet |
+| `--track` | `#E5E5E5` | `#2C2C2C` | the empty channel a chart bar is drawn in |
 | `--run-track` | `#C9D6EC` | `#26344A` | the run goal bar's own channel — not worn by any page yet |
 | `--swim-track` | `#BDDCE1` | `#133B3B` | the swim goal bar's own channel — not worn by any page yet |
 

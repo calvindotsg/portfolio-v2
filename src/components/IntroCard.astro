@@ -42,7 +42,7 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         />
         <div class="who-name">
             <h1><BrandMark size="0.8em" label={markLabel}/> {name}</h1>
-            <p class="who-roles">{roles.join(" ")}</p>
+            <p class="who-roles">{roles.slice(0, -1).join(" ")} <span class="who-job">{roles.at(-1)}</span></p>
         </div>
         <ThemeSwitcher/>
     </div>
@@ -93,6 +93,12 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
     .who-roles {
         margin: 0.4rem 0 0;
         font-size: 1.0625rem;
+    }
+
+    /* THE JOB TAKES ITS OWN LINE, so the stack reads "Marathon Runner. Road cyclist." over the job
+     * (record 2aaf027a) at every width rather than wherever the column happens to break. */
+    .who-job {
+        display: block;
     }
 
     .who-quote {

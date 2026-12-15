@@ -29,6 +29,10 @@ Every token is defined only under the two theme blocks — there is no bare :roo
 | `--sport-ride-on-ink` | the same mark on an ink-colored surface |
 | `--sport-run` | the running mark on a card |
 | `--sport-run-on-ink` | the same mark on ink |
+| `--muted` | secondary text: dates, captions, legends |
+| `--chart-ride` | a ride bar or dot in a chart |
+| `--chart-run` | a run bar or dot in a chart |
+| `--track` | the empty channel a chart bar is drawn in |
 
 Don't:
 
