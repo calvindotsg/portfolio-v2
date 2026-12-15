@@ -32,6 +32,7 @@ Every token is defined only under the two theme blocks, with no bare :root fallb
 | `--muted` | secondary text: dates, captions, legends |
 | `--chart-ride` | a ride bar or dot in a chart |
 | `--chart-run` | a run bar or dot in a chart |
+| `--chart-swim` | a swim bar or dot in a chart, the same aqua as the figure |
 | `--track` | the empty channel a chart bar is drawn in |
 
 Don't:
@@ -42,9 +43,8 @@ Don't:
 
 ## The stylesheet is a closed set
 
-**No utility engine runs here.** These classes came from the source site's markup and
-shipped as static CSS, so one that site never used does not exist: the stylesheet is the
-only authority on what a class does, and it restates both themes' tokens above its rules.
+**No utility engine runs here.** The static sheet holds only classes the source site used,
+so it alone defines what a class does, and restates both themes' tokens above its rules.
 
 Guaranteed present: `control-cta`, `text-link`, `chip`, `chip-icon`, `sr-only`,
 `break-anywhere`, the mark classes, and a reset over a system sans stack.

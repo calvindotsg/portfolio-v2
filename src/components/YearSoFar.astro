@@ -29,6 +29,10 @@ import {kmFromMetres} from "../lib/race";
 import {recentWeeks} from "../lib/season";
 import {NEXT_RACE} from "../content/races";
 import {iconClass} from "../lib/icons";
+import LINE from "../data/distance-2027";
+import stravaProgress from "../data/strava-progress.json";
+import {calendarYearMetres, goalRows} from "../lib/goal-line";
+import {BUILD_DATE} from "../lib/today";
 
 const year = String(GOAL_YEAR);
 const figure = (n: number) => n.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -52,6 +56,32 @@ const rows = (["cycling", "running"] as const).map((sport) => {
     };
 });
 
+/*
+ * G1, FROM 1 JANUARY OF THE LINE'S YEAR (his pick, record 84a6861d; the orchestrator's 15 Dec
+ * ruling: the build date switches it on, so today's card stays until then). One row per sport
+ * against the plan's line from the training wiki: a bar of km so far out of the target, a tick
+ * where the line says he should be today, and under it the tool's word and the line's figure.
+ * Until the line reaches the tool's early share of a target the row prints its km only.
+ */
+const g1 = BUILD_DATE >= `${LINE.year}-01-01`;
+const SITE_SPORT = {run: "running", ride: "cycling", swim: "swimming"} as const;
+const lineFigure = (km: number, target: number) =>
+        km.toLocaleString("en-US", {maximumFractionDigits: target >= 100 ? 0 : 1});
+const g1Rows = goalRows(LINE, BUILD_DATE, stravaProgress).map((row) => ({
+    sport: SITE_SPORT[row.sport],
+    name: row.sport === "swim" ? YEAR_SO_FAR.swim_name : goalForSport(SITE_SPORT[row.sport]).goal_name,
+    done: figure(row.km),
+    target: row.target.toLocaleString("en-US"),
+    width: (Math.min(1, row.km / row.target) * 100).toFixed(1),
+    tick: (Math.min(1, row.lineKm / row.target) * 100).toFixed(1),
+    line: row.status === "early" ? null
+            : (row.status === "on-pace" ? YEAR_SO_FAR.on_pace : YEAR_SO_FAR.behind)
+                    .replace("{line}", lineFigure(row.lineKm, row.target)),
+}));
+const closingKm = (sport: "running" | "cycling") => figure(Math.floor(calendarYearMetres(LINE.year - 1, sport) / 100) / 10);
+const lastYear = YEAR_SO_FAR.last_year.replace("{run}", closingKm("running")).replace("{ride}", closingKm("cycling"));
+const headingYear = g1 ? String(LINE.year) : year;
+
 const WEEKS_DRAWN = 12;
 const sparks = (["cycling", "running"] as const).map((sport) => {
     const goal = goalForSport(sport);
@@ -71,7 +101,26 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
 ---
 <div class="year" data-grp="year">
     <section class="so-far" aria-labelledby="so-far-h">
-        <h2 class="year-label" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", year)}</h2>
+        <h2 class="year-label" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", headingYear)}</h2>
+        {g1 ? (
+                <>
+                    {g1Rows.map((row) => (
+                            <div class="g1-row">
+                                <p class="so-far-head"><span class="so-far-name">{row.name}</span><span
+                                        class="so-far-figure"><b>{row.done}</b> / {row.target} km</span></p>
+                                <div class="so-far-bar" aria-hidden="true"><span class="so-far-fill" data-sport={row.sport}
+                                                                                 style={`width: ${row.width}%`}></span><span
+                                        class="so-far-tick" style={`left: ${row.tick}%`}></span></div>
+                                {row.line && <p class="so-far-muted so-far-line">{row.line}</p>}
+                            </div>
+                    ))}
+                    <div class="so-far-last">
+                        <p class="so-far-last-year">{LINE.year - 1}</p>
+                        <p class="so-far-line">{lastYear}</p>
+                    </div>
+                </>
+        ) : (
+        <>
         <div>
             <p class="so-far-head"><span class="so-far-name">{YEAR_SO_FAR.swim_name}</span><span
                     class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span></p>
@@ -86,6 +135,8 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
                     <p class="so-far-muted so-far-line">{row.line}</p>
                 </div>
         ))}
+        </>
+        )}
     </section>
     <section class="weeks" aria-labelledby="weeks-h">
         <h2 class="year-label" id="weeks-h">{YEAR_SO_FAR.weeks_heading}</h2>
@@ -174,6 +225,34 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
         background-color: var(--chart-run);
     }
 
+    .so-far-fill[data-sport="swimming"] {
+        background-color: var(--chart-swim);
+    }
+
+    /* THE PLAN'S LINE, TODAY: a hairline in the text ink across the channel, so it reads on
+       both the fill and the track. The words under the bar carry the same figure; the tick
+       is aria-hidden with the bar. */
+    .so-far-tick {
+        position: absolute;
+        top: -0.25rem;
+        bottom: -0.25rem;
+        width: 2px;
+        margin-left: -1px;
+        background-color: var(--text);
+    }
+
+    .so-far-last {
+        padding-top: 0.75rem;
+        border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+    }
+
+    .so-far-last-year {
+        margin: 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
     .weeks-row {
         display: grid;
         grid-template-columns: 5rem minmax(4rem, 1fr) auto;
@@ -242,6 +321,11 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
         .so-far-fill[data-sport] {
             forced-color-adjust: none;
             background-color: Highlight;
+        }
+
+        .so-far-tick {
+            forced-color-adjust: none;
+            background-color: CanvasText;
         }
     }
     /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a

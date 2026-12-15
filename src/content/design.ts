@@ -181,7 +181,7 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--sport-swim", role: `the swimming figure and mark on a card — ${NOT_WORN_YET}`},
     {token: "--chart-ride", role: `a ride bar or dot in a chart`},
     {token: "--chart-run", role: `a run bar or dot in a chart`},
-    {token: "--chart-swim", role: `a swim bar or dot in a chart, the same aqua as the figure — ${NOT_WORN_YET}`},
+    {token: "--chart-swim", role: "a swim bar or dot in a chart, the same aqua as the figure"},
     {token: "--track", role: `the empty channel a chart bar is drawn in`},
     {token: "--run-track", role: `the run goal bar's own channel — ${NOT_WORN_YET}`},
     {token: "--swim-track", role: `the swim goal bar's own channel — ${NOT_WORN_YET}`},

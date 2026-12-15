@@ -356,6 +356,18 @@ because `AGENT_DROPS.mark` justifies dropping the Brand Mark section by this lin
 **Re-measured after both: 4,090 characters, six spare.** The next token a layout wears will not fit without
 a trim from the queue, so the PR that wears the next token measures first.
 
+#### The ninth decision: the swim chart token, paid for by the closed-set sentence
+
+The 2027 goals card wears `--chart-swim`, so its row came back and the rendering measured
+**4,169 characters, 73 over**. As the gate asks, the trim came out of this audience alone: the
+closed-set section's opening sentence, which only this rendering carries, was rewritten tighter.
+Every claim it made survives: no engine runs, the sheet is static and holds only the classes the
+source used, it alone defines a class, and it restates both themes' tokens. Nothing was dropped
+from the queue above, and the brand-mark line stays for the reason the eighth decision gives.
+
+**Re-measured: 4,084 characters, twelve spare.** That sentence has no slack left to give, so the
+next returning row is paid from the queue.
+
 ### What was retired, and why it was not repaired
 
 A generator script in this directory wrote four reference HTML cards — palette, type and

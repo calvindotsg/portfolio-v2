@@ -266,6 +266,9 @@ export const YEAR_SO_FAR: {
     met: string
     weeks_heading: string
     link: string
+    on_pace: string
+    behind: string
+    last_year: string
 } = {
     heading: "{year} so far",
     swim_name: "Swimming",
@@ -274,6 +277,13 @@ export const YEAR_SO_FAR: {
     met: "{percent}% · Goal met",
     weeks_heading: "The last 12 weeks",
     link: "Every year, week by week",
+    // G1, from 1 January of the line's year (plan 6.9, record 84a6861d). "On pace" is the
+    // training wiki tool's own word; below it the row says "Behind", never the tool's red.
+    on_pace: "On pace · plan line {line} by today",
+    behind: "Behind · plan line {line} by today",
+    // Last year's closing totals, one line under the card. No link yet: the year page it
+    // would open does not exist (Calvin's answer pending, relay #442).
+    last_year: "Ran {run} km · rode {ride} km",
 }
 
 /**
