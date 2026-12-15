@@ -159,6 +159,7 @@ export const SOURCE_OF_RECORD: Readonly<Record<string, SourceOfRecord>> = {
 export const PROGRESS_SOURCE_OF_RECORD: Readonly<Record<string, SourceOfRecord>> = {
     cycling_km: "strava",
     running_km: "strava",
+    swimming_km: "strava",
     updated_at: "athlete",
 };
 

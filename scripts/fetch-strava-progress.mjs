@@ -1,4 +1,4 @@
-// Fetches Strava YTD ride/run totals and writes src/data/strava-progress.json.
+// Fetches Strava YTD ride/run/swim totals and writes src/data/strava-progress.json.
 // Runs in GitHub Actions (.github/workflows/strava-progress.yml) on node 20+
 // built-in fetch — zero dependencies. Fail-loud: any error exits non-zero,
 // the workflow goes red, and no file is written.
@@ -66,7 +66,7 @@ export function singaporeDate(now = new Date()) {
  * than thrown. The fail-loud posture elsewhere in this script is about bad data
  * from Strava; turning a bootstrap into a red workflow would be a different thing.
  */
-export function nextProgress(cycling_km, running_km, previousRaw, today = singaporeDate()) {
+export function nextProgress(cycling_km, running_km, swimming_km, previousRaw, today = singaporeDate()) {
     let previous = null;
     try {
         const parsed = JSON.parse(previousRaw);
@@ -76,6 +76,7 @@ export function nextProgress(cycling_km, running_km, previousRaw, today = singap
     const unchanged = previous
         && previous.cycling_km === cycling_km
         && previous.running_km === running_km
+        && previous.swimming_km === swimming_km
         && typeof previous.updated_at === "string";
 
     // Key order is part of the byte-stability contract, alongside the 4-space
@@ -84,6 +85,7 @@ export function nextProgress(cycling_km, running_km, previousRaw, today = singap
     return {
         cycling_km,
         running_km,
+        swimming_km,
         updated_at: unchanged ? previous.updated_at : today
     };
 }
@@ -121,13 +123,14 @@ async function main() {
     const progress = nextProgress(
         kmFromMeters(stats.ytd_ride_totals?.distance, "ride"),
         kmFromMeters(stats.ytd_run_totals?.distance, "run"),
+        kmFromMeters(stats.ytd_swim_totals?.distance, "swim"),
         previousRaw
     );
 
     // Formatting must stay byte-stable (4-space indent, trailing newline, this
     // key order) so unchanged values produce a zero diff and no commit.
     writeFileSync(target, serialise(progress));
-    console.log(`Wrote cycling ${progress.cycling_km} km, running ${progress.running_km} km`);
+    console.log(`Wrote cycling ${progress.cycling_km} km, running ${progress.running_km} km, swimming ${progress.swimming_km} km`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
