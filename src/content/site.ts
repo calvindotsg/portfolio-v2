@@ -339,7 +339,6 @@ export const SECURITY: {
     policy: "https://github.com/calvindotsg/.github/blob/main/SECURITY.md"
 }
 
-
 export const METADATA: {
     /**
      * The page title — and THE JOB IN IT IS DERIVED, not typed.

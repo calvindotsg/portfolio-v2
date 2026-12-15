@@ -170,7 +170,15 @@ export const ABOUT_ME: {
 }
 
 /**
- * The intro card's hero stack — the first line is the `<h1>` greeting and carries the brand mark,
+ * Written once, read three times: as the intro card's `<h1>`, as {@link METADATA.full_name} and
+ * inside {@link METADATA.title}. It lives here rather than in `site.ts` because `site.ts` already
+ * reads this module, so the import can only run this way. The headline is his pick of 28 Nov 2026
+ * 09:55:40 SGT, record 9d682b61: "just "Calvin Loh" is good", which retired "Hi, I'm Calvin".
+ */
+export const FULL_NAME = "Calvin Loh"
+
+/**
+ * The intro card's hero stack — the first line is the `<h1>`, his name, and carries the brand mark,
  * the rest are taglines drawn as paragraphs, and THE JOB LINE IS DERIVED like every other
  * statement of the job on this site. The card splits the array, so a line added here is a
  * tagline wherever it sits after the first; see `src/components/IntroCard.astro`.
@@ -217,14 +225,6 @@ export const ABOUT_ME: {
  * a fingerprint over the content this card renders reddens when the depiction changes, and the
  * recipe sits beside it. A restyle still slips through — the gate watches the copy, not the drawing.
  */
-/**
- * Written once, read three times: as the intro card's `<h1>`, as {@link METADATA.full_name} and
- * inside {@link METADATA.title}. It lives here rather than in `site.ts` because `site.ts` already
- * reads this module, so the import can only run this way. The headline is his pick of 28 Nov 2026
- * 09:55:40 SGT, record 9d682b61: "just "Calvin Loh" is good", which retired "Hi, I'm Calvin".
- */
-export const FULL_NAME = "Calvin Loh"
-
 export const WELCOME: {
     /**
      * THE BRAND MARK'S ACCESSIBLE NAME, and the one placement where the mark's bar has a
