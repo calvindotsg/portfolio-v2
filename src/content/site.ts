@@ -22,7 +22,7 @@ import type {RaceEvent} from "../lib/race"
 import type {ABOUT_ME, WELCOME} from "./home"
 import type {PATCHES} from "./races"
 
-import {CAREER} from "./home"
+import {CAREER, FULL_NAME} from "./home"
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -339,12 +339,6 @@ export const SECURITY: {
     policy: "https://github.com/calvindotsg/.github/blob/main/SECURITY.md"
 }
 
-/**
- * Written once, read twice: as {@link METADATA.full_name} and inside
- * {@link METADATA.title}. A field of an object literal cannot reference a sibling field,
- * and the whole point of the title below is that it stops carrying its own copy of a fact.
- */
-const FULL_NAME = "Calvin Loh"
 
 export const METADATA: {
     /**
@@ -435,7 +429,7 @@ export const METADATA: {
      * One sentence on the work, in his own words, for `/llms.txt`.
      *
      * NOT {@link ABOUT_ME}, WHICH IS THE WRONG REGISTER FOR THIS. That copy is the
-     * page's voice — being talked out of bed before sunrise for a ride — and it is right
+     * page's voice — a ride and a long run, both welcome — and it is right
      * there and wrong here: an agent asked "what does Calvin do professionally" should not
      * have to infer it from cycling banter. {@link METADATA.description} is no better; it is a meta
      * description, written to earn a click.

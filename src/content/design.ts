@@ -649,11 +649,6 @@ export const LINT_EXCEPTIONS: {
 } = {
     copy: [
         {
-            words: "Hi, I'm Calvin",
-            why: "the intro card's greeting, in his own first commit of this site, commit 106ffca. "
-                + "His record 9d682b61 replaces it with his name in the homepage rebuild",
-        },
-        {
             words: "Cycling? Count me in! A long run? Anytime!",
             why: "the homepage quote, his own words: record 8846e15c wrote it, record 8fdadc07 "
                 + "picked today's cut and record 9771183b cut it to this line for the rebuild",
