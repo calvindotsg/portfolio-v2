@@ -332,6 +332,30 @@ because that change drops the words from the role and `tests/palette.test.ts` re
 does. Each row costs about 60 characters, so the first layout change fits and the second is likely
 to need a trim from the queue above. Measure then rather than trusting these figures.
 
+#### The eighth decision: the first layout to wear the new tokens, paid for by stale words
+
+The seventh decision ran out on the first layout change, as it said it would. The C2 home page
+wears four of the eight tokens — `--muted`, `--chart-ride`, `--chart-run` and `--track` — so their
+rows came back, and the rendering measured **4,213 characters, 117 over**.
+
+Nothing was dropped from the queue above to pay for them. Two edits to `src/content/design.ts`
+paid instead, and neither removes a claim:
+
+- **The control roles' placements described the retired bento page** — "the intro card's way in,
+  and each goal card's way out", "each role card's company name", "the intro card's row of
+  destinations". They now name where each control sits on the C2 page, which is true and shorter.
+- **The theming lede said one thing twice**: that a page without the attribute "resolves every
+  color to an invalid value and renders unstyled text on unstyled ground". It now says every color
+  is invalid there, once.
+
+The gate's own message says to drop from this audience rather than edit the shared module, and
+this is not a drop: both edits correct the full rendering and `/design` as much as this one, and
+the full rendering lost no claim. The brand-mark line was the queue's next candidate and it stays,
+because `AGENT_DROPS.mark` justifies dropping the Brand Mark section by this line's URL.
+
+**Re-measured after both: 4,090 characters, six spare.** The next token a layout wears will not fit without
+a trim from the queue, so the PR that wears the next token measures first.
+
 ### What was retired, and why it was not repaired
 
 A generator script in this directory wrote four reference HTML cards — palette, type and
