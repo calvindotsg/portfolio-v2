@@ -312,6 +312,26 @@ than trusting a number in prose. The queue is unchanged and the conclusion is un
 spare is still under half of what the fourth decision left, and the next token role somebody adds
 still lands here.
 
+#### The seventh decision: tokens no page wears yet are left out of the table
+
+The palette Calvin picked on 15 December 2026 landed eight tokens ahead of the layout that draws
+them — the swim aqua, a muted grey, three chart colours and three tracks — and each role ends in
+"not worn by any page yet", the words `NOT_WORN_YET` holds. Measured on this branch, before the
+decision: the rendering stood at **4,018 characters, 78 spare**; the eight as full rows took it to
+4,672, and as one line of names to 4,143, so 47 over.
+
+The cheapest item in the queue above is the brand-mark line, and dropping it would lose the one
+instruction this reader has about the mark. Leaving the eight out loses nothing this reader can
+use: it builds screens in the language the site already speaks, and a token no page wears has no
+usage in that language to imitate. So the agent's table carries only tokens a page wears, and
+`tests/design-system.test.ts` asserts both halves: every worn token is in it, and no unworn one is.
+The rendering is back at 4,018.
+
+**This decision runs out quickly.** A row comes back the day a layout change wears its token,
+because that change drops the words from the role and `tests/palette.test.ts` reddens until it
+does. Each row costs about 60 characters, so the first layout change fits and the second is likely
+to need a trim from the queue above. Measure then rather than trusting these figures.
+
 ### What was retired, and why it was not repaired
 
 A generator script in this directory wrote four reference HTML cards — palette, type and

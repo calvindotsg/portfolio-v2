@@ -1,4 +1,4 @@
-import {CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, OMISSIONS, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design"
+import {CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, NOT_WORN_YET, OMISSIONS, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design"
 import {MARK_GEOMETRY, SIZE_LADDER} from "./brand-mark"
 import {COMPONENT_TOKENS} from "./component-tokens"
 import {ICON_IDS, iconClass} from "./icons"
@@ -318,13 +318,26 @@ const themingBlock = () => [
  * AN AUDIENCE PARAMETER RATHER THAN A SECOND FUNCTION, which is this file's own rule stated at
  * the top: two functions producing design prose will disagree, and the disagreement is invisible
  * because each still matches its own committed copy.
+ *
+ * THE AGENT'S TABLE CARRIES ONLY THE TOKENS A PAGE WEARS. The palette Calvin picked on 15
+ * December 2026 landed eight tokens ahead of the layout that draws them, and their roles end in
+ * `NOT_WORN_YET`. As rows they cost 654 characters against 78 spare; even as one line of names
+ * they overran the budget by 47. The cheapest item in the queue `.design-sync/NOTES.md` keeps —
+ * the brand-mark line — loses an instruction nothing else here carries, and these lose none:
+ * this reader builds screens in the language the site already speaks, and a token no page wears
+ * has no usage in that language to imitate. A row returns the day a page wears its token,
+ * because that change drops the words from the role. Measure then: each returning row costs
+ * about 60 characters, so the second layout change to wear one is likely to need a trim from
+ * that queue. `.design-sync/NOTES.md` records this as the seventh decision.
  */
 const tokenTable = (audience: DocAudience) => {
     if (audience === "agent") {
+        // A token no page wears yet is left out: see the last paragraph above.
         return [
             "| Token | Role |",
             "|---|---|",
-            ...TOKEN_ROLES.map(({token, role}) => `| \`${token}\` | ${role} |`),
+            ...TOKEN_ROLES.filter(({role}) => !role.includes(NOT_WORN_YET))
+                .map(({token, role}) => `| \`${token}\` | ${role} |`),
         ].join("\n")
     }
     // THE COLUMNS COME OFF `THEMING.themes`, which is the list gated against the stylesheet's own

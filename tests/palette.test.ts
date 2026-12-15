@@ -1,10 +1,13 @@
+import {readFileSync} from "node:fs";
+
 import {describe, expect, it} from "vitest";
 
-import {TOKEN_ROLES} from "../src/content/design";
+import {NOT_WORN_YET, TOKEN_ROLES} from "../src/content/design";
 import {renderDesignDoc} from "../src/lib/design-doc";
 import {PALETTE} from "../src/lib/palette";
-import {expandHex} from "./helpers/contrast";
+import {contrast, expandHex} from "./helpers/contrast";
 import {pageCss} from "./helpers/css";
+import {builtPages, cssChunks} from "./helpers/pages";
 
 /**
  * THE VALUES `/design` AND `DESIGN.md` PRINT ARE THE VALUES A BROWSER RESOLVES, OR THIS IS RED.
@@ -160,5 +163,96 @@ describe("the palette read out of the block that declares it", () => {
         expect(agent.match(/#[0-9A-Fa-f]{6}\b/g) ?? [],
             "the agent's document has acquired a hex literal from somewhere other than the palette")
             .toEqual([]);
+    });
+});
+
+/**
+ * A TOKEN NOTHING WEARS IS READ AS A COLOUR THE DESIGN USES, UNLESS ITS ROLE SAYS OTHERWISE.
+ *
+ * The palette Calvin picked on 15 December 2026 landed before the layout that draws it, so some
+ * tokens are published with no wearer and their roles end in `NOT_WORN_YET`. That sentence is a
+ * claim about the build, so it is held to the build in BOTH directions: a role that says "not
+ * worn" while a page wears the token is a stale sentence the layout change forgot to drop, and a
+ * role that says nothing while no page wears the token is a colour `/design` presents as drawn.
+ *
+ * "Worn" means a `var(--token)` reference somewhere in what ships: every page's HTML (inline
+ * styles and inline blocks) and every emitted CSS chunk. The declaration in the theme block is
+ * `--token:` and never a `var(`, so a token does not count as wearing itself.
+ */
+describe("the tokens no page wears yet, and the roles that say so", () => {
+    const shipped = () => [
+        ...builtPages().map((page) => readFileSync(page, "utf8")),
+        ...cssChunks().map(({css}) => css),
+    ].join("\n");
+    const worn = (text: string, token: string) =>
+        new RegExp(`var\\(\\s*${token}\\s*[,)]`).test(text);
+
+    it("says 'not worn' of exactly the tokens nothing in the build wears", () => {
+        const text = shipped();
+        expect(TOKEN_ROLES.filter(({token}) => worn(text, token)).length,
+            "no token is worn anywhere, so the walk read nothing and both directions are vacuous")
+            .toBeGreaterThan(10);
+        expect(TOKEN_ROLES.filter(({token, role}) => role.includes(NOT_WORN_YET) && worn(text, token))
+            .map(({token}) => token),
+            "a page now wears these, so drop the 'not worn' words from their roles in "
+            + "src/content/design.ts in the same change")
+            .toEqual([]);
+        expect(TOKEN_ROLES.filter(({token, role}) => !role.includes(NOT_WORN_YET) && !worn(text, token))
+            .map(({token}) => token),
+            "no page wears these, so /design and DESIGN.md present a colour the site does not draw: "
+            + "end each role with the 'not worn' words, or delete the token")
+            .toEqual([]);
+    });
+});
+
+/**
+ * EVERY PAIR THE PICKED PALETTE IS DRAWN IN, MEASURED OUT OF THE BUILT STYLESHEET.
+ *
+ * These are the gated pairs of the palette canvas Calvin picked on 15 December 2026, for the
+ * tokens that canvas added: text at 4.5:1 (WCAG 2.2 SC 1.4.3) and a bar, dot or track edge at 3:1
+ * (SC 1.4.11), in both themes, never rounded — 4.499 fails. The values are read from the sheet
+ * the site ships rather than typed here, so a re-tone that drops a pair under its floor is red
+ * without anyone remembering this list. The pairs the existing tokens are drawn in are gated
+ * where they are drawn (`tests/patch-wall.test.ts`, `tests/build-output.test.ts`); the two
+ * goal-track rows for ride and run are here because their tracks are new.
+ */
+describe("the contrast of every pair the new tokens are drawn in", () => {
+    const TEXT = 4.5;
+    const MARK = 3;
+    const PAIRS: readonly [string, string, number][] = [
+        ["--muted", "--background", TEXT],
+        ["--muted", "--card-background", TEXT],
+        ["--sport-swim", "--background", TEXT],
+        ["--sport-swim", "--card-background", TEXT],
+        ["--sport-swim", "--swim-track", MARK],
+        ["--chart-ride", "--background", MARK],
+        ["--chart-run", "--background", MARK],
+        ["--chart-swim", "--background", MARK],
+        ["--chart-ride", "--track", MARK],
+        ["--chart-run", "--track", MARK],
+        ["--chart-swim", "--track", MARK],
+        ["--sport-ride", "--progress-track", MARK],
+        ["--sport-run", "--run-track", MARK],
+    ];
+
+    it.each(["light", "dark"] as const)("clears every floor in the %s theme, unrounded", (theme) => {
+        const built = builtTheme(pageCss(), theme);
+        const missing = PAIRS.flatMap(([a, b]) => [a, b]).filter((t) => !(t in built));
+        expect([...new Set(missing)], `the built ${theme} block does not declare these`).toEqual([]);
+        expect(PAIRS
+            .map(([fg, bg, floor]) => ({fg, bg, floor, ratio: contrast(built[fg]!, built[bg]!)}))
+            .filter(({ratio, floor}) => ratio < floor)
+            .map(({fg, bg, floor, ratio}) => `${fg} on ${bg}: ${ratio.toFixed(3)}:1, under ${floor}:1`),
+            `these ${theme} pairs fall under their WCAG 2.2 floor`)
+            .toEqual([]);
+    });
+
+    it("gives swim one aqua under both its names, in both themes", () => {
+        const css = pageCss();
+        for (const theme of ["light", "dark"] as const) {
+            const built = builtTheme(css, theme);
+            expect(built["--chart-swim"], `${theme}: --chart-swim and --sport-swim are one decision`)
+                .toBe(built["--sport-swim"]);
+        }
     });
 });

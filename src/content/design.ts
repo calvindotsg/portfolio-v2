@@ -136,6 +136,18 @@ export const THEMING: {
 }
 
 /**
+ * THE WORDS A ROLE ENDS IN WHILE NO PAGE WEARS ITS TOKEN.
+ *
+ * The palette Calvin picked on 15 December 2026 landed before the layout that draws it, so
+ * eight tokens are published with no wearer. A token nothing wears reads as a colour the
+ * site draws unless the role says otherwise, so the role says it. `tests/palette.test.ts`
+ * holds these words to the built pages both ways: a token carrying them that a page wears,
+ * or one without them that no page wears, is red. Drop the words in the change that first
+ * wears the token.
+ */
+export const NOT_WORN_YET = "not worn by any page yet"
+
+/**
  * EVERY THEME TOKEN AND THE ONE JOB IT HAS, in the order the stylesheet declares them.
  *
  * The wording for all but the first four is the wording already in the theme-variables
@@ -166,6 +178,14 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--sport-ride-on-ink", role: "the same mark on an ink-colored surface"},
     {token: "--sport-run", role: "the running mark on a card"},
     {token: "--sport-run-on-ink", role: "the same mark on ink"},
+    {token: "--muted", role: `secondary text: dates, captions, legends — ${NOT_WORN_YET}`},
+    {token: "--sport-swim", role: `the swimming figure and mark on a card — ${NOT_WORN_YET}`},
+    {token: "--chart-ride", role: `a ride bar or dot in a chart — ${NOT_WORN_YET}`},
+    {token: "--chart-run", role: `a run bar or dot in a chart — ${NOT_WORN_YET}`},
+    {token: "--chart-swim", role: `a swim bar or dot in a chart, the same aqua as the figure — ${NOT_WORN_YET}`},
+    {token: "--track", role: `the empty channel a chart bar is drawn in — ${NOT_WORN_YET}`},
+    {token: "--run-track", role: `the run goal bar's own channel — ${NOT_WORN_YET}`},
+    {token: "--swim-track", role: `the swim goal bar's own channel — ${NOT_WORN_YET}`},
 ]
 
 /**

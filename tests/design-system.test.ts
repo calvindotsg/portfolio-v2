@@ -3,7 +3,7 @@ import {describe, expect, it} from "vitest";
 
 import unoConfig from "../uno.config";
 import {
-    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, SECTIONS, THEMING, TOKEN_ROLES,
+    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, NOT_WORN_YET, SECTIONS, THEMING, TOKEN_ROLES,
 } from "../src/content/design";
 import {
     AGENT_DROPS, AGENT_SECTIONS, CANONICAL_SECTIONS, GUARDRAILS_HEADING, renderDesignDoc,
@@ -368,14 +368,25 @@ describe("the design system this site publishes", () => {
      * with a renderer that produces two headings. So each is asked for the thing it exists to
      * carry — every token the module names — and the two are asked separately, because they are
      * two audiences and a union would let either one shrink to nothing behind the other.
+     *
+     * The agent's table leaves out a token no page wears yet — the budget's seventh decision, in
+     * `.design-sync/NOTES.md` — so that rendering is asked for every token a page wears, and
+     * asked to name none of the others, which is what makes the drop a rule rather than a gap.
      */
     it("carries every token the module names, in both renderings", () => {
         expect(TOKEN_ROLES.length, "TOKEN_ROLES is empty — this gate would assert nothing")
             .toBeGreaterThan(5);
+        const unworn = TOKEN_ROLES.filter(({role}) => role.includes(NOT_WORN_YET)).map(({token}) => token);
+        const agent = renderDesignDoc("agent");
+        expect(unworn.filter((t) => new RegExp(`\`${t}\``).test(agent)),
+            "the agent rendering names a token no page wears yet, which its budget refused")
+            .toEqual([]);
         for (const audience of ["full", "agent"] as const) {
             const rendered = renderDesignDoc(audience);
             expect(rendered.length, `the ${audience} rendering is empty`).toBeGreaterThan(500);
-            expect(TOKEN_ROLES.map(({token}) => token).filter((t) => !rendered.includes(t)),
+            expect(TOKEN_ROLES.map(({token}) => token)
+                .filter((t) => audience === "full" || !unworn.includes(t))
+                .filter((t) => !rendered.includes(t)),
                 `the ${audience} rendering does not name these tokens, so whatever reads it cannot `
                 + "reach for them").toEqual([]);
         }
