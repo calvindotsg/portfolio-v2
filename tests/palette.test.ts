@@ -184,7 +184,7 @@ describe("the palette read out of the block that declares it", () => {
 describe("the tokens no page wears yet, and the roles that say so", () => {
     // Each real page's HTML and the CSS that page loads (`pageCss` follows its own links), so a
     // stylesheet only `/design` loads cannot count either.
-    const shipped = () => builtPages().filter((page) => !page.startsWith("dist/design"))
+    const shipped = () => builtPages().filter((page) => page !== "dist/design/index.html")
         .flatMap((page) => [readFileSync(page, "utf8"), pageCss(page)]).join("\n");
     const worn = (text: string, token: string) =>
         new RegExp(`var\\(\\s*${token}\\s*[,)]`).test(text);
