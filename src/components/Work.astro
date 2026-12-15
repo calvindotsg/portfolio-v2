@@ -37,8 +37,8 @@ const [now, ...before] = CAREER;
             {PROJECTS.map((p) => (
                     <li>
                         {p.repo_url
-                                ? <a href={p.repo_url} class="text-link work-project-name">{p.name}</a>
-                                : p.name && <span class="work-project-name">{p.name}</span>}
+                                ? <a href={p.repo_url} class="text-link">{p.name}</a>
+                                : p.name && <span>{p.name}</span>}
                         <span class="work-project-line">{p.description}</span>
                     </li>
             ))}

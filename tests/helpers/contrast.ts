@@ -4,7 +4,7 @@
  * It was implemented three times, in three files, with three different contracts:
  * `build-output.test.ts` took a hex string and indexed it FROM 1 because it kept the `#`,
  * `patch-wall.test.ts` took one and indexed FROM 0 because it stripped it, and
- * `mobile-hero-contrast.test.ts` took an RGB triple and hand-rolled the alpha blend the
+ * a third suite (the old mobile hero's, since deleted) took an RGB triple and hand-rolled the alpha blend the
  * other two also hand-rolled inline. Three conventions is three chances to read a colour
  * one channel out and never know: every one of them returns a plausible number.
  *

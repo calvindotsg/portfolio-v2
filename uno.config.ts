@@ -53,8 +53,13 @@ export default defineConfig({
      *
      * KNOWN_ORPHANS was the wrong tool and was considered first: it suppresses the gate for a
      * rule that really is dead, where blocking stops the rule being emitted at all.
+     *
+     * `block`, `contents`, `h1`, `px` and `shadow` joined it when the C2 home page stopped
+     * wearing them: each is a word comments and prose use, no element wears the utility any
+     * more, and the orphan gate named all five. A future element that wants one reddens the
+     * gate that asks every class token for a rule, which is the safety net for this list.
      */
-    blocklist: ["static", "tabular-nums", "underline"],
+    blocklist: ["block", "contents", "h1", "px", "shadow", "static", "tabular-nums", "underline"],
     /**
      * EVERY BREAKPOINT IS TEXT-RELATIVE, and these five values are presetWind3's
      * own defaults restated in `rem`: 640/768/1024/1280/1536 CSS pixels are

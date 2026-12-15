@@ -5,7 +5,7 @@ import {describe, expect, it} from "vitest";
 
 import {CAREER, PROJECTS} from "../src/content/home";
 import {PATCHES} from "../src/content/races";
-import {FOOTER, LINKS, METADATA, SECURITY} from "../src/content/site";
+import {LINKS, METADATA, SECURITY} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import {raceKm, recordingsOf} from "../src/lib/race";
@@ -925,21 +925,24 @@ describe("dist/", () => {
     it("heads each destination with the words the control that reaches it wears", () => {
         const home = parseHTML(read("dist/index.html")).document;
         const controls = [...home.querySelectorAll(".events-link")];
-        // ONE PER GOAL CARD, PLUS THE INTRO CARD'S WAY IN. The `+ 1` is the third wearer and it
-        // is named rather than absorbed into a bound: the intro card's action reaches the WHOLE
-        // wall, so it has no goal to be derived from and it is the one destination on this page
-        // that no `GOALS` entry accounts for. The pairing below is what the count is for and it
-        // reaches all three identically — the wall is headed with the very words that control
-        // wears, exactly as each sport wall is.
+        // ONE EVENTS CONTROL ON THE HOME PAGE: the next event card's plate, "My events", which
+        // reaches the WHOLE wall. The goal cards that once carried one per sport are gone (the
+        // C2 home page), so the sport walls are no longer reached from `/`; they keep their
+        // pairing wherever else a control reaches them.
+        //
+        // `/training` is deliberately NOT paired by this gate. Its link on the home page is a
+        // text link reading "Every year, week by week →", the owner's own words (record
+        // 7217bc7c, 14 Dec), and the page is headed differently. His words win over the
+        // pairing, and the link is not an `.events-link`, so this gate never reads it.
         expect(controls.length, "no events controls on the home page — this assertion would be vacuous")
-            .toBe(GOALS.length + 1);
+            .toBe(1);
 
         const headings = new Map<string, string>();
         for (const control of controls) {
             const href = control.getAttribute("href")!;
             const label = (control.textContent ?? "").replace(/\s+/g, " ").trim();
             const page = `dist${href.replace(/\/$/, "")}/index.html`;
-            expect(existsSync(page), `${href} is linked from a goal card but ${page} was not built`).toBe(true);
+            expect(existsSync(page), `${href} is linked from the home page but ${page} was not built`).toBe(true);
 
             const doc = parseHTML(read(page)).document;
             expect(
@@ -1152,7 +1155,6 @@ describe("dist/", () => {
             ...LINKS.map(({logo}) => iconClass(logo)),
             ...GOALS.map(({goal_logo}) => iconClass(goal_logo)),
             ...CAREER.map(({icon}) => iconClass(icon)),
-            iconClass(FOOTER.icon),
         ]);
         for (const cls of wanted) {
             const rule = css.match(new RegExp(`\\.${cls}\\{([^}]*)\\}`))?.[1];
@@ -1191,57 +1193,6 @@ describe("dist/", () => {
             [...block!.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{3,6})/g)].map((m) => [m[1], expandHex(m[2])]),
         );
     };
-
-    /**
-     * The footer heart's ink, read from the shipped stylesheet in both themes.
-     *
-     * Three failures this catches, all silent. Deleting `--brand-ink` from a theme
-     * block leaves the heart's rule emitted and the class worn, but `color:
-     * var(--brand-ink)` with nothing behind it is invalid at computed-value time —
-     * and `color` inherits, so the glyph quietly goes back to the body text colour
-     * with the markup still perfect. Re-toning the token far enough to stop reading
-     * as ink would pass any structural assertion. And pointing the glyph's wrapper at
-     * a DIFFERENT token would leave `--brand-ink` perfectly defined and perfectly
-     * contrasting while nothing on the page used it.
-     *
-     * That third one is why the ink is resolved THROUGH THE WEARER'S CLASSES rather
-     * than by looking the token up by name. An earlier version read
-     * `themeTokens(css)["--brand-ink"]` directly and so certified a hex that nothing
-     * was guaranteed to paint — the same shape as the 1.89:1 defect the palette work
-     * fixed, and the exact pattern `painted()` below exists to replace.
-     *
-     * Measured as text (4.5:1) rather than as a graphic (3:1): the glyph stands in
-     * for the word "love", which the `sr-only` span beside it supplies, so it is
-     * prose that happens to be drawn.
-     */
-    it("gives the footer heart ink that reads as text on its card, in both themes", () => {
-        const css = sheet();
-        const {document: page} = parseHTML(read("dist/index.html"));
-        const glyph = page.querySelector(`span[class~="${iconClass(FOOTER.icon)}"]`);
-        expect(glyph, "the footer must render the configured heart icon").toBeTruthy();
-
-        for (const theme of ["light", "dark"]) {
-            const t = themeTokens(css, theme);
-
-            // Walk the glyph and its ancestors in cascade order and take the first
-            // element that actually paints a colour — that is the ink the glyph
-            // inherits, because its own rule is `color: inherit`.
-            let ink: ReturnType<typeof painted> = undefined;
-            for (let el: Element | null = glyph; el && !ink; el = el.parentElement) {
-                ink = painted(css, el.getAttribute("class"), "color", t);
-            }
-            expect(ink, `${theme}: nothing in the heart's ancestry paints a colour`).toBeTruthy();
-            expect(ink!.via, `${theme}: the heart paints ${ink!.via} — it must take its own token`).toBe("--brand-ink");
-
-            const card = t["--card-background"];
-            expect(card, `${theme}: --card-background must be defined`).toBeTruthy();
-            const ratio = contrast(ink!.hex, card);
-            expect(
-                ratio,
-                `${theme}: heart ink ${ink!.hex} is ${ratio.toFixed(3)}:1 on its card ${card} — it stands in for a word, so it is held to the text floor`,
-            ).toBeGreaterThanOrEqual(4.5);
-        }
-    });
 
     /**
      * What a class list actually paints for `prop`, per the shipped rules —
@@ -2033,9 +1984,10 @@ describe("a hover style needs a pointer to produce it", () => {
 describe("the offset plate actually paints", () => {
     // One entry per plated SELECTOR, not per plated element. There is exactly one box on
     // the plate now — a card's one action — where there were two, and before that three
-    // that disagreed about every metric. The portrait casts the same plate and always did;
-    // it is here because this gate is about the VALUE painting, not about controls.
-    const PLATED = [".control-cta", ".md\\:shadow-\\[10px_10px_0_var\\(--shadow\\)\\]"];
+    // that disagreed about every metric. The portrait no longer casts a utility plate: its
+    // offset is a scoped rule in IntroCard.astro, drawn from `var(--shadow)` directly, so the
+    // utility that once carried it is gone and the one plated selector left is the control.
+    const PLATED = [".control-cta"];
 
     /** The `--un-shadow` value the built sheet gives `selector`. */
     const plate = (css: string, selector: string) => {
@@ -2160,7 +2112,7 @@ describe("the stylesheet ships no rule nobody wears", () => {
      */
     // `my` is not on this list, and CASE is the whole of why. The extractor matches the
     // lowercase token, and every "My" the site says is capitalised — including the one in
-    // template text at `Goal.astro:66`, which builds a card title and still emits nothing
+    // template text in a retired goal card, which built a card title and still emits nothing
     // because of its capital. No lowercase "my" is left in any .astro file, so the rule
     // stops being emitted and the guard below demands the entry go. That also says what
     // would bring it back: one word lowercased mid-sentence, not a new component. `me`
@@ -2185,7 +2137,7 @@ describe("the stylesheet ships no rule nobody wears", () => {
     // utilities a future author could reasonably write, and a blocklist entry makes
     // that silently do nothing. A known orphan costs a few dead bytes and keeps the
     // utility working.
-    const KNOWN_ORPHANS = ["container", "ease", "inline", "inline-block", "me", "outline", "transform", "transition", "uppercase"];
+    const KNOWN_ORPHANS = ["container", "inline", "inline-block", "me", "outline", "transform", "transition", "uppercase"];
 
     /**
      * SCOPED TO THE WHOLE BUILD, not to one page, and the widening is the correct
@@ -2463,26 +2415,37 @@ describe("dist/index.html is prerendered", () => {
     });
 
     /**
-     * The portrait is laid out at 275 CSS px, so a DPR-2 screen needs 550 real
-     * pixels or it renders soft — which is what PageSpeed's "Serves images with
-     * low resolution" audit flagged in production.
+     * The portrait is drawn at 7rem (5.5rem on a narrow phone) and served as WIDTH candidates
+     * (`144w`, `216w`) with a `sizes` attribute, so a DPR-2 screen must find a candidate of
+     * about twice the drawn size or it renders soft, which is what PageSpeed's "Serves images
+     * with low resolution" audit flagged in production.
      *
-     * This asserts pixels, not markup, because Astro silently *drops* a density
-     * that would upscale the source. Raise the layout width past half the
-     * source's 900 px and the srcset disappears with a green build; this test is
-     * the only thing that would say so.
+     * This asserts pixels, not markup: each candidate's file must exist and be as wide as it
+     * claims, and the widest must reach 1.9x the widest slot `sizes` names (216 over 7rem at a
+     * 16px root is 1.93x; the slack is the owner's own pick of 216, design audit finding 9).
+     * Astro silently DROPS a width that would upscale the 900 px master, so a raised width
+     * disappears from the srcset with a green build; this test is the only thing that says so.
      */
     it("offers the portrait at 2x density for high-DPI screens", async () => {
         const img = doc().querySelector("main img");
-        const width = Number(img?.getAttribute("width"));
-        expect(width, "the portrait must declare a layout width").toBeGreaterThan(0);
+        const candidates = [...(img?.getAttribute("srcset") ?? "").matchAll(/(\S+)\s+(\d+)w/g)]
+            .map((m) => ({url: m[1], width: Number(m[2])}));
+        expect(candidates.length, "the portrait must offer width candidates").toBeGreaterThanOrEqual(2);
 
-        const candidate = (img?.getAttribute("srcset") ?? "").match(/(\S+)\s+2x/)?.[1];
-        expect(candidate, "the portrait must offer a 2x srcset candidate").toBeTruthy();
+        // The widest slot `sizes` names, in px at the default 16px root.
+        const slots = (img?.getAttribute("sizes") ?? "").split(",")
+            .map((part) => part.trim().match(/([\d.]+)rem$/)?.[1])
+            .filter((v): v is string => v !== undefined).map((v) => Number(v) * 16);
+        expect(slots.length, "the portrait must say how wide it is drawn in `sizes`").toBeGreaterThan(0);
 
-        expect(existsSync(`dist${candidate}`), `dist${candidate} must be emitted`).toBe(true);
-        const {width: emitted} = await sharp(`dist${candidate}`).metadata();
-        expect(emitted, "the 2x candidate must carry twice the layout pixels").toBe(width * 2);
+        for (const {url, width} of candidates) {
+            expect(existsSync(`dist${url}`), `dist${url} must be emitted`).toBe(true);
+            const {width: emitted} = await sharp(`dist${url}`).metadata();
+            expect(emitted, `the ${width}w candidate must be ${width} px wide`).toBe(width);
+        }
+        const widest = Math.max(...candidates.map((c) => c.width));
+        expect(widest, "the widest candidate must carry about twice the drawn pixels")
+            .toBeGreaterThanOrEqual(Math.max(...slots) * 1.9);
     });
 });
 

@@ -118,7 +118,7 @@ export type Sport = typeof RAW_GOALS[number]["sport"]
 /**
  * A year that overshoots its target is clamped here rather than in the bot
  * script, so `total_goal` in `src/data/goals.ts` stays the single place the number is
- * configured. `ProgressBar.astro` caps the bar at 100% for the same reason.
+ * configured. The home page's year bar caps at 100% for the same reason.
  */
 export const clampToGoal = (progress: number, total_goal: number): number => Math.min(progress, total_goal)
 

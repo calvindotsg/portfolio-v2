@@ -29,7 +29,7 @@ interface Props {
  * which, so the hue would have been carrying nothing anyway.
  *
  * THE TWO COLOURS STAY IN UTILITY CLASSES rather than moving in beside the geometry below, and
- * that is the testability decision `ProgressBar.astro` made and this inherits along with its job.
+ * that is the testability decision the retired progress bar made and this inherits along with its job.
  * `tests/build-output.test.ts` resolves each element's painted background out of the SHIPPED
  * stylesheet by class token, which is what lets it assert the polarity rule — that the FILL is
  * the region standing further from the card — and that neither colour has been quietly re-coupled

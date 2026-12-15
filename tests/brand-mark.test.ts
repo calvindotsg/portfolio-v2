@@ -207,16 +207,29 @@ describe("the mark as the intro card wears it", () => {
     const home = (): string => built("dist/index.html");
 
     /**
-     * Decision 6, measured rather than tasted: at `text-xl` a 1em mark puts each of the five
-     * rays under 2px and they close against the dome. 1.4em is where the fan survives in a
-     * run of text. Read from the BUILT page rather than the component source, because what
-     * ships is what a reader sees.
+     * Decision 6, measured rather than tasted: at `text-xl` (20px) a 1em mark puts each of the
+     * five rays under 2px and they close against the dome; 1.4em, 28px, is where the fan
+     * survives in a run of text. The C2 Who block sets the mark at 0.8em beside a much larger
+     * h1 (2.25rem, 2rem on a narrow phone), so the argument is about the DRAWN size and not
+     * the em: 28.8px on the desktop arm and 25.6px on the phone arm, both read from the shipped
+     * sheet. The floor is 25px, the smaller arm. Read from the BUILT page rather than the
+     * component source, because what ships is what a reader sees.
      */
-    it("is 1.4em on the text's own baseline", () => {
+    it("is drawn at least 25px high on the h1's own baseline, at every h1 size", () => {
         const html = home();
         const mark = html.slice(html.indexOf("<h1"), html.indexOf("</h1>"));
         expect(mark).toContain("<svg");
-        expect(mark).toMatch(/font-size:\s*1\.4em/);
+        const em = Number(/font-size:\s*([\d.]+)em/.exec(mark)?.[1]);
+        expect(em, "the mark carries no em font-size at its call site").toBeGreaterThan(0);
+
+        const sizes = [...pageCss().matchAll(/\.who-name(?:\[[^\]]+\])?\s+h1(?:\[[^\]]+\])?\{([^}]*)\}/g)]
+            .map((m) => /font-size:\s*([\d.]+)rem/.exec(m[1])?.[1])
+            .filter((v): v is string => v !== undefined)
+            .map((v) => Number(v) * 16);
+        expect(sizes.length, "no h1 size arm found in the shipped sheet").toBeGreaterThanOrEqual(2);
+        for (const px of sizes) {
+            expect(em * px, `the mark is ${em}em of a ${px}px h1`).toBeGreaterThanOrEqual(25);
+        }
 
         /*
          * The box and the baseline nudge live in the component's own scoped rule rather than

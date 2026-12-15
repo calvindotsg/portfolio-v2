@@ -71,13 +71,13 @@ const sparks = (["cycling", "running"] as const).map((sport) => {
 <div class="year" data-grp="year">
     <section class="so-far" aria-labelledby="so-far-h">
         <h2 class="year-label" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", year)}</h2>
-        <div class="so-far-row">
+        <div>
             <p class="so-far-head"><span class="so-far-name">{YEAR_SO_FAR.swim_name}</span><span
                     class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span></p>
             <div class="so-far-bar so-far-bar--none" aria-hidden="true"></div>
         </div>
         {rows.map((row) => (
-                <div class="so-far-row">
+                <div>
                     <p class="so-far-head"><span class="so-far-name">{row.name}</span><span
                             class="so-far-figure"><b>{row.done}</b> / {row.target} {row.unit}</span></p>
                     <div class="so-far-bar" aria-hidden="true"><span class="so-far-fill" data-sport={row.sport}

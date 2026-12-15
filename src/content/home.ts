@@ -243,8 +243,8 @@ export const WELCOME: {
  * That link used to be the visible words "what's that ?", sitting on a second line
  * directly under a hand-rolled heading — which is what made this the one card whose
  * heading did not reserve the same space beneath it as the other five. The heading
- * was hand-rolled precisely because the link had to share its row. See
- * `src/components/Now.astro`.
+ * was hand-rolled precisely because the link had to share its row. That card is
+ * gone; the Now line now sits in `src/components/Work.astro`.
  *
  * `explainer_name` is the SUBJECT HALF of the link's accessible name, announced
  * verbatim and FIRST: the icon beside it is aria-hidden and there is no visible text,

@@ -5,7 +5,7 @@ import {describe, expect, it} from "vitest";
 
 import {ABOUT_ME, CAREER, NOW, WELCOME} from "../src/content/home";
 import {NEXT_RACE, PATCHES} from "../src/content/races";
-import {FOOTER, LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
+import {LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
 import {clampToGoal, GOALS, goalForSport, type Sport} from "../src/lib/goal";
 import {kmFromMetres, type RaceEvent, raceKm, type Recording, recordingKm} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
@@ -544,7 +544,6 @@ describe("prose blocks", () => {
         expect(WELCOME.description.length).toBeGreaterThan(0);
         expect(ABOUT_ME.description.length).toBeGreaterThan(0);
         expect(NOW.description.length).toBeGreaterThan(0);
-        expect((FOOTER.prefix + FOOTER.suffix).length).toBeGreaterThan(0);
     });
 });
 
