@@ -1,8 +1,8 @@
 # Scripts
 
-**Two kinds of thing live here, and the second arrived later than the first.** Most of this
-directory is everything the site needs from Strava; then come the two that watch the origin the site
-is served from. Both kinds are plain node or plain shell with zero dependencies, no TypeScript —
+**Three kinds of thing live here.** Most of this directory is everything the site needs from
+Strava; then come the two that watch the origin the site is served from, and the one that copies a
+year's goal line out of the training wiki. All are plain node or plain shell with zero dependencies, no TypeScript —
 because the workflows that run them do so on GitHub Actions' preinstalled node with no
 `pnpm install` in front of them, and a dependency would buy an install step on the paths nobody
 watches.
@@ -43,8 +43,8 @@ irreversible half to the default branch.
 
 ## The Strava scripts
 
-**`scripts/fetch-strava-progress.mjs`** — the bot. Fetches the athlete's year-to-date ride and
-run totals and writes `src/data/strava-progress.json`, which `src/data/goals.ts` imports. The
+**`scripts/fetch-strava-progress.mjs`** — the bot. Fetches the athlete's year-to-date ride,
+run and swim totals and writes `src/data/strava-progress.json`, which `src/data/goals.ts` imports. The
 workflow invokes it as `node scripts/fetch-strava-progress.mjs`; it has no `pnpm` script of its
 own, because nothing about it is meant to be a local chore. It is fail-loud: any error exits
 non-zero, the workflow goes red, and no file is written. `updated_at` in that JSON means *the
@@ -89,6 +89,17 @@ restore.
 **`scripts/strava-auth.mjs`** — not invoked directly. It is the one place anything in this
 repository gets a Strava access token, imported by the others, and it holds the credential
 model described below.
+
+## The goal line
+
+**`scripts/goal-line.mjs`** — `node scripts/goal-line.mjs <hermes-training-wiki checkout> [year]`.
+Writes one module per year under `src/data/` (`src/data/distance-2027.ts` today): where the plan says each distance goal should stand at the end
+of every week of that year, as the training wiki's `tools/distance_goals.py` computes it. The
+targets and the tool live in that private wiki, which no build can read, so it runs on the owner's machine
+and its output is committed; it changes only when a target or the plan does. It needs
+`python3` for the tool, and no network and no credentials. Before writing, it asks the tool for
+every day of the year and refuses if the site's day-by-day reading of the weekly figures is ever
+further off than the tool's own rounding. The file's header names the wiki commit it came from.
 
 ## The nightly run
 

@@ -141,13 +141,13 @@ describe("date handling", () => {
  */
 describe("the site's clock", () => {
     it("shows why the stamp cannot answer what day it is", () => {
-        const stamped = JSON.stringify({cycling_km: 2309.7, running_km: 158.6, updated_at: "2026-07-28"});
+        const stamped = JSON.stringify({cycling_km: 2309.7, running_km: 158.6, swimming_km: 0, updated_at: "2026-07-28"});
         // Two weeks of rest. The bot runs nightly throughout and the date never moves.
         for (const day of ["2026-07-29", "2026-08-05", "2026-08-12"]) {
-            expect(nextProgress(2309.7, 158.6, stamped, day).updated_at, `bot ran on ${day}`).toBe("2026-07-28");
+            expect(nextProgress(2309.7, 158.6, 0, stamped, day).updated_at, `bot ran on ${day}`).toBe("2026-07-28");
         }
         // It moves only when the kilometres do — which is correct for what it means.
-        expect(nextProgress(2320.0, 158.6, stamped, "2026-08-12").updated_at).toBe("2026-08-12");
+        expect(nextProgress(2320.0, 158.6, 0, stamped, "2026-08-12").updated_at).toBe("2026-08-12");
     });
 
     /**
@@ -922,30 +922,36 @@ describe("the bot's write contract", () => {
         // when `git diff --quiet` reports a change, so a date stamped every run
         // would push and deploy nightly for nothing.
         const again = serialise(nextProgress(
-            stravaProgress.cycling_km, stravaProgress.running_km, raw, "2026-08-01"));
+            stravaProgress.cycling_km, stravaProgress.running_km, stravaProgress.swimming_km, raw, "2026-08-01"));
         expect(again).toBe(raw);
     });
 
     it("stamps a fresh date as soon as EITHER km value moves", () => {
         // Both sports, because moving only cycling_km leaves the running_km half of
         // the comparison unexercised — a mutant that drops it would survive.
-        const ride = nextProgress(stravaProgress.cycling_km + 0.1, stravaProgress.running_km, raw, "2026-08-01");
+        const ride = nextProgress(stravaProgress.cycling_km + 0.1, stravaProgress.running_km, stravaProgress.swimming_km, raw, "2026-08-01");
         expect(ride.updated_at).toBe("2026-08-01");
         expect(serialise(ride)).not.toBe(raw);
 
-        const run = nextProgress(stravaProgress.cycling_km, stravaProgress.running_km + 0.1, raw, "2026-08-01");
+        const run = nextProgress(stravaProgress.cycling_km, stravaProgress.running_km + 0.1, stravaProgress.swimming_km, raw, "2026-08-01");
         expect(run.updated_at).toBe("2026-08-01");
         expect(serialise(run)).not.toBe(raw);
+
+        // Swim joined in 5d-2 (the G1 card's swim row); a mutant that leaves it out of the
+        // comparison would freeze the date on a night only the swim moved.
+        const swim = nextProgress(stravaProgress.cycling_km, stravaProgress.running_km, stravaProgress.swimming_km + 0.1, raw, "2026-08-01");
+        expect(swim.updated_at).toBe("2026-08-01");
+        expect(serialise(swim)).not.toBe(raw);
     });
 
     it("treats a missing or malformed file as a first run rather than throwing", () => {
-        expect(nextProgress(1, 2, "", "2026-08-01").updated_at).toBe("2026-08-01");
-        expect(nextProgress(1, 2, "{not json", "2026-08-01").updated_at).toBe("2026-08-01");
-        expect(nextProgress(1, 2, '{"cycling_km":1,"running_km":2}', "2026-08-01").updated_at).toBe("2026-08-01");
+        expect(nextProgress(1, 2, 0, "", "2026-08-01").updated_at).toBe("2026-08-01");
+        expect(nextProgress(1, 2, 0, "{not json", "2026-08-01").updated_at).toBe("2026-08-01");
+        expect(nextProgress(1, 2, 0, '{"cycling_km":1,"running_km":2}', "2026-08-01").updated_at).toBe("2026-08-01");
     });
 
     it("keeps the key order and trailing newline the zero-diff gate depends on", () => {
-        expect(Object.keys(nextProgress(1, 2, raw))).toEqual(["cycling_km", "running_km", "updated_at"]);
+        expect(Object.keys(nextProgress(1, 2, 0, raw))).toEqual(["cycling_km", "running_km", "swimming_km", "updated_at"]);
         expect(serialise({a: 1}).endsWith("\n")).toBe(true);
     });
 

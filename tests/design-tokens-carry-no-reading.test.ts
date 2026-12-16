@@ -30,7 +30,7 @@ import {describe, expect, it, vi} from "vitest";
  * against a live year cannot.
  */
 vi.mock("../src/data/strava-progress.json", () => ({
-    default: {cycling_km: 0, running_km: 0, updated_at: "2026-01-01"},
+    default: {cycling_km: 0, running_km: 0, swimming_km: 0, updated_at: "2026-01-01"},
 }));
 
 const {renderDesignTokens} = await import("../src/lib/design-doc");

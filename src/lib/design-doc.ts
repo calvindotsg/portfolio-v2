@@ -724,9 +724,10 @@ function renderAgent(): string {
         "",
         "## The stylesheet is a closed set",
         "",
-        "**No utility engine runs here.** These classes came from the source site's markup and",
-        "shipped as static CSS, so one that site never used does not exist: the stylesheet is the",
-        "only authority on what a class does, and it restates both themes' tokens above its rules.",
+        // Tightened to fit the --chart-swim row back in; no claim was dropped
+        // (.design-sync/NOTES.md, the ninth decision).
+        "**No utility engine runs here.** The static sheet holds only classes the source site used,",
+        "so it alone defines what a class does, and restates both themes' tokens above its rules.",
         "",
         `Guaranteed present: ${CONTROLS.map((c) => `\`${c.name}\``).join(", ")}, \`sr-only\`,`,
         "`break-anywhere`, the mark classes, and a reset over a system sans stack.",

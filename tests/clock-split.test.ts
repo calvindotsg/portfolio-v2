@@ -41,7 +41,7 @@ const LAG = 9;
 const STAMP = day(BUILD, -LAG);
 
 vi.mock("../src/data/strava-progress.json", () => ({
-    default: {cycling_km: 2279.7, running_km: 168.8, updated_at: STAMP},
+    default: {cycling_km: 2279.7, running_km: 168.8, swimming_km: 0, updated_at: STAMP},
 }));
 vi.mock("../src/lib/today", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../src/lib/today")>()),
