@@ -5,7 +5,7 @@ The token table and the class list are complete; every other list is a guardrail
 
 ## Set data-theme, or nothing is styled
 
-Every token is defined only under the two theme blocks — there is no bare :root fallback — so a page without the attribute resolves every color to an invalid value and renders unstyled text on unstyled ground. Both themes are equal citizens and every design has to work in each; light is what the site serves by default. Put it on the root element:
+Every token is defined only under the two theme blocks, with no bare :root fallback, so every color in a page without the attribute is invalid. Both themes are equal citizens and every design has to work in each; light is what the site serves by default. Put it on the root element:
 
     <html data-theme="light">
     <html data-theme="dark">
@@ -29,6 +29,10 @@ Every token is defined only under the two theme blocks — there is no bare :roo
 | `--sport-ride-on-ink` | the same mark on an ink-colored surface |
 | `--sport-run` | the running mark on a card |
 | `--sport-run-on-ink` | the same mark on ink |
+| `--muted` | secondary text: dates, captions, legends |
+| `--chart-ride` | a ride bar or dot in a chart |
+| `--chart-run` | a run bar or dot in a chart |
+| `--track` | the empty channel a chart bar is drawn in |
 
 Don't:
 
@@ -47,10 +51,10 @@ Guaranteed present: `control-cta`, `text-link`, `chip`, `chip-icon`, `sr-only`,
 
 ## Controls
 
-- **`control-cta`** — The plated surface at the width of whatever contains it, holding a label and its mark centered together as one legend. It is the mark for a card's ONE action and is spent nowhere else. Its label comes from data and must be allowed to wrap, so its height is floored rather than pinned. The intro card's way in, and each goal card's way out.
-- **`text-link`** — A link that is a run of words inside a sentence or a column of figures. Each role card's company name.
+- **`control-cta`** — The plated surface at the width of whatever contains it, holding a label and its mark centered together as one legend. It is the mark for a card's ONE action and is spent nowhere else. Its label comes from data and must be allowed to wrap, so its height is floored rather than pinned. The next event's way to the wall.
+- **`text-link`** — A link that is a run of words inside a sentence or a column of figures. A company name under Work.
 - **`chip`** — The quiet surface, holding a label that names it in a word. For getting somewhere and for setting a preference — chrome rather than a page's one action, so it wears no plate. Its label comes from data, so its box is floored rather than pinned. The patch wall's filter row, and every item in a page header.
-- **`chip-icon`** — That same quiet surface holding one mark, for a member of a set where the marks are the vocabulary, and for a preference. Its content is a glyph the design picked the size of, so its box is pinned. The intro card's row of destinations, and the theme toggle wherever it appears.
+- **`chip-icon`** — That same quiet surface holding one mark, for a member of a set where the marks are the vocabulary, and for a preference. Its content is a glyph the design picked the size of, so its box is pinned. The links under the name, and the theme toggle.
 
 Don't:
 
@@ -60,6 +64,6 @@ Don't:
 
 ## Iconography
 
-19 marks ship and no others, each a `.i-` class sized with `font-size`.
+17 marks ship and no others, each a `.i-` class sized with `font-size`.
 
 The brand mark is a file: fetch `/brand/mark.svg`, never redraw it.

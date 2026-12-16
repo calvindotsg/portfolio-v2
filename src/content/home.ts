@@ -190,24 +190,9 @@ export const FULL_NAME = "Calvin Loh"
  *
  * THE TAGLINES RUN SPORT FIRST AND THE JOB LAST, and that is an editorial call rather than a
  * derived one — so it is written down here, where the lines are, instead of being inferred from
- * their order. `Runner.` was missing outright while a running goal card, a running patch wall and
- * a running spine all shipped, and the job led a hero standing on a page whose every other card is
- * about the training. The stack is back to four lines: greeting, `Runner.`, `Road cyclist.`, job.
- *
- * IT COSTS ONE LINE AND THE CARD ABSORBS IT AT `md` AND UP — measured on builds of both revisions
- * in one sitting, not assumed, because the figures move with whatever the system font stack
- * resolves to and a pair read on different days is not a comparison. The copy column reserves
- * `md:min-h-[18.75rem]` and centres what it holds, so a fourth line spends slack that column was
- * already carrying: the type block goes 86.95 to 114.95, and the card and `<main>` measure the
- * same on both revisions at 1280, 1440 and 1024. That is the height budget `src/pages/index.astro`
- * keeps, untouched. Below `md` there is no slack to spend, and the document grows by exactly that
- * line — 28px at 390x844.
- *
- * A FIFTH LINE IS NOT FREE, AND WHAT IT COSTS DEPENDS ON WHERE THE SLACK RAN OUT. Read the note in
- * `src/components/IntroCard.astro` before adding one: past the floor the column sizes to its own
- * content, so the line lands on the card and then on `<main>`, whose budget is 14px at 1280 and
- * 24px at 1024. Nothing clips either way — that is the floor's whole job — but the one screen the
- * home page promises is spent.
+ * their order. The words are the owner's own pick (16 December 2026, record 2aaf027a):
+ * `Marathon Runner.`, `Road cyclist.`, then the job, which stays derived from `CAREER[0]`. The
+ * home page has no height budget any more, so a further line costs page length, never a clip.
  *
  * ANY EDIT HERE OWES A `public/preview.jpg` REGENERATION. That file is both the OG/social image and
  * README's hero, and it is a render of this very card. It used to go stale invisibly — nothing
@@ -248,42 +233,83 @@ export const WELCOME: {
     mark_label: "Calvin's mark — its bar is {percent}% full, the average of this year's "
         + "cycling and running goals",
     portrait_alt: "Calvin smiling and making a peace sign, in a black T-shirt in front of green leaves",
-    description: [FULL_NAME, "Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
+    description: [FULL_NAME, "Marathon Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
 }
 
 /**
- * The Now card. `description` is the status line; the three `explainer_*` fields
- * are the link out to what a "/now page" even is.
- *
- * That link used to be the visible words "what's that ?", sitting on a second line
- * directly under a hand-rolled heading — which is what made this the one card whose
- * heading did not reserve the same space beneath it as the other five. The heading
- * was hand-rolled precisely because the link had to share its row. See
- * `src/components/Now.astro`.
- *
- * `explainer_name` is the SUBJECT HALF of the link's accessible name, announced
- * verbatim and FIRST: the icon beside it is aria-hidden and there is no visible text,
- * so a screen reader gets this string followed by {@link NEW_TAB_NOTICE}. Read off the
- * accessibility tree, the whole name is "What's a /now page? (opens in a new tab)".
- * It used to be the whole name, and the sentence saying so outlived the second span. It says what the destination explains rather than gesturing at
- * it — "what's that ?" reads fine beside the word it follows and says nothing at all
- * when read out of a list of links.
- *
- * `heading` IS HERE BECAUSE IT HAS TWO READERS. The card wore it as a literal for as long as
- * the card was its only reader; `/design` now draws the live indicator's specimen as the
- * home page's own arrangement — this word with the dot after it — and a word drawn at two
- * ends is one string, for the reason `NEXT_RACE.control` is.
+ * THE WORD THE LIVE INDICATOR'S SPECIMEN WEARS ON `/design`. The Now card it once headed is
+ * gone (the C2 home page, record 826a80e8); its status line and its link out to "what a /now
+ * page is" went with it. The home page's own live line is `WORK.now_label` in the Work block,
+ * which opens with this same word.
  */
 export const NOW: {
     heading: string
-    description: string
-    explainer_url: string
-    explainer_name: string
-    explainer_icon: string
 } = {
     heading: "Now",
-    description: "Building processes at a startup, probably running when you find me",
-    explainer_url: "https://sive.rs/nowff",
-    explainer_name: "What's a /now page?",
-    explainer_icon: "ri:information-line"
+}
+
+/**
+ * THE C2 HOME PAGE'S OWN WORDS (design plan section 7 row 5, his pick of layout C2, record
+ * 826a80e8). Each string is either his or a label the plan's mock drew, and the two that
+ * are his are named: the year heading and the link under it are his pick of 14 December
+ * 2026, record 7217bc7c ("{year} so far" and "Every year, week by week"). Labels are set in
+ * sentence case, never uppercase-tracked, by his ruling fce443b3; the words stay as drawn.
+ *
+ * `{year}` is filled from the build's own year, so on 1 January the heading moves with the
+ * calendar and nobody edits it.
+ */
+export const YEAR_SO_FAR: {
+    heading: string
+    swim_name: string
+    swim_none: string
+    to_go: string
+    met: string
+    weeks_heading: string
+    link: string
+} = {
+    heading: "{year} so far",
+    swim_name: "Swimming",
+    swim_none: "no goal in {year}",
+    to_go: "{percent}% · {left} {unit} to go",
+    met: "{percent}% · Goal met",
+    weeks_heading: "The last 12 weeks",
+    link: "Every year, week by week",
+}
+
+/**
+ * The next race booked in ANY sport and ANY year, which is a different question from a
+ * goal's next race (`nextRace` in `src/lib/projection.ts` is one sport inside one goal
+ * year). The label reads "Next event · in 97 days" as the mock drew it, in days rather
+ * than weeks, because his ruling fce443b3 kept those words.
+ */
+export const NEXT_EVENT: {
+    heading: string
+    in_days: string
+    tomorrow: string
+    today: string
+    under_way: string
+    none: string
+} = {
+    heading: "Next event",
+    in_days: "in {days} days",
+    tomorrow: "tomorrow",
+    today: "today",
+    under_way: "under way",
+    none: "Nothing booked yet",
+}
+
+/**
+ * The Work and Building block. "Now" heads the current role and wears the live indicator,
+ * which is the Now card's job carried into Work, as the plan's section 6.4 merges them.
+ */
+export const WORK: {
+    heading: string
+    now_label: string
+    before: string
+    building_heading: string
+} = {
+    heading: "Work",
+    now_label: "Now · {start} to today",
+    before: "Before: {job}, ",
+    building_heading: "Building",
 }

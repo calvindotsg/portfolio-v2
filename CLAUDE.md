@@ -2,9 +2,10 @@
 
 ## Project Overview
 
-This is a personal portfolio website built with Astro, featuring a bento-style,
-minimal design. The home page is a single-screen bento grid showing Calvin's
-professional background, his cycling and running goals, and personal interests;
+This is a personal portfolio website built with Astro, featuring a minimal
+design. The home page is two columns and a block under them, and it scrolls: who he
+is and his next event on the left, his year so far on the right, his work and what he
+is building below both;
 `/patches` is a wall of **every race he has entered**, in any year, drawn as bibs,
 with a prerendered page per sport; `/training` is the same dataset drawn as a
 series — one bar a week for a whole calendar year, with the races on the weeks
@@ -29,19 +30,20 @@ half of the same rule: an elapsed week with no training draws a full-length TRAC
 with no fill, so a rest week in March and a week in November are not one picture.
 
 **THE LIVE INDICATOR IS THE OTHER TREATMENT SHARED ACROSS PAGES, AND IT IS ONE
-COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the Now card beside
-its heading and by the spine's week in progress beside its date, after the name in both
+COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the Work block's Now line
+beside its label and by the spine's week in progress beside its date, after the name in both
 places, because both mean "this one is live". `/design` publishes it as Status
-Indicators. Three facts about it are not derivable from the drawing: the row carries
-`aria-current="date"` (the markup's own word for the dot, and the reason there is no
-printed word — `TRAINING.current_label` is what the markdown twin prints instead); the
+Indicators. Three facts about it are not derivable from the drawing: the spine's row carries
+`aria-current="date"` (the markup's own word for the dot there, and the reason there is no
+printed word — `TRAINING.current_label` is what the markdown twin prints instead), while the
+Now line needs none because its label already prints "to today"; the
 halo's animation is emitted only under `prefers-reduced-motion: no-preference` via the
 preset's `motion-safe:` variant, so no layout arm has to remember a wearer, and
 `tests/build-output.test.ts` refuses an unconditional rule; and `SpineWeek.current` is
 true for AT MOST one week, and for none on up to three days a year, because a spine holds
 weeks by their Monday and a build on 2 January sits on last year's — the zero case is a
-correct page, not a case to paper over. `NOW.heading` is one string with two ends: the
-card's title and the specimen.
+correct page, not a case to paper over. `NOW.heading` is the specimen's word; the Now
+line's own label is `WORK.now_label`.
 
 **THE RACES AND THE TRAINING ARE ONE DATASET, AND `/training` IS WHERE THAT STOPS
 BEING A CLAIM.** A race stores `recordings: [{id, metres, elapsed_time}]`, one entry
@@ -215,17 +217,18 @@ block above it before giving either consumer the other's list.
   - `control-surface` — the plate, accent border, hover and press. No box, and
     nothing wears it directly
   - `control-cta` — that surface at the width of what contains it, holding a label
-    and its mark centred as one legend: **this card's one action**. Three cards on
-    the home page have one, so three plates are drawn — the intro card's way into
-    the wall, and each goal card's way out to its sport
-  - `text-link` — **a link inside a run of words**: each role card's company name
+    and its mark centred as one legend: **this card's one action**. One block on
+    the home page has one, so one plate is drawn — the next event block's way into
+    the wall
+  - `text-link` — **a link inside a run of words**: a company or project name in the Work block, and
+    the year block's way to the spine
   - `chip-surface` — a hairline at a fraction of the ink, the bib's 2px corner, an
     opaque ground, NO plate. A base nothing wears directly
   - `chip` — that surface floored at 44px on both axes, holding a label set small
     and tracked wide: **a quiet control that names itself**. The wall's filter row,
     and every item in a page header
   - `chip-icon` — the same surface pinned at 44x44 for one mark: **one of a set, or
-    a preference**. The intro card's block of destinations, and the theme toggle
+    a preference**. The who block's row of social links, and the theme toggle
     everywhere it appears — including the last cell of that block, where nothing
     marks it out but its own stroked mark, its `button` element and its position
 
@@ -236,7 +239,7 @@ block above it before giving either consumer the other's list.
   content comes from data**; `tests/control-geometry.test.ts` discovers every
   control from ITS OWN surface's signature in the shipped sheet — one route per
   world, deliberately not collapsed, because a plate and a chip have different
-  contracts, plus a third for the intro card's block of quiet controls, which is the
+  contracts, plus a third for the who block's row of quiet controls, which is the
   one place a row of them has to fit a column — and holds that line, so a further
   variant is caught rather than skipped. **That block groups its cells a fixed number
   to a row and this is a GROUPING, not a column count**: nothing reads a width, each
@@ -258,9 +261,11 @@ block above it before giving either consumer the other's list.
   the theme and the three files under `/brand/` that cannot. **Its bar is LIVE**,
   filled to the average of the two goals' own fractions — not the sum of kilometres
   over the sum of targets, which is the cycling goal with a rounding error attached.
-  It goes in FOUR places and each is a different job: the intro card's `<h1>`, at
-  `1.4em` because at `1em` the rays close against the dome; the favicon; the hero,
-  which arrives free because that is a render of the card; and `/design`'s specimen.
+  It goes in FOUR places and each is a different job: the Who block's `<h1>`, at
+  `0.875em` of a 2rem-plus name, because under 28px drawn the rays close against the
+  dome (`tests/brand-mark.test.ts` holds that floor at every h1 size); the favicon; the
+  hero, which arrives free because that is a render of the Who block; and `/design`'s
+  specimen.
   It does NOT go in the page header, the 404 or the footer — the first two draw
   their control's own signifier and the third is an attribution, so putting identity
   there adds a thing to press that does nothing
@@ -270,7 +275,7 @@ block above it before giving either consumer the other's list.
   a browser tab has room for none. So the Brand Mark section names the exception,
   the Data Visualization section carries one sentence pointing at it, and neither
   restates the other. The argument only holds because every placement WITH room
-  takes the caption: the intro card's mark prints the figure and its scale in its
+  takes the caption: the Who block's mark prints the figure and its scale in its
   accessible name, and the specimen names both regions. `public/favicon.ico` is the
   one placement whose fill cannot move — an `.ico` is a raster and this build has no
   rasteriser — so it is frozen at the designed proportion and documented as frozen
@@ -282,7 +287,7 @@ block above it before giving either consumer the other's list.
   goals update after the mark landed went red on two suites with nothing in its diff a reviewer
   could fix, which would have blocked every nightly behind it. The token document therefore
   carries `MARK_GEOMETRY` and the size ladder and no reading at all; the fraction reaches a
-  reader through the three `/brand/` files, the intro card's accessible name and `/design`'s
+  reader through the three `/brand/` files, the Who block's accessible name and `/design`'s
   specimen, each redrawn by the build that serves it.
   `tests/design-tokens-carry-no-reading.test.ts` holds the line by mocking the bot's JSON, which
   is the only way to ask — on most days the committed snapshot is current and a fresh dependence
@@ -359,14 +364,13 @@ block above it before giving either consumer the other's list.
   holding it would be wrong — the current sport chip is the one case, and says why in
   place. Held-eligibility is derived from the script's own refusals (`target="_blank"` is
   what excludes every link on a bib), so it follows the markup rather than a list
-- **Text-relative sizing**: every breakpoint, `main`'s height clamp, the card
-  heading's space and the control box are font-relative, so the page grows with
-  the reader's text instead of clipping it. `tests/page-fit.test.ts` and
-  `tests/card-fill.test.ts` forbid an absolute length in the first three, and
-  card-fill catches an absolute *height* inside any card, the control box
-  included; only `tests/control-geometry.test.ts` gates that box's width. **A box
-  is not enough on its own**: the goal cards' control also has to let its label
-  break, or the reader's own text size pushes the words into a clipping card —
+- **Text-relative sizing**: every breakpoint and the control box are
+  font-relative, and no block on the home page has a height, so the page grows with
+  the reader's text instead of clipping it. The home layout suites forbid an
+  absolute length in a breakpoint and an absolute *height* inside a block, the
+  control box included; only `tests/control-geometry.test.ts` gates that box's
+  width. **A box is not enough on its own**: the events control also has to let its
+  label break, or the reader's own text size pushes the words into a clipping card —
   measured at 42.2px of lost ink at a 40px root, and gated by
   `tests/rendered-html.test.ts`. Read the rationale before re-pinning one to
   pixels
@@ -389,8 +393,8 @@ block above it before giving either consumer the other's list.
   markdown twin where the page has one, and the theme toggle, every item drawn as a
   chip. `/design`, the three wall routes and the three spine routes carry it;
   **`index.astro` and `404.astro`
-  do not**, and both are decisions — the home page's `<main>` has a measured height
-  budget with zero slack and keeps its chrome in the intro card, and the 404's way back
+  do not**, and both are decisions — the home page keeps its chrome in the who block
+  (the theme toggle beside the name), and the 404's way back
   IS its content. A new page gets the header by setting the prop; do not draw a way
   back by hand, or the pages drift apart on what their chrome holds, such as whether a
   reader can change theme.
@@ -398,44 +402,37 @@ block above it before giving either consumer the other's list.
   makes it a `banner` landmark**: nested inside `<main>` it is silently demoted to a
   generic box, nothing renders differently, and `tests/page-header.test.ts` is the only
   thing that notices — measured, that mutation left every other test in the suite green
-- `src/pages/index.astro` — the bento grid, responsive, one screen at the default
-  text size from a 797px-tall viewport up. Its `<main>` owns the height budget and the
-  32/32 lg grid. That budget is a **floor with no ceiling**, and the lg rows size to
-  their content (`min-content`, not `grid-rows-8`): both halves are required by WCAG
-  SC 1.4.12, which lets a reader enlarge the type without touching any font-size the
-  page can see, so a grid that cannot grow deletes the difference. Read the note in
-  `index.astro` before putting any ceiling — `max-height`, `height`, or a fraction row
-  track — back on `<main>`. The goal cards' own height budget is below
-- **A goal card leads with the WEEK and its one plate opens the SPINE.** The body is a
-  hero figure holding this week's
-  volume, a row carrying the year's fraction with a twelve-week series
-  (`components/VolumeSpark.astro`) at its trailing edge, the required rate, the countdown,
-  and a full-width CTA (`components/EventsLink.astro`) reading `My <sport> training →` to
-  `/training/<sport>`. **Do not put the year's fraction back in the hero**: `goalStatus`
-  returns `{kind: "met"}` from the day the kilometres pass the target until 31 December and
-  `0 / 600` on 1 January — so for roughly six weeks a year, twice over, a year-fraction hero
-  carries nothing, while what the training is doing is interesting on every one of those
-  days. `Goal met` is printed as a LINE, on purpose.
-  **`components/ProgressBar.astro` has no consumer as a result** and is owed a deletion that
-  plan 047 left out of scope — four comments outside that scope name it
-- **THE INTRO CARD'S PLATE IS THE ONLY DIRECT LINK FROM `/` TO THE WALL — AND IT IS NOT WHAT
-  KEEPS THE WALL REACHABLE.** That distinction is measured rather than reasoned: pointing that
-  plate somewhere else leaves `tests/build-output.test.ts`'s reachability walk GREEN, because
-  the walk goes `/` → `/design` (the footer's way in) → `/patches`, where the four control
-  specimens in `design.astro` are drawn as real links to the wall and its two sport pages.
-  Orphaning the wall takes cutting BOTH routes, and doing that names all three wall pages.
-  So treat `IntroCard.astro`'s plate as the wall's front door and `/design` as the thing that
-  would hide the loss of it — a reader can still get there, but only through a page about the
-  design system. That same gate asserts each destination is headed with its control's own
-  words, which is a pairing no single-page test can see, and it is why `NEXT_RACE.control` was
-  NOT edited when the goal cards moved: that string names the events wall and is read by five
-  consumers, so the card took a second string — `TRAINING.control` — instead
-- **The card is height-neutral and that was measured rather than assumed.** `<main>` asks
-  for 809px at 1280x800 and up and 829px at 1024, on this revision and on the one before it,
-  at the default text size. The budget is 14px of card growth at 1280+ and 24px at 1024
-  before `<main>` grows at all; the arrangement above spends 10. Read
-  `components/Goal.astro` before adding a row here — a whole text line costs 16px and does
-  not fit
+- `src/pages/index.astro` — layout C2 (his pick, record 826a80e8): two independent flex
+  columns, then one block under them. **Nothing on it has a height and the page scrolls
+  by design**; every block is as tall as its content, which is what WCAG SC 1.4.12 and
+  1.4.4 ask, since a reader who enlarges the type grows the page instead of clipping it.
+  Read the note in `index.astro` before putting a height, `max-height` or a fraction row
+  track back on `<main>`. **The HTML order is the phone order at every width**: desktop
+  only sits the two stacks side by side and never moves markup. The columns are two items
+  with their own stacks rather than shared grid rows, because shared rows make one
+  column's height depend on the other's content
+- **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
+  `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
+  on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then a
+  `components/VolumeSpark.astro` per sport for the last twelve weeks, then a text link
+  to `/training/`. **The bar stops at full and the figure does not**: past the target the
+  words carry the overshoot, because a bar longer than its channel would draw a scale
+  the reader was never given. The link reads "Every year, week by week →", the owner's
+  own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
+  words win, and that link is not an `.events-link`, so the gate that pairs a control
+  with its destination's heading never reads it
+- **THE NEXT EVENT BLOCK'S PLATE IS THE ONLY DIRECT LINK FROM `/` TO THE WALL — AND IT IS NOT
+  WHAT KEEPS THE WALL REACHABLE.** That distinction is measured rather than reasoned:
+  pointing that plate somewhere else leaves `tests/build-output.test.ts`'s reachability
+  walk GREEN, because the walk goes `/` → `/design` (the footer's way in) → `/patches`,
+  where the four control specimens in `design.astro` are drawn as real links to the wall
+  and its two sport pages. Orphaning the wall takes cutting BOTH routes, and doing that
+  names all three wall pages. So treat `NextEvent.astro`'s `EventsLink` ("My events") as
+  the wall's front door and `/design` as the thing that would hide the loss of it — a
+  reader can still get there, but only through a page about the design system. That same
+  gate asserts each destination is headed with its control's own words, which is a
+  pairing no single-page test can see. The who block (`IntroCard.astro`) holds no plate:
+  two doors to one room on one screen would be one too many
 - `src/pages/404.astro` — the answer to a URL the site does not have, and the only
   user of `BasicLayout`'s `noindex` prop, which flips the robots directive to
   `noindex, follow` **and** drops the canonical and `og:url` together. It exists because Cloudflare Pages serves
@@ -559,11 +556,11 @@ collection config, that stops being true**, and these modules move rather than t
 collection. Do not add one without reading this first.
 
 The entries below are the ones carrying non-obvious constraints:
-- `WELCOME`, and everything else the intro card renders: **`public/preview.jpg` is a render
-  of that card**, and it is both README's hero and the site's `og:image`. Nothing builds it,
-  so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what the card
-  depicts — the h1 stack, the brand mark's accessible name, the link out to the wall, the
-  social glyphs in order and the portrait's bytes — so editing any of them reddens the suite
+- `WELCOME`, and everything else the Who block renders: **`public/preview.jpg` is a render
+  of that block alone**, and it is both README's hero and the site's `og:image`. Nothing builds
+  it, so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what the block
+  depicts — the h1 stack, the brand mark's accessible name, the social glyphs in order and the
+  portrait's bytes — so editing any of them reddens the suite
   until the hero is
   regenerated. **The recipe is beside that gate**, and it is acceptance criteria rather than
   advice: a regeneration that cannot reproduce the composition is recomposing the hero. A
@@ -578,7 +575,7 @@ The entries below are the ones carrying non-obvious constraints:
   `/Title` — what a browser tab and a search result show — is held to this value by
   `tests/content.test.ts`, which also refuses a title from further down the list. Its BODY text
   is unreachable from here and is still owed by hand on every re-export
-- `NEXT_RACE`: the goal cards' countdown ladder and the control's label — width-budgeted,
+- `NEXT_RACE`: the countdown ladder and the control's label — width-budgeted,
   and the label is also the heading of the page it opens; see the note there
 - `EVENTS`: every race entered, in any year, collected from `src/data/races/` by the
   `index.ts` beside them — read by both the projection and the patch wall, at two

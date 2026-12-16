@@ -1,0 +1,103 @@
+---
+/**
+ * THE NEXT EVENT, AND THE HOME PAGE'S ONE DOOR INTO THE WALL.
+ *
+ * The race is the first booked entry of the whole wall (`nextEvent` in
+ * `src/lib/projection.ts`), in any sport and any year: this block counts down to a date, it
+ * promises no kilometres, so the goal year's scope rule does not apply to it.
+ *
+ * ITS ONE ACTION IS A PLATE, and the mock drew the whole box as the link instead. Two rules
+ * of this site decide against that: a link must carry a signifier a reader can perceive
+ * (the gate in `tests/build-output.test.ts`), and a control's label is the heading of the
+ * page it opens. So the box is a plain container and its action is `EventsLink`, labelled
+ * with the wall's own heading — the same object the intro card used to end on.
+ */
+import EventsLink from "./EventsLink.astro";
+import {NEXT_EVENT} from "../content/home";
+import {PATCHES} from "../content/races";
+import {goalForSport} from "../lib/goal";
+import {iconClass} from "../lib/icons";
+import {formatPatchDate, nextEvent} from "../lib/projection";
+import {raceKm} from "../lib/race";
+
+const next = nextEvent();
+const when = next === null ? null
+        : next.underWay ? NEXT_EVENT.under_way
+                : next.daysAway === 0 ? NEXT_EVENT.today
+                        : next.daysAway === 1 ? NEXT_EVENT.tomorrow
+                                : NEXT_EVENT.in_days.replace("{days}", String(next.daysAway));
+const km = next === null ? null : raceKm(next.event);
+const meta = next === null ? [] : [
+    formatPatchDate(next.event),
+    next.event.country,
+    km !== null && Number.isFinite(km) ? `${km.toFixed(2)} km` : null,
+].filter(Boolean);
+---
+<section class="next-event" aria-labelledby="next-event-h">
+    <h2 class="next-event-label" id="next-event-h">{when === null ? NEXT_EVENT.heading : `${NEXT_EVENT.heading} · ${when}`}</h2>
+    {next === null
+            ? <p class="next-event-none">{NEXT_EVENT.none}</p>
+            : <>
+                <p class="next-event-name">
+                    <span class={`${iconClass(goalForSport(next.event.sport).goal_logo)} next-event-mark shrink-0`}
+                          data-sport={next.event.sport} aria-hidden="true"></span>
+                    {next.event.name}
+                </p>
+                <p class="next-event-meta">{meta.join(" · ")}</p>
+            </>}
+    <EventsLink href="/patches/" label={PATCHES.heading}/>
+</section>
+
+<style>
+    .next-event {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.75rem 1rem 1rem;
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border-radius: 2px;
+    }
+
+    .next-event-label {
+        margin: 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+    /* THE MARK SITS IN THE LINE, not in a column of its own. As a flex column it took a mark's
+       width off every line, so at 200% text "Compression" split mid-word at 390px and pushed
+       the page 6px sideways at 320px (Codex on #400). Inline, the name's second line starts
+       under the mark and keeps the whole width. `break-word` is the last resort, for a word
+       wider than the block itself. */
+    .next-event-name {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        line-height: 1.3;
+        overflow-wrap: break-word;
+    }
+
+    .next-event-mark {
+        margin-right: 0.5rem;
+    }
+
+    .next-event-mark[data-sport="cycling"] {
+        color: var(--sport-ride);
+    }
+
+    .next-event-mark[data-sport="running"] {
+        color: var(--sport-run);
+    }
+
+    .next-event-meta, .next-event-none {
+        margin: 0 0 0.5rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (forced-colors: active) {
+        .next-event {
+            border-color: CanvasText;
+        }
+    }
+</style>

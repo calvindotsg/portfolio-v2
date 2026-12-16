@@ -3,12 +3,14 @@ import {parseHTML} from "linkedom";
 import {beforeAll, describe, expect, it} from "vitest";
 
 import Index from "../src/pages/index.astro";
-import {ABOUT_ME, CAREER, NOW, WELCOME} from "../src/content/home";
-import {NEXT_RACE} from "../src/content/races";
+import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
+import {DESIGN_PAGE} from "../src/content/design";
+import {NEXT_RACE, PATCHES} from "../src/content/races";
+import {GOAL_YEAR} from "../src/data/goals";
 import {TRAINING} from "../src/content/training";
-import {FOOTER, LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
+import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
-import {nextRace, nextRaceLine, patchesEarned} from "../src/lib/projection";
+import {nextEvent, nextRaceLine} from "../src/lib/projection";
 import {recentWeeks} from "../src/lib/season";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
 import {iconClass} from "../src/lib/icons";
@@ -174,183 +176,76 @@ describe("page content", () => {
         for (const line of ABOUT_ME.description) expect(text).toContain(line);
     });
 
-    it("renders one card per career entry, with its bullets", () => {
-        for (const job of CAREER) {
-            expect(text).toContain(job.job_name);
-            for (const line of job.description) expect(text).toContain(line);
-            expect(text).toContain(`${job.start_date} - ${job.end_date}`);
-            expect(text).toContain(job.company);
-            expect([...doc.querySelectorAll("a")].map((a) => a.getAttribute("href")), `${job.company} link`).toContain(job.company_url);
-        }
-    });
-
-    it("renders the Now card's status line", () => {
-        // NOW.description is a substring of METADATA.description, which only
-        // reaches <meta content> attributes — `text` is body-only, so this
-        // fails if <Now/> is dropped from the page.
-        expect(text).toContain(NOW.description);
+    /**
+     * THE WORK BLOCK IS ONE ROLE IN FULL AND THE REST IN A LINE (C2). Today's role leads with its
+     * bullets; every role before it is one sentence naming the job, the company and the dates,
+     * so a 2023 role no longer weighs what today's does. Both halves are asserted, because
+     * dropping either leaves the other green: the lead role's bullets are the only place its
+     * description is printed, and every role must still link its company.
+     */
+    it("renders the current role with its bullets and every earlier role as a line", () => {
+        const work = doc.querySelector("section.work");
+        expect(work, "no Work block, so every assertion below would be vacuous").toBeTruthy();
+        const workText = (work!.textContent ?? "").replace(/\s+/g, " ");
+        const hrefs = [...work!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+        CAREER.forEach((job, i) => {
+            expect(workText).toContain(job.job_name);
+            expect(workText).toContain(job.company);
+            expect(workText).toContain(job.start_date);
+            expect(hrefs, `${job.company} link`).toContain(job.company_url);
+            if (i === 0) {
+                for (const line of job.description) expect(workText).toContain(line);
+            } else {
+                expect(workText, `${job.job_name} carries its end date`).toContain(job.end_date);
+            }
+        });
     });
 
     /**
-     * The Now card's explainer is an icon link with no visible words, so the whole of
-     * what a screen reader gets is the sr-only name. An icon link that loses its name
-     * announces as its URL, or as nothing at all, and no layout assertion notices.
-     *
-     * This is the one card that used to write its own heading, purely so the explainer
-     * could share the heading's row — which is why it was also the one card whose
-     * heading did not reserve the same space beneath it. So the structural half is
-     * asserted too: the heading has to come from `Card`, i.e. be a direct child of the
-     * card element like the other five, not a descendant of some row inside it.
+     * THE LIVE INDICATOR BESIDE "NOW" is the Now card's one fact carried into the Work block:
+     * the heading line names the start of the current role, and the dot beside it says "this one
+     * is live". Delete the Pulse or the label and the block still reads as a CV, so it is asserted.
      */
-    it("gives the Now card's explainer an accessible name and no visible words", () => {
-        const now = [...doc.querySelectorAll("[data-card]")]
-            .find((c) => (c.querySelector("h2")?.textContent ?? "").trim() === "Now");
-        expect(now, "no card titled Now — every assertion below would be vacuous").toBeTruthy();
-
-        const link = [...now!.querySelectorAll("a")]
-            .find((a) => a.getAttribute("href") === NOW.explainer_url);
-        expect(link, `the Now card must link to ${NOW.explainer_url}`).toBeTruthy();
-
-        expect(link!.getAttribute("target"), "the warning is only true while the link opens a new tab").toBe("_blank");
-
-        // EXACTLY the name, not merely containing it. A computed accessible name is the
-        // CONCATENATION of the subtree, so a second sr-only span beside this one is
-        // announced as part of the name — "Link Link Link. What's a /now page?" satisfied a
-        // `toContain` check while `constants.ts`, as the content module then was, no longer
-        // owned what a reader hears.
-        //
-        // BOTH strings are named here, IN ORDER, for that reason. The second is the
-        // new-tab warning, and it goes last on purpose: it says what the link DOES, which
-        // is only useful once the reader knows what the link IS. Ordering the pair the
-        // other way announces "opens in a new tab, what's a /now page?", and a set
-        // comparison would call that correct.
-        const srOnly = [...link!.querySelectorAll(".sr-only")].map((s) => s.textContent?.trim()).filter(Boolean);
-        expect(
-            srOnly,
-            "the explainer link's announced text must come from the content modules and be the whole of it, in order; extra hidden text concatenates into what is announced",
-        ).toEqual([NOW.explainer_name, NEW_TAB_NOTICE]);
-
-        // The anchor holds exactly two things: the glyph and the name. Asserted on the
-        // shape rather than on the text, because the "no visible words" check below
-        // classifies DIRECT children by class token — a visible span nested inside an
-        // `sr-only` wrapper (`.not-sr-only` genuinely un-hides: position:static, clip:auto,
-        // overflow:visible) painted "huh ?" while that check reported no visible text.
-        const kids = [...link!.children];
-        expect(
-            kids.map((k) => k.tagName.toLowerCase()),
-            "the explainer anchor must contain exactly a glyph, an sr-only name and the sr-only new-tab warning",
-        ).toEqual(["span", "span", "span"]);
-        expect(kids[0].getAttribute("class"), "the first child must be the icon glyph").toMatch(/(^|\s)i-/);
-        expect(kids[0].textContent?.trim(), "the glyph carries no text of its own").toBe("");
-        for (const i of [1, 2]) {
-            expect(kids[i].getAttribute("class"), `child ${i} must be sr-only`).toMatch(/(^|\s)sr-only(\s|$)/);
-            expect(kids[i].children.length, "hidden text must be plain, not a wrapper a child can un-hide").toBe(0);
-        }
-        expect(
-            kids[kids.length - 1].textContent?.trim(),
-            "the new-tab warning must be the anchor's LAST child, so it lands at the end of the accessible name",
-        ).toBe(NEW_TAB_NOTICE);
-
-        // NEITHER SR-ONLY SPAN MAY BE HIDDEN FROM THE TREE. `aria-hidden="true"` on the
-        // notice deletes the announcement from the AX tree on both pages with every other
-        // assertion here green, because they read textContent and class tokens and
-        // `aria-hidden` touches neither. The same guard is on the NAME span for a bigger
-        // reason: hiding that one leaves the link with an EMPTY accessible name, and
-        // nothing before this caught it. linkedom computes no AX tree, so this cannot
-        // police `hidden` / `display:none` / `role=presentation` — those need a
-        // browser-driven check, which is why the PR reads the real tree over CDP.
-        for (const i of [1, 2]) {
-            expect(kids[i].getAttribute("aria-hidden"), "an sr-only span that is aria-hidden announces nothing").toBeNull();
-            expect(kids[i].closest('[aria-hidden="true"]'), "and neither may an ancestor hide it").toBeNull();
-        }
-
-        // No `title` either. It paints a tooltip — visible words back — and per HTML-AAM it
-        // is a name/description fallback that some AT combinations append, i.e. exactly the
-        // double announcement the assertion above prevents.
-        expect(link!.getAttribute("title"), "a title attribute competes with the sr-only name and paints a tooltip").toBeNull();
-
-        // No visible text of its own. A link that still carries words does not need an
-        // sr-only name, and having both would announce the name twice.
-        const visible = [...link!.childNodes]
-            .filter((n) => n.nodeType === 3 || !(n as Element).classList?.contains("sr-only"))
-            .map((n) => (n.nodeType === 3 ? n.textContent : (n as Element).textContent) ?? "")
-            .join("").trim();
-        expect(visible, "the explainer is an icon; visible words beside it would be announced twice").toBe("");
-
-        // The icon itself must be hidden from the accessibility tree, or it competes
-        // with the name above.
-        const icon = link!.querySelector('[class*="i-"]');
-        expect(icon, "the explainer must render an icon").toBeTruthy();
-        expect(icon!.getAttribute("aria-hidden"), "the glyph is decorative beside an sr-only name").toBe("true");
-
-        // THE HEADING MUST COME FROM `Card`, which is what makes the space under it the
-        // same as every other card's. The invariant is "one heading implementation", and
-        // it is asserted as such: every card heading on the page carries the identical
-        // class string, so a hand-rolled one — the shape that caused the reported
-        // inconsistency — shows up as a second spelling.
-        //
-        // This deliberately does NOT assert `h2.parentElement === card`. That was the
-        // first spelling and it pinned an incidental DOM shape rather than the property:
-        // the Now card's heading now shares a flex row with the card's corner marks, so
-        // it is a grandchild, and it was the ABSOLUTE positioning that row replaced which
-        // painted the marks over the heading at large text. Re-pointing the assertion at
-        // the real invariant is not the same as loosening it to match the code — the
-        // "written out in Now.astro" regression still fails here, because a hand-rolled
-        // heading would not carry Card's class string.
-        const headings = [...doc.querySelectorAll("[data-card] h2")];
-        expect(headings.length, "expected a heading on every titled card").toBe(6);
-        expect(headings, "the Now card must render a heading").toContain(now!.querySelector("h2"));
-        const spellings = new Set(headings.map((h) => h.getAttribute("class")));
-        expect(
-            [...spellings],
-            "every card heading must be rendered by Card, so they all carry one class string; a second spelling means a card is writing its own heading again and will not inherit Card's spacing",
-        ).toHaveLength(1);
-
-        // Rot guard: the words the icon replaced must be gone. Leaving them anywhere
-        // reads as a half-applied change, and "what's that ?" is exactly the string a
-        // future edit would paste back beside the icon.
-        //
-        // Over the RAW HTML, not over body.textContent — which is what it read first, and
-        // `title="what's that ?"` walked straight past it while sitting in the shipped
-        // markup. A guard whose message says "anywhere in the page" has to look at the page.
-        expect(html, 'the explainer\'s old visible wording must not survive anywhere in the page, including in an attribute').not.toContain("what's that");
+    it("heads the current role with its start and the live indicator", () => {
+        const sub = doc.querySelector(".work-now .work-sub");
+        expect(sub, "no heading line on the current role").toBeTruthy();
+        expect((sub!.textContent ?? "").replace(/\s+/g, " ").trim())
+            .toBe(WORK.now_label.replace("{start}", CAREER[0].start_date));
+        expect(sub!.querySelector(".pulse-dot"), "the live indicator must sit beside the label").toBeTruthy();
     });
 
-    it("renders the footer", () => {
-        expect(text).toContain(FOOTER.prefix);
-        expect(text).toContain(FOOTER.suffix.replace(/^, /, ""));
+    /**
+     * THE FOOTER IS THE DATELINE AND THE WAY TO /design, and nothing else. The template credit
+     * and its heart went with the bento footer card (plan section 6.4); the /design link is what
+     * keeps the page reachable in the link graph, so it is asserted by href as well as by label.
+     */
+    it("renders the footer: the dateline and the way to /design", () => {
+        const foot = doc.querySelector(".home-foot");
+        expect(foot, "no footer line").toBeTruthy();
+        const link = foot!.querySelector('a[href="/design/"]');
+        expect(link?.textContent?.trim()).toBe(DESIGN_PAGE.link_label);
+        expect(foot!.querySelector("time"), "the dateline is a <time>").toBeTruthy();
     });
 
-    it("renders one card per goal, with its figures", () => {
+    /**
+     * THE YEAR BLOCK PRINTS EACH GOAL'S FRACTION AS "done / target unit", under a heading that
+     * names the goal year. The figures are derived from the goal the cards read and never typed
+     * here, because they are bot-driven and a literal would be a failed deploy the morning after
+     * any ride. Composed phrases rather than bare numbers: a bare number is satisfied by any
+     * digits anywhere on a page this dense in figures. A sport with no goal says so in words
+     * rather than drawing an empty bar, so the swimming row is asserted too.
+     */
+    it("prints the year block's heading and each goal's fraction", () => {
+        const block = doc.querySelector(".so-far");
+        expect(block, "no year block, so every assertion below would be vacuous").toBeTruthy();
+        const blockText = (block!.textContent ?? "").replace(/\s+/g, " ");
+        expect(blockText).toContain(YEAR_SO_FAR.heading.replace("{year}", String(GOAL_YEAR)));
+        expect(blockText).toContain(YEAR_SO_FAR.swim_name);
+        expect(blockText).toContain(YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)));
         for (const goal of GOALS) {
-            // THE HEADING AND ITS OWN CONTROL MUST WRITE THE SPORT THE SAME WAY, which is the
-            // property; the literal was the defect. This asserted `My ${goal.goal_name} goal`
-            // with `goal_name`'s display capital, so the page shipped "My Cycling goal this
-            // year" above a button reading "My cycling events" — one card contradicting itself
-            // about a word, 250px apart, with the gate agreeing. Deriving both sides from the
-            // same lowercase form is what makes them unable to drift.
-            const sport = goal.goal_name.toLowerCase();
-            expect(text).toContain(`My ${sport} goal this year`);
-            // THE CONTROL NAMES THE SPINE NOW, NOT THE WALL, and the string it wears moved with
-            // it: `TRAINING.control` rather than `NEXT_RACE.control`. The property being asserted
-            // has not changed at all — the card's heading and its own control must write the sport
-            // the same way — and it is the reason this reads the content module rather than a
-            // literal. `NEXT_RACE.control` still names the wall and is still the heading of the
-            // two sport walls; it is simply no longer on this page.
-            expect(text, `the card's heading and its control must write "${sport}" identically`)
-                .toContain(TRAINING.control.replace("{sport}", sport));
-            // Composed phrases, not bare numbers. The example this used to cite was
-            // "1000" appearing in ABOUT_ME's prose as well as in a goal, and that
-            // sentence has since been removed — which is the reason to state the rule
-            // rather than the coincidence that once demonstrated it. A bare number is
-            // satisfied by any digits anywhere on a page this dense in figures, so it
-            // cannot fail for the card even while the card is wrong.
-            //
-            // The card prints its fraction as a hero pair now — "2279.7 / 5000 km" — where
-            // it used to print "2279.7 km of 5000 km". This is the gate on the card's
-            // central figure, so it moved with the copy rather than being loosened: both
-            // numbers and the unit must still be on the page, in that order, in one run.
-            expect(text).toContain(`${goal.current_progress} / ${goal.total_goal} ${goal.measurable_unit}`);
+            const done = goal.raw_progress.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+            expect(blockText, `${goal.goal_name} must print its fraction`)
+                .toContain(`${done} / ${goal.total_goal.toLocaleString("en-US")} ${goal.measurable_unit}`);
         }
     });
 
@@ -373,17 +268,17 @@ describe("page content", () => {
      * prints, in an accessible name. Delete the spark, drop its label, or reword it out of
      * agreement with the visible copy, and this goes red.
      */
-    it("never hides the card's figure without an accessible equivalent beside it", () => {
-        const heroes = [...doc.querySelectorAll(".goal-figure")];
-        expect(heroes.length, "every goal card must print its figure").toBe(GOALS.length);
+    it("never hides a week's figure without an accessible equivalent beside it", () => {
+        const heroes = [...doc.querySelectorAll(".weeks-figure")];
+        expect(heroes.length, "every goal must print its week's figure").toBe(GOALS.length);
 
         let hidden = 0;
         for (const hero of heroes) {
             if (hero.getAttribute("aria-hidden") !== "true") continue;
             hidden++;
-            const card = hero.closest("[data-card]");
+            const card = hero.closest(".weeks-row");
             const spark = card?.querySelector(".volume-spark");
-            expect(spark, "the hero is hidden, so the card must carry a drawing to announce it").toBeTruthy();
+            expect(spark, "the hero is hidden, so its row must carry a drawing to announce it").toBeTruthy();
 
             // IT MUST BE AN IMAGE WITH A NAME, not a bare box. `role="img"` is what makes the
             // twelve tracks inside it presentational, so a listener meets one object rather than
@@ -404,8 +299,8 @@ describe("page content", () => {
             }
 
             const spoken = spark!.getAttribute("aria-label") ?? "";
-            const digits = (hero.textContent ?? "").match(/[\d.]+/g) ?? [];
-            expect(digits.length, "the hero must print exactly one figure").toBe(1);
+            const digits = (hero.textContent ?? "").match(/\d+\.\d+/g) ?? [];
+            expect(digits.length, "the figure must print exactly one number").toBe(1);
             for (const d of digits) {
                 expect(spoken, `the hero shows ${d} but the drawing announces "${spoken}"`).toContain(d);
             }
@@ -422,78 +317,66 @@ describe("page content", () => {
                 `the drawing's name must place this week against its own run — got "${spoken}"`,
             ).toBe(true);
         }
-        expect(hidden, "no goal card hides its hero, so this assertion never ran").toBe(GOALS.length);
+        expect(hidden, "no week figure is hidden, so this assertion never ran").toBe(GOALS.length);
     });
 
     /**
-     * THE COUNTDOWN AND THE WAY OUT ARE TWO ELEMENTS NOW. The card used to carry one
-     * bordered chip that reported the countdown AND navigated; the countdown is an
-     * ordinary line of the card's figures column, and this is the control.
-     *
-     * IT OPENS THE SPINE RATHER THAN THE WALL, which is the one thing here that moved. The card
-     * leads with the week and the twelve bars on it are the last twelve rows of
-     * `/training/<sport>`, so that is where its single plate points; the wall keeps its own way in
-     * from the intro card's plate, which `tests/build-output.test.ts` walks the link graph to
-     * prove rather than assume.
-     *
-     * The printed label IS the accessible name — there is no sr-only completion left to
-     * check — so what this asserts is that the words name the sport whose page they open,
-     * and that they are the same words that page is headed with. That agreement is the
-     * defect being guarded: the previous pairing said "events" on the control and
-     * "Cycling patches" at the destination, so the vocabulary broke at the click.
+     * THE PAGE HAS TWO WAYS OUT AND THEY ARE DIFFERENT KINDS OF CONTROL. The next event's one
+     * action is the plate (`EventsLink`) and it opens the wall under the wall's own heading; the
+     * year block's way to every week is a text link inside the block. The goal cards' per-sport
+     * plates are gone (C2), so there is exactly ONE plate on this page and a second one appearing
+     * fails here. The printed label IS the accessible name for both, so no aria-label may replace
+     * the visible words, and each label must be the heading of the page it opens (that agreement
+     * is asserted where the built pages can be read, in tests/build-output.test.ts).
      */
-    it("gives every goal card a control leading to its own sport's training", () => {
-        for (const goal of GOALS) {
-            const control = [...doc.querySelectorAll(".events-link")]
-                .find((a) => a.getAttribute("href") === `/training/${goal.sport}/`);
-            expect(control, `${goal.goal_name} must offer a way to its training`).toBeTruthy();
+    it("gives the next event one plate to the wall and the year block a link to the spine", () => {
+        const plates = [...doc.querySelectorAll(".events-link")];
+        expect(plates.length, "one plate on the page: the next event's way to the wall").toBe(1);
+        const plate = plates[0];
+        expect(plate.getAttribute("href")).toBe("/patches/");
+        expect((plate.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(PATCHES.heading);
+        expect(plate.getAttribute("aria-label"), "an aria-label would REPLACE the visible words, not extend them")
+            .toBeNull();
+        expect(plate.closest(".next-event"), "the plate belongs to the next event block").toBeTruthy();
 
-            const name = (control!.textContent ?? "").replace(/\s+/g, " ").trim();
-            expect(name, "the control must name where it goes").toContain(goal.goal_name.toLowerCase());
-            expect(name, "no aria-label: the announced name is the printed label")
-                .toBe(TRAINING.control.replace("{sport}", goal.goal_name.toLowerCase()));
-
-            // AND IT MUST NOT BE THE WALL'S NAME. `NEXT_RACE.control` still exists and still heads
-            // the two sport walls; a control wearing it here would be pointing at the spine under
-            // the events wall's name, which is the exact break the pairing above exists to catch
-            // and which no `toBe` on the new string would notice if both happened to be edited.
-            expect(name, "this control names the spine; the wall's own name belongs to the wall")
-                .not.toBe(NEXT_RACE.control.replace("{sport}", goal.goal_name.toLowerCase()));
-            expect(control!.getAttribute("aria-label"), "an aria-label would REPLACE the visible words, not extend them")
-                .toBeNull();
-
-            // That the DESTINATION is headed with these same words is asserted where the
-            // built pages can be read — see tests/build-output.test.ts. Here there is only
-            // the home page.
-        }
-        // ONE PER GOAL, PLUS THE INTRO CARD'S WAY IN, WHICH IS THE SAME COMPONENT. The `+ 1`
-        // is named rather than folded into a bound: that control reaches the WHOLE wall, so
-        // no `GOALS` entry accounts for it and a second one appearing per goal would still
-        // fail here. What the loop above asserts about a goal's control it asserts by href,
-        // so the third wearer neither satisfies nor disturbs it.
-        expect([...doc.querySelectorAll(".events-link")].length, "one control per goal, plus the intro card's way in")
-            .toBe(GOALS.length + 1);
+        const spine = doc.querySelector('.year a[href="/training/"]');
+        expect(spine, "the year block must lead to the spine").toBeTruthy();
+        expect((spine!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(YEAR_SO_FAR.link);
+        expect(spine!.classList.contains("text-link"), "a link beside words is a text link, not a second plate").toBe(true);
+        expect(spine!.getAttribute("aria-label")).toBeNull();
     });
 
     /**
-     * The countdown is a FIGURE now, not a control, so it must not be inside the link and
-     * must not be a link of its own. Splitting them is the whole design change; a future
-     * tidy-up that wraps the line back into the anchor would restore the element that was
-     * doing two jobs, with every other assertion here still green.
+     * The countdown is a FIGURE, in the next event's heading, so it must not be inside the
+     * plate and must not be a link of its own. Splitting them is the design: a tidy-up that wrapped
+     * the countdown back into the anchor would restore the element that was doing two jobs, with
+     * every other assertion here still green.
      *
-     * Asserted against the same derivation the card used rather than against a phrase
-     * written here: which race is next is a function of the build day, and a literal
-     * would be a bot-triggered failed deploy the morning after any race.
+     * Asserted against the same derivation the block used rather than against a phrase written
+     * here: which race is next is a function of the build day, and a literal would be a
+     * bot-triggered failed deploy the morning after any race. The race is the first booked of
+     * the WHOLE wall (`nextEvent`), not a sport's.
      */
     it("prints the countdown as a figure, outside the control", () => {
-        for (const goal of GOALS) {
-            const line = nextRaceLine(nextRace(goal.sport), patchesEarned(goal.sport));
-            expect(text, `${goal.goal_name} must print its countdown`).toContain(line);
+        const next = nextEvent();
+        const heading = doc.querySelector(".next-event h2");
+        expect(heading, "the next event block must have its heading").toBeTruthy();
+        const said = (heading!.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (next === null) {
+            expect(said).toBe(NEXT_EVENT.heading);
+        } else {
+            const when = next.underWay ? NEXT_EVENT.under_way
+                : next.daysAway === 0 ? NEXT_EVENT.today
+                    : next.daysAway === 1 ? NEXT_EVENT.tomorrow
+                        : NEXT_EVENT.in_days.replace("{days}", String(next.daysAway));
+            expect(said).toBe(`${NEXT_EVENT.heading} \u00b7 ${when}`);
+            expect(text).toContain(next.event.name);
         }
         for (const control of [...doc.querySelectorAll(".events-link")]) {
-            const said = (control.textContent ?? "").replace(/\s+/g, " ").trim();
-            expect(said, "the countdown must not be inside the control").not.toMatch(/next race|patch|booked/i);
+            const inside = (control.textContent ?? "").replace(/\s+/g, " ").trim();
+            expect(inside, "the countdown must not be inside the control").not.toMatch(/next event|in \d+ days|booked/i);
             expect(control.querySelector("a"), "and the control holds no nested link").toBeNull();
+            expect(control.contains(heading), "the heading is outside the control").toBe(false);
         }
     });
 
@@ -560,7 +443,7 @@ describe("page content", () => {
      */
     it("identifies the control by a shape, not by colour alone", () => {
         const controls = [...doc.querySelectorAll(".events-link")];
-        expect(controls.length, "no controls found — this assertion would be vacuous").toBe(GOALS.length + 1);
+        expect(controls.length, "no controls found — this assertion would be vacuous").toBe(1);
 
         for (const control of controls) {
             const glyph = control.querySelector(`span[class~="${iconClass(NEXT_RACE.icon)}"]`);
@@ -972,14 +855,15 @@ describe("page content", () => {
      * figures are bot-driven and a literal would be a failed deploy the morning after any ride.
      */
     it("renders a twelve-week series per goal, drawn from the weeks the module returns", () => {
-        const sparks = [...doc.querySelectorAll(".volume-spark")];
+        const sparks = [...doc.querySelectorAll(".weeks-row .volume-spark")];
         expect(sparks.length, "one series per goal").toBe(GOALS.length);
-        GOALS.forEach((goal, i) => {
-            // Positional, not a lookup by label: the figures are bot-driven and can tie — Strava's
+        GOALS.forEach((goal) => {
+            // Looked up by the row's sport, not by label: the figures are bot-driven and can tie — Strava's
             // YTD totals reset both goals to 0 every 1 January, and both cards then carry the same
             // sentence — so a value-based find() would return the first spark for both goals and
             // pass every assertion below vacuously.
-            const spark = sparks[i];
+            const spark = doc.querySelector(`.weeks-row[data-sport="${goal.sport}"] .volume-spark`)!;
+            expect(spark, `${goal.goal_name} must have its own row in the twelve-week block`).toBeTruthy();
             const weeks = recentWeeks(goal.sport, 12);
             expect(weeks.length, "the module must return twelve weeks").toBe(12);
 
@@ -1029,25 +913,25 @@ describe("page content", () => {
     });
 
     /**
-     * `goal_logo` LEFT THIS LIST DELIBERATELY, and the narrowing is the interesting part.
-     * The sport's icon used to ride the end of the goal card's progress fill; the bar is
-     * a 2px rule now and carries no ink, so neither goal glyph appears on the home page
-     * at all. Both are still configured, still safelisted, and still drawn on every bib —
-     * tests/patch-wall.test.ts asserts that, which is why removing them here loses no
-     * coverage rather than quietly dropping two icons off the site.
-     *
-     * This file renders the HOME page and can only speak for it. An assertion that keeps
-     * naming an icon the page no longer wears is a red build on correct code.
+     * EVERY ICON THIS PAGE DRAWS BESIDE WORDS IS DECORATIVE, and the set is read off the page
+     * rather than listed, because C2 replaced the career and footer icons (and the goal cards'
+     * glyphs) with different ones and a list would rot the same way again. What remains here is
+     * the year block's arrow and the next event's sport mark, plus the plate's chevron and the
+     * social row (the next test counts those against LINKS). The words beside each carry the
+     * meaning, so a glyph that is not aria-hidden is announced as nothing or as its mask.
      */
-    it("renders an aria-hidden icon for every icon migrated off emoji", () => {
-        const migrated = [
-            ...CAREER.map(({icon}) => iconClass(icon)),
-            iconClass(FOOTER.icon),
-        ];
-        for (const cls of migrated) {
-            const el = doc.querySelector(`span[class~="${cls}"]`);
-            expect(el, `no element carries the icon class ${cls}`).toBeTruthy();
-            expect(el?.getAttribute("aria-hidden"), `${cls} must be decorative`).toBe("true");
+    it("renders every icon on the page aria-hidden", () => {
+        const icons = [...doc.querySelectorAll("main span")]
+            .filter((el) => (el.getAttribute("class") ?? "").split(/\s+/).some((t) => /^i-/.test(t)));
+        expect(icons.length, "no icon found, so this assertion would be vacuous").toBeGreaterThan(0);
+        for (const el of icons) {
+            expect(el.getAttribute("aria-hidden"), `${el.getAttribute("class")} must be decorative`).toBe("true");
+        }
+        const arrow = doc.querySelector(`.year-link span[class~="${iconClass(NEXT_RACE.icon)}"]`);
+        expect(arrow, "the year link's arrow").toBeTruthy();
+        if (nextEvent() !== null) {
+            const mark = doc.querySelector(".next-event-mark");
+            expect(mark?.getAttribute("aria-hidden"), "the next event's sport mark is decorative beside its name").toBe("true");
         }
     });
 
@@ -1090,14 +974,23 @@ describe("no client runtime", () => {
 });
 
 describe("markup defects fixed by plan 004", () => {
+    /**
+     * EVERY LIST NAMES A CLASS THE STYLESHEET DEFINES. This guarded a typo (`text-sm-1`, a class
+     * nothing emitted) that left a list unstyled with the markup looking right. The C2 lists
+     * carry component-scoped classes, so the property is asserted as written: each `<ul>` has at
+     * least one class token and every one of them is a selector in the shipped CSS.
+     */
     it("styles every bullet list with a class the stylesheet actually defines", () => {
         const lists = [...doc.querySelectorAll("main ul")];
-        expect(lists.length, "the about-me and career cards render <ul>s").toBeGreaterThan(0);
+        expect(lists.length, "the work block renders <ul>s").toBeGreaterThan(0);
+        const selectors = parseRules(pageCss()).flatMap((r) => r.selectors).join(" ");
         for (const ul of lists) {
-            // Token-wise, not substring-wise: "text-sm-1" contains "text-sm".
-            const tokens = (ul.getAttribute("class") ?? "").split(/\s+/);
-            expect(tokens).toContain("text-sm");
-            expect(tokens).not.toContain("text-sm-1");
+            const tokens = (ul.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+            expect(tokens.length, "an unclassed list is styled by nothing").toBeGreaterThan(0);
+            for (const t of tokens) {
+                expect(selectors, `<ul class="${t}"> names a class the stylesheet does not define`)
+                    .toMatch(new RegExp(`\\.${t}(?![\\w-])`));
+            }
         }
     });
 
@@ -1380,52 +1273,6 @@ describe("control semantics", () => {
     });
 });
 
-describe("footer", () => {
-    /**
-     * The heart stands in for the word "love" — the span beside it supplies that word
-     * for a screen reader — so it is prose, not ornament, and it is toned as ink from
-     * its own theme token rather than inheriting the body text colour.
-     *
-     * Asserted as "a colour utility bound to that token", never as a hex: the hexes
-     * live in `BasicLayout.astro` where both themes are defined together, and a copy
-     * here would let the two drift with the suite still green.
-     *
-     * The token has to be on an ANCESTOR of the glyph, not on the glyph. An icon is a
-     * mask box whose own rule both paints with the current colour and sets that colour
-     * to the inherited one; a colour utility on the same element competes with it at
-     * equal specificity, so which one wins is decided by emission order alone. On an
-     * ancestor the two cooperate — the glyph inherits, which is what its rule asks to
-     * do. This is the second assertion below, and it is the one that would notice the
-     * fragile arrangement being reintroduced by someone tidying away the wrapper.
-     */
-    it("tones the heart from the brand-ink token, inherited rather than contested", () => {
-        const heart = doc.querySelector(`span[class~="${iconClass(FOOTER.icon)}"]`);
-        expect(heart, "the footer renders the configured heart icon").toBeTruthy();
-        expect(heart!.getAttribute("aria-hidden"), "the sr-only word beside it is what gets announced").toBe("true");
-
-        const INK = "text-[var(--brand-ink)]";
-        const tokensOf = (el: Element | null) => (el?.getAttribute("class") ?? "").split(/\s+/);
-        expect(tokensOf(heart), "a colour utility on the glyph itself is order-dependent").not.toContain(INK);
-
-        // The glyph's OWN PARENT, not "some ancestor". A review panel showed that
-        // `ancestors.some(...)` is equally satisfied by the <p>, the card div, <main> or
-        // <body> — arrangements in which every character of the footer sentence turns
-        // brand red, not just the glyph, with this test green. Requiring the wrapper to
-        // paint nothing but the glyph is what makes the sentence's colour safe.
-        const inkEl = heart!.parentElement;
-        expect(tokensOf(inkEl), "the ink token belongs on the glyph's own wrapper").toContain(INK);
-
-        // Screen-reader-only descendants are exempt: they are never painted, so moving
-        // the "love" span inside the wrapper is visually identical and must stay legal.
-        const painted = [...inkEl!.childNodes]
-            .filter((n) => !(n.nodeType === 1 && (n as Element).classList.contains("sr-only")))
-            .map((n) => n.textContent ?? "")
-            .join("")
-            .trim();
-        expect(painted, "the ink wrapper must paint only the glyph, or the whole sentence is re-toned").toBe("");
-    });
-});
-
 /**
  * THE SILENCE IS A DECISION, so it needs a gate too.
  *
@@ -1441,14 +1288,14 @@ describe("footer", () => {
  */
 describe("the new-tab warning is on the two links that earn it, and no others", () => {
     it("stays off the intro card's social row", () => {
-        const intro = [...doc.querySelectorAll("[data-card]")].find((c) => c.querySelector("h1"));
-        expect(intro, "no intro card — the assertion below would be vacuous").toBeTruthy();
+        const intro = doc.querySelector(".who-links");
+        expect(intro, "no social row, so the assertion below would be vacuous").toBeTruthy();
 
         const social = [...intro!.querySelectorAll("a")]
             .filter((a) => a.getAttribute("target") === "_blank");
         expect(
             social.length,
-            "the intro card must still hold the outbound social links this asserts silence about",
+            "the social row must still hold the outbound social links this asserts silence about",
         ).toBe(LINKS.length);
 
         for (const a of social) {
@@ -1459,15 +1306,17 @@ describe("the new-tab warning is on the two links that earn it, and no others", 
         }
     });
 
-    it("is on exactly one link on this page", () => {
-        // The home page has one: the Now card's explainer. The bib is on /patches and is
-        // asserted at component level in patch-wall.test.ts, where it is date-independent.
+    it("is on no link on this page, and every new-tab link is in the social row", () => {
+        // The Now card's explainer, the one link that announced a new tab here, went with the
+        // Now card (C2). The bib is on /patches and is asserted at component level in
+        // patch-wall.test.ts, where it is date-independent. So nothing here may announce it, and
+        // the only links that open a tab are the social row's, whose silence is the decision above.
         const announcing = [...doc.querySelectorAll("a")]
             .filter((a) => a.textContent?.includes(NEW_TAB_NOTICE));
-        expect(
-            announcing.map((a) => a.getAttribute("href")),
-            "exactly the Now explainer announces a new tab on the home page",
-        ).toEqual([NOW.explainer_url]);
+        expect(announcing.map((a) => a.getAttribute("href"))).toEqual([]);
+        const outside = [...doc.querySelectorAll('a[target="_blank"]')]
+            .filter((a) => !a.closest(".who-links"));
+        expect(outside.map((a) => a.getAttribute("href")), "a new-tab link outside the social row would need the warning").toEqual([]);
     });
 });
 

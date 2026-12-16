@@ -287,16 +287,6 @@ export const NOT_FOUND: {
     home_icon: "ri:arrow-left-line"
 }
 
-export const FOOTER: {
-    prefix: string
-    icon: string
-    suffix: string
-} = {
-    prefix: "Built with",
-    icon: "ri:heart-fill",
-    suffix: ", more love to Astro template by Gianmarco"
-}
-
 /**
  * WHAT `/.well-known/security.txt` PUBLISHES — RFC 9116's machine-readable security contact.
  *

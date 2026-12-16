@@ -2,79 +2,44 @@ import {describe, expect, it} from "vitest";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
-import {appliesBelow, decl, effectiveDecl, isKeyframeStep, minWidthOf, pageCss, parseRules, ROW_TEMPLATE_PROPS, rowTracks, structuralSelector, widthConditions} from "./helpers/css";
+import {decl, isKeyframeStep, minWidthOf, pageCss, parseRules, ROW_TEMPLATE_PROPS, rowTracks, structuralSelector, widthConditions} from "./helpers/css";
 
 /**
- * The page must be allowed to be taller than the viewport.
+ * The page must be allowed to be taller than the viewport, and nothing on it may cap
+ * a block's height.
  *
- * THE DEFECT THIS PINS. `<body>` carried an exact viewport height from the medium
- * breakpoint up, while the single-screen bento contract it was serving is defined
- * on `<main>` against the LARGE breakpoint. Between 768px and 1023px the grid is
- * two columns, so the same content is about 1160px tall; the implicit `auto` rows
- * were compressed to fit the viewport instead, and every card's own
- * `overflow-hidden` ate the difference. Measured on production at 768x900, each
- * card's descendants against that card's own PADDING box: FOUR of the eight lost
- * content — the intro card 98.45px (its entire second row of controls), the Now
- * card 9.23px (the closing line of its copy), and each goal card 5.86px (the
- * "last year's" line). The intro card's figure becomes 102.45px once the controls
- * are 2px taller. From 800 to 1023px it is two cards, worst 76.13px falling to
- * 62.58px; at 768x1024 it is one, 36.61px.
+ * THE DEFECT THIS PINS, from the bento grid, and why it still matters on C2. `<body>`
+ * once carried an exact viewport height from the medium breakpoint up, so a page taller
+ * than the screen was compressed to fit it and every card's `overflow-hidden` ate the
+ * difference: at 768x900 four of the eight cards lost content, one of them its whole
+ * second row of controls, and `document.scrollHeight` never exceeded the viewport so
+ * none of it could be scrolled to. A `<main>` floor taller than a short viewport, under
+ * a body that centres its children, also put the top of the page above the scroll
+ * origin, unreachable. The page is now C2, which scrolls by design and has no height
+ * budget, so the invariants that remain are the ones that keep it that way:
  *
- * IT IS NOT "six of the eight", and the difference is a method failure rather than a
- * typo: six is what a `scrollHeight - clientHeight` probe reports, and it over-reports
- * because an inline-block icon inflates the scrollable-overflow rectangle. That
- * instrument was retired for exactly this reason and its NUMBER survived it anyway.
- * Retiring a measuring tool means re-deriving every figure it produced.
+ *  - `<body>` has a viewport-height FLOOR (so a short page still centres) and never a
+ *    definite height or maximum;
+ *  - no inline `style` attribute caps a height, which is the one channel the cascade
+ *    reader below cannot see;
+ *  - `<main>`, the two column wrappers and the four blocks have no definite height,
+ *    maximum, fixed row template or absolute-length height, and none clips its overflow;
+ *  - every width bound in the sheet is in the reader's text size (rem/em), so the
+ *    layout tier is chosen by how much text fits rather than by device pixels;
+ *  - `<html>` and `<body>` never clip, so a page that does grow can be scrolled.
  *
- * The severity is in one detail that is easy to miss: the body was *exactly* as
- * tall as the viewport, so `document.scrollHeight` never exceeded it and the page
- * could not be scrolled. The content was not below the fold, it was unreachable —
- * silent, total loss for any visitor at a medium width, which includes a tablet
- * held in portrait at exactly 768x1024. Verified fixed at every width from 768 to
- * 1440 in both themes.
- *
- * THE SAME LOCK BROKE THE LARGE BREAKPOINT TOO, at short viewport heights, and
- * that was missed on the first pass. `<main>` carries a 736px floor, so on a
- * viewport shorter than that the exact-height body could not contain it; the
- * body centres its children, so the overflow was split top and bottom, and the
- * top half sat above the scroll origin where no scrolling can reach it. Measured
- * on production: 94px of the first card permanently unreachable at 1024x500, 69px
- * at 550, 44px at 600, 19px at 650, none from 700 up — identical at 1024, 1100,
- * 1280, 1440 and 1920 wide, so it is a function of height alone, and a laptop
- * showing ~650px of viewport after browser chrome is squarely inside it. The
- * `min-height` fix closes this as well: 0 unreachable at every one of those.
- *
- * So the earlier claim that the large breakpoint is left byte-identical holds
- * only for viewports at least 736px tall (which is where it was measured: body,
- * main and all eight card rects unchanged at 1024x768 and up, only the body's
- * resolved `min-height` differing). Below 736px tall the large-breakpoint layout
- * does change, because that is exactly where it was broken.
- *
- * WHAT THIS FILE CANNOT DO, said plainly. There is no layout engine here —
- * linkedom parses, it does not lay out — so nothing below measures a rendered box,
- * a compressed grid row, or a clipped word. It cannot recompute the 98px. What it
- * *can* do is police the structural precondition the defect needed: that the
- * outermost box be given a DEFINITE height — one its content cannot grow past.
- * Definiteness is the invariant, not the unit it is written in: an earlier
- * revision of this file policed only viewport-relative values, and an exact
- * `height: 900px` alongside the floor walked straight through it and put 102.45px
- * of clipping back on the intro card with the whole suite green — see
- * `isDefiniteSize`, and `appliesBelow` for the same mistake made about how a rule
- * is gated rather than what it declares.
- *
- * These are therefore assertions about the cascade, and the numbers in the prose
- * above are PINNED from browser measurement, not derived. The harness that
- * produced them (a CDP driver sweeping widths, viewport heights, themes and root
- * font-sizes against a base build) has to be re-run when this layout changes;
- * a green suite here is necessary and nowhere near sufficient.
+ * WHAT THIS FILE CANNOT DO. There is no layout engine here: linkedom parses, it does
+ * not lay out, so nothing below measures a rendered box. It polices the structural
+ * precondition each defect needed, which is a DEFINITE size on a box that holds content
+ * of its own. Definiteness is the invariant, not the unit it is written in: an earlier
+ * revision policed only viewport-relative values and an exact `height: 900px` walked
+ * straight through it. See `isDefiniteSize`. The figures measured on the bento grid are
+ * gone with it; a C2 height or reflow regression has to be re-measured in a browser.
  */
 describe("the page may grow taller than the viewport", () => {
     const css = pageCss();
     const {document} = parseHTML(readFileSync("dist/index.html", "utf8"));
     const rules = parseRules(css);
-
-    /** The breakpoint the single-screen layout is defined against. */
-    const LG = 1024;
 
     /**
      * Every rule that can reach `el`, at any at-rule depth and from any source
@@ -326,201 +291,91 @@ describe("the page may grow taller than the viewport", () => {
         expect(props.some((p) => isDefiniteSize(decl(benign.getAttribute("style")!, p)))).toBe(false);
     });
 
-    it("keeps the single-screen contract at the large breakpoint, where the grid can hold it", () => {
-        // <main> legitimately IS viewport-locked and capped at lg — that is the
-        // bento design, and the four-column grid fits there. The defect was that
-        // lock reaching a breakpoint lower than the grid that justifies it, so the
-        // gate is the assertion. Moving the exact height off <body> and onto
-        // <main> at md reproduces the original defect exactly; this is what
-        // catches that.
-        const offenders = rulesMatching(main).flatMap((r) => {
-            // Anything that can reach a viewport narrower than lg is in scope,
-            // however it is gated. See `appliesBelow` — the predicate this
-            // replaced excluded any rule carrying a max-width condition, which
-            // let a lock scoped to exactly the md range through untested.
-            if (!appliesBelow(r, LG)) return [];
-            const gate = minWidthOf(r);
-            return (["height", "max-height", "block-size", "max-block-size"] as const)
-                .flatMap((prop) => {
-                    const value = decl(r.body, prop);
-                    return isDefiniteSize(value) ? [`${describeRule(r, prop, value!)} — gated at ${gate ?? "no width"}`] : [];
-                });
-        });
+    /**
+     * NOTHING ON THE HOME PAGE MAY HAVE A CEILING, AT ANY WIDTH.
+     *
+     * The bento grid had a measured height budget on `<main>` and a lock to the
+     * viewport at lg; C2 has neither, because the page scrolls by design and every
+     * block is as tall as its content. What survives of those assertions is their
+     * NEGATIVE half, now unconditional: `<main>`, the two column wrappers and the
+     * four blocks (.who, .next-event, .year, .work) declare no definite height or
+     * maximum at any width, and no fixed row template. Either would turn the
+     * growth a reader's text spacing (SC 1.4.12) asks for into deleted ink.
+     */
+    const blockSelector = "main .home, main .home-top, main .home-col, main .home-below, main .who, main .next-event, main .year, main .work";
+    const homeBoxes = [main, ...document.querySelectorAll(blockSelector)];
+
+    it("finds <main> and all four blocks, so the ceiling checks below are not vacuous", () => {
+        for (const cls of ["who", "next-event", "year", "work", "home-top", "home-col", "home-below"]) {
+            expect(document.querySelector(`main .${cls}`), `no .${cls} under <main>`).toBeTruthy();
+        }
+        for (const el of homeBoxes) {
+            expect(
+                rulesMatching(el).filter((r) => r.selectors.some((s) => s.includes("."))).length,
+                `no class-keyed rule reaches <${el.tagName.toLowerCase()} class="${el.getAttribute("class")}"> — the selector walker has drifted`,
+            ).toBeGreaterThan(0);
+        }
+    });
+
+    it("gives no home box a definite height or maximum, at any width", () => {
+        const offenders = homeBoxes.flatMap((el) => rulesMatching(el).flatMap((r) =>
+            (["height", "max-height", "block-size", "max-block-size"] as const).flatMap((prop) => {
+                const value = decl(r.body, prop);
+                return isDefiniteSize(value) ? [`<${el.tagName.toLowerCase()} class="${el.getAttribute("class")}"> from ${describeRule(r, prop, value!)}`] : [];
+            })));
         expect(
             [...new Set(offenders)],
-            `only the large breakpoint (>=${LG}px) may give <main> a definite height, in any unit; below it the grid is two columns and the content does not fit`,
+            "<main>, the column wrappers and the blocks size to their content at every width: a definite height or maximum is a ceiling, and a reader who raises line-height and letter-spacing (SC 1.4.12) then loses the difference as clipped or overlapping text",
         ).toEqual([]);
     });
 
-    it("keeps the fixed row template at the large breakpoint too", () => {
-        // A fixed row template is the other way to compress the grid: eight equal
-        // fraction rows in a container shorter than the content clips just as
-        // effectively as an exact body height, and no assertion above would see it.
-        const offenders = rulesMatching(main).flatMap((r) => {
-            if (!appliesBelow(r, LG)) return [];
-            const gate = minWidthOf(r);
-            return ROW_TEMPLATE_PROPS.flatMap((prop) => {
+    it("gives no home box a fixed row template", () => {
+        // A fixed row track is the other way to cap a block: equal fractions or a
+        // length round every row to something other than what it holds.
+        const offenders = homeBoxes.flatMap((el) => rulesMatching(el).flatMap((r) =>
+            ROW_TEMPLATE_PROPS.flatMap((prop) => {
                 const raw = decl(r.body, prop);
-                return raw ? [`${describeRule(r, prop, rowTracks(prop, raw))} — gated at ${gate ?? "no width"}`] : [];
-            });
-        });
+                if (!raw) return [];
+                return fixedTracksIn(rowTracks(prop, raw)).map((t) => `${describeRule(r, prop, raw)} — track ${t}`);
+            })));
         expect(
             [...new Set(offenders)],
-            `only the large breakpoint (>=${LG}px) may impose a fixed row template on <main>`,
+            "a home box's row template may only hold tracks that grow to their content (auto, min-content, max-content, minmax with such a maximum)",
         ).toEqual([]);
+
+        // The checker must be able to see a bad track at all: proven on fixtures,
+        // because the page is forbidden from carrying one.
+        expect(fixedTracksIn("repeat(8,4.75rem)")).toEqual(["4.75rem"]);
+        expect(fixedTracksIn("repeat(8,minmax(0,1fr))")).toEqual(["minmax(0,1fr)"]);
+        expect(fixedTracksIn("auto minmax(0,auto) min-content")).toEqual([]);
     });
 
     /**
-     * THE HEIGHT BUDGET MUST BE SPELLED IN THE READER'S OWN TEXT SIZE.
+     * THE BOXES' HEIGHT FLOORS, IF ANY, ARE IN THE READER'S OWN TEXT SIZE.
      *
-     * `<main>` is deliberately height-locked at lg — clamped between a floor and a
-     * cap around a viewport height — and that lock is the bento design, not a
-     * defect. What WAS a defect is that the two ends of the clamp were absolute
-     * lengths while everything inside the cards is font-relative: the grid's height
-     * budget could not move, the type inside it could, and every card clips. So a
-     * reader who had asked for larger text got the difference deleted. Measured
-     * before, as ink past each card's clip edge summed over the page, at a 1024x800
-     * viewport: 4.8px at a 17px root, 196 at 18, 457 at 20, 966 at 22, 1596 at 24 —
-     * and the page did not scroll, so none of it was recoverable.
-     *
-     * With both ends in `rem` the budget grows at the same rate as the text, the
-     * page becomes taller than the viewport, and `<body>`'s floor (above) lets it
-     * scroll. Measured after: 0 at every one of those, and 0 out to a 40px root
-     * across eight viewports from 320 to 2560 wide.
-     *
-     * The assertion is "no absolute length", not "must be rem". A viewport-relative
-     * term is not only allowed but required — the `100vh` in the middle of the
-     * clamp is what makes the page single-screen in the first place — and writing
-     * the allowed set as an enumeration of units is the mistake `isDefiniteSize`
-     * above already records: the list leaks, the inversion does not.
-     *
-     * A UNIT WAS NEVER GOING TO BE ENOUGH, and the assertions added at the foot of this
-     * test are the half that was missing. Everything above is about text ZOOM, which
-     * moves the root font-size and so moves anything written in rem. SC 1.4.12 is a
-     * different reader doing a different thing: setting line-height, letter-spacing,
-     * word-spacing and paragraph spacing directly, none of which the page can see. The
-     * type grows and every font-relative length on the page holds still. So the budget
-     * has to have no CEILING at all, in any unit, and the rows have to be able to ask
-     * for room — measured before the fix at 1157.7px of ink deleted at 1024x600.
+     * Nothing on the page needs a minimum height today, so this is a ban rather than a
+     * requirement: a `min-height` or `height` written in a device length on `<main>`, a
+     * wrapper or a block does not move when the reader asks for larger text, while
+     * everything inside the block does. (The same ban reaches every element inside a
+     * block in card-fill.test.ts.)
      */
-    it("spells the grid's height budget in a unit the reader's text size can move", () => {
-        // A length no font-size can move. Zero is exempt: it is unit-agnostic and
-        // caps nothing.
+    it("spells any height on a home box in a unit the reader's text size can move", () => {
         const hasAbsoluteLength = (value: string) =>
             [...value.matchAll(/(?:^|[\s(,])(-?[\d.]+)(px|pt|pc|in|cm|mm|q)\b/gi)]
                 .some((m) => parseFloat(m[1]) !== 0);
-
-        const props = ["height", "min-height", "max-height", "block-size", "min-block-size", "max-block-size"] as const;
-        const offenders = rulesMatching(main).flatMap((r) =>
-            props.flatMap((prop) => {
+        const offenders = homeBoxes.flatMap((el) => rulesMatching(el).flatMap((r) =>
+            (["height", "min-height", "max-height", "block-size", "min-block-size", "max-block-size"] as const).flatMap((prop) => {
                 const value = decl(r.body, prop);
                 return value && hasAbsoluteLength(value) ? [describeRule(r, prop, value)] : [];
-            }));
+            })));
         expect(
             [...new Set(offenders)],
-            "<main>'s height budget must contain no absolute length: the cards inside it are sized in text, they clip, and a budget the reader's font size cannot move turns their content into deleted ink rather than a scrollbar",
+            "a height in px on <main>, a wrapper or a block is a budget the reader's font size cannot move, while the type inside it can",
         ).toEqual([]);
-
-        // Non-vacuity, in the direction that matters. Deleting the budget entirely
-        // satisfies the negative assertion above, so the floor has to be shown to
-        // exist — and to exist at lg, which is the only place the four-column grid
-        // can hold a single screen.
-        const atLg = rulesMatching(main).filter((r) => (minWidthOf(r) ?? 0) === LG);
-        // At or ABOVE lg. A ceiling gated at xl or 2xl never applies below lg, so
-        // `appliesBelow` skips it, and `=== LG` cannot see it either: an
-        // `xl:max-h-[50rem]` walked through all three assertions green and put
-        // 215.6px of SC 1.4.12 ink loss back at every viewport >= 1280.
-        const atLgUp = rulesMatching(main).filter((r) => (minWidthOf(r) ?? 0) >= LG);
-        const floors = atLg.flatMap((r) => {
-            const value = decl(r.body, "min-height");
-            return value ? [value] : [];
-        });
-        expect(
-            floors,
-            "<main> must declare a min-height at the large breakpoint; without it the single-screen contract is gone, and this file's negative assertions all pass for a page that no longer has one",
-        ).not.toEqual([]);
-        // And it must actually be font-relative, which "no absolute length" alone
-        // does not give: `min-height: 100vh` contains no absolute length and does not
-        // grow with the text either.
-        for (const value of floors) {
-            expect(
-                value,
-                `<main>'s min-height at the large breakpoint must be font-relative so the budget grows with the reader's text; found "${value}"`,
-            ).toMatch(/\d\s*r?em\b/);
-        }
-
-        /*
-         * THE BUDGET IS A FLOOR ONLY, and the two halves below are what make that true
-         * rather than decorative.
-         *
-         * It used to be a clamp — a floor, a viewport term and a CAP — and the cap is
-         * how the page failed SC 1.4.12. A reader who applies the criterion's four
-         * metrics changes no font-size, so nothing font-relative moves; the type inside
-         * the cards grows anyway and the grid cannot. Measured on the shipped page, as
-         * ink past each card's clip edge summed over the page: 1157.7px deleted at
-         * 1024x600, 850.7 at 1024x768, 63 at 1440x900 and above. All of it at the BOTTOM
-         * edge — the right edge was 0 at every viewport, because a card grows vertically
-         * with its content and never horizontally.
-         *
-         * So a ceiling of any kind is forbidden here, and so is a definite `height`,
-         * which is the same ceiling spelled differently.
-         */
-        for (const prop of ["max-height", "max-block-size", "height", "block-size"] as const) {
-            const ceilings = atLgUp.flatMap((r) => {
-                const value = decl(r.body, prop);
-                return value && value !== "auto" ? [describeRule(r, prop, value)] : [];
-            });
-            expect(
-                [...new Set(ceilings)],
-                `<main> must not declare ${prop} at the large breakpoint: the grid has to be free to get taller than the viewport when the text inside it does, and a ceiling turns that growth back into deleted ink. Text spacing (SC 1.4.12) moves no font-size, so a font-relative ceiling does not help — it has to be absent`,
-            ).toEqual([]);
-        }
-
-        /*
-         * The other half, and it is NOT the criterion — say so, because the obvious
-         * reading is wrong. Removing the ceiling above closes SC 1.4.12 on its own:
-         * measured on a real build with the eight-fraction template left untouched,
-         * the loss is 0 at 1024x600, 1024x768, 1280x800, 1440x900 and 1920x1080. A
-         * fraction track sums to its container only while that container has a
-         * DEFINITE height; with `min-height` alone the height is indefinite and each
-         * track grows for its own content (eight tracks of 90px become eight of 136px
-         * at 1440x900 under the criterion's four metrics).
-         *
-         * What a content-sized template defends is the DEFAULT-size page. Eight equal
-         * fractions round every track up to the tallest, so the freed grid asks for
-         * 810px on this revision — 912px on the one before it — where content-sized
-         * rows ask 797px, and at 1280x800 that is the difference between fitting and
-         * scrolling. The rows alone, with the ceiling still in place, are WORSE than
-         * shipping neither (they overflow a container that still clips).
-         */
-        /*
-         * READ THE SHORTHANDS TOO, and read them ALONGSIDE the longhand rather than
-         * instead of it. `grid-template` and `grid` both reset `grid-template-rows`,
-         * and inside one rule after minification the later declaration wins — so
-         * preferring either spelling lets the other through. Every spelling present is
-         * collected and every one is screened; only the ROWS half of a shorthand is
-         * taken (everything before the first `/`), because the columns half is
-         * legitimately `repeat(4, minmax(0,1fr))` and screening it would red the
-         * clean build.
-         */
-        const templates = atLg.flatMap((r) => ROW_TEMPLATE_PROPS.flatMap((prop) => {
-            const raw = decl(r.body, prop);
-            return raw ? [rowTracks(prop, raw)] : [];
-        }));
-        expect(
-            templates,
-            "<main> must declare a row template at the large breakpoint, or the grid it is asserted about does not exist",
-        ).not.toEqual([]);
-        const templatesUp = atLgUp.flatMap((r) => {
-            const value = decl(r.body, "grid-template-rows");
-            return value ? [value] : [];
-        });
-        for (const value of templatesUp) {
-            expect(
-                fixedTracksIn(value),
-                `<main>'s row template must size every row to its content; "${value}" contains a track that cannot grow — equal fractions and fixed lengths both round a row to something other than what it holds, which is what makes the freed grid ask for 810px at the default text size instead of 797`,
-            ).toEqual([]);
-        }
+        // The detector itself, on a fixture the page may not carry.
+        expect(hasAbsoluteLength("calc(100vh - 48px)")).toBe(true);
+        expect(hasAbsoluteLength("46rem")).toBe(false);
+        expect(hasAbsoluteLength("0")).toBe(false);
     });
 
     /**
@@ -632,83 +487,24 @@ describe("the page may grow taller than the viewport", () => {
         }
     });
 
-    it("does not let a card opt out of clipping instead of fitting, at any width", () => {
-        // The tempting cheap fix, recorded so it is rejected on purpose rather
-        // than rediscovered: dropping overflow-hidden from the cards stops the
-        // clipping and lets content spill across the card's own border and its
-        // neighbours. The cards' clipping is load-bearing besides — the intro
-        // portrait bleeds 72px past the card's right edge by design and that
-        // clipping is what shapes it. Cards must clip; the layout must fit.
-        // Every card at any depth — one column is wrapped in a layout box, and a
-        // wrapper is not a card and does not need to clip.
-        //
-        // WIDTH AND ORDER BOTH DECIDE, and an earlier revision of this assertion
-        // asked for neither: it took the first shape that comes to mind, "SOME
-        // rule matching this card declares an overflow that clips", with no
-        // viewport and no resolution of which rule wins. Three ways through it,
-        // each measured with the whole suite at 136 green:
-        //   - gating the clipping to the large breakpoint stops every card
-        //     clipping at every width below it, and the intro portrait then runs
-        //     past the card's own border-box right edge with nothing to shape it —
-        //     71px of it, CDP-measured by the review that found this hole and
-        //     quoted rather than re-derived here;
-        //   - keeping the clipping and adding a later override below lg does the
-        //     same, because a first rule that declares the right value satisfies
-        //     any `some()` while the later rule is what the browser uses;
-        //   - overriding one AXIS below lg does it too, since the portrait bleeds
-        //     sideways and this only ever read the shorthand.
-        // So the question has to be "what value WINS, at the widths this file is
-        // about" — see `effectiveDecl`.
-        const cards = [...document.querySelectorAll("main [data-card]")];
-        expect(cards.length, "no cards found").toBeGreaterThan(0);
-
-        // The md range is where the clipping ate content (768 is its lower edge,
-        // 1023 its upper one, and the emitted `lt-lg` bound is 1023.9px, so 1023
-        // is inside it); 375 is a phone, where the portrait's deliberate bleed is
-        // shaped by the same clipping; LG is the single-screen layout itself.
-        const CLIP_WIDTHS = [375, 768, 1023, LG] as const;
-        const AXIS_INDEX = {"overflow-x": 0, "overflow-y": 1} as const;
-
-        for (const card of cards) {
-            const matching = rulesMatching(card);
-            const where = `<${card.tagName.toLowerCase()} class="${card.getAttribute("class")}">`;
-
-            // THE PRECONDITION `effectiveDecl` NEEDS, asserted rather than
-            // assumed: it resolves by sheet order, which is only the cascade's
-            // answer while every competing rule has the same specificity. Every
-            // rule that reaches a card today is one class, so this holds — and if
-            // a higher-specificity or element-plus-class override ever declares
-            // an overflow here, this fails loudly instead of letting the resolver
-            // quietly report the wrong winner. An escaped `\:` inside a variant
-            // token is part of the class name, so `.lt-lg\:overflow-x-visible`
-            // still counts as one class.
-            const singleClass = /^\.(?:\\.|[\w-])+$/;
-            const overflowRules = matching.filter((r) => ["overflow", "overflow-x", "overflow-y", "overflow-block", "overflow-inline"]
-                .some((prop) => decl(r.body, prop) !== undefined));
-            for (const r of overflowRules) {
-                const reaching = r.selectors.map(structuralSelector)
-                    .filter((s) => Boolean(s) && [...document.querySelectorAll(s)].includes(card as never));
-                expect(
-                    reaching.every((s) => singleClass.test(s)),
-                    `${JSON.stringify(reaching)} declares an overflow on a card through more than a single class, so this test's by-sheet-order resolution no longer decides the winner — resolve specificity here before trusting it again`,
-                ).toBe(true);
-            }
-
-            for (const width of CLIP_WIDTHS) {
-                for (const axis of ["overflow-x", "overflow-y"] as const) {
-                    // The shorthand and this axis's longhand compete as one; the
-                    // shorthand's two-value form gives x then y.
-                    const won = effectiveDecl(matching, ["overflow", axis], width);
-                    const parts = won?.value.split(/\s+/) ?? [];
-                    const value = won === null
-                        ? "nothing declared"
-                        : (won.prop === "overflow" ? parts[AXIS_INDEX[axis]] ?? parts[0] : parts[0]);
-                    expect(
-                        /^(hidden|clip)$/.test(value),
-                        `at ${width}px ${where} resolves ${axis}: ${value}${won ? ` — from ${describeRule(won.rule, won.prop, won.value)}` : ""}; every card must clip on both axes at every width, or the md-range overflow spills instead of being contained and the intro portrait's bleed loses the edge that shapes it`,
-                    ).toBe(true);
-                }
-            }
-        }
+    it("does not let a home block opt out of growth by clipping its overflow", () => {
+        // The tempting cheap way to hold a block to a size is `overflow: hidden`: the
+        // block stops growing for its content and deletes what does not fit. Asked as
+        // "does ANY rule reaching this box declare a clipping overflow, on either axis,
+        // at any width", which is stricter than the cascade's winner on purpose: no
+        // home box has a reason to clip, so a declaration that happens to lose today
+        // is one reorder from winning. (A bar's TRACK clips its own fill, inside the
+        // year block; that is a drawing, not a block, and is not a home box.)
+        const offenders = homeBoxes.flatMap((el) => rulesMatching(el).flatMap((r) =>
+            (["overflow", "overflow-x", "overflow-y", "overflow-block", "overflow-inline"] as const).flatMap((prop) => {
+                const value = decl(r.body, prop);
+                return value && /\b(hidden|clip)\b/.test(value)
+                    ? [`<${el.tagName.toLowerCase()} class="${el.getAttribute("class")}"> from ${describeRule(r, prop, value)}`]
+                    : [];
+            })));
+        expect(
+            [...new Set(offenders)],
+            "a home block must grow with its content instead of clipping it: nothing here is a card any more, and `overflow: hidden` would delete the text a reader's spacing settings add",
+        ).toEqual([]);
     });
 });

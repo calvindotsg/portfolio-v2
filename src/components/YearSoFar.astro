@@ -1,0 +1,254 @@
+---
+/**
+ * THE YEAR COLUMN: "{year} so far", then the last twelve weeks, then the way to every year.
+ *
+ * THE HEADING'S YEAR IS `GOAL_YEAR`, NOT THE BUILD'S. The figures under it are that goal
+ * year's, so on a build in early January before the goals roll over the heading still names
+ * the year those kilometres belong to. His pick of 14 December 2026 (record 7217bc7c) is the
+ * heading and the link; the year is computed, never typed.
+ *
+ * ONE SHARED GREY CHANNEL (`--track`) FOR ALL THREE ROWS, and only here. The rows sit side
+ * by side on one scale of "share of this year's goal", so a per-sport tint on the channel
+ * would add a second colour signal that says nothing the label does not (the orchestrator's
+ * ruling on row 2867). The fill is the chart ink of each sport. A sport with no goal draws a
+ * dashed outline and no fill, which is the "nothing here" outline the rest of the site uses.
+ *
+ * THE BAR STOPS AT FULL and the figure does not: past the target the words carry the
+ * overshoot ("115% · Goal met"), because a bar longer than its channel would draw a scale
+ * the reader was never given.
+ *
+ * The twelve-week drawing is `VolumeSpark` until plan row H1 replaces it with the 52-week
+ * chart.
+ */
+import VolumeSpark from "./VolumeSpark.astro";
+import {YEAR_SO_FAR} from "../content/home";
+import {TRAINING} from "../content/training";
+import {GOAL_YEAR} from "../data/goals";
+import {goalForSport, soFarFigures} from "../lib/goal";
+import {kmFromMetres} from "../lib/race";
+import {recentWeeks} from "../lib/season";
+import {NEXT_RACE} from "../content/races";
+import {iconClass} from "../lib/icons";
+
+const year = String(GOAL_YEAR);
+const figure = (n: number) => n.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const rows = (["cycling", "running"] as const).map((sport) => {
+    const goal = goalForSport(sport);
+    const share = goal.raw_progress / goal.total_goal;
+    // Rounded like the picked mock, held under 100 while anything is left, the remainder in
+    // integer tenths: `soFarFigures` in `src/lib/goal.ts` has why each.
+    const {percent, leftTenths} = soFarFigures(goal.raw_progress, goal.total_goal);
+    return {
+        sport,
+        name: goal.goal_name,
+        done: figure(goal.raw_progress),
+        target: goal.total_goal.toLocaleString("en-US"),
+        unit: goal.measurable_unit,
+        width: (Math.min(1, share) * 100).toFixed(1),
+        line: leftTenths === 0
+                ? YEAR_SO_FAR.met.replace("{percent}", String(percent))
+                : YEAR_SO_FAR.to_go.replace("{percent}", String(percent))
+                        .replace("{left}", figure(leftTenths / 10)).replace("{unit}", goal.measurable_unit),
+    };
+});
+
+const WEEKS_DRAWN = 12;
+const sparks = (["cycling", "running"] as const).map((sport) => {
+    const goal = goalForSport(sport);
+    const weeks = recentWeeks(sport, WEEKS_DRAWN);
+    const weekKm = kmFromMetres(weeks[weeks.length - 1].totals.metres);
+    const meanKm = kmFromMetres(weeks.reduce((sum, w) => sum + w.totals.metres, 0) / weeks.length);
+    const direction = weekKm > meanKm ? TRAINING.card_spark_above
+            : weekKm < meanKm ? TRAINING.card_spark_below
+                    : TRAINING.card_spark_level;
+    const label = TRAINING.card_spark
+            .replace("{km}", weekKm.toFixed(2))
+            .replace("{direction}", direction)
+            .replace("{mean}", meanKm.toFixed(2))
+            .replaceAll("{unit}", goal.measurable_unit);
+    return {sport, name: goal.goal_name, weeks, label, weekKm: weekKm.toFixed(2), unit: goal.measurable_unit};
+});
+---
+<div class="year" data-grp="year">
+    <section class="so-far" aria-labelledby="so-far-h">
+        <h2 class="year-label" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", year)}</h2>
+        <div>
+            <p class="so-far-head"><span class="so-far-name">{YEAR_SO_FAR.swim_name}</span><span
+                    class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span></p>
+            <div class="so-far-bar so-far-bar--none" aria-hidden="true"></div>
+        </div>
+        {rows.map((row) => (
+                <div>
+                    <p class="so-far-head"><span class="so-far-name">{row.name}</span><span
+                            class="so-far-figure"><b>{row.done}</b> / {row.target} {row.unit}</span></p>
+                    <div class="so-far-bar" aria-hidden="true"><span class="so-far-fill" data-sport={row.sport}
+                                                                     style={`width: ${row.width}%`}></span></div>
+                    <p class="so-far-muted so-far-line">{row.line}</p>
+                </div>
+        ))}
+    </section>
+    <section class="weeks" aria-labelledby="weeks-h">
+        <h2 class="year-label" id="weeks-h">{YEAR_SO_FAR.weeks_heading}</h2>
+        {sparks.map((s) => (
+                <div class="weeks-row" data-sport={s.sport}>
+                    <span class="weeks-name">{s.name}</span>
+                    <VolumeSpark weeks={s.weeks} label={s.label}/>
+                    <span class="weeks-figure" aria-hidden="true">{s.weekKm} {TRAINING.card_week.replace("{unit}", s.unit)}</span>
+                </div>
+        ))}
+    </section>
+    <a href="/training/" class="text-link year-link">{YEAR_SO_FAR.link}<span
+            class={`${iconClass(NEXT_RACE.icon)} shrink-0`} aria-hidden="true"></span></a>
+</div>
+
+<style>
+    .year {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .so-far, .weeks {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .year-label {
+        margin: 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+    .so-far-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0 1rem;
+        margin: 0;
+    }
+
+    .so-far-name, .weeks-name {
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .so-far-figure {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .so-far-muted {
+        color: var(--muted);
+    }
+
+    .so-far-line {
+        margin: 0;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .so-far-bar {
+        position: relative;
+        height: 0.5rem;
+        margin: 0.3rem 0;
+        background-color: var(--track);
+    }
+
+    .so-far-bar--none {
+        background-color: transparent;
+        border: 1px dashed var(--muted);
+    }
+
+    .so-far-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+    }
+
+    .so-far-fill[data-sport="cycling"] {
+        background-color: var(--chart-ride);
+    }
+
+    .so-far-fill[data-sport="running"] {
+        background-color: var(--chart-run);
+    }
+
+    .weeks-row {
+        display: grid;
+        grid-template-columns: 5rem minmax(4rem, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    /* The spark paints with the progress pair; this block hands it the chart pair instead,
+       so its bars match the bars above them. */
+    .weeks-row[data-sport="cycling"] {
+        --progress-fill: var(--chart-ride);
+    }
+
+    .weeks-row[data-sport="running"] {
+        --progress-fill: var(--chart-run);
+    }
+
+    .weeks-row {
+        --progress-track: var(--track);
+    }
+
+    .weeks-row :global(.volume-spark) {
+        height: 1.5em;
+    }
+
+    .weeks-figure {
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .year-link {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 2.75rem;
+        font-weight: 600;
+    }
+
+    @media (max-width: 30rem) {
+        /* The name keeps its own width and the figure takes what is left and wraps, so at
+           an enlarged text size the two never overlap. */
+        .weeks-row {
+            grid-template-columns: max-content minmax(0, 1fr);
+        }
+
+        .weeks-figure {
+            white-space: normal;
+            text-align: end;
+        }
+
+        .weeks-row :global(.volume-spark) {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .so-far-bar {
+            border: 1px solid CanvasText;
+        }
+
+        /* Same specificity as the sport rules above, or they win and the bar keeps its
+           authored ink on a palette the reader chose. */
+        .so-far-fill[data-sport] {
+            forced-color-adjust: none;
+            background-color: Highlight;
+        }
+    }
+    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
+       label, stays at the body size where the screen is smallest. Labels keep their own size. */
+    @media (max-width: 30rem) {
+        .so-far-line {
+            font-size: 1rem;
+        }
+    }
+</style>

@@ -3,10 +3,9 @@ import {readFileSync} from "node:fs";
 
 import {describe, expect, it} from "vitest";
 
-import {ABOUT_ME, CAREER, NOW, WELCOME} from "../src/content/home";
-import {NEXT_RACE, PATCHES} from "../src/content/races";
-import {FOOTER, LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
-import {clampToGoal, GOALS, goalForSport, type Sport} from "../src/lib/goal";
+import {ABOUT_ME, CAREER, WELCOME} from "../src/content/home";
+import {LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
+import {clampToGoal, GOALS, goalForSport, soFarFigures, type Sport} from "../src/lib/goal";
 import {kmFromMetres, type RaceEvent, raceKm, type Recording, recordingKm} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
 import {kmFromMeters} from "../scripts/fetch-strava-progress.mjs";
@@ -543,8 +542,6 @@ describe("prose blocks", () => {
     it("are non-empty", () => {
         expect(WELCOME.description.length).toBeGreaterThan(0);
         expect(ABOUT_ME.description.length).toBeGreaterThan(0);
-        expect(NOW.description.length).toBeGreaterThan(0);
-        expect((FOOTER.prefix + FOOTER.suffix).length).toBeGreaterThan(0);
     });
 });
 
@@ -562,67 +559,45 @@ describe("prose blocks", () => {
  * content that reaches that card, so changing any of it turns the suite red with the recipe in
  * hand rather than shipping a hero that disagrees with the page.
  *
- * WHAT IS IN THE FINGERPRINT is exactly what a screenshot would differ over: the three lines of
- * the h1 stack, the greeting mark beside the first of them, the words and mark of the link out to
- * the wall, the social glyphs IN ORDER, and the portrait's own bytes. Names and URLs are
- * deliberately out — an `sr-only` name and an `href` change no pixel, and a gate that reddened on
- * them would train the next reader to update the constant without looking at the image.
+ * WHAT IS IN THE FINGERPRINT is exactly what a screenshot would differ over: the h1 stack, the
+ * brand mark's name beside it, the social glyphs IN ORDER, and the portrait's own bytes. Names and
+ * URLs are deliberately out — an `sr-only` name and an `href` change no pixel, and a gate that
+ * reddened on them would train the next reader to update the constant without looking at the image.
  *
  * AND WHAT IS NOT, stated so nobody reads more into a green run: this watches the CONTENT, not the
- * drawing. A theme token, a font size, the card's padding, the control geometry — every one of
+ * drawing. A theme token, a font size, the block's padding, the control geometry — every one of
  * those restyles the hero without moving this fingerprint. The honest claim is that the commonest
  * cause of staleness, an edit to the copy, can no longer ship unnoticed.
  *
- * THE RECIPE, kept here because the record the home.ts note used to point at was never written.
- * Confirmed unchanged across #113 and #149, so treat these as the acceptance criteria of a RETAKE
- * rather than as history — a regeneration that cannot reproduce them is recomposing the hero:
+ * THE HERO IS THE WHO BLOCK ALONE, and that is a rule rather than a crop. The C2 home page (16 Dec
+ * 2026) replaced the bento intro card this recipe used to photograph. The top of the page also
+ * holds the year's kilometres and the next race's countdown, and a hero showing them would be a
+ * committed rendering of figures the nightly bot rewrites, stale by the next morning. The Who block
+ * holds only what a person edits, plus the brand mark's bar, which the previous hero carried too.
  *
- *   Build, serve `dist/`, and capture the intro card — `main > div:first-child`, asserted to
- *   contain an `<img>` rather than assumed — in the DARK theme at a 1200px-wide viewport at least
- *   ~848px tall, with animations frozen (the cards run an entrance with per-child delays).
- *   The card measures 824x357. Capture at 4x and DOWNSCALE, never up: resize to 1180x511 and
- *   composite at (10, 63) on a 1200x630 canvas filled with #111111. 1200x630 is the OG aspect
- *   ratio and is load-bearing; the 1.43x enlargement is what makes it a recognisable hero.
- *   Encode with `sharp` — already a devDependency — at `{quality: 82, chromaSubsampling: "4:4:4",
- *   mozjpeg: true}`, which lands in the low 50s of KB. 4:4:4 because the subject is UI text and
- *   icon edges. Then diff the new render against the committed file and look at the BOUNDING BOX
- *   of the changed pixels, not a whole-image metric.
+ * THE RECIPE, the acceptance criteria of a RETAKE — a regeneration that cannot reproduce them is
+ * recomposing the hero:
  *
- * TWO THINGS THE RECIPE USED TO SAY ARE CORRECTED HERE, both by re-measuring rather than by
- * reasoning, and both would have read as a failed retake to the next person who followed it:
- *
- *   THE BOUNDING BOX IS NOT ONE LINE-BAND, and it stopped being one when the copy column started
- *   centring what it holds. This said "a copy change should move one band the height of one line.
- *   Anything taller means the composition moved" — true of a column pinned at its top, and false
- *   of this one: adding a line pushes everything above the centre up by half a line and everything
- *   below it down by the same, so the box covers the whole copy column. Retaking with a fourth
- *   tagline moved 661x417 of it. What still holds is the useful half — the CARD's own box must not
- *   move. It measured 824x358.30 at the 1200px capture width before and after, so the composite
- *   geometry above was unchanged; a card that has grown is the thing a retake must not paper over.
+ *   Build, serve `dist/`, and capture `/` in the LIGHT theme, the one the site serves by default,
+ *   with a headless Chromium window of 1200x630 at a device scale factor of 4, letting the entrance
+ *   animation finish (a virtual-time budget of 3s). Crop the CSS box (0,0)-(600,255), which holds
+ *   the Who block with the page's own margin, and DOWNSCALE it, never up, to 1160x493. Composite
+ *   it at (20, 69) on a 1200x630 canvas filled with the light `--background`, #FAFAFA. 1200x630 is
+ *   the OG aspect ratio and is load-bearing. Encode with `sharp` — already a devDependency — at
+ *   `{quality: 82, chromaSubsampling: "4:4:4", mozjpeg: true}`, which lands near 40 KB. 4:4:4
+ *   because the subject is UI text and icon edges.
  *
  *   THE TYPE IS A SYSTEM STACK, SO THE RENDERING MACHINE IS PART OF THE RECIPE. `BasicLayout.astro`
  *   asks for `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ...`, so a Mac renders this
- *   hero in SF and a bare Linux box falls through to whatever Helvetica aliases to — Liberation
- *   Sans, i.e. Arial metrics, which set the same copy 4-5% wider and widened the call to action
- *   with it. That is a re-typesetting arriving inside a copy change, and it is invisible in a
- *   fingerprint. Resolve the stack as authored: with Roboto installed, a Linux retake of the
- *   UNCHANGED card reproduced the committed file to a mean absolute difference of 1.35/255 and
- *   within 1.1% of its byte size, which is what makes the retake a regeneration rather than a
- *   redraw. Reproduce the previous file that way before trusting a new one.
- *
- *   THE CARD IS 824x387.30 TODAY, NOT 824x357, and the portrait is not why. Measured on a Mac on
- *   14 Dec 2026 at 1200x800, 1200x848 and 1200x900, with the previous portrait and with the
- *   current one: 387.30 every time, and 398.30 with Roboto loaded as a web font and put first. The
- *   card shares a grid row with the goal cards, so its height follows theirs. Squashing that into
- *   1180x511 would distort it by 8%, so the current file keeps the card's own aspect: 1180x555, at
- *   (10, 38). It was rendered in SF on that Mac, not in Roboto on Linux.
+ *   hero in SF and a bare Linux box falls through to Arial metrics, which set the same copy 4-5%
+ *   wider. The current file was rendered in SF on a Mac; retake it there, or with Roboto resolved
+ *   as authored, and diff against the committed file before trusting the new one.
  */
 describe("public/preview.jpg", () => {
     it("still depicts the content the intro card renders", () => {
         const depicted = JSON.stringify({
             lines: WELCOME.description,
             mark: WELCOME.mark_label,
-            wall: [PATCHES.heading, NEXT_RACE.icon],
             glyphs: LINKS.map(({logo}) => logo),
             portrait: createHash("sha256").update(readFileSync("src/assets/me.webp")).digest("hex"),
         });
@@ -630,42 +605,7 @@ describe("public/preview.jpg", () => {
 
         expect(fingerprint, "the intro card's content has changed, so public/preview.jpg now "
             + "disagrees with the page it is a render of. Regenerate it by the recipe above, then "
-            + `record the new fingerprint here: ${fingerprint}`).toBe("beb27a84384aec2c");
-    });
-});
-
-describe("NOW", () => {
-    it("is a single string, so a second sentence cannot silently run together", () => {
-        expect(typeof NOW.description).toBe("string");
-        expect(Array.isArray(NOW.description)).toBe(false);
-    });
-
-    it("points its explainer somewhere absolute, at an installed icon", () => {
-        expect(NOW.explainer_url, "the explainer leaves the site, so it must be absolute").toMatch(/^https?:\/\//);
-        expect(NOW.explainer_icon, 'explainer_icon must be "collection:icon"').toContain(":");
-        expect(ICON_COLLECTIONS, `explainer_icon uses collection "${NOW.explainer_icon.split(":")[0]}"`)
-            .toContain(NOW.explainer_icon.split(":")[0]);
-    });
-
-    /**
-     * The explainer is an icon with no visible words, so this string OPENS what a screen
-     * reader announces for it — the whole name is this plus NEW_TAB_NOTICE, which the
-     * anchor carries as a second sr-only span. Two things are asserted, and the second
-     * is the one worth having.
-     *
-     * It must SAY WHAT THE DESTINATION EXPLAINS, not gesture at it. The wording this
-     * replaced was "what's that ?", which reads fine sitting under the word "Now" and
-     * says nothing at all in a list of links read out of context — and an icon link has
-     * no context to sit under. Pinning "what" out of the name is the cheap version of
-     * that rule and would reject a perfectly good rewrite, so what is pinned instead is
-     * that the name names its subject: a /now page.
-     */
-    it("gives the explainer a name that survives being read out of context", () => {
-        expect(NOW.explainer_name.trim().length, "an icon-only link with no accessible name announces as its URL").toBeGreaterThan(0);
-        expect(
-            NOW.explainer_name.toLowerCase(),
-            `the explainer's accessible name opens with "${NOW.explainer_name}"; it has to name what the link explains, because there is no visible text beside it to supply the subject`,
-        ).toContain("now page");
+            + `record the new fingerprint here: ${fingerprint}`).toBe("59beb41cf821ebfd");
     });
 });
 
@@ -923,5 +863,19 @@ describe("raceKm", () => {
         // Through `unknown` because the union rejects this shape outright — the cast is the
         // test reaching past a compile-time guarantee to check what runtime does anyway.
         expect(Number.isNaN(raceKm({...base, recordings: []} as unknown as RaceEvent))).toBe(true);
+    });
+});
+
+describe("the year block's line under a bar (soFarFigures)", () => {
+    it("works in tenths, so the remainder is the one a reader can check from the figures above it", () => {
+        // 5000 - 3735.2 is 1264.8000000000002 in floating point; a float ceiling printed 1,264.9.
+        expect(soFarFigures(3735.2, 5000)).toEqual({percent: 75, leftTenths: 12648});
+        expect(soFarFigures(3735.25, 5000).leftTenths).toBe(12648);
+    });
+    it("rounds the percent as the picked mock does, and holds it under 100 while anything is left", () => {
+        expect(soFarFigures(599.6, 600)).toEqual({percent: 99, leftTenths: 4});
+        expect(soFarFigures(599.96, 600)).toEqual({percent: 99, leftTenths: 1});
+        expect(soFarFigures(600, 600)).toEqual({percent: 100, leftTenths: 0});
+        expect(soFarFigures(691.4, 600)).toEqual({percent: 115, leftTenths: 0});
     });
 });

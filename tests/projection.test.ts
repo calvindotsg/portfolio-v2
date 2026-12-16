@@ -9,7 +9,7 @@ import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {
     UPDATED_AT, bookedAhead, daysRemaining, eventsInYear, formatDateline, goalStatus,
-    goalStatusLine, nextRace, officialAccount, parseIsoDate, patchesEarned, patchState, patchWall,
+    goalStatusLine, nextEvent, nextRace, officialAccount, parseIsoDate, patchesEarned, patchState, patchWall,
 } from "../src/lib/projection";
 import {PATCHES} from "../src/content/races";
 import type {RaceEvent} from "../src/lib/race";
@@ -646,6 +646,31 @@ describe("the next race for a sport", () => {
         expect(wrong.slice(0, 5)).toEqual([]);
     });
 
+    /**
+     * THE HOME PAGE'S NEXT EVENT IS THE FIRST BOOKED RACE OF THE WHOLE WALL, in any sport and any
+     * year: the block counts down to a date and promises no kilometres to a goal, so the goal
+     * year's scope rule (`eventsInYear`) must not apply. Both halves are pinned: a race in a
+     * later year is found when nothing is booked this year, and the sooner of two sports wins
+     * whichever sport it is. Delete the scope-free read (pass `eventsInYear` instead) and the
+     * 2027 case goes null.
+     */
+    it("finds the first booked race of the whole wall, in any sport and any year", () => {
+        const wall = [
+            ...CALENDAR,
+            ev({name: "next-year", date: "2027-02-01", sport: "running"}),
+        ];
+        expect(nextEvent("2026-06-15", wall)?.event.name, "the soonest of both sports").toBe("ride-next");
+        expect(nextEvent("2026-06-15", wall)?.daysAway).toBe(5);
+        expect(nextEvent("2026-06-25", wall)?.event.name, "a running race, because it is sooner").toBe("run-next");
+        expect(nextEvent("2026-09-02", wall)?.event.name, "nothing booked this year, so the next year's").toBe("next-year");
+    });
+
+    it("finds no next event when nothing is booked, which is an ordinary day", () => {
+        expect(nextEvent("2026-12-31", CALENDAR)).toBeNull();
+        expect(nextEvent("2026-06-15", [])).toBeNull();
+        expect(nextEvent("not-a-date", CALENDAR)).toBeNull();
+    });
+
     it("counts the patches already earned, which is what the card offers instead", () => {
         expect(patchesEarned("cycling", "2026-06-15", CALENDAR)).toBe(1);
         expect(patchesEarned("cycling", "2026-01-01", CALENDAR)).toBe(0);
@@ -942,99 +967,6 @@ describe("the rendered page", () => {
         expect(times[0]!.textContent).toBe(formatDateline());
     });
 
-    it("gives the footer card the lg rows the dateline needs", () => {
-        // Measured: with one row the dateline loses 5px of glyphs at the DEFAULT 16px
-        // text size, at every viewport whose height puts `main` on its floor.
-        //
-        // It is THREE rows now, and the third is what pays for content-sized rows. Two
-        // rows put this card in row 8 plus an implicit row worth 0px, so its area was
-        // 92px for 105px of content and its own bottom padding was the 13px being cut.
-        // Under a fraction template that clipping is invisible; under the content-sized
-        // one it became the single largest term in the grid's height, and the whole page
-        // paid 13px for it. A third row costs nothing either way — rows 9 and 10 already
-        // exist, empty, from the career cards' six-row spans.
-        const card = document.querySelector("main")!.lastElementChild!;
-        expect(card.getAttribute("class")).toContain("lg:row-span-3");
-    });
-
-    it("adds exactly ONE status line per goal card", () => {
-        // Two lines each takes the right-hand stack's free height to zero, at which
-        // point the flex column SHRINKS all three cards — the Now card included,
-        // 154 → 149.39px — though it does not shear glyphs until four lines. Nothing
-        // in the suite can see that, so the count is pinned here.
-        //
-        // DRIVEN FROM THE GENERATOR, never from hand-copied strings. The previous
-        // filter listed `Booked races cover it` — the REJECTED wording, which no
-        // branch can emit — and omitted `Races cover it`, which ships. So the
-        // `covered` branch went unchecked, and on the first day both goals return
-        // `closed` and both lines are null, the old literal list would have counted 0
-        // against an expected 2 and failed with a message about stack height. That day
-        // is 1 January, not 31 December — the last day of the year is a riding day and
-        // renders a `final` line; see `daysRemaining`.
-        const expected = GOALS.map((g) => goalStatusLine(g)).filter((l): l is string => l !== null);
-        const wanted = new Set(expected);
-        const lines = [...document.querySelectorAll("[data-card]")]
-            .flatMap((c) => [...c.querySelectorAll("span")])
-            .filter((s) => wanted.has((s.textContent ?? "").trim()));
-        expect(lines.length).toBe(expected.length);
-    });
-
-    /**
-     * WHAT THE RATE IS BANKING, ASSERTED AGAINST A SECOND SOURCE — because the gate above
-     * cannot see this feature at all, and neither could anything else.
-     *
-     * `expected` up there is `GOALS.map(goalStatusLine)`. Delete the booked clause from
-     * `goalStatusLine` and the expectation shortens with it, the shorter line is what the
-     * page renders, and the assertion passes. MEASURED: reverting `case "rate"` to the bare
-     * `${kmPerWeek} ${unit}/wk to go` removed every "booked" from `dist/index.html` — 0
-     * occurrences — and left `pnpm test` at 456 passed / 7 skipped. The one shipped
-     * home-page feature in its own commit was gated by nothing.
-     *
-     * So the figure here comes from `bookedAhead`, which `goalStatusLine` does not decide,
-     * and the sentence shape is read off the RENDERED page rather than regenerated. A
-     * tautology cannot be repaired by asserting harder on the same expression; it is
-     * repaired by asking a different one.
-     */
-    it("says on the card what the rate is already banking", () => {
-        const onRate = GOALS.filter((g) => goalStatus(g).kind === "rate");
-        expect(onRate.length, "no goal is on the `rate` branch, so this gate is vacuous today")
-            .toBeGreaterThan(0);
-        const text = [...document.querySelectorAll("[data-card]")]
-            .flatMap((c) => [...c.querySelectorAll("span")])
-            .map((s) => (s.textContent ?? "").trim());
-        let checked = 0;
-        for (const goal of onRate) {
-            const status = goalStatus(goal);
-            // Narrowed rather than asserted: `kmPerWeek` lives on the `rate` member alone, and
-            // `onRate` filtered on `kind` without telling the compiler. A cast here would be a
-            // lie the day a branch is renamed.
-            if (status.kind !== "rate") continue;
-            // INDEPENDENT OF `goalStatusLine`: the same rounding it applies, applied here to
-            // the accessor it applies it to. A goal with nothing booked must print no clause
-            // at all — the empty case is the one a "contains a number" check would miss.
-            const booked = Math.round(bookedAhead(goal.sport, UPDATED_AT));
-            const opening = `${status.kmPerWeek} ${goal.measurable_unit}/wk to go`;
-            const rate = text.find((t) => t.startsWith(opening));
-            expect(rate, `${goal.sport}'s rate line must be on the page`).toBeDefined();
-            if (booked > 0) {
-                expect(rate, `${goal.sport} has ${booked} ${goal.measurable_unit} booked ahead of it, and the `
-                    + `rate already subtracts them — the card must say so rather than presenting a `
-                    + `figure that silently assumes every booked race gets finished`)
-                    .toBe(`${opening}, ${booked} booked`);
-            } else {
-                expect(rate, `${goal.sport} has nothing booked, so the clause must be absent rather than zeroed`)
-                    .not.toContain("booked");
-            }
-            checked++;
-        }
-        expect(checked, "no rate line was found on the page at all").toBeGreaterThan(0);
-    });
-
-    it("does not add a child to <main>", () => {
-        // card-fill.test.ts:347 fires at +1 child with a message naming neither
-        // cards nor datelines, so an implementer would hunt the wrong red.
-        expect(document.querySelector("main")!.children.length).toBe(6);
-    });
 });
 
 /**

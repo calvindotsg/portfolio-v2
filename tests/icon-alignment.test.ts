@@ -2,9 +2,7 @@ import {describe, expect, it} from "vitest";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
-import {CAREER, NOW} from "../src/content/home";
-import {FOOTER, LINKS} from "../src/content/site";
-import {GOALS} from "../src/lib/goal";
+import {LINKS} from "../src/content/site";
 import {appliesAt, decl, isKeyframeStep, maxWidthOf, minWidthOf, pageCss, parseRules, type Rule, structuralSelector} from "./helpers/css";
 
 /**
@@ -261,62 +259,33 @@ describe("an inline icon is centred on its text's cap band", () => {
      * The two theme-toggle glyphs are the only icons not named under `src/content/`: the
      * toggle carries a sun and a moon and hides whichever one is not current.
      *
-     * The Now card's explainer icon belongs in the FLEX group, and it is worth saying
-     * why rather than leaving it to the count: its anchor is a flex box, so the glyph
-     * inside is a flex item and is blockified like every other member of this derived group.
-     * It sits in the card's corner, not in a line of prose, so there is no cap line for
-     * the baseline nudge to centre it on — its container centres it instead.
-     *
-     * The events control's chevron joins this group for the same reason: the control is
-     * an `inline-flex` anchor, so the glyph is a flex item and is blockified.
-     *
-     * IT IS ONE PER GOAL CARD NOW, NOT TWO. The progress bar used to carry the sport's
-     * icon riding the end of its fill; the bar is a 2px rule and carries no ink at all,
-     * so the chevron is the goal card's only flex-hosted glyph. Each goal's `goal_logo`
-     * is still configured and still safelisted — the patch wall draws it on every bib —
-     * it simply has no home on the HOME page any more, which is why the assertion in
-     * tests/rendered-html.test.ts about icons rendering here was narrowed rather than
-     * this count being fudged.
-     *
-     * Be careful quoting a number here, because two files legitimately count differently —
-     * and PREFER THE RELATION TO THE FIGURE, which is the lesson of this very paragraph.
-     * Its members are the six social links, two chevrons, both toggle glyphs, the hero's own
-     * way to the whole wall, and this one; from any one of them, every OTHER member is one
-     * fewer than the group total, and one fewer than the total is ever laid out at once,
-     * since the toggle hides whichever glyph is not current. Two sentences here were left
-     * quoting "ten" when the total moved from eleven to twelve — they had been coincidentally
-     * equal at the old total, which is exactly how a stale figure survives a careful edit.
-     * `Now.astro` says "nine other icons"
-     * for a set that predates the chevrons; that sentence is about the ones relying on a
-     * container to centre them and is counted separately there.
+     * Every icon on the C2 home page is a flex item (see the census below), so the group is
+     * counted by what draws each one. PREFER THE RELATION TO THE FIGURE: a stale quoted total
+     * survives a careful edit exactly when it was coincidentally equal at the old total, and
+     * the toggle hides whichever glyph is not current, so one fewer than the total is ever
+     * laid out at once.
      */
     const TOGGLE_GLYPHS = 2;
-    /** Per goal card: the events control's chevron, and nothing else since the bar lost its glyph. */
-    const FLEX_ICONS_PER_GOAL = 1;
     /**
-     * The hero's link to the whole wall carries the mirror of the wall's own way back. It is
-     * flex-hosted like every other mark on a control: the anchor is `inline-flex`, so the
-     * glyph is blockified and the inline cap-band correction must NOT reach it.
+     * C2 HOME PAGE, COUNTED BY WHAT DRAWS THEM. The Who block's links (`LINKS`, in
+     * `chip-icon` anchors) and the toggle's two glyphs; the Next event block's plate chevron
+     * (`EventsLink`, an `inline-flex` anchor); and the Year so far block's text link, whose arrow
+     * sits in an `inline-flex` anchor. Every one is a flex item, so the cap-band correction must
+     * NOT reach any of them.
      */
-    const HERO_WALL_LINK_ICONS = 1;
-    const EXPECTED_FLEX_HOSTED = LINKS.length + GOALS.length * FLEX_ICONS_PER_GOAL + TOGGLE_GLYPHS
-        + HERO_WALL_LINK_ICONS + [NOW.explainer_icon].length;
+    const EVENTS_PLATE_CHEVRON = 1;
+    const YEAR_SO_FAR_ARROW = 1;
+    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW;
     /**
-     * THE GREETING IS NO LONGER IN THIS CENSUS, AND IT DID NOT MOVE GROUPS — IT LEFT.
-     *
-     * The `<h1>` used to open with `ri:open-arm-line`, a `presetIcons` mask on a `<span>`,
-     * which is exactly what this file is about: a mask box in a line of prose, needing the
-     * cap-band nudge to sit on the text's baseline. The brand mark that replaced it is an
-     * inline `<svg>`, so it is not a mask, carries no `--un-icon`, and none of the rules this
-     * file walks can reach it. Its own baseline treatment is asserted in
-     * `tests/brand-mark.test.ts`, where the thing being checked is the drawing rather than
-     * the mask machinery.
-     *
-     * So this count falls by one and NOTHING is added anywhere to compensate. Resist the
-     * pull to keep the total: the group is "icons this file's rules govern", and the mark is
-     * not one.
+     * ONE ICON IS LAID OUT INLINE ON THE C2 HOME PAGE: the Next event's sport mark, in the line of
+     * the race's name. It was a flex column of its own until that column split "Compression"
+     * mid-word at 200% text (Codex on #400); in the line, the cap-band correction is what sits it
+     * on the name's capitals. The job titles (`CAREER` icons) and the footer heart were the
+     * earlier inline-hosted members; C2 removed both. The brand mark is an inline `<svg>`, not a
+     * `presetIcons` mask, so none of the rules this file walks can reach it
+     * (`tests/brand-mark.test.ts` holds its baseline).
      */
-    const EXPECTED_INLINE_HOSTED = [...CAREER.map((c) => c.icon), FOOTER.icon].length;
+    const EXPECTED_INLINE_HOSTED = 1;
     const EXPECTED_ICONS = EXPECTED_FLEX_HOSTED + EXPECTED_INLINE_HOSTED;
 
     /**
@@ -605,9 +574,8 @@ describe("an inline icon is centred on its text's cap band", () => {
                     [width, isFlexHostedAt(icon, width)]))}`).toBe(1);
         }
 
-        // One per social link, one per goal bar, the two toggle glyphs and the Now
-        // card's corner explainer, against
-        // one per job title and the footer heart. Counted from the
+        // One per social link, the two toggle glyphs, the Next event mark and its plate's
+        // chevron and the Year so far arrow, against none laid out inline. Counted from the
         // data, because the interesting failure is an icon crossing from one group
         // to the other, which no per-element check would notice — and because a
         // content edit should not land in this file.
@@ -615,14 +583,6 @@ describe("an inline icon is centred on its text's cap band", () => {
             .toBe(EXPECTED_FLEX_HOSTED);
         expect(inlineHosted().length, `inline-hosted icons: ${JSON.stringify(inlineHosted().map((i) => i.where))}`)
             .toBe(EXPECTED_INLINE_HOSTED);
-
-        // The job titles are headings; the heart is not, and it is the one the reported
-        // instance did not include. THE GREETING USED TO BE HERE AND IS NOT ANY MORE: its
-        // `ri:open-arm-line` was replaced by the brand mark, an inline `<svg>` rather than a
-        // presetIcons mask, so it is not one of the icons this file walks at all. The count
-        // fell by one and nothing was added to hold the total — see EXPECTED_INLINE_HOSTED.
-        expect(inlineHosted().filter(({el}) => /^H[1-6]$/.test(el.parentElement?.tagName ?? "")).length)
-            .toBe(CAREER.length);
 
         for (const icon of inlineHosted()) {
             for (const width of WIDTHS) {

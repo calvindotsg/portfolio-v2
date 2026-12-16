@@ -2,9 +2,7 @@ import {describe, expect, it} from "vitest";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
-import {NOW} from "../src/content/home";
 import {LINKS} from "../src/content/site";
-import {GOALS} from "../src/lib/goal";
 import {appliesAt, decl, effectiveDecl, isKeyframeStep, pageCss, parseRules, px, ROOT_PX, type Rule, structuralSelector} from "./helpers/css";
 
 /**
@@ -42,10 +40,10 @@ const horizontalPadding = (body: string): number => {
 };
 
 /**
- * Every styled control must be ONE box. The plate is worn three times today — the intro
- * card's way into the wall and each goal card's way out to its sport; the figures below
- * were measured when there were nine, and they are quoted as history rather than as a
- * count to re-derive.
+ * Every styled control must be ONE box. The plate is worn ONCE today — the Next event
+ * block's way into the wall (C2 retired the intro card's plate and the goal cards'); the
+ * figures below were measured when there were nine, and they are quoted as history rather
+ * than as a count to re-derive.
  *
  * They were not one box, for as long as the surface existed: the eight anchors rendered
  * at four different widths (57.00, 59.59, 61.40, 62.00 px) because nothing
@@ -86,10 +84,10 @@ const horizontalPadding = (body: string): number => {
  * THERE ARE THREE ROUTES IN THIS FILE AND THEY ARE DELIBERATELY NOT COLLAPSED.
  * This one is the plate: an offset shadow on an `--accent` border, the mark for a
  * card's ONE action. Below it is the chip: a hairline at a fraction of the ink on
- * the page's own ground, for chrome. Below that is the intro card's strip, which is
- * about a ROW rather than a surface — whether it wraps, and whether it can hold a
- * card's copy column open — and which reads the home page because that is where a
- * row of icon-sized boxes sits inside a card that clips.
+ * the page's own ground, for chrome. Below that is the Who block's strip (`.who-links`), which is
+ * about a ROW rather than a surface — whether it wraps, and whether it can hold the
+ * block's column open — and which reads the home page because that is where a
+ * row of icon-sized boxes sits in a column.
  *
  * THE TWO KINDS OF PLATE, AND ONE OF THEM IS NOW EMPTY BY RULE. The partition is
  * kept, because it is what NOTICES the empty one filling again:
@@ -105,7 +103,7 @@ const horizontalPadding = (body: string): number => {
  *                   leaving five loops to iterate over nothing.
  *   LABEL CONTROLS  height a declared length; width exactly `100%`, because the
  *                   label comes from data and grows with the reader's text, so any
- *                   length would be a guess that clips. Three cards, three plates.
+ *                   length would be a guess that clips. One plate on the home page.
  *
  * The partition is taken from the DECLARED WIDTH rather than from a class name, so
  * it inherits the discovery above and a rename cannot slip a third kind past it:
@@ -250,18 +248,19 @@ describe("every styled control declares its box", () => {
          * four different widths over eight anchors. It replaces five loops that would each
          * have iterated over nothing.
          *
-         * THREE CARDS, THREE PLATES. The `+ 1` is the intro card's way into the wall; it
-         * reaches the WHOLE wall, so no `GOALS` entry accounts for it. That every plated
-         * control is the ONLY one in its card is asserted separately below — a count cannot
-         * see two plates in one card and one card with none.
+         * ONE PLATE ON THE C2 HOME PAGE. The Next event block's `EventsLink` ("My events", to the
+         * whole wall) is the page's one plated control: the Who block's way into the wall is gone
+         * and the Year so far block's way out is a text link, not a plate. That every plated
+         * control is the ONLY one in its block is asserted separately below — a count cannot
+         * see two plates in one block and one block with none.
          */
         expect(elementsOf(iconBoxes()).length, "a plated control draws a mark with no words. The plate is "
             + "the mark for a card's ONE action and an action names itself: a control that is only a glyph "
             + "is a member of a set or a preference, which is the quiet kind")
             .toBe(0);
-        expect(elementsOf(labelBoxes()).length, "one label control per card with an action — each goal "
-            + "card's way out to its sport, and the intro card's way into the wall")
-            .toBe(GOALS.length + 1);
+        expect(elementsOf(labelBoxes()).length, "one label control on the home page: the Next event "
+            + "block's way into the wall")
+            .toBe(1);
         // Belt and braces: the two kinds must ACCOUNT FOR every control, or a third
         // kind could exist and be measured by neither of the groups below.
         expect(iconBoxes().length + labelBoxes().length, "every discovered control class must fall into exactly one kind")
@@ -279,9 +278,10 @@ describe("every styled control declares its box", () => {
      * plated controls, seven of them in a single card, which is exactly the shape this
      * catches and a total never would.
      *
-     * Scoped to a card because that is the unit the rule is written in: `[data-card]` is what
-     * `card-fill` and `page-fit` both key on, and a control outside every card is caught by
-     * the floor above instead.
+     * Scoped to a BLOCK because that is the unit the rule is written in. C2 has no `[data-card]`:
+     * its blocks are the `<section>`s and the `[data-grp]` wrappers, so the plate's nearest
+     * block is found with `closest("section, [data-grp]")`, and a control outside every block
+     * is caught by the floor above instead.
      */
     it("spends the plate once per card, which is what makes it a mark", () => {
         const plated = elementsOf(labelBoxes());
@@ -289,8 +289,8 @@ describe("every styled control declares its box", () => {
 
         const perCard = new Map<Element, Element[]>();
         for (const control of plated) {
-            const card = control.closest("[data-card]");
-            expect(card, `a plated control sits outside every card: <${control.tagName.toLowerCase()} `
+            const card = control.closest("section, [data-grp]");
+            expect(card, `a plated control sits outside every block: <${control.tagName.toLowerCase()} `
                 + `class="${control.getAttribute("class")}">`).not.toBeNull();
             perCard.set(card!, [...(perCard.get(card!) ?? []), control]);
         }
@@ -806,154 +806,6 @@ describe("every styled control declares its box", () => {
             "an icon span may carry only its glyph utility, shrink-0, and the theme-icon selector — anything else can resize or hide the glyph with the box still measuring correctly",
         ).toEqual([]);
     });
-
-    /**
-     * THE NOW CARD'S EXPLAINER IS A TARGET TOO, and it is deliberately not a `.control`.
-     *
-     * It is an icon-only link in a card corner with no visible words, which makes it the
-     * one interactive element on the page whose whole hit area is decided by a box nobody
-     * else's tests look at. Shrink it to the glyph and it becomes a 16px target.
-     *
-     * 24px, and NOT the 48px tall the plated controls get (they are 64x48; only the
-     * shorter axis bears on target size), which is a real inconsistency and worth stating
-     * rather than hiding. 24x24 is exactly WCAG 2.2 SC 2.5.8 (Minimum, AA)
-     * and is the number axe's `target-size` audit measures; SC 2.5.5 (Enhanced, AAA) asks
-     * 44 and this does not meet it. The reason is position, not principle, and the binding
-     * constraint is HORIZONTAL. Measured at 1440x900, everything from the card's
-     * border-box left edge: the marks occupy 191–239px, the heading's own text box ends at
-     * 175px, and widening the target to 44px would move the marks' left edge to 171px —
-     * i.e. under the heading. The controls are a card's primary affordances in a grid of
-     * their own and have the room; this is a supplementary link beside a heading.
-     *
-     * THE VERTICAL DIRECTION IS NOT A REASON. "At 44px the box would run down into the
-     * first line of the body copy" is the plausible objection and it is false. Measured with
-     * a 44px override injected, the heading box runs 25->53px, the
-     * 16px heading margin puts the paragraph's first line box at 69, and a 44px mark
-     * starting at 25 ends at exactly 69 — it abuts the line box and clears its first ink by
-     * 1px. Structurally that is not a coincidence: the mark starts at the heading's top and
-     * the heading plus its margin is 44px tall at the default text size, so the two are the
-     * same height by construction. It touches nothing.
-     *
-     * Those last two figures read 176 and 172 in the first draft, derived from the card's
-     * padding without counting its 1px border. The conclusion is unchanged — 4px of
-     * overlap either way — but the numbers were wrong, and they are measured now rather
-     * than reasoned.
-     *
-     * The heading's right padding is what keeps the two apart, and it was verified rather
-     * than assumed: a deliberately long title wraps to four lines and its ink reaches
-     * 168.5px, clear of the corner at 191px. It does NOT protect against a single
-     * unbreakable word, which reaches 677px and overruns the whole card — but such a word
-     * overflows a card heading with or without this slot, so that is a property of long
-     * unbreakable words here, not of the corner.
-     *
-     * The box is font-relative for the same reason everything else on this page is: a
-     * target that stays 24px while the reader's text doubles is a target that has
-     * halved. `w-6 h-6` is 1.5rem, so it grows with the type.
-     */
-    it("gives the Now card's icon-only explainer a real target, sized in text", () => {
-        const link = [...document.querySelectorAll("[data-card] a")]
-            .find((a) => a.getAttribute("href") === NOW.explainer_url);
-        expect(link, `no link to ${NOW.explainer_url} — this assertion would be vacuous`).toBeTruthy();
-
-        // THE INLINE `style` ATTRIBUTE FIRST, because a sheet-only walk cannot see it and
-        // it beats every author rule short of `!important`. `style="width:16px"` was the
-        // cheapest way found to break the one number this test exists to protect.
-        const inline = (link!.getAttribute("style") ?? "").toLowerCase();
-        expect(
-            inline,
-            `the explainer must not size itself from a style attribute, which outranks every rule this test reads; found "${inline}"`,
-        ).not.toMatch(/(^|;)\s*(min-|max-)?(width|height|block-size|inline-size)\s*:/);
-
-        // Every rule that can reach the element, kept WITH its at-rule prelude.
-        const reaching = rules.filter((r) => !isKeyframeStep(r) && r.selectors.some((s) => {
-            const structural = structuralSelector(s);
-            return Boolean(structural) && [...document.querySelectorAll(structural)].includes(link as never);
-        }));
-        expect(reaching.length, "no rule in the sheet reaches the explainer link — the walker has drifted").toBeGreaterThan(0);
-
-        // AT EVERY WIDTH, not once over the union of all at-rule depths. Gating the box
-        // behind `lg:` left every phone and tablet declaring no size at all — the target
-        // collapsed to the 1em glyph, 16px, exactly where SC 2.5.8 bites — with the suite
-        // green. This file's own header records the same hole in the control path
-        // (`md:w-max md:px-5`), and `appliesAt` exists for it.
-        for (const width of [320, 375, 768, 1024, 1440]) {
-            const applying = reaching.filter((r) => appliesAt(r, width));
-
-            for (const prop of ["width", "height"] as const) {
-                const declared = applying.flatMap((r) => {
-                    const v = decl(r.body, prop);
-                    return v ? [v] : [];
-                });
-                expect(
-                    declared,
-                    `the explainer link declares no ${prop} at ${width}px. An inline box's padding hit-tests but adds nothing to the line box, so a target with no declared box is only as big as its glyph`,
-                ).not.toEqual([]);
-                const winner = declared[declared.length - 1];
-                expect(
-                    px(winner),
-                    `the explainer's ${prop} at ${width}px resolves to "${winner}", which is not a length this can measure`,
-                ).not.toBeNull();
-                expect(
-                    px(winner)!,
-                    `the explainer's ${prop} at ${width}px is ${winner} (${px(winner)}px at a 16px root); SC 2.5.8 asks 24`,
-                ).toBeGreaterThanOrEqual(24);
-                expect(
-                    winner,
-                    `the explainer's ${prop} at ${width}px must be font-relative, or the target shrinks against the reader's text; found "${winner}"`,
-                ).toMatch(/\d\s*r?em\b/);
-
-                // A `max-*` BELOW the declared size wins the used value with no
-                // specificity or ordering involved. This is the theme-toggle defect this
-                // whole file was written for — `max-h-[40px]` made that button 6px short —
-                // and `max-w-4 max-h-4` beside a 1.5rem box renders 16px with every
-                // assertion above still green.
-                for (const cap of applying.flatMap((r) => {
-                    const v = decl(r.body, `max-${prop}`);
-                    return v ? [{v, r}] : [];
-                })) {
-                    const capPx = px(cap.v);
-                    expect(
-                        capPx === null || capPx >= 24,
-                        `the explainer's max-${prop} at ${width}px is "${cap.v}", below the 24px this target must keep; a max cap under the declared size wins the used value outright`,
-                    ).toBe(true);
-                }
-            }
-
-            // PAINTED AND REACHABLE. Every assertion above passes on a box that is not
-            // displayed, or that hit-tests nothing, or that cannot be tabbed to — and each
-            // of those is strictly worse than the visible-text link this replaced.
-            //
-            // Walked up the ANCESTOR CHAIN, not just over the link's own rules. `display:
-            // none` on the marks group hides the link without any rule reaching the link
-            // itself, so a link-only check stayed green while both marks vanished from the
-            // page AND from the accessibility tree — measured, that is exactly what
-            // happened on the first version of this assertion.
-            for (let el: Element | null = link!; el && el !== document.body; el = el.parentElement) {
-                const chainRules = rules.filter((r) => !isKeyframeStep(r) && appliesAt(r, width) && r.selectors.some((s) => {
-                    const structural = structuralSelector(s);
-                    return Boolean(structural) && [...document.querySelectorAll(structural)].includes(el as never);
-                }));
-                for (const r of chainRules) {
-                    for (const [prop, forbidden] of [["display", /^none$/], ["visibility", /^(hidden|collapse)$/], ["pointer-events", /^none$/]] as const) {
-                        const v = decl(r.body, prop);
-                        if (v === undefined) continue;
-                        expect(
-                            v.trim(),
-                            `<${el!.tagName.toLowerCase()}> above the explainer resolves ${prop}: ${v} at ${width}px, which leaves a correctly-sized target that no reader can see or use`,
-                        ).not.toMatch(forbidden);
-                    }
-                }
-            }
-        }
-
-        // Keyboard reachable. A negative tabindex removes it from the tab order while
-        // every geometric assertion stays green.
-        const tabindex = link!.getAttribute("tabindex");
-        expect(
-            tabindex === null || Number(tabindex) >= 0,
-            `the explainer carries tabindex="${tabindex}", so it is sized correctly and cannot be reached by keyboard`,
-        ).toBe(true);
-    });
 });
 
 /**
@@ -1304,64 +1156,50 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
      * THE STRIP HOLDS THE DESTINATIONS AND NOTHING ELSE, AND THIS IS THE ASSERTION THAT
      * NUMBER WAS ALWAYS MISSING.
      *
-     * Six fit and a seventh does not: measured, seven boxes at the target-size floor with
-     * this separation ask for 356px against a 339px column, so the seventh wraps and is
-     * stranded on a line of its own. That is why the theme control sits on the greeting line
-     * rather than here — it is a preference and not a destination, which is the reason that
-     * decides it, but the measurement is what makes putting it back a real cost rather than
-     * a matter of taste.
+     * In C2 the strip is the Who block's `.who-links`, a wrapping row of `chip-icon` links, and
+     * the theme control moved BESIDE THE NAME (his "A) Beside your name"), so it is the one
+     * pinned chip that is not in the strip. Seven boxes at the target-size floor ask for more
+     * than a phone column holds, which is why the row wraps; the preference was never a
+     * destination, and its position beside the name, in a row of its own, is what says so now
+     * that "last in the strip" cannot.
      *
-     * BOTH HALVES ARE NEEDED AND NEITHER IMPLIES THE OTHER. The count catches a seventh
-     * destination added to `LINKS` without anyone re-measuring the column; naming the toggle
-     * catches it being moved back into the row, which leaves the count right for a page that
-     * has grown a seventh box. The row assertions below would still pass in both cases —
-     * a wrapping row is correct at any length — so nothing else here notices.
+     * BOTH HALVES ARE NEEDED AND NEITHER IMPLIES THE OTHER. The count catches a destination
+     * added to `LINKS` or a foreign cell added to the strip; naming the toggle catches it being
+     * moved back into the strip, which leaves a wrapping row correct at any length, so nothing
+     * else here notices.
      */
-    it("holds one cell per destination plus the preference, and the preference is last", () => {
+    it("holds one cell per destination, and the preference sits beside the name instead", () => {
         const NOT_RENDERED = new Set(["script", "style", "template", "link", "meta", "title"]);
-        const rows = chipRows().map(([el]) => [...el.children].filter((c) => !NOT_RENDERED.has(c.tagName.toLowerCase())));
-        const cells = rows.flat();
+        const rowEl = chipStrip();
+        const cells = [...rowEl.children].filter((c) => !NOT_RENDERED.has(c.tagName.toLowerCase()));
 
-        // ONE CELL PER DESTINATION, PLUS ONE. Derived from `LINKS` so a destination added or
-        // removed moves both sides at once; the `+ 1` is the preference and is named rather
-        // than absorbed, because it is the one cell that is not a destination.
+        // ONE CELL PER DESTINATION. Derived from `LINKS` so a destination added or removed
+        // moves both sides at once.
         expect(
             cells.map((el) => `<${el.tagName.toLowerCase()} class="${el.getAttribute("class")}">`),
-            "the block must hold exactly one cell per entry in `LINKS`, plus the theme control, and nothing else",
-        ).toHaveLength(LINKS.length + 1);
+            "the strip must hold exactly one cell per entry in `LINKS`, and nothing else",
+        ).toHaveLength(LINKS.length);
 
-        /*
-         * THE PREFERENCE IS LAST, AND THAT POSITION IS THE ONLY THING MARKING IT OUT.
-         *
-         * It wears the same box as the destinations beside it, deliberately: the design system
-         * publishes this box as "a member of a set, where the marks are the vocabulary, and for
-         * a preference", the destinations are solid brand marks against its stroked UI mark, and
-         * it is a `button` where they are anchors. What it must never do is sit BETWEEN
-         * destinations — interleaved, the mark is the only thing left saying it is not one, and
-         * the reading a set gives its members would swallow it.
-         */
         const toggle = document.querySelector("#theme-toggle");
         expect(toggle, "the page must still carry a theme control").toBeTruthy();
         expect(
-            cells.indexOf(toggle as Element),
-            "the theme control must be the LAST cell of the block. It is the one cell that is not "
-            + "a destination, and its position is what says so — interleaved among them, nothing "
-            + "but the mark distinguishes a preference from a place to go",
-        ).toBe(cells.length - 1);
+            cells.includes(toggle as Element),
+            "the theme control is a preference and not a destination: it sits beside the name, "
+            + "and back in the strip nothing but its mark would say it is not a place to go",
+        ).toBe(false);
 
-        /*
-         * NO ROW MAY OUTGROW THE FIRST. The rows are a GROUPING authored in the component —
-         * a fixed number of cells per row, applied at every width — and nothing here reads that
-         * number, so this asks the property instead: the first row is the widest the block gets.
-         * A row that grew past it would be the block silently re-flowing into a shape nobody
-         * chose, which is what a hand-tuned column count does when either side moves.
-         */
-        for (const [i, row] of rows.entries()) {
-            expect(
-                row.length,
-                `row ${i + 1} of the block holds ${row.length} cells against the first row's ${rows[0].length}`,
-            ).toBeLessThanOrEqual(rows[0].length);
-        }
+        // BESIDE THE NAME: the toggle shares a parent with the block that holds the h1.
+        const head = (toggle as Element).parentElement!;
+        expect(
+            head.querySelector("h1"),
+            "the theme control must sit in the row that holds the name, not in a row of its own",
+        ).not.toBeNull();
+
+        // EVERY PINNED CHIP IS ACCOUNTED FOR: the destinations plus the preference, in two rows.
+        expect(
+            elementsOf(pinned()).length,
+            "a pinned chip sits outside both the strip and the name's row",
+        ).toBe(LINKS.length + 1);
     });
 
     /**
@@ -1512,18 +1350,14 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
      * the failure mode the single-row helper this replaces actually shipped.
      */
     const chipStrip = () => {
-        const rows = chipRows().map(([el]) => el);
-        const classes = [...new Set(rows.map((el) => el.getAttribute("class") ?? ""))];
+        // THE STRIP IS THE ROW THAT HOLDS MORE THAN ONE PINNED CHIP. The theme control is a
+        // pinned chip too, but it sits alone beside the name; discovered by count rather than by
+        // class name, which has been renamed more than once.
+        const rows = chipRows().filter(([, chips]) => chips.length > 1).map(([el]) => el);
         expect(
-            classes,
-            "the rows of quiet controls do not all wear the same class, so the row checked below "
-            + "does not stand for the others and each would need resolving on its own",
-        ).toHaveLength(1);
-        const parents = [...new Set(rows.map((el) => el.parentElement))];
-        expect(
-            parents.map((p) => `<${p?.tagName.toLowerCase()} class="${p?.getAttribute("class")}">`),
-            "the rows of quiet controls are not siblings, so the chain of ancestors charged below "
-            + "is not the chain every row pays",
+            rows.map((el) => `<${el.tagName.toLowerCase()} class="${el.getAttribute("class")}">`),
+            "exactly one row must hold more than one pinned chip, or the row checked below does "
+            + "not stand for the strip",
         ).toHaveLength(1);
         return rows[0];
     };
@@ -1635,12 +1469,20 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
         // control toward the clip edge whenever the copy column itself overruns the card. The
         // flex initial value already renders main-start — verified identical to the pre-change
         // build at all 56 configurations — so this pins the default rather than declaring one.
+        // `space-between` is admitted for C2's `.who-links` and for nothing else that spreads: it
+        // only distributes FREE space inside the row's own box and falls back to main-start when
+        // there is none, so it can never push a control toward an edge; centre, end and the
+        // `space-around`/`space-evenly` pair still fail. Nothing clips the Who block either.
         const packing = effectiveDecl(rowRules, ["justify-content", "place-content"], WIDE);
+        const spreadAdmitted = (rowEl.getAttribute("class") ?? "").split(/\s+/).includes("who-links");
         expect(
             packing === null ? "normal" : (packing.value.trim().split(/\s+/).pop() ?? ""),
             `the strip packs its items at "${packing?.value ?? "normal"}". Main-start packing is `
-            + `what keeps a control inside the card's clip edge when the copy column overruns it`,
-        ).toMatch(/^(normal|flex-start|start|left)$/);
+            + `what keeps a control inside the card's clip edge when the copy column overruns it`
+            + (spreadAdmitted ? "" : `; space-between is admitted only on .who-links`),
+        ).toMatch(spreadAdmitted
+            ? /^(normal|flex-start|start|left|space-between)$/
+            : /^(normal|flex-start|start|left)$/);
 
         expect(
             flow.direction,
@@ -1794,8 +1636,8 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
         const rowEl = chipStrip();
         const mainEl = document.querySelector("main");
         expect(mainEl, "no <main> in the built page").not.toBeNull();
-        const cardEl = rowEl.closest("[data-card]");
-        expect(cardEl, "the strip must sit inside a card, or nothing clips it").not.toBeNull();
+        const cardEl = rowEl.closest("[data-grp]");
+        expect(cardEl, "the strip must sit inside its block, whose edge is the column's").not.toBeNull();
 
         // The chain STARTS AT THE ROW and runs to the document root. Both ends were wrong
         // in an earlier version and both were exploited: starting at the parent left the
@@ -2134,6 +1976,13 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
                     // viewport exceeds that. The sweep stops below it so the clamp cannot
                     // bind, which is asserted rather than assumed just below.
                     if (prop === "max-width" && c.el === mainEl) continue;
+                    // C2's two columns are grid items declaring `min-width: 0`, which can only
+                    // let a column SHRINK below its content and so cannot hold the row open. The
+                    // grid's own halving of the width at 56rem and up is not modelled either:
+                    // half of 56rem less its gutters is still several chips wide, so the
+                    // one-chip floor this sweep checks binds at phone widths, where the page is
+                    // one column and the chain is exactly what `available()` charges.
+                    if (prop === "min-width" && value === "0" && c.el.classList.contains("home-col")) continue;
                     unmodelled.push(`${rule.at ? rule.at + " " : ""}${rule.selectors[0]} { ${prop}: ${value} } on ${c.label}`);
                 }
             }

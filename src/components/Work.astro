@@ -1,0 +1,153 @@
+---
+/**
+ * WORK AND BUILDING, ONE BLOCK UNDER THE TWO COLUMNS (design plan section 6.4: the two role
+ * cards, the Now card and the open-source list become one block).
+ *
+ * Today's role leads, with its own bullets, and the role before it is one line: a 2023 role
+ * should not weigh the same as today's. "Now" heads the current role and wears the live
+ * indicator, which is the Now card's one fact carried over; the indicator means "this one is
+ * live" here exactly as it does on the spine's current week.
+ *
+ * Building is `PROJECTS` in his order and his words (records dc68f159 and 1c7b4113). A
+ * private entry carries no link and, where he gave none, no name.
+ */
+import Pulse from "./Pulse.astro";
+import {CAREER, PROJECTS, WORK} from "../content/home";
+
+const [now, ...before] = CAREER;
+---
+<section class="work" aria-labelledby="work-h" data-grp="work">
+    <div class="work-roles">
+        <h2 class="work-label" id="work-h">{WORK.heading}</h2>
+        <div class="work-now">
+            <p class="work-sub">{WORK.now_label.replace("{start}", now.start_date)}<Pulse/></p>
+            <h3 class="work-role">{now.job_name}, <a href={now.company_url} class="text-link">{now.company}</a></h3>
+            <ul class="work-points">
+                {now.description.map((item) => (<li>{item}</li>))}
+            </ul>
+        </div>
+        {before.map((job) => (
+                <p class="work-before">{WORK.before.replace("{job}", job.job_name)}<a href={job.company_url}
+                                                                                      class="text-link">{job.company}</a>, {job.start_date} to {job.end_date}</p>
+        ))}
+    </div>
+    <div class="work-building">
+        <h2 class="work-label">{WORK.building_heading}</h2>
+        <ul class="work-projects">
+            {PROJECTS.map((p) => (
+                    <li>
+                        {p.repo_url
+                                ? <a href={p.repo_url} class="text-link">{p.name}</a>
+                                : p.name && <span>{p.name}</span>}
+                        <span class="work-project-line">{p.description}</span>
+                    </li>
+            ))}
+        </ul>
+    </div>
+</section>
+
+<style>
+    .work {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: 1.5rem 3rem;
+        align-items: start;
+    }
+
+    .work-roles, .work-now, .work-building {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .work-roles {
+        gap: 0.75rem;
+    }
+
+    .work-label {
+        margin: 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+    .work-sub {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    .work-role {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+    }
+
+    .work-points {
+        margin: 0;
+        padding-left: 1.1rem;
+        list-style: disc;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.9375rem;
+    }
+
+    .work-before {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--muted);
+    }
+
+    .work-projects {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 0.75rem 1rem;
+        font-size: 0.9375rem;
+    }
+
+    .work-projects li {
+        display: contents;
+    }
+
+    /* An unnamed entry's line takes the name's column too, so nothing reads as a blank. */
+    .work-project-line:only-child {
+        grid-column: 1 / -1;
+    }
+
+    .work-project-line {
+        color: var(--muted);
+        max-width: 52ch;
+    }
+
+    @media (max-width: 56rem) {
+        .work {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @media (max-width: 37.5rem) {
+        .work-projects {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 0.25rem;
+        }
+
+        .work-project-line {
+            margin-bottom: 0.75rem;
+        }
+    }
+    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
+       label, stays at the body size where the screen is smallest. The current role's date line
+       joins them: it reads as a label, but it is a sentence of five words under the role. */
+    @media (max-width: 30rem) {
+        .work-sub, .work-points, .work-before, .work-projects {
+            font-size: 1rem;
+        }
+    }
+</style>

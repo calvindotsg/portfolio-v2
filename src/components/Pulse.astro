@@ -2,8 +2,8 @@
 /**
  * THE LIVE INDICATOR: a dot with a pulsing halo, worn by whatever is happening NOW.
  *
- * TWO WEARERS, ONE DRAWING. The Now card wears it beside its heading — the card says what its
- * owner is doing at the moment — and the spine wears it on the week still being ridden, beside
+ * TWO WEARERS, ONE DRAWING. The home page's Work block wears it after its Now line — the job
+ * its owner is doing at the moment — and the spine wears it on the week still being ridden, beside
  * that week's date. Both are the same claim, "this one is live", so both wear the same object;
  * `/design` publishes it as a Status Indicator and says where it may go. It is NOT a mark in
  * this system's vocabulary: a mark is a glyph from the icon set, and this is geometry.
@@ -13,14 +13,13 @@
  * same defect the progress bar had — re-toning the plate silently re-toned an
  * unrelated piece of meaning — and it was load-bearing in a way nobody had
  * noticed: the dot is a non-text status graphic, and at the old --shadow it sat
- * at 2.53:1 against the Now card, i.e. a shipping SC 1.4.11 failure. Splitting
+ * at 2.53:1 against the old Now card, i.e. a shipping SC 1.4.11 failure. Splitting
  * the tokens is what lets a test hold it at 3:1 without pinning the plate —
  * and now that gate walks every page that draws one, not the home page alone.
  *
- * SIZED IN `em`, NOT `rem`, AND THE NOW CARD DOES NOT MOVE. It was three quarters of a rem,
- * which is 12px in a 16px heading row and 12px in a 10px spine row — a dot taller than the
- * date beside it. Three quarters of an em is the same 12px where it always was and 7.5px on
- * the spine, so the indicator is scaled by the text it sits beside, which is the rule every
+ * SIZED IN `em`, NOT `rem`. It was three quarters of a rem, which is 12px in a 16px row and
+ * 12px in a 10px spine row — a dot taller than the date beside it. Three quarters of an em
+ * follows the line it trails, 7.5px on the spine, so the indicator is scaled by the text it sits beside, which is the rule every
  * box inside a card already keeps.
  *
  * THE HALO CARRIES NO INFORMATION THE DOT DOES NOT; it is decorative and animated, and it
