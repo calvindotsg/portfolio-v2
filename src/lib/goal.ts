@@ -168,3 +168,19 @@ export const goalForSport = (sport: Sport): Goal => {
     if (goal === undefined) throw new Error(`goalForSport: no goal declares the sport "${sport}"`)
     return goal
 }
+
+/**
+ * THE YEAR BLOCK'S LINE UNDER A BAR: the share in whole percent and what is left, in
+ * tenths. Both are worked in integer tenths, because a float remainder is not the one the
+ * reader can check: 5000 − 3735.2 is 1264.8000000000002, and ceiling that printed "1,264.9
+ * km to go" under "3,735.2 / 5,000". The percent ROUNDS, as the picked mock does ("75%"
+ * for 3,735.2 of 5,000), and is held at 99 while anything is left, so 599.6 of 600 never
+ * reads "100% · 0.4 km to go". The remainder rounds UP to the tenth, so a positive one never
+ * reads "0.0 km to go".
+ */
+export const soFarFigures = (done: number, target: number): {percent: number, leftTenths: number} => {
+    const tenth = (n: number) => Math.round(n * 1e4) / 1e3
+    const leftTenths = Math.max(0, Math.ceil(tenth(target) - tenth(done)))
+    const percent = Math.round((done / target) * 100)
+    return {percent: leftTenths > 0 ? Math.min(99, percent) : percent, leftTenths}
+}

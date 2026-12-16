@@ -5,7 +5,7 @@ import {describe, expect, it} from "vitest";
 
 import {ABOUT_ME, CAREER, WELCOME} from "../src/content/home";
 import {LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
-import {clampToGoal, GOALS, goalForSport, type Sport} from "../src/lib/goal";
+import {clampToGoal, GOALS, goalForSport, soFarFigures, type Sport} from "../src/lib/goal";
 import {kmFromMetres, type RaceEvent, raceKm, type Recording, recordingKm} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
 import {kmFromMeters} from "../scripts/fetch-strava-progress.mjs";
@@ -863,5 +863,19 @@ describe("raceKm", () => {
         // Through `unknown` because the union rejects this shape outright — the cast is the
         // test reaching past a compile-time guarantee to check what runtime does anyway.
         expect(Number.isNaN(raceKm({...base, recordings: []} as unknown as RaceEvent))).toBe(true);
+    });
+});
+
+describe("the year block's line under a bar (soFarFigures)", () => {
+    it("works in tenths, so the remainder is the one a reader can check from the figures above it", () => {
+        // 5000 - 3735.2 is 1264.8000000000002 in floating point; a float ceiling printed 1,264.9.
+        expect(soFarFigures(3735.2, 5000)).toEqual({percent: 75, leftTenths: 12648});
+        expect(soFarFigures(3735.25, 5000).leftTenths).toBe(12648);
+    });
+    it("rounds the percent as the picked mock does, and holds it under 100 while anything is left", () => {
+        expect(soFarFigures(599.6, 600)).toEqual({percent: 99, leftTenths: 4});
+        expect(soFarFigures(599.96, 600)).toEqual({percent: 99, leftTenths: 1});
+        expect(soFarFigures(600, 600)).toEqual({percent: 100, leftTenths: 0});
+        expect(soFarFigures(691.4, 600)).toEqual({percent: 115, leftTenths: 0});
     });
 });
