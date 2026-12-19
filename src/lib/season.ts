@@ -130,6 +130,15 @@ export const seasonWeekKeys = (year: number): readonly string[] =>
 const scopeWeek = (week: TrainingWeek, sport?: Sport): TrainingWeek =>
     sport === undefined ? week : {sessions: week.sessions.filter((s) => sportOf(s.sport_type) === sport)}
 
+/**
+ * Races inside one week: by date, then by name. The wall's own tiebreak, for the wall's reason:
+ * a tie resolved by fixture position makes the printed order a property of how `EVENTS` was
+ * typed. One comparator, because the spine and the home chart must print one order.
+ */
+const byDateThenName = (a: RaceEvent, b: RaceEvent): number =>
+    a.date !== b.date ? (a.date < b.date ? -1 : 1)
+        : a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+
 /** An empty week, so a year the fetcher has not reached still draws its own shape. */
 const NO_WEEK: TrainingWeek = {sessions: []}
 
@@ -192,9 +201,7 @@ export function seasonSpine(
             current: monday <= iso && iso <= sunday,
             totals: weekTotals(scopeWeek(weeks.get(key) ?? NO_WEEK, sport)),
         })
-        const races = (racesByWeek.get(key) ?? []).slice().sort((a, b) =>
-            a.date !== b.date ? (a.date < b.date ? -1 : 1)
-                : a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+        const races = (racesByWeek.get(key) ?? []).slice().sort(byDateThenName)
         for (const event of races) rows.push({kind: "race", event, state: patchState(event, iso)})
     }
     return rows
@@ -260,6 +267,76 @@ export function recentWeeks(
         })
     }
     return run
+}
+
+/** One week of the home page's year chart: both sports at once, and the races ridden in it. */
+export type ScrubWeek = {
+    key: string
+    /** The ISO week number, the `NN` of `YYYY-WNN`. */
+    number: number
+    monday: string
+    sunday: string
+    /** True for the week the build falls in. Exactly one week in the run has it. */
+    current: boolean
+    ride_metres: number
+    run_metres: number
+    /** Every race whose date falls in this week, by date then name, each with the wall's state. */
+    races: SpineRace[]
+}
+
+/**
+ * THE LAST `count` WEEKS FOR THE HOME PAGE'S CHART, BOTH SPORTS IN ONE WEEK, OLDEST FIRST.
+ *
+ * IT IS {@link recentWeeks} FOR TWO SPORTS, AND ASKS IT RATHER THAN WALKING MONDAYS AGAIN. The
+ * chart draws ride bars up and run bars down on the same weeks, so it takes the cycling run and
+ * the running run and zips them: each figure is scoped exactly as the spine scopes it, which is
+ * the contract `recentWeeks` exists to keep. A second walk would be a second answer.
+ *
+ * A RACE SITS ON THE WEEK ITS START DATE FALLS IN, by {@link isoWeekKey}, which is
+ * {@link seasonSpine}'s rule, and its state is {@link patchState}'s answer rather than a
+ * re-derivation, so the chart's lane mark and the wall's bib never disagree about a race. Races
+ * of every sport are kept: the chart shows both sports, so a ride's race on a run-only week is
+ * still that week's race. The chart adds no distance to anything: a race's kilometres are
+ * already inside its week (this module's header).
+ */
+export function scrubWeeks(
+    count: number,
+    iso: string = BUILD_DATE,
+    events: readonly RaceEvent[] = EVENTS,
+    weeks: ReadonlyMap<string, TrainingWeek> = WEEKS,
+): ScrubWeek[] {
+    const ride = recentWeeks("cycling", count, iso, weeks)
+    const run = recentWeeks("running", count, iso, weeks)
+    const byWeek = new Map<string, RaceEvent[]>()
+    for (const event of events) {
+        const key = isoWeekKey(event.date)
+        const bucket = byWeek.get(key)
+        if (bucket) bucket.push(event)
+        else byWeek.set(key, [event])
+    }
+    return ride.map((week, i) => ({
+        key: week.key,
+        number: Number(week.key.slice(week.key.indexOf("W") + 1)),
+        monday: week.monday,
+        sunday: week.sunday,
+        current: week.current,
+        ride_metres: week.totals.metres,
+        run_metres: run[i].totals.metres,
+        races: (byWeek.get(week.key) ?? []).slice().sort(byDateThenName).map((event) => ({kind: "race" as const, event, state: patchState(event, iso)})),
+    }))
+}
+
+/**
+ * THE WEEK THE CHART OPENS ON: THE LATEST ONE WITH ANY RIDE OR RUN, never simply this week.
+ * On a Monday this week is empty and its readout would say "Nothing yet this week", which
+ * shows the reader nothing (plan section 10.3, cue 1). A run with no training at all opens on
+ * this week, the last one, because there is no better week to show.
+ */
+export const scrubOpening = (weeks: readonly ScrubWeek[]): number => {
+    for (let i = weeks.length - 1; i >= 0; i--) {
+        if (weeks[i].ride_metres + weeks[i].run_metres > 0) return i
+    }
+    return weeks.length - 1
 }
 
 /**
@@ -379,6 +456,27 @@ export const shortDate = (iso: string): string => {
     const [, month, day] = iso.split("-")
     return `${Number(day)} ${MONTHS_SHORT[Number(month) - 1]}`
 }
+
+/** "May", from the same twelve names, in the sentence case the home chart's readout is set in. */
+const monthWord = (iso: string): string => {
+    const name = MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]
+    return name.charAt(0) + name.slice(1).toLowerCase()
+}
+
+/**
+ * A WEEK AS ITS TWO ENDS, "4 to 10 May" or "29 Dec to 4 Jan", for the home chart's readout.
+ * Unlike a spine row, that readout names ONE week out of fifty-two that cross two years, so the
+ * span is the fact rather than a restatement of a definition; the month is printed once when
+ * both ends share it. `{from}` and `{to}` fill `YEAR_SCRUB.dates`.
+ */
+export const weekSpan = (monday: string, sunday: string, template: string): string => {
+    const sameMonth = monday.slice(0, 7) === sunday.slice(0, 7)
+    const from = sameMonth ? String(Number(monday.slice(8))) : `${Number(monday.slice(8))} ${monthWord(monday)}`
+    return template.replace("{from}", from).replace("{to}", `${Number(sunday.slice(8))} ${monthWord(sunday)}`)
+}
+
+/** "Dec 2025": where a run of weeks begins, for the home chart's axis. */
+export const monthYear = (iso: string): string => `${monthWord(iso)} ${iso.slice(0, 4)}`
 
 /**
  * THE UNIT EVERY DISTANCE ON THIS PAGE IS IN, TAKEN FROM THE GOALS RATHER THAN TYPED.
