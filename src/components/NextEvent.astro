@@ -221,6 +221,14 @@ const cards = booked.map((r, i) => {
         color: var(--muted);
     }
 
+    /* On a phone the heading and each card's place and countdown are read as running text,
+       so they take the body size there, as the signed mockup sets them. */
+    @media (max-width: 40rem) {
+        .next-event-label {
+            font-size: 1rem;
+        }
+    }
+
     .num {
         font-variant-numeric: tabular-nums;
     }
