@@ -138,7 +138,7 @@ describe("the week readout follows the picked week, whatever the pointer does", 
      * Runs the shipped module against the shipped markup, as tests/build-output.test.ts does for the
      * theme toggle. Each column is laid out 10px wide from x = 0; the rail starts at 0 too.
      */
-    const visit = ({motion = false, hoverable = true} = {}) => {
+    const visit = ({motion = false, hoverable = true, heights = {} as Record<number, number>} = {}) => {
         let colW = 10;
         const html = read(PAGE);
         const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
@@ -158,9 +158,14 @@ describe("the week readout follows the picked week, whatever the pointer does", 
                 },
             });
         }
+        // each readout's own height as laid out with nothing reserved for it; `tall` sets one
+        const rdoH = new Map<number, number>(Object.entries(heights).map(([k, h]) => [Number(k), h]));
         labels.forEach((l, k) => {
             Object.defineProperty(l, "htmlFor", {value: l.getAttribute("for")});
             l.getBoundingClientRect = () => ({left: k * colW, width: colW}) as DOMRect;
+            const r = l.querySelector<HTMLElement>(".rdo")!;
+            r.getBoundingClientRect = () => ({left: 0, width: 520, height: r.style.minHeight === "0px" || r.style.minHeight === "0"
+                ? rdoH.get(k) ?? 40 : Math.max(rdoH.get(k) ?? 40, 90)}) as DOMRect;
         });
         const captured = new Set<number>();
         for (const el of document.querySelectorAll<HTMLElement>("#scrub .cols, #scrub .rail")) {
@@ -225,6 +230,13 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             Object.defineProperty(el, "matches", {value: (s: string) =>
                 (s === ":hover" ? el === hovered : s === ":focus-visible" ? el === active : own(s))});
         }
+        const moved: Element[] = [];
+        for (const r of radios) {
+            r.focus = () => {
+                moved.push(r);
+                active = r;
+            };
+        }
         const hover = (i: number | null) => {
             hovered = i === null ? null : labels[i];
         };
@@ -240,7 +252,10 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             colW = w;
             resized?.();
         };
-        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize};
+        const focused = () => labels.findIndex((l) => document.getElementById(l.htmlFor) === active);
+        const tall = (k: number, h: number) => rdoH.set(k, h);
+        const room = () => document.querySelector<HTMLElement>("#scrub .ch")!.style.getPropertyValue("--rdo-h");
+        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room};
     };
 
     it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
@@ -392,6 +407,49 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         expect(picked(), "the primary button drags").toBe(25);
         fire(bar, "pointermove", 305, "mouse", 0, -1, 2);
         expect(picked(), "only the secondary button is down, and the drag went on").toBe(25);
+    });
+
+    // Codex, PR 405 at 9cdc8d2: a mouse press takes no focus, so the keys stayed on the old week.
+    it("moves focus to the dragged week when the keys held one, and takes it from nothing else", () => {
+        const keyed = visit();
+        keyed.key(10);
+        const bar = keyed.labels[20].querySelector(".up")!;
+        keyed.fire(bar, "pointerdown", 205);
+        keyed.fire(bar, "pointermove", 255, "mouse", 0, -1, 1);
+        keyed.fire(bar, "pointerup", 255, "mouse", 0, 0, 0);
+        expect(keyed.picked()).toBe(25);
+        expect(keyed.focused(), "the next arrow key would step from the week the keys left").toBe(25);
+
+        const unkeyed = visit();
+        unkeyed.fire(unkeyed.labels[20].querySelector(".up")!, "pointerdown", 205);
+        expect(unkeyed.picked()).toBe(20);
+        expect(unkeyed.moved, "a drag took focus that was on no week").toEqual([]);
+    });
+
+    // Codex, PR 405 at 9cdc8d2: a long race name wrapped past a fixed room and over the bars.
+    it("reserves room above the bars for the tallest readout, at every width", () => {
+        const big = visit({heights: {30: 300}});
+        expect(big.room(), "the room is sized from the tallest readout").toBe("300px");
+        big.tall(30, 40);
+        big.tall(31, 180);
+        big.resize(6);
+        expect(big.room(), "a new width re-measures every readout, not the room it last set").toBe("180px");
+    });
+
+    it("hangs the readout from the top of the bars, so text past its room rises rather than covers them", () => {
+        const rules = (sel: RegExp) => {
+            const found: postcss.Declaration[][] = [];
+            postcss.parse(pageCss()).walkRules((r) => {
+                if (r.selectors.some((s) => sel.test(s))) found.push(r.nodes.filter((n): n is postcss.Declaration => n.type === "decl"));
+            });
+            return found;
+        };
+        const rdo = rules(/^\.rdo\[data-astro-cid-\w+\]$/).flat();
+        expect(rdo.find((d) => d.prop === "top")?.value, "anchored to the top of the chart, a long readout runs down over the bars").not.toBe("0");
+        expect(rdo.find((d) => d.prop === "bottom")?.value, "the readout's foot is the bars' top").toBeTruthy();
+        const rooms = rules(/^\.ch\[data-astro-cid-\w+\]$/).flat().filter((d) => d.prop === "--room");
+        expect(rooms.length, "no room declared — this assertion would be vacuous").toBeGreaterThan(0);
+        for (const d of rooms) expect(d.value, "a fixed room ignores what the readout holds").toContain("var(--rdo-h");
     });
 
     // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.

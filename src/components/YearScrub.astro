@@ -211,6 +211,10 @@ const chipRule = columns.flatMap((c) => [
                 el.checked = true;
                 el.dispatchEvent(new Event("change", {bubbles: true}));
             }
+            // a mouse press takes no focus, so where the keys hold a week, focus follows the pick:
+            // the next arrow key steps from the week the reader dragged to (Codex, PR 405)
+            const f = document.activeElement;
+            if (f && f !== el && cols.contains(f)) el.focus({preventScroll: true});
             place(i);
         };
         // The readout sits inside a column but spans the chart above the bars, so a press or a
@@ -228,8 +232,23 @@ const chipRule = columns.flatMap((c) => [
             const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
             return i >= 0 ? i : checked();
         };
-        // a new chart width moves the columns under a still mouse, and the CSS follows: so must the thumb
-        new ResizeObserver(() => place(active())).observe(cols);
+        // THE ROOM ABOVE THE BARS is the tallest readout's height, measured with every readout laid
+        // out at once, unseen and freed from the room it is drawn in, so a narrower readout can give room back.
+        const readouts = labels.map((l) => l.querySelector<HTMLElement>(".rdo")!);
+        const reserve = () => {
+            for (const r of readouts) r.style.cssText = "display:grid;visibility:hidden;min-height:0";
+            const tallest = Math.max(0, ...readouts.map((r) => r.getBoundingClientRect().height));
+            for (const r of readouts) r.style.cssText = "";
+            ch.style.setProperty("--rdo-h", `${Math.ceil(tallest)}px`);
+        };
+        reserve();
+        document.fonts?.ready.then(reserve);
+        // a new chart width moves the columns under a still mouse, and the CSS follows: so must the
+        // thumb; and it rewraps every readout
+        new ResizeObserver(() => {
+            reserve();
+            place(active());
+        }).observe(cols);
         // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
         // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
         let dragging: number | undefined;
@@ -371,9 +390,14 @@ const chipRule = columns.flatMap((c) => [
         border: 1.5px solid var(--text);
     }
 
+    /*
+     * The room above the bars: the design's height, or the tallest readout's where the script has
+     * measured a taller one (a long race name on a narrow phone).
+     */
     .ch {
+        --room: max(5.6rem, var(--rdo-h, 0px));
         position: relative;
-        padding-top: 5.6rem;
+        padding-top: var(--room);
         overflow-x: clip;
     }
 
@@ -455,16 +479,28 @@ const chipRule = columns.flatMap((c) => [
         border-bottom: 0;
     }
 
+    /*
+     * The readout hangs from the bars' top and fills the room down from its top edge, so text
+     * longer than the room, with no script to measure it, rises over the legend rather than
+     * covering the bars. Only its text takes a press, as when it held no more than its text.
+     */
     .rdo {
         display: none;
         position: absolute;
-        top: 0;
+        bottom: 7.5rem;
         left: 0;
         right: 0;
+        min-height: var(--room);
         grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
         align-items: end;
         gap: 0.2rem 1rem;
         cursor: default;
+        pointer-events: none;
+    }
+
+    .rdo > * {
+        pointer-events: auto;
     }
 
     .rdo .wk {
@@ -705,13 +741,13 @@ const chipRule = columns.flatMap((c) => [
         }
 
         .ch {
-            padding-top: 7.5rem;
+            --room: max(7.5rem, var(--rdo-h, 0px));
         }
     }
 
     @container (max-width: 16rem) {
         .ch {
-            padding-top: 14rem;
+            --room: max(14rem, var(--rdo-h, 0px));
         }
     }
 
