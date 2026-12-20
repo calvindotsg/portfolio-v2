@@ -200,16 +200,16 @@ describe("page content", () => {
     });
 
     /**
-     * THE LIVE INDICATOR BESIDE "NOW" is the Now card's one fact carried into the Work block:
-     * the heading line names the start of the current role, and the dot beside it says "this one
-     * is live". Delete the Pulse or the label and the block still reads as a CV, so it is asserted.
+     * "NOW" HEADS THE CURRENT ROLE, with its start and "to today" in words. It wears no live dot:
+     * the page's one moving moment is the 52-week chart's draw-in (design sign S40), so a pulsing
+     * halo here is a second moment, and the signed mockup v12b draws none.
      */
-    it("heads the current role with its start and the live indicator", () => {
+    it("heads the current role with its start, and no live dot", () => {
         const sub = doc.querySelector(".work-now .work-sub");
         expect(sub, "no heading line on the current role").toBeTruthy();
         expect((sub!.textContent ?? "").replace(/\s+/g, " ").trim())
             .toBe(WORK.now_label.replace("{start}", CAREER[0].start_date));
-        expect(sub!.querySelector(".pulse-dot"), "the live indicator must sit beside the label").toBeTruthy();
+        expect(sub!.querySelector(".pulse-dot"), "a pulsing dot here is a second moving moment on the home page").toBeNull();
     });
 
     /**

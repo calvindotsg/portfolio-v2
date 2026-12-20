@@ -1264,7 +1264,7 @@ describe("dist/", () => {
         const css = sheet();
         const wearers = builtPages().filter((page) =>
             parseHTML(read(page)).document.querySelector('[class*="status-live"]') !== null);
-        expect(wearers, "the home page must render the Now card's live indicator").toContain("dist/index.html");
+        expect(wearers, "/design must render the published live indicator").toContain("dist/design/index.html");
         expect(wearers.length, "the spine and /design wear the indicator too — a shrinking set is a lost surface")
             .toBeGreaterThan(1);
 

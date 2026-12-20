@@ -165,10 +165,10 @@ describe("the training spine, as it ships", () => {
             expect(dot.closest(".spine-day"), "the dot must trail the date, inside its own cell").not.toBeNull();
             expect(text(row.querySelector(".spine-day")), "the dot must add no text to the date")
                 .toBe(shortDate(weeks.find((w) => w.current)!.monday));
-            const home = parseHTML(read("dist/index.html")).document.querySelector('[class*="status-live"]');
-            expect(home, "the home page draws no live indicator, so there is nothing to be the same as").not.toBeNull();
-            expect(dot.getAttribute("class"), "the spine's dot must be the Now card's dot — one component, not a copy")
-                .toBe(home!.getAttribute("class"));
+            const specimen = parseHTML(read("dist/design/index.html")).document.querySelector('[class*="status-live"]');
+            expect(specimen, "/design draws no live indicator, so there is nothing to be the same as").not.toBeNull();
+            expect(dot.getAttribute("class"), "the spine's dot must be the published specimen's dot — one component, not a copy")
+                .toBe(specimen!.getAttribute("class"));
         }
         // The other carrier of aria-current on this page is the filter row, and it is a
         // different token; a week must never be marked as a page or a page as a date.

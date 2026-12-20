@@ -4,14 +4,14 @@
  * cards, the Now card and the open-source list become one block).
  *
  * Today's role leads, with its own bullets, and the role before it is one line: a 2023 role
- * should not weigh the same as today's. "Now" heads the current role and wears the live
- * indicator, which is the Now card's one fact carried over; the indicator means "this one is
- * live" here exactly as it does on the spine's current week.
+ * should not weigh the same as today's. "Now" heads the current role, and its label says "to
+ * today" in words. It wears no live dot: the home page's one moving moment is the 52-week
+ * chart's draw-in, and a pulsing halo beside it would be a second (the signed mockup v12b,
+ * design sign S40).
  *
  * Building is `PROJECTS` in his order and his words (records dc68f159 and 1c7b4113). A
  * private entry carries no link and, where he gave none, no name.
  */
-import Pulse from "./Pulse.astro";
 import {CAREER, PROJECTS, WORK} from "../content/home";
 
 const [now, ...before] = CAREER;
@@ -20,7 +20,7 @@ const [now, ...before] = CAREER;
     <div class="work-roles">
         <h2 class="work-label" id="work-h">{WORK.heading}</h2>
         <div class="work-now">
-            <p class="work-sub">{WORK.now_label.replace("{start}", now.start_date)}<Pulse/></p>
+            <p class="work-sub">{WORK.now_label.replace("{start}", now.start_date)}</p>
             <h3 class="work-role">{now.job_name}, <a href={now.company_url} class="text-link">{now.company}</a></h3>
             <ul class="work-points">
                 {now.description.map((item) => (<li>{item}</li>))}

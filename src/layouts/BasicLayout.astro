@@ -397,7 +397,7 @@ const schema = {
      *   --accent          the interactive affordance: control border, hover ink
      *   --progress-fill   the *marked* region of a progress bar
      *   --progress-track  the unmarked remainder of that bar
-     *   --status-live     the live indicator's dot — the Now card's, and the spine's current week
+     *   --status-live     the live indicator's dot — the spine's current week and its /design specimen
      *   --status-halo     that dot's decorative pulsing halo
      *   --brand-ink       a brand-coloured glyph standing in for a word in prose
      *
@@ -543,6 +543,17 @@ const schema = {
         --track: #2C2C2C; /* darkslate-100 */
         --run-track: #26344A; /* deep marine */
         --swim-track: #133B3B; /* deep aqua */
+    }
+
+    /*
+     * A READER WHO ASKS FOR LESS MOTION GETS NO COLOUR FADES EITHER. The controls and the page
+     * ground ease their colours over 300ms on a theme switch and on hover; under reduced motion
+     * they change at once, as the signed home mockup v12b draws it (design check "motion").
+     */
+    @media (prefers-reduced-motion: reduce) {
+        body, .chip, .chip-icon, .theme-toggle, .control-cta, .text-link {
+            transition: none;
+        }
     }
 
     /*

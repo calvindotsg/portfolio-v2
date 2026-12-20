@@ -30,13 +30,13 @@ half of the same rule: an elapsed week with no training draws a full-length TRAC
 with no fill, so a rest week in March and a week in November are not one picture.
 
 **THE LIVE INDICATOR IS THE OTHER TREATMENT SHARED ACROSS PAGES, AND IT IS ONE
-COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the Work block's Now line
-beside its label and by the spine's week in progress beside its date, after the name in both
-places, because both mean "this one is live". `/design` publishes it as Status
-Indicators. Three facts about it are not derivable from the drawing: the spine's row carries
+COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the spine's week in
+progress beside its date, because it means "this one is live". `/design` publishes it as Status
+Indicators. The home page's Now line does NOT wear it: that page's one moving moment is the
+52-week chart's draw-in, and the signed mockup v12b draws no dot there; its label prints "to
+today" instead. Three facts about it are not derivable from the drawing: the spine's row carries
 `aria-current="date"` (the markup's own word for the dot there, and the reason there is no
-printed word — `TRAINING.current_label` is what the markdown twin prints instead), while the
-Now line needs none because its label already prints "to today"; the
+printed word — `TRAINING.current_label` is what the markdown twin prints instead); the
 halo's animation is emitted only under `prefers-reduced-motion: no-preference` via the
 preset's `motion-safe:` variant, so no layout arm has to remember a wearer, and
 `tests/build-output.test.ts` refuses an unconditional rule; and `SpineWeek.current` is
