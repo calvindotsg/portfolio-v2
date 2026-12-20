@@ -204,13 +204,13 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             "IntersectionObserver", "innerHeight", src)(
             document, window, (q: string) => ({matches: q.includes("(hover") ? hoverable : !motion}),
             (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
-        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0, button = 0) => {
+        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0, button = 0, buttons = 1) => {
             // The browser's OWN capture: a touch or pen is captured, unasked, by the element it
             // lands on (MDN, Pointer events: implicit pointer capture). Landing on the rail or in a
             // gap, that element is the one whose hasPointerCapture the script can read.
             if (type === "pointerdown" && pointerType !== "mouse" && el.matches("#scrub .cols, #scrub .rail")) captured.add(1);
             const e = new DomEvent(type, {bubbles: true});
-            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1, button});
+            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1, button, buttons});
             el.dispatchEvent(e as unknown as Event);
             if (type === "pointerup" || type === "pointercancel") captured.clear();
         };
@@ -368,6 +368,30 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         }
         fire(labels[20].querySelector(".up")!, "pointerdown", 205, "mouse", 0, 0);
         expect(picked(), "the primary button still picks").toBe(20);
+    });
+
+    // Codex, PR 405 at ae01f54: a pen's barrel button is a secondary press too.
+    it("lets no pen barrel-button press tap or drag", () => {
+        const {document, fire, picked} = visit();
+        const before = picked();
+        const rail = document.querySelector("#scrub .rail")!;
+        fire(rail, "pointerdown", 205, "pen", 300, 2, 2);
+        fire(rail, "pointerup", 205, "pen", 300, 2, 0);
+        expect(picked(), "a barrel-button tap picked a week").toBe(before);
+        fire(rail, "pointerdown", 205, "pen", 300, 2, 2);
+        fire(rail, "pointermove", 305, "pen", 300, -1, 2);
+        expect(picked(), "a barrel-button drag picked a week").toBe(before);
+    });
+
+    // Codex, PR 405 at ae01f54: pointerup waits for the LAST button, so a drag must watch the primary bit.
+    it("ends a mouse drag when the primary button lifts, though another is still held", () => {
+        const {labels, fire, picked} = visit();
+        const bar = labels[20].querySelector(".up")!;
+        fire(bar, "pointerdown", 205, "mouse", 0, 0, 1);
+        fire(bar, "pointermove", 255, "mouse", 0, -1, 1);
+        expect(picked(), "the primary button drags").toBe(25);
+        fire(bar, "pointermove", 305, "mouse", 0, -1, 2);
+        expect(picked(), "only the secondary button is down, and the drag went on").toBe(25);
     });
 
     // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.

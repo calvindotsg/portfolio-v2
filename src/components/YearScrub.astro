@@ -246,16 +246,22 @@ const chipRule = columns.flatMap((c) => [
         for (const el of [cols, rail]) {
             el.addEventListener("pointerdown", (e) => {
                 if (onReadout(e)) return;
+                // a right, middle or pen barrel press opens a menu or a link, never a pick
+                if (e.button !== 0) return;
                 if (e.pointerType !== "mouse") {
                     landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
                     return;
                 }
-                if (e.button !== 0) return; // a right or middle press opens a menu or a link, never a pick
                 e.preventDefault();
                 grab(el, e);
             });
             el.addEventListener("pointermove", (e) => {
-                if (dragging === e.pointerId) return pick(at(e.clientX));
+                if (dragging === e.pointerId) {
+                    // pointerup waits for the LAST button: the primary lifting ends the drag
+                    if (e.pointerType === "mouse" && (e.buttons & 1) === 0) dragging = undefined;
+                    else pick(at(e.clientX));
+                    return;
+                }
                 if (landed?.id === e.pointerId) {
                     const dx = Math.abs(e.clientX - landed.x);
                     const dy = Math.abs(e.clientY - landed.y);
