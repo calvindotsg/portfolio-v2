@@ -155,12 +155,17 @@ const chipRule = columns.flatMap((c) => [
     if (sc && ch && cols && rail && thumb) {
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
             sc.classList.add("armed");
+            // Half the chart, or half the screen when the chart is taller than that: a chart over
+            // twice the viewport's height (large text, high zoom, a landscape phone) never shows
+            // half of itself at once, and arming would leave its bars at zero (Codex, PR 405).
             const io = new IntersectionObserver((entries) => {
-                if (entries[0].intersectionRatio >= 0.5) {
+                const e = entries[0];
+                const screen = e.rootBounds?.height ?? innerHeight;
+                if (e.intersectionRect.height >= Math.min(e.boundingClientRect.height, screen) / 2) {
                     sc.classList.add("drawn");
                     io.disconnect();
                 }
-            }, {threshold: [0, 0.5, 1]});
+            }, {threshold: Array.from({length: 21}, (_, k) => k / 20)});
             io.observe(ch);
         }
 
@@ -216,6 +221,12 @@ const chipRule = columns.flatMap((c) => [
         const onReadout = (e: PointerEvent) => (e.target as Element | null)?.closest?.(".rdo") != null;
         // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
         const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
+        // The hover preview reads the LABEL under the mouse, as the CSS does; over the 1px gap
+        // between two columns no label is hovered, so the readout and the thumb are the pick's.
+        const previewed = () => {
+            const i = labels.findIndex((l) => l.matches(":hover"));
+            return i >= 0 ? i : checked();
+        };
         for (const el of [cols, rail]) {
             el.addEventListener("pointerdown", (e) => {
                 if (onReadout(e)) return;
@@ -225,9 +236,15 @@ const chipRule = columns.flatMap((c) => [
             });
             el.addEventListener("pointermove", (e) => {
                 if (el.hasPointerCapture(e.pointerId)) pick(at(e.clientX));
-                else if (e.pointerType === "mouse" && el === cols && !onReadout(e) && !keyed()) place(at(e.clientX));
+                else if (e.pointerType === "mouse" && el === cols && !onReadout(e) && !keyed()) place(previewed());
             });
         }
+        // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
+        // leave the thumb goes back to whatever the mouse is still over.
+        cols.addEventListener("focusin", () => {
+            if (keyed()) place(checked());
+        });
+        cols.addEventListener("focusout", () => place(previewed()));
         cols.addEventListener("pointerleave", (e) => {
             if (e.pointerType === "mouse" && !cols.hasPointerCapture(e.pointerId)) place(checked());
         });

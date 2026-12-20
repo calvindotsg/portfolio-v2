@@ -138,7 +138,7 @@ describe("the week readout follows the picked week, whatever the pointer does", 
      * Runs the shipped module against the shipped markup, as tests/build-output.test.ts does for the
      * theme toggle. Each column is laid out 10px wide from x = 0; the rail starts at 0 too.
      */
-    const visit = () => {
+    const visit = ({motion = false} = {}) => {
         const html = read(PAGE);
         const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
             .map((m) => m[1]).find((s) => s.includes("getElementById(`scrub`)"));
@@ -170,8 +170,33 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         class Quiet {
             observe() {}
         }
-        new Function("document", "window", "matchMedia", "requestAnimationFrame", "ResizeObserver", "Event", src)(
-            document, window, () => ({matches: true}), (f: () => void) => f(), Quiet, DomEvent);
+        /*
+         * An IntersectionObserver that keeps the real one's promise: the callback runs only when the
+         * visible ratio crosses one of the thresholds the script asked for. `view` scrolls it.
+         */
+        let seen: {cb: (e: unknown[]) => void; thresholds: number[]; ratio: number} | undefined;
+        class Watch {
+            constructor(cb: (e: unknown[]) => void, opts: {threshold: number[]}) {
+                seen = {cb, thresholds: opts.threshold, ratio: 0};
+            }
+            observe() {}
+            disconnect() {}
+        }
+        const view = (chart: number, viewport: number, visible: number) => {
+            if (seen === undefined) throw new Error("the script armed no IntersectionObserver");
+            const ratio = visible / chart;
+            const [lo, hi] = [Math.min(seen.ratio, ratio), Math.max(seen.ratio, ratio)];
+            const crossed = seen.thresholds.some((t) => t > lo && t <= hi);
+            seen.ratio = ratio;
+            if (crossed) {
+                seen.cb([{intersectionRatio: ratio, isIntersecting: visible > 0, intersectionRect: {height: visible},
+                    boundingClientRect: {height: chart}, rootBounds: {height: viewport}}]);
+            }
+        };
+        if (motion) Object.assign(window, {IntersectionObserver: Watch, innerHeight: 800});
+        new Function("document", "window", "matchMedia", "requestAnimationFrame", "ResizeObserver", "Event",
+            "IntersectionObserver", "innerHeight", src)(
+            document, window, () => ({matches: !motion}), (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
         const fire = (el: Element, type: string, x: number, pointerType = "mouse") => {
             const e = new DomEvent(type, {bubbles: true});
             Object.assign(e, {clientX: x, pointerType, pointerId: 1});
@@ -181,7 +206,26 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         };
         const picked = () => labels.findIndex((l) => (document.getElementById(l.htmlFor) as HTMLInputElement).checked);
         const thumb = () => document.querySelector<HTMLElement>("#scrub .thumb")!.style.left;
-        return {document, labels, fire, picked, thumb};
+        // linkedom knows neither :hover nor :focus-visible; these stand in for the pointer and the keys
+        let hovered: Element | null = null;
+        let active: Element | null = null;
+        Object.defineProperty(document, "activeElement", {get: () => active, configurable: true});
+        for (const el of [...labels, ...radios]) {
+            const own = el.matches.bind(el);
+            Object.defineProperty(el, "matches", {value: (s: string) =>
+                (s === ":hover" ? el === hovered : s === ":focus-visible" ? el === active : own(s))});
+        }
+        const hover = (i: number | null) => {
+            hovered = i === null ? null : labels[i];
+        };
+        const key = (i: number | null) => {
+            const was = active;
+            active = i === null ? null : document.getElementById(labels[i].htmlFor);
+            if (was) was.dispatchEvent(new DomEvent("focusout", {bubbles: true}) as unknown as Event);
+            if (active) active.dispatchEvent(new DomEvent("focusin", {bubbles: true}) as unknown as Event);
+        };
+        const scrub = document.getElementById("scrub")!;
+        return {document, labels, fire, picked, thumb, hover, key, view, scrub};
     };
 
     it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
@@ -204,13 +248,49 @@ describe("the week readout follows the picked week, whatever the pointer does", 
     });
 
     it("keeps the thumb on the picked week while a week has keyboard focus and the mouse moves", () => {
-        const {document, labels, fire, thumb} = visit();
+        const {labels, fire, thumb, key} = visit();
         const left = thumb();
-        const focused = document.getElementById(labels[10].htmlFor)!;
-        const own = focused.matches.bind(focused);
-        Object.defineProperty(focused, "matches", {value: (s: string) => s === ":focus-visible" || own(s)});
-        Object.defineProperty(document, "activeElement", {value: focused});
+        key(10);
         fire(labels[20].querySelector(".up")!, "pointermove", 205);
         expect(thumb(), "the hover moved the thumb away from the week the keys picked").toBe(left);
+    });
+
+    // Codex, PR 405 at add430b: focus entering the group fires no `change`, so nothing moved the thumb.
+    it("brings the thumb back to the picked week when the keys arrive, and back to the hover when they leave", () => {
+        const {labels, fire, picked, thumb, hover, key} = visit();
+        const left = thumb();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb(), "the hover previews week 20").toBe("205px");
+        key(picked());
+        expect(thumb(), "Tab into the group left the thumb on the hovered week").toBe(left);
+        key(null);
+        expect(thumb(), "with the keys gone, the thumb follows the column still under the mouse").toBe("205px");
+    });
+
+    // Codex, PR 405 at add430b: the CSS reads the hovered LABEL, so the thumb must read the same thing.
+    it("previews the hovered column, and the picked week when the mouse rests in a gap", () => {
+        const {document, labels, fire, thumb, hover} = visit();
+        const left = thumb();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 999);
+        expect(thumb(), "the thumb followed the pointer's x rather than the column it is over").toBe("205px");
+        hover(null);
+        fire(document.querySelector("#scrub .cols")!, "pointermove", 305);
+        expect(thumb(), "over a gap no column is hovered, so the readout is the picked week's").toBe(left);
+    });
+
+    // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.
+    it("draws the bars in once a chart taller than the screen fills half of it", () => {
+        const tall = visit({motion: true});
+        expect(tall.scrub.classList.contains("armed"), "motion allowed: the draw-in is armed").toBe(true);
+        for (const seen of [50, 150, 320]) tall.view(1000, 320, seen);
+        expect(tall.scrub.classList.contains("drawn"), "a 1000px chart in a 320px screen stayed at zero").toBe(true);
+
+        const short = visit({motion: true});
+        short.view(200, 800, 40);
+        expect(short.scrub.classList.contains("drawn"), "a short chart waits for half of itself").toBe(false);
+        short.view(200, 800, 120);
+        expect(short.scrub.classList.contains("drawn")).toBe(true);
     });
 });
