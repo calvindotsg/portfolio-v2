@@ -80,6 +80,30 @@ const chipRule = columns.flatMap((c) => [
     c.earlierRace !== undefined ? `rp${c.i}` : null,
     c.laterRace !== undefined ? `rn${c.i}` : null,
 ].filter((k) => k !== null).map((k) => `.scrub:has(#week-${c.i}:checked) .${k}`)).join(",") + "{display:inline-flex}";
+
+/*
+ * THE ROOM ABOVE THE BARS WITH NO SCRIPT. The script measures the tallest readout; a page whose
+ * script never ran has only this, worked out here from the longest text of every week, one band
+ * of container width at a time (rem, so it grows with the reader's text). It is deliberately
+ * generous: each band is estimated at its narrowest width, with a wide letter and a tall line,
+ * because too little room is text over the legend and too much is only space.
+ */
+const EM_PER_CHAR = 0.62;
+const lines = (chars: number, size: number, width: number) => Math.max(1, Math.ceil((chars * EM_PER_CHAR * size) / width));
+const readoutRem = (width: number) => Math.max(...columns.map((c) => {
+    const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
+    const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
+    const figRows = ride + run + 1 <= width ? 1 : Math.ceil(ride / width) + Math.ceil(run / width);
+    const race = c.week.races.length > 0
+        ? `${YEAR_SCRUB.race_week} ${c.week.races.map((r) => `${r.event.name}, ${STATE_WORD[r.state]}`).join("; ")}`
+        : c.quiet ?? "";
+    return lines(c.title.length, 1.25, width) * 1.25 * 1.15 + 0.2 + figRows * 1.125 * 1.5
+        + (race ? 0.2 + lines(race.length, 1, width) * 1.5 : 0);
+}));
+const noScriptRoom = (base: number, width: number) =>
+    `.scrub:not(.slide) .ch{--room:max(${base}rem,${Math.ceil(readoutRem(width) * 10) / 10}rem)}`;
+const BANDS = [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8];
+const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width:${w}rem){${noScriptRoom(w > 16 ? 7.5 : 14, w - 2)}}`).join("");
 ---
 <fieldset class="scrub" id="scrub" data-moment="chart draw-in (2f766840)">
     <legend class="year-label">{YEAR_SCRUB.heading}</legend>
@@ -133,7 +157,7 @@ const chipRule = columns.flatMap((c) => [
                 </Fragment>
         ))}
     </div>
-    <style is:inline set:html={chipRule}></style>
+    <style is:inline set:html={chipRule + roomRule}></style>
 </fieldset>
 
 <script>
@@ -279,6 +303,25 @@ const chipRule = columns.flatMap((c) => [
         // a lift where it landed is a tap, and a move mostly sideways is a drag.
         const SLOP = 8;
         let landed: {id: number; x: number; y: number} | undefined;
+        /*
+         * ONE PATH OWNS A TOUCH'S PICK. The browser follows a tap with its own click, held on the
+         * label the touch LANDED on, which would check that week again; on a narrow phone a week
+         * is narrower than the slop, so the lift is often over the next one. So the click after a
+         * pick this script made is cancelled, and a click a key made (`detail` 0) never is. The
+         * next press clears the flag, whether or not a click came. The focus the label would have
+         * given is given to the picked week instead, so the keys go on from there.
+         */
+        let picked = false;
+        cols.addEventListener("click", (e) => {
+            if (picked && e.detail > 0) {
+                e.preventDefault();
+                input(labels[checked()]).focus({preventScroll: true});
+            }
+            picked = false;
+        }, {capture: true});
+        document.addEventListener("pointerdown", () => {
+            picked = false;
+        }, {capture: true});
         for (const el of [cols, rail]) {
             el.addEventListener("pointerdown", (e) => {
                 if (onReadout(e)) return;
@@ -312,7 +355,9 @@ const chipRule = columns.flatMap((c) => [
             el.addEventListener("pointerover", later);
             el.addEventListener("pointerout", later);
             el.addEventListener("pointerup", (e) => {
+                const ours = dragging === e.pointerId || landed?.id === e.pointerId;
                 if (dragging === e.pointerId) dragging = undefined;
+                if (ours && e.pointerType !== "mouse") picked = true;
                 if (landed?.id !== e.pointerId) return;
                 landed = undefined;
                 pick(at(e.clientX));

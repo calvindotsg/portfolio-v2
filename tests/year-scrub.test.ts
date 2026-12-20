@@ -134,6 +134,29 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         }
     });
 
+    // Codex, PR 405 at fcb0a14: with no script nothing measures the readout, and a long one rose over the legend.
+    it("leaves a page with no script room for its longest readout, at every narrow width", () => {
+        const {document} = parseHTML(read(PAGE));
+        const longest = Math.max(...[...document.querySelectorAll("#scrub .rdo .race")].map((r) => text(r).length));
+        const bands: {w: number; room: number}[] = [];
+        postcss.parse(pageCss()).walkRules((rule) => {
+            if (!rule.selectors.includes(".scrub:not(.slide) .ch")) return;
+            const at = rule.parent?.type === "atrule" ? (rule.parent as postcss.AtRule) : undefined;
+            const w = Number(/max-width:\s*([\d.]+)rem/.exec(at?.params ?? "")?.[1]);
+            rule.walkDecls("--room", (d) => {
+                const rems = [...d.value.matchAll(/([\d.]+)rem/g)].map((m) => Number(m[1]));
+                if (w) bands.push({w, room: Math.max(...rems)});
+            });
+        });
+        expect(bands.length, "no room for a page with no script").toBeGreaterThan(0);
+        expect(Math.min(...bands.map((b) => b.w)), "the narrowest band must reach a 320px phone at 200% text").toBeLessThanOrEqual(10);
+        for (const {w, room} of bands) {
+            // an independent floor: the race line alone at a narrow sans's 0.45em a character, 1.2 lines
+            const floor = Math.ceil((longest * 0.45) / w) * 1.2;
+            expect(room, `${w}rem: room for ${longest} characters`).toBeGreaterThanOrEqual(floor);
+        }
+    });
+
     // Codex, PR 405 at a95db7b: `pan-y` alone stopped a pinch begun on the chart from zooming the page.
     it("leaves pinch zoom to the browser wherever it takes a touch's pan", () => {
         const found: string[] = [];
@@ -267,6 +290,18 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             visible = true;
             (active ?? document).dispatchEvent(new DomEvent("keydown", {bubbles: true}) as unknown as Event);
         };
+        // the browser's own click on a label (linkedom has no label activation): unless something
+        // cancels it, it checks the label's radio. `detail` is 0 for a click a key made
+        const nativeClick = (i: number, detail = 1) => {
+            const e = new DomEvent("click", {bubbles: true, cancelable: true});
+            Object.assign(e, {detail});
+            labels[i].querySelector(".up")!.dispatchEvent(e as unknown as Event);
+            if (e.defaultPrevented) return;
+            const r = document.getElementById(labels[i].htmlFor) as HTMLInputElement;
+            if (r.checked) return;
+            r.checked = true;
+            r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
+        };
         // a pointer pressed outside the chart with focus kept: the modality turns back to the pointer
         const poke = () => {
             visible = false;
@@ -293,7 +328,7 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         const page = (type: string) => (type === "visibilitychange" ? document : window)
             .dispatchEvent(new DomEvent(type) as unknown as Event);
         return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room, scroll, src,
-            chip, press, page, poke};
+            chip, press, page, poke, nativeClick};
     };
 
     it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
@@ -556,6 +591,23 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, k), "pointermove", j * 10 + 5, "touch");
             return j;
         }},
+        // Codex, PR 405 at fcb0a14: on a narrow phone a week is narrower than the slop, and the
+        // browser's click, held on the label the touch landed on, checked that week again
+        {input: "touch", event: "tap lifting on a neighbour week (then the browser's own click)", hoverable: false, run: (v, o, k) => {
+            v.resize(5);
+            v.fire(up(v, k), "pointerdown", k * 5 + 2, "touch");
+            v.fire(up(v, k), "pointerup", (k + 1) * 5 + 2, "touch", 0, 0, 0);
+            v.nativeClick(k);
+            if (v.focused() !== k + 1) return -3;
+            return v.picked() === k + 1 ? k + 1 : -2;
+        }},
+        {input: "keyboard", event: "a key's click after a tap (never cancelled)", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "touch", 0, 0, 0);
+            v.nativeClick(k);
+            v.nativeClick(j, 0);
+            return v.picked() === j ? j : -2;
+        }},
         {input: "touch", event: "page scroll, a tap's hover left behind", hoverable: false, run: (v, o, k) => (v.hover(k), v.scroll(), o)},
         {input: "keyboard", event: "arrow (change)", run: (v, o, k, j) => {
             v.key(o);
@@ -604,6 +656,8 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             const k = o > 26 ? 10 : 40;
             const want = c.run(v, o, k, k + 5);
             expect(want, "the thumb left the picked week while the keys arrived").not.toBe(-1);
+            expect(want, "the browser's click checked another week than the one picked").not.toBe(-2);
+            expect(want, "a cancelled click must still give the picked week the focus the label would have").not.toBe(-3);
             expect(v.thumb(), `the readout shows week ${want}`).toBe(centre(v, want));
         });
     }
