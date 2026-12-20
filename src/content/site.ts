@@ -83,20 +83,23 @@ export const LINKS: {
     logo: string
     name: string
 }[] = [{
-    link: "https://github.com/calvindotsg/", logo: "fa6-brands:github", name: "Github Profile"
-}, {
-    link: "https://www.linkedin.com/in/calvin-loh/", logo: "fa6-brands:linkedin", name: "LinkedIn Profile"
-}, {
+    // THE ORDER IS HIS, signed as home mockup v9 (record 6d1b611c, 18 Dec 2026): Instagram,
+    // Strava, GitHub, Last.fm, LinkedIn, Telegram, then the résumé. The row draws this list in
+    // order, so moving an entry moves a glyph, and public/preview.jpg is a render of that row.
     link: "https://www.instagram.com/calvindotsg/", logo: "fa6-brands:instagram", name: "Instagram Profile"
 }, {
     link: STRAVA_PROFILE_URL, logo: "fa6-brands:strava", name: "Strava Profile"
 }, {
-    link: "https://t.me/calvindotsg/", logo: "fa6-brands:telegram", name: "Telegram Profile"
+    link: "https://github.com/calvindotsg/", logo: "fa6-brands:github", name: "Github Profile"
 }, {
     // The one entry that is neither work nor sport. The rest of this list says what
     // Calvin does; this says what he listens to, and it is a RECORD rather than a feed,
     // which is the same shape as everything else this site publishes.
     link: "https://last.fm/user/geektech510", logo: "fa6-brands:lastfm", name: "Last.fm Profile"
+}, {
+    link: "https://www.linkedin.com/in/calvin-loh/", logo: "fa6-brands:linkedin", name: "LinkedIn Profile"
+}, {
+    link: "https://t.me/calvindotsg/", logo: "fa6-brands:telegram", name: "Telegram Profile"
 }, {
     // "View", not "Download": the file opens in a tab rather than saving.
     link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)"
