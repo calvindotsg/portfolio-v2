@@ -222,9 +222,9 @@ block above it before giving either consumer the other's list.
   - `control-surface` — the plate, accent border, hover and press. No box, and
     nothing wears it directly
   - `control-cta` — that surface at the width of what contains it, holding a label
-    and its mark centred as one legend: **this card's one action**. One block on
-    the home page has one, so one plate is drawn — the next event block's way into
-    the wall
+    and its mark centred as one legend: **this card's one action**. The home page
+    draws it only when nothing is booked, as the next event block's way into the
+    wall; `/design` draws it in every build as its specimen
   - `text-link` — **a link inside a run of words**: a company or project name in the Work block, and
     the year block's way to the spine
   - `chip-surface` — a hairline at a fraction of the ink, the bib's 2px corner, an
@@ -407,15 +407,17 @@ block above it before giving either consumer the other's list.
   makes it a `banner` landmark**: nested inside `<main>` it is silently demoted to a
   generic box, nothing renders differently, and `tests/page-header.test.ts` is the only
   thing that notices — measured, that mutation left every other test in the suite green
-- `src/pages/index.astro` — layout C2 (his pick, record 826a80e8): two independent flex
-  columns, then one block under them. **Nothing on it has a height and the page scrolls
-  by design**; every block is as tall as its content, which is what WCAG SC 1.4.12 and
-  1.4.4 ask, since a reader who enlarges the type grows the page instead of clipping it.
-  Read the note in `index.astro` before putting a height, `max-height` or a fraction row
-  track back on `<main>`. **The HTML order is the phone order at every width**: desktop
-  only sits the two stacks side by side and never moves markup. The columns are two items
-  with their own stacks rather than shared grid rows, because shared rows make one
-  column's height depend on the other's content
+- `src/pages/index.astro` — layout C2 (his pick, record 826a80e8): two columns, then one
+  block under them. **Nothing on it has a height and the page scrolls by design**; every
+  block is as tall as its content, which is what WCAG SC 1.4.12 and 1.4.4 ask, since a
+  reader who enlarges the type grows the page instead of clipping it. Read the note in
+  `index.astro` before putting a height, `max-height` or a clipping row track back on
+  `<main>`. **The HTML order is the phone order at every width** (who, year, next event):
+  desktop only places the three blocks by grid area, "who year" over "ev year", as the
+  signed mockup v12b draws them, and never moves markup. The second row is a bare `1fr`,
+  which is `minmax(auto, 1fr)`: the year spans both rows and the who block keeps its own
+  height rather than taking the year's. `tests/page-fit.test.ts` allows that track and
+  still refuses `minmax(0, 1fr)`, whose floor is zero
 - **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
   `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
   on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then
@@ -429,18 +431,19 @@ block above it before giving either consumer the other's list.
   own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
   words win, and that link is not an `.events-link`, so the gate that pairs a control
   with its destination's heading never reads it
-- **THE NEXT EVENT BLOCK'S PLATE IS THE ONLY DIRECT LINK FROM `/` TO THE WALL — AND IT IS NOT
-  WHAT KEEPS THE WALL REACHABLE.** That distinction is measured rather than reasoned:
-  pointing that plate somewhere else leaves `tests/build-output.test.ts`'s reachability
-  walk GREEN, because the walk goes `/` → `/design` (the footer's way in) → `/patches`,
-  where the four control specimens in `design.astro` are drawn as real links to the wall
-  and its two sport pages. Orphaning the wall takes cutting BOTH routes, and doing that
-  names all three wall pages. So treat `NextEvent.astro`'s `EventsLink` ("My events") as
-  the wall's front door and `/design` as the thing that would hide the loss of it — a
-  reader can still get there, but only through a page about the design system. That same
-  gate asserts each destination is headed with its control's own words, which is a
-  pairing no single-page test can see. The who block (`IntroCard.astro`) holds no plate:
-  two doors to one room on one screen would be one too many
+- **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND A PLATE ONLY WHEN NONE IS.**
+  Each booked race is a card, soonest first, linking to its own bib on the wall
+  (`/patches/#<anchor>`, the id `raceAnchor` in `src/lib/race.ts` gives every bib), as the
+  signed mockup v12b draws it. With nothing booked the block prints that and keeps the
+  "My events" plate under it; that half is the orchestrator's presentation choice of
+  20 December, since the mockup has no empty state. `tests/build-output.test.ts` holds each
+  card's fragment to an id the built wall really carries. **Neither is what keeps the wall
+  reachable**: the reachability walk follows no href carrying a fragment, so it goes `/` →
+  `/design` (the footer's way in) → `/patches`, where the control specimens in
+  `design.astro` are real links to the wall and its two sport pages. `/design` is therefore
+  the thing that would hide the loss of the home page's way in. The heading gate pairs the
+  plate with the wall's heading wherever it is drawn, `/design`'s specimen included, so it
+  runs whatever the calendar holds. The who block (`IntroCard.astro`) holds no plate
 - `src/pages/404.astro` — the answer to a URL the site does not have, and the only
   user of `BasicLayout`'s `noindex` prop, which flips the robots directive to
   `noindex, follow` **and** drops the canonical and `og:url` together. It exists because Cloudflare Pages serves
