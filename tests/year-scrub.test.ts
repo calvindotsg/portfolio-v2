@@ -591,6 +591,22 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, k), "pointermove", j * 10 + 5, "touch");
             return j;
         }},
+        // Codex, PR 405 at c27eecb: a drag's lift can land past its last move, and the lift is the pick
+        {input: "touch", event: "drag lifting past its last move", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch");
+            v.fire(up(v, k), "pointerup", (j + 2) * 10 + 5, "touch", 0, 0, 0);
+            return v.picked() === j + 2 ? j + 2 : -4;
+        }},
+        {input: "mouse", event: "drag lifting past its last move", run: (v, o, k, j) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5);
+            v.hover(j);
+            v.fire(up(v, k), "pointermove", j * 10 + 5);
+            v.hover(j + 2);
+            v.fire(up(v, k), "pointerup", (j + 2) * 10 + 5, "mouse", 0, 0, 0);
+            return v.picked() === j + 2 ? j + 2 : -4;
+        }},
         // Codex, PR 405 at fcb0a14: on a narrow phone a week is narrower than the slop, and the
         // browser's click, held on the label the touch landed on, checked that week again
         {input: "touch", event: "tap lifting on a neighbour week (then the browser's own click)", hoverable: false, run: (v, o, k) => {
@@ -658,6 +674,7 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             expect(want, "the thumb left the picked week while the keys arrived").not.toBe(-1);
             expect(want, "the browser's click checked another week than the one picked").not.toBe(-2);
             expect(want, "a cancelled click must still give the picked week the focus the label would have").not.toBe(-3);
+            expect(want, "a drag's lift left the week under it unpicked").not.toBe(-4);
             expect(v.thumb(), `the readout shows week ${want}`).toBe(centre(v, want));
         });
     }
