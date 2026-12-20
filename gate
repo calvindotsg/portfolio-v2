@@ -99,7 +99,8 @@ check() {
 #   dns/test_filters.py   "N passed, 0 failed"
 #   vitest                "Tests  N passed (N)" or "Tests  N passed | M skipped (N+M)"; vitest prints a
 #                         "Start at" / "Duration" trailer after it, and sometimes an "Isolate" hint of two
-#                         lines ("at least ~Nms faster with isolate: false"), so those lines are skipped first
+#                         lines ("at least ~Nms faster", or "~N.NNs faster" past a second, "with isolate: false"),
+#                         so those lines are skipped first
 SUM_COUNT='^(Results: )?[1-9][0-9]* passed, 0 failed(, 0 not run)?$'
 SUM_RATIO='^([1-9][0-9]*)/([0-9]+) (assertions pass|passed|mutations caught)$'
 SUM_VITEST='^ *Tests +([1-9][0-9]*) passed( [|] ([0-9]+) skipped)? \(([0-9]+)\)$'
@@ -113,7 +114,7 @@ suite() { # suite <command...>: run it, then require exit 0 and a passing summar
   cat "$LOG/suite"
   [ "$rc" = 0 ] || return 1
   last="$(sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$LOG/suite" | grep -v '^[[:space:]]*$' \
-          | grep -Ev '^ *(Start at|Duration|Isolate) |^ +at least ~[0-9]+ms faster ' | tail -1)"
+          | grep -Ev '^ *(Start at|Duration|Isolate) |^ +at least ~[0-9.]+m?s faster ' | tail -1)"
   summary_ok "$last" || { echo "gate: exit 0 but no passing summary line (last line: ${last:-none})"; return 1; }
 }
 
