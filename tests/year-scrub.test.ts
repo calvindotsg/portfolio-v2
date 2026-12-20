@@ -1,11 +1,13 @@
 import {readFileSync} from "node:fs";
-import {parseHTML} from "linkedom";
+import {Event as DomEvent, parseHTML} from "linkedom";
+import postcss from "postcss";
 import {describe, expect, it} from "vitest";
 
 import {YEAR_SCRUB} from "../src/content/home";
 import {PATCHES} from "../src/content/races";
 import {kmFromMetres} from "../src/lib/race";
 import {scrubOpening, scrubWeeks, weekSpan} from "../src/lib/season";
+import {pageCss} from "./helpers/css";
 
 /**
  * WHAT THIS SUITE IS FOR: the home page's 52-week chart as it ships, read out of `dist/`.
@@ -108,5 +110,107 @@ describe("the last 52 weeks, as the home page ships them", () => {
         const max = (pick: (w: (typeof weeks)[number]) => number) => Math.ceil(kmFromMetres(Math.max(...weeks.map(pick))));
         expect(legend).toContain(YEAR_SCRUB.legend_ride.replace("{max}", String(max((w) => w.ride_metres))));
         expect(legend).toContain(YEAR_SCRUB.legend_run.replace("{max}", String(max((w) => w.run_metres))));
+    });
+});
+
+/**
+ * THE READOUT SAYS WHICH WEEK IS PICKED, so nothing may make it disagree with the radios (Codex,
+ * PR 405 at 4f7622f, two findings). A mouse resting on a column while the reader steps with the
+ * arrow keys must not keep the hovered week's figures up; and a press on the readout, which sits
+ * above the bars at the chart's full width, must not pick whatever week lies under the pointer's x.
+ */
+describe("the week readout follows the picked week, whatever the pointer does", () => {
+    it("switches every hover rule off while a week has keyboard focus", () => {
+        const hoverRules: string[] = [];
+        postcss.parse(pageCss()).walkAtRules("media", (at) => {
+            if (!/hover:\s*hover/.test(at.params)) return;
+            at.walkRules((rule) => {
+                if (/\.cols\b/.test(rule.selector) && rule.selector.includes(":hover")) hoverRules.push(rule.selector);
+            });
+        });
+        expect(hoverRules.length, "no hover rule on the chart — this assertion would be vacuous").toBeGreaterThan(0);
+        for (const sel of hoverRules) {
+            expect(sel, "a hover rule that can outvote the arrow keys").toMatch(/\.cols[^\s]*:not\(:has\([^)]*:focus-visible\)\)/);
+        }
+    });
+
+    /*
+     * Runs the shipped module against the shipped markup, as tests/build-output.test.ts does for the
+     * theme toggle. Each column is laid out 10px wide from x = 0; the rail starts at 0 too.
+     */
+    const visit = () => {
+        const html = read(PAGE);
+        const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+            .map((m) => m[1]).find((s) => s.includes("getElementById(`scrub`)"));
+        if (src === undefined) throw new Error("the chart's script is not inlined in dist/index.html");
+        const {document, window} = parseHTML(html);
+        const labels = [...document.querySelectorAll<HTMLLabelElement>("#scrub label.c")];
+        // linkedom reflects neither `htmlFor` nor `checked` as a property; give it a radio group's.
+        const radios = [...document.querySelectorAll<HTMLInputElement>("#scrub input[name=week]")];
+        for (const r of radios) {
+            Object.defineProperty(r, "checked", {
+                get: () => r.hasAttribute("checked"),
+                set: (v: boolean) => {
+                    if (!v) return r.removeAttribute("checked");
+                    for (const o of radios) o.removeAttribute("checked");
+                    r.setAttribute("checked", "");
+                },
+            });
+        }
+        labels.forEach((l, k) => {
+            Object.defineProperty(l, "htmlFor", {value: l.getAttribute("for")});
+            l.getBoundingClientRect = () => ({left: k * 10, width: 10}) as DOMRect;
+        });
+        const captured = new Set<number>();
+        for (const el of document.querySelectorAll<HTMLElement>("#scrub .cols, #scrub .rail")) {
+            el.getBoundingClientRect = () => ({left: 0, width: 520}) as DOMRect;
+            el.setPointerCapture = (id: number) => void captured.add(id);
+            el.hasPointerCapture = (id: number) => captured.has(id);
+        }
+        class Quiet {
+            observe() {}
+        }
+        new Function("document", "window", "matchMedia", "requestAnimationFrame", "ResizeObserver", "Event", src)(
+            document, window, () => ({matches: true}), (f: () => void) => f(), Quiet, DomEvent);
+        const fire = (el: Element, type: string, x: number, pointerType = "mouse") => {
+            const e = new DomEvent(type, {bubbles: true});
+            Object.assign(e, {clientX: x, pointerType, pointerId: 1});
+            el.dispatchEvent(e as unknown as Event);
+            // each press is a tap: the finger lifts at once, so no later move is a drag
+            if (type === "pointerdown") captured.clear();
+        };
+        const picked = () => labels.findIndex((l) => (document.getElementById(l.htmlFor) as HTMLInputElement).checked);
+        const thumb = () => document.querySelector<HTMLElement>("#scrub .thumb")!.style.left;
+        return {document, labels, fire, picked, thumb};
+    };
+
+    it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
+        const {labels, fire, picked, thumb} = visit();
+        fire(labels[3].querySelector(".up")!, "pointerdown", 35);
+        expect(picked()).toBe(3);
+        expect(thumb()).toBe("35px");
+    });
+
+    it("ignores a press or a move on the readout, which spans the chart above the bars", () => {
+        const {labels, fire, picked, thumb} = visit();
+        const before = picked();
+        const left = thumb();
+        const far = before > 26 ? 5 : 45;
+        const readout = labels[before].querySelector(".rdo .wk")!;
+        fire(readout, "pointerdown", far * 10 + 5, "touch");
+        expect(picked(), "a tap on the readout picked an unrelated week").toBe(before);
+        fire(readout, "pointermove", far * 10 + 5);
+        expect(thumb(), "moving across the readout moved the thumb off the week it shows").toBe(left);
+    });
+
+    it("keeps the thumb on the picked week while a week has keyboard focus and the mouse moves", () => {
+        const {document, labels, fire, thumb} = visit();
+        const left = thumb();
+        const focused = document.getElementById(labels[10].htmlFor)!;
+        const own = focused.matches.bind(focused);
+        Object.defineProperty(focused, "matches", {value: (s: string) => s === ":focus-visible" || own(s)});
+        Object.defineProperty(document, "activeElement", {value: focused});
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb(), "the hover moved the thumb away from the week the keys picked").toBe(left);
     });
 });

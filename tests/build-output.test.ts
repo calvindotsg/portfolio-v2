@@ -1660,6 +1660,35 @@ describe("hover styles promise only interactions that exist", () => {
     const INTERACTIVE = new Set(["a", "button", "input", "select", "textarea", "summary", "label"]);
 
     /**
+     * Drops every pseudo-class and pseudo-element, arguments and all, so what is left is the
+     * element the rule draws. The arguments are matched with BALANCED parentheses: the year
+     * chart's `:not(:has(:focus-visible))` nests two deep, and a one-level pattern left a stray
+     * `)` that linkedom cannot parse. An escaped colon is part of a UnoCSS class name and stays.
+     */
+    const stripPseudos = (s: string): string => {
+        let out = "";
+        for (let i = 0; i < s.length; i++) {
+            if (s[i] !== ":" || s[i - 1] === "\\") {
+                out += s[i];
+                continue;
+            }
+            i += s[i + 1] === ":" ? 2 : 1;
+            while (i < s.length && /[\w-]/.test(s[i])) i++;
+            if (s[i] === "(") {
+                for (let depth = 0; i < s.length; i++) {
+                    if (s[i] === "(") depth++;
+                    else if (s[i] === ")" && --depth === 0) break;
+                }
+            } else i--;
+        }
+        return out;
+    };
+
+    it("strips nested pseudo-class arguments whole", () => {
+        expect(stripPseudos(".a:not(:has(:focus-visible)) .b:hover .md\\:hover\\:x::before")).toBe(".a .b .md\\:hover\\:x");
+    });
+
+    /**
      * Run against EVERY page. The patch wall was the first thing on this site to put a
      * hover style on something other than a plated control — the filter row's links and the
      * back link both take one — and a home-page-only check would never look at either.
@@ -1687,7 +1716,7 @@ describe("hover styles promise only interactions that exist", () => {
             // stripping it blindly yields a selector linkedom cannot parse —
             // which would fail the build on a legitimate hover utility.
             .filter((s) => /(?<!\\):hover(?![\w-])/.test(s))
-            .map((s) => s.replace(/(?<!\\)::?[\w-]+(?:\([^)]*\))?/g, ""));
+            .map(stripPseudos);
         expect(hovered.length, "the sheet must ship at least one hover rule — the controls have one").toBeGreaterThan(0);
 
         const doc = parseHTML(read(page)).document;
