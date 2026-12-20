@@ -71,7 +71,7 @@ const cards = booked.map((r, i) => {
                 {cards.map((c) => (
                         <a class="ev" href={c.href}>
                             <p class="next-event-label"><span class="num">{c.position}</span> · {c.when}</p>
-                            <p class="next-event-name">
+                            <p class="next-event-name text-balance">
                                 <span class={`${c.mark} next-event-mark shrink-0`} data-sport={c.sport} aria-hidden="true"></span>
                                 {c.lead && `${c.lead} `}<span class="glue">{c.last}<span class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span>
                             </p>
@@ -187,7 +187,7 @@ const cards = booked.map((r, i) => {
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
-        padding: 0.75rem 1rem 0.5rem;
+        padding: 0.75rem 1rem 1rem;
         border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
         border-radius: 2px;
         color: var(--text);
