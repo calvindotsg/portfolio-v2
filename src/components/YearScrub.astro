@@ -230,7 +230,11 @@ const chipRule = columns.flatMap((c) => [
         };
         // a new chart width moves the columns under a still mouse, and the CSS follows: so must the thumb
         new ResizeObserver(() => place(active())).observe(cols);
-        const grab =(el: HTMLElement, e: PointerEvent) => {
+        // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
+        // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
+        let dragging: number | undefined;
+        const grab = (el: HTMLElement, e: PointerEvent) => {
+            dragging = e.pointerId;
             el.setPointerCapture(e.pointerId);
             pick(at(e.clientX));
         };
@@ -246,11 +250,12 @@ const chipRule = columns.flatMap((c) => [
                     landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
                     return;
                 }
+                if (e.button !== 0) return; // a right or middle press opens a menu or a link, never a pick
                 e.preventDefault();
                 grab(el, e);
             });
             el.addEventListener("pointermove", (e) => {
-                if (el.hasPointerCapture(e.pointerId)) return pick(at(e.clientX));
+                if (dragging === e.pointerId) return pick(at(e.clientX));
                 if (landed?.id === e.pointerId) {
                     const dx = Math.abs(e.clientX - landed.x);
                     const dy = Math.abs(e.clientY - landed.y);
@@ -263,11 +268,13 @@ const chipRule = columns.flatMap((c) => [
                 if (e.pointerType === "mouse" && el === cols && !onReadout(e)) place(active());
             });
             el.addEventListener("pointerup", (e) => {
+                if (dragging === e.pointerId) dragging = undefined;
                 if (landed?.id !== e.pointerId) return;
                 landed = undefined;
                 pick(at(e.clientX));
             });
             el.addEventListener("pointercancel", (e) => {
+                if (dragging === e.pointerId) dragging = undefined;
                 if (landed?.id === e.pointerId) landed = undefined;
             });
         }
@@ -276,7 +283,7 @@ const chipRule = columns.flatMap((c) => [
         cols.addEventListener("focusin", () => place(active()));
         cols.addEventListener("focusout", () => place(active()));
         cols.addEventListener("pointerleave", (e) => {
-            if (e.pointerType === "mouse" && !cols.hasPointerCapture(e.pointerId)) place(checked());
+            if (e.pointerType === "mouse" && dragging !== e.pointerId) place(checked());
         });
     }
 </script>

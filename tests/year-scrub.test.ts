@@ -204,12 +204,15 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             "IntersectionObserver", "innerHeight", src)(
             document, window, (q: string) => ({matches: q.includes("(hover") ? hoverable : !motion}),
             (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
-        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0) => {
+        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0, button = 0) => {
+            // The browser's OWN capture: a touch or pen is captured, unasked, by the element it
+            // lands on (MDN, Pointer events: implicit pointer capture). Landing on the rail or in a
+            // gap, that element is the one whose hasPointerCapture the script can read.
+            if (type === "pointerdown" && pointerType !== "mouse" && el.matches("#scrub .cols, #scrub .rail")) captured.add(1);
             const e = new DomEvent(type, {bubbles: true});
-            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1});
+            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1, button});
             el.dispatchEvent(e as unknown as Event);
-            // each press is a tap: the finger lifts at once, so no later move is a drag
-            if (type === "pointerdown") captured.clear();
+            if (type === "pointerup" || type === "pointercancel") captured.clear();
         };
         const picked = () => labels.findIndex((l) => (document.getElementById(l.htmlFor) as HTMLInputElement).checked);
         const thumb = () => document.querySelector<HTMLElement>("#scrub .thumb")!.style.left;
@@ -338,6 +341,33 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         fire(bar, "pointerdown", 205, "touch", 300);
         fire(bar, "pointermove", 235, "touch", 302);
         expect(picked(), "a sideways drag picks as it goes").toBe(23);
+    });
+
+    // Codex, PR 405 at f180ea2: the browser's own touch capture is not a drag the script started.
+    it("lets a scroll begin on the rail or in a gap, where the browser has already captured the touch", () => {
+        const {document, fire, picked, thumb} = visit();
+        const before = picked();
+        const left = thumb();
+        for (const sel of ["#scrub .rail", "#scrub .cols"]) {
+            const el = document.querySelector(sel)!;
+            fire(el, "pointerdown", 205, "touch", 300);
+            fire(el, "pointermove", 206, "touch", 330);
+            expect(picked(), `a vertical scroll from ${sel} picked a week`).toBe(before);
+            fire(el, "pointercancel", 206, "touch", 330);
+            expect(thumb()).toBe(left);
+        }
+    });
+
+    // Codex, PR 405 at f180ea2: a right or middle press is for a menu or a new tab, never a pick.
+    it("scrubs with the primary mouse button only", () => {
+        const {labels, fire, picked} = visit();
+        const before = picked();
+        for (const button of [1, 2]) {
+            fire(labels[20].querySelector(".up")!, "pointerdown", 205, "mouse", 0, button);
+            expect(picked(), `mouse button ${button} picked a week`).toBe(before);
+        }
+        fire(labels[20].querySelector(".up")!, "pointerdown", 205, "mouse", 0, 0);
+        expect(picked(), "the primary button still picks").toBe(20);
     });
 
     // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.
