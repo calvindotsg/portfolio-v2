@@ -138,7 +138,8 @@ describe("the week readout follows the picked week, whatever the pointer does", 
      * Runs the shipped module against the shipped markup, as tests/build-output.test.ts does for the
      * theme toggle. Each column is laid out 10px wide from x = 0; the rail starts at 0 too.
      */
-    const visit = ({motion = false} = {}) => {
+    const visit = ({motion = false, hoverable = true} = {}) => {
+        let colW = 10;
         const html = read(PAGE);
         const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
             .map((m) => m[1]).find((s) => s.includes("getElementById(`scrub`)"));
@@ -159,7 +160,7 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         }
         labels.forEach((l, k) => {
             Object.defineProperty(l, "htmlFor", {value: l.getAttribute("for")});
-            l.getBoundingClientRect = () => ({left: k * 10, width: 10}) as DOMRect;
+            l.getBoundingClientRect = () => ({left: k * colW, width: colW}) as DOMRect;
         });
         const captured = new Set<number>();
         for (const el of document.querySelectorAll<HTMLElement>("#scrub .cols, #scrub .rail")) {
@@ -167,7 +168,12 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             el.setPointerCapture = (id: number) => void captured.add(id);
             el.hasPointerCapture = (id: number) => captured.has(id);
         }
+        let resized: (() => void) | undefined;
         class Quiet {
+            constructor(cb: () => void) {
+                resized = cb;
+            }
+
             observe() {}
         }
         /*
@@ -196,10 +202,11 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         if (motion) Object.assign(window, {IntersectionObserver: Watch, innerHeight: 800});
         new Function("document", "window", "matchMedia", "requestAnimationFrame", "ResizeObserver", "Event",
             "IntersectionObserver", "innerHeight", src)(
-            document, window, () => ({matches: !motion}), (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
-        const fire = (el: Element, type: string, x: number, pointerType = "mouse") => {
+            document, window, (q: string) => ({matches: q.includes("(hover") ? hoverable : !motion}),
+            (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
+        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0) => {
             const e = new DomEvent(type, {bubbles: true});
-            Object.assign(e, {clientX: x, pointerType, pointerId: 1});
+            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1});
             el.dispatchEvent(e as unknown as Event);
             // each press is a tap: the finger lifts at once, so no later move is a drag
             if (type === "pointerdown") captured.clear();
@@ -225,7 +232,12 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             if (active) active.dispatchEvent(new DomEvent("focusin", {bubbles: true}) as unknown as Event);
         };
         const scrub = document.getElementById("scrub")!;
-        return {document, labels, fire, picked, thumb, hover, key, view, scrub};
+        // the window changes size: every column is `w` wide now, and the observer reports it
+        const resize = (w: number) => {
+            colW = w;
+            resized?.();
+        };
+        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize};
     };
 
     it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
@@ -278,6 +290,54 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         hover(null);
         fire(document.querySelector("#scrub .cols")!, "pointermove", 305);
         expect(thumb(), "over a gap no column is hovered, so the readout is the picked week's").toBe(left);
+    });
+
+    // Codex, PR 405 at 9d9cd1c: a resize moves the columns under a still mouse, and the CSS follows.
+    it("works the preview out again when the chart resizes, rather than reusing the last one", () => {
+        const {labels, fire, picked, thumb, hover, key, resize} = visit();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb()).toBe("205px");
+        hover(10);
+        resize(20);
+        expect(thumb(), "the mouse now rests on week 10, whose middle is at 210px").toBe("210px");
+        key(picked());
+        resize(10);
+        expect(thumb(), "with the keys on the pick, a resize keeps the thumb there").toBe(`${picked() * 10 + 5}px`);
+    });
+
+    // Codex, PR 405 at 9d9cd1c: the CSS preview needs (hover: hover); a touch-first device with a mouse lacks it.
+    it("previews nothing on a device whose primary input cannot hover, as the CSS does", () => {
+        const {labels, fire, thumb, hover, key} = visit({hoverable: false});
+        const left = thumb();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb(), "the thumb previewed a week the readout does not show").toBe(left);
+        key(5);
+        key(null);
+        expect(thumb(), "focus leaving previewed a week the readout does not show").toBe(left);
+    });
+
+    // Codex, PR 405 at 9d9cd1c: the chart is pan-y, so a touch that starts a vertical scroll is not a pick.
+    it("picks by touch only on a tap or a sideways drag, never as a scroll begins", () => {
+        const {labels, fire, picked, thumb} = visit();
+        const before = picked();
+        const left = thumb();
+        const bar = labels[20].querySelector(".up")!;
+        fire(bar, "pointerdown", 205, "touch", 300);
+        expect(picked(), "the finger has only landed; it may yet scroll").toBe(before);
+        fire(bar, "pointermove", 206, "touch", 330);
+        fire(bar, "pointercancel", 206, "touch", 330);
+        expect(picked(), "a vertical scroll picked a week").toBe(before);
+        expect(thumb()).toBe(left);
+
+        fire(bar, "pointerdown", 205, "touch", 300);
+        fire(bar, "pointerup", 205, "touch", 300);
+        expect(picked(), "a tap picks the week under it").toBe(20);
+
+        fire(bar, "pointerdown", 205, "touch", 300);
+        fire(bar, "pointermove", 235, "touch", 302);
+        expect(picked(), "a sideways drag picks as it goes").toBe(23);
     });
 
     // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.

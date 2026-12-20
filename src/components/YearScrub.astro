@@ -185,15 +185,12 @@ const chipRule = columns.flatMap((c) => [
             axl.firstElementChild.after(hint);
         }
         const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
-        let shown = checked();
         const place = (i: number) => {
-            shown = i;
             const box = labels[i].getBoundingClientRect();
             const r = rail.getBoundingClientRect();
             thumb.style.left = `${box.left + box.width / 2 - r.left}px`;
         };
         requestAnimationFrame(() => place(checked()));
-        new ResizeObserver(() => place(shown)).observe(cols);
         sc.addEventListener("change", () => place(checked()));
         const at = (x: number) => {
             let best = 0;
@@ -221,30 +218,63 @@ const chipRule = columns.flatMap((c) => [
         const onReadout = (e: PointerEvent) => (e.target as Element | null)?.closest?.(".rdo") != null;
         // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
         const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
-        // The hover preview reads the LABEL under the mouse, as the CSS does; over the 1px gap
-        // between two columns no label is hovered, so the readout and the thumb are the pick's.
-        const previewed = () => {
-            const i = labels.findIndex((l) => l.matches(":hover"));
+        // THE WEEK THE READOUT SHOWS, worked out the way the CSS works it out, so the thumb can
+        // never say another: the keys' pick while they hold one; else the LABEL under the mouse,
+        // only where the primary input can hover (the CSS preview sits behind the same query);
+        // else the pick. Over the 1px gap between two columns no label is hovered.
+        const canHover = matchMedia("(hover: hover)");
+        const active = () => {
+            if (keyed()) return checked();
+            const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
             return i >= 0 ? i : checked();
         };
+        // a new chart width moves the columns under a still mouse, and the CSS follows: so must the thumb
+        new ResizeObserver(() => place(active())).observe(cols);
+        const grab =(el: HTMLElement, e: PointerEvent) => {
+            el.setPointerCapture(e.pointerId);
+            pick(at(e.clientX));
+        };
+        // A touch or a pen may be the start of a vertical scroll, which the chart's `pan-y`
+        // hands to the browser (it then sends pointercancel). So it picks nothing on landing:
+        // a lift where it landed is a tap, and a move mostly sideways is a drag.
+        const SLOP = 8;
+        let landed: {id: number; x: number; y: number} | undefined;
         for (const el of [cols, rail]) {
             el.addEventListener("pointerdown", (e) => {
                 if (onReadout(e)) return;
-                if (e.pointerType === "mouse") e.preventDefault();
-                el.setPointerCapture(e.pointerId);
-                pick(at(e.clientX));
+                if (e.pointerType !== "mouse") {
+                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
+                    return;
+                }
+                e.preventDefault();
+                grab(el, e);
             });
             el.addEventListener("pointermove", (e) => {
-                if (el.hasPointerCapture(e.pointerId)) pick(at(e.clientX));
-                else if (e.pointerType === "mouse" && el === cols && !onReadout(e) && !keyed()) place(previewed());
+                if (el.hasPointerCapture(e.pointerId)) return pick(at(e.clientX));
+                if (landed?.id === e.pointerId) {
+                    const dx = Math.abs(e.clientX - landed.x);
+                    const dy = Math.abs(e.clientY - landed.y);
+                    if (dx > SLOP && dx > dy) {
+                        landed = undefined;
+                        grab(el, e);
+                    } else if (dy > SLOP) landed = undefined;
+                    return;
+                }
+                if (e.pointerType === "mouse" && el === cols && !onReadout(e)) place(active());
+            });
+            el.addEventListener("pointerup", (e) => {
+                if (landed?.id !== e.pointerId) return;
+                landed = undefined;
+                pick(at(e.clientX));
+            });
+            el.addEventListener("pointercancel", (e) => {
+                if (landed?.id === e.pointerId) landed = undefined;
             });
         }
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
-        // leave the thumb goes back to whatever the mouse is still over.
-        cols.addEventListener("focusin", () => {
-            if (keyed()) place(checked());
-        });
-        cols.addEventListener("focusout", () => place(previewed()));
+        // leave the thumb goes back to whatever the readout now shows.
+        cols.addEventListener("focusin", () => place(active()));
+        cols.addEventListener("focusout", () => place(active()));
         cols.addEventListener("pointerleave", (e) => {
             if (e.pointerType === "mouse" && !cols.hasPointerCapture(e.pointerId)) place(checked());
         });
