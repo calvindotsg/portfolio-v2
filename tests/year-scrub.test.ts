@@ -134,6 +134,17 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         }
     });
 
+    // Codex, PR 405 at a95db7b: `pan-y` alone stopped a pinch begun on the chart from zooming the page.
+    it("leaves pinch zoom to the browser wherever it takes a touch's pan", () => {
+        const found: string[] = [];
+        postcss.parse(pageCss()).walkDecls("touch-action", (d) => {
+            const sel = (d.parent as postcss.Rule).selector ?? "";
+            if (/\.(cols|rail)\b/.test(sel)) found.push(`${sel} { ${d.value} }`);
+        });
+        expect(found.length, "the chart and the rail both set touch-action").toBeGreaterThanOrEqual(2);
+        for (const f of found) expect(f, "a touch-action that blocks pinch zoom").toMatch(/pinch-zoom/);
+    });
+
     /*
      * Runs the shipped module against the shipped markup, as tests/build-output.test.ts does for the
      * theme toggle. Each column is laid out 10px wide from x = 0; the rail starts at 0 too.
@@ -224,11 +235,13 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         // linkedom knows neither :hover nor :focus-visible; these stand in for the pointer and the keys
         let hovered: Element | null = null;
         let active: Element | null = null;
+        // the browser's modality: focus a pointer gave is not :focus-visible until a key is pressed
+        let visible = true;
         Object.defineProperty(document, "activeElement", {get: () => active, configurable: true});
         for (const el of [...labels, ...radios]) {
             const own = el.matches.bind(el);
             Object.defineProperty(el, "matches", {value: (s: string) =>
-                (s === ":hover" ? el === hovered : s === ":focus-visible" ? el === active : own(s))});
+                (s === ":hover" ? el === hovered : s === ":focus-visible" ? el === active && visible : own(s))});
         }
         const moved: Element[] = [];
         for (const r of radios) {
@@ -240,7 +253,27 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         const hover = (i: number | null) => {
             hovered = i === null ? null : labels[i];
         };
+        // a click on a step chip: its week is checked and its radio focused, not :focus-visible
+        const chip = (i: number) => {
+            const r = document.getElementById(labels[i].htmlFor) as HTMLInputElement;
+            visible = false;
+            active = r;
+            r.dispatchEvent(new DomEvent("focusin", {bubbles: true}) as unknown as Event);
+            r.checked = true;
+            r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
+        };
+        // a key pressed with focus kept: the same radio turns :focus-visible, no focusin, no change
+        const press = () => {
+            visible = true;
+            (active ?? document).dispatchEvent(new DomEvent("keydown", {bubbles: true}) as unknown as Event);
+        };
+        // a pointer pressed outside the chart with focus kept: the modality turns back to the pointer
+        const poke = () => {
+            visible = false;
+            document.body.dispatchEvent(new DomEvent("pointerdown", {bubbles: true}) as unknown as Event);
+        };
         const key = (i: number | null) => {
+            visible = true;
             const was = active;
             active = i === null ? null : document.getElementById(labels[i].htmlFor);
             if (was) was.dispatchEvent(new DomEvent("focusout", {bubbles: true}) as unknown as Event);
@@ -256,7 +289,11 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         const tall = (k: number, h: number) => rdoH.set(k, h);
         const room = () => document.querySelector<HTMLElement>("#scrub .ch")!.style.getPropertyValue("--rdo-h");
         const scroll = () => window.dispatchEvent(new DomEvent("scroll") as unknown as Event);
-        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room, scroll, src};
+        // a page event with no pointer, key or focus in it (pageshow, visibilitychange)
+        const page = (type: string) => (type === "visibilitychange" ? document : window)
+            .dispatchEvent(new DomEvent(type) as unknown as Event);
+        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room, scroll, src,
+            chip, press, page, poke};
     };
 
     it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
@@ -528,6 +565,31 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
             return j;
         }},
+        // Codex, PR 405 at a95db7b: a chip click focuses a radio without :focus-visible; a key turns it on
+        {input: "keyboard", event: "modality switch with focus kept (a chip click, then Space)", run: (v, o, k, j) => {
+            v.chip(j);
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0);
+            if (v.thumb() !== centre(v, k)) return -1;
+            v.press();
+            return j;
+        }},
+        {input: "mouse", event: "press outside the chart, focus kept (modality back to the pointer)", run: (v, o, k) => {
+            v.key(o);
+            v.hover(k);
+            v.poke();
+            return k;
+        }},
+        {input: "touch", event: "cancel, a hybrid device's hover dropped", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.hover(null);
+            v.fire(up(v, k), "pointercancel", k * 10 + 5, "touch");
+            return o;
+        }},
+        {input: "page", event: "pageshow (back to the page, pointer elsewhere)", run: (v, o, k) => (v.hover(k), v.page("pageshow"), k)},
+        {input: "page", event: "visibilitychange (tab shown again)", run: (v, o, k) => (v.hover(k), v.page("visibilitychange"), k)},
         {input: "keyboard", event: "page scroll under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.scroll(), o)},
         {input: "keyboard", event: "resize under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.resize(12), o)},
     ];

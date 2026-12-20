@@ -260,6 +260,12 @@ const chipRule = columns.flatMap((c) => [
             render();
         }).observe(cols);
         window.addEventListener("scroll", later, {passive: true});
+        // :focus-visible can turn on or off with focus kept: a key pressed after a chip click gave
+        // a radio focus, or a pointer pressed elsewhere. A page shown again may sit under a moved pointer.
+        document.addEventListener("keydown", later, {capture: true});
+        document.addEventListener("pointerdown", later, {capture: true});
+        document.addEventListener("visibilitychange", later);
+        window.addEventListener("pageshow", later);
         // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
         // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
         let dragging: number | undefined;
@@ -314,6 +320,7 @@ const chipRule = columns.flatMap((c) => [
             el.addEventListener("pointercancel", (e) => {
                 if (dragging === e.pointerId) dragging = undefined;
                 if (landed?.id === e.pointerId) landed = undefined;
+                later();
             });
         }
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
@@ -416,7 +423,7 @@ const chipRule = columns.flatMap((c) => [
         grid-template-columns: repeat(52, minmax(0, 1fr));
         gap: 1px;
         height: 7.5rem;
-        touch-action: pan-y;
+        touch-action: pan-y pinch-zoom;
     }
 
 
@@ -601,7 +608,7 @@ const chipRule = columns.flatMap((c) => [
         height: 1.5rem;
         margin-top: -0.45rem;
         color: var(--text);
-        touch-action: pan-y;
+        touch-action: pan-y pinch-zoom;
     }
 
     .rail::before {
