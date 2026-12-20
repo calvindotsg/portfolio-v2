@@ -7,7 +7,7 @@ import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/c
 import {DESIGN_PAGE} from "../src/content/design";
 import {NEXT_RACE, PATCHES} from "../src/content/races";
 import {GOAL_YEAR} from "../src/data/goals";
-import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
+import {CREDITS, LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {nextEvent, nextRaceLine} from "../src/lib/projection";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
@@ -213,7 +213,7 @@ describe("page content", () => {
     });
 
     /**
-     * THE FOOTER IS THE DATELINE AND THE WAY TO /design, and nothing else. The template credit
+     * THE FOOTER IS THE DATELINE AND THE WAY TO /design, then the credits. The template credit
      * and its heart went with the bento footer card (plan section 6.4); the /design link is what
      * keeps the page reachable in the link graph, so it is asserted by href as well as by label.
      */
@@ -223,6 +223,24 @@ describe("page content", () => {
         const link = foot!.querySelector('a[href="/design/"]');
         expect(link?.textContent?.trim()).toBe(DESIGN_PAGE.link_label);
         expect(foot!.querySelector("time"), "the dateline is a <time>").toBeTruthy();
+    });
+
+    /**
+     * THE CREDITS ARE OWED, NOT OFFERED. The brand icons are CC BY 4.0, which asks for the
+     * creator, the licence and a link to it where the icons are shown, and the portrait is
+     * NORTHSOUTH's photo. Each credit is asserted by its link, because a credit with no way to
+     * the source or the licence does not meet CC BY's terms.
+     */
+    it("credits the photo and the brand icons, each with its link", () => {
+        const credits = doc.querySelector(".home-credits");
+        expect(credits, "no credits line").toBeTruthy();
+        for (const [href, label] of [
+            [CREDITS.photo_url, CREDITS.photo_by],
+            [CREDITS.icons_url, CREDITS.icons_by],
+            [CREDITS.icons_licence_url, CREDITS.icons_licence],
+        ]) {
+            expect(credits!.querySelector(`a[href="${href}"]`)?.textContent?.trim(), href).toBe(label);
+        }
     });
 
     /**
