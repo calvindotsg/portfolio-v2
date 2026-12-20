@@ -255,7 +255,8 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         const focused = () => labels.findIndex((l) => document.getElementById(l.htmlFor) === active);
         const tall = (k: number, h: number) => rdoH.set(k, h);
         const room = () => document.querySelector<HTMLElement>("#scrub .ch")!.style.getPropertyValue("--rdo-h");
-        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room};
+        const scroll = () => window.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room, scroll, src};
     };
 
     it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
@@ -450,6 +451,104 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         const rooms = rules(/^\.ch\[data-astro-cid-\w+\]$/).flat().filter((d) => d.prop === "--room");
         expect(rooms.length, "no room declared — this assertion would be vacuous").toBeGreaterThan(0);
         for (const d of rooms) expect(d.value, "a fixed room ignores what the readout holds").toContain("var(--rdo-h");
+    });
+
+    /*
+     * EVERY INPUT THAT CAN CHANGE THE WEEK THE READOUT SHOWS MOVES THE THUMB WITH IT (Codex, PR 405,
+     * seven rounds of one class). The readout is CSS over three facts, the checked radio, `:hover`
+     * and `:focus-visible`; the thumb must follow every event that can change one of them. One row
+     * per input and event that can; each sets up what the browser would hold, fires only that event,
+     * and names the week the CSS would show. The cells that cannot change any of the three:
+     *   keyboard x move, down, up    a key has no pointer
+     *   any input x fonts loading    moves no week; it only re-measures the readout's room
+     *   touch x over, out             on a device that cannot hover the CSS preview is off
+     */
+    type Cell = {input: string; event: string; hoverable?: boolean; run: (v: ReturnType<typeof visit>, o: number, k: number, j: number) => number};
+    const up = (v: ReturnType<typeof visit>, i: number) => v.labels[i].querySelector(".up")!;
+    const cells: Cell[] = [
+        {input: "mouse", event: "move", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0), k)},
+        {input: "mouse", event: "over, with no move (the page moved)", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointerover", k * 10 + 5), k)},
+        {input: "mouse", event: "out, with no move", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0);
+            v.hover(null);
+            v.fire(up(v, k), "pointerout", k * 10 + 5);
+            return o;
+        }},
+        {input: "mouse", event: "down", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointerdown", k * 10 + 5), k)},
+        {input: "mouse", event: "up, after a drag", run: (v, o, k, j) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5);
+            v.hover(j);
+            v.fire(up(v, k), "pointermove", j * 10 + 5);
+            v.fire(up(v, k), "pointerup", j * 10 + 5, "mouse", 0, 0, 0);
+            return j;
+        }},
+        {input: "mouse", event: "page scroll, pointer still", run: (v, o, k) => (v.hover(k), v.scroll(), k)},
+        {input: "mouse", event: "resize, pointer still", run: (v, o, k) => (v.hover(k), v.resize(12), k)},
+        {input: "mouse", event: "focus in, then out", run: (v, o, k, j) => {
+            v.hover(k);
+            v.key(j);
+            if (v.thumb() !== centre(v, o)) return -1;
+            v.key(null);
+            return k;
+        }},
+        {input: "pen", event: "move, hovering", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointermove", k * 10 + 5, "pen", 0, -1, 0), k)},
+        {input: "pen", event: "out, hovering", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "pen", 0, -1, 0);
+            v.hover(null);
+            v.fire(up(v, k), "pointerout", k * 10 + 5, "pen", 0, -1, 0);
+            return o;
+        }},
+        {input: "pen", event: "down, up (a tap)", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "pen");
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "pen", 0, 0, 0);
+            return k;
+        }},
+        {input: "pen", event: "page scroll, pen still", run: (v, o, k) => (v.hover(k), v.scroll(), k)},
+        {input: "touch", event: "down", hoverable: false, run: (v, o, k) => (v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch"), o)},
+        {input: "touch", event: "up (a tap)", hoverable: false, run: (v, o, k) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "touch", 0, 0, 0);
+            return k;
+        }},
+        {input: "touch", event: "move sideways", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch");
+            return j;
+        }},
+        {input: "touch", event: "page scroll, a tap's hover left behind", hoverable: false, run: (v, o, k) => (v.hover(k), v.scroll(), o)},
+        {input: "keyboard", event: "arrow (change)", run: (v, o, k, j) => {
+            v.key(o);
+            const r = v.document.getElementById(v.labels[j].htmlFor) as HTMLInputElement;
+            r.checked = true;
+            v.key(j);
+            r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
+            return j;
+        }},
+        {input: "keyboard", event: "page scroll under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.scroll(), o)},
+        {input: "keyboard", event: "resize under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.resize(12), o)},
+    ];
+    const centre = (v: ReturnType<typeof visit>, i: number) => {
+        const r = v.labels[i].getBoundingClientRect();
+        return `${r.left + r.width / 2}px`;
+    };
+    for (const c of cells) {
+        it(`moves the thumb with the readout: ${c.input} x ${c.event}`, () => {
+            const v = visit({hoverable: c.hoverable ?? true});
+            const o = v.picked();
+            const k = o > 26 ? 10 : 40;
+            const want = c.run(v, o, k, k + 5);
+            expect(want, "the thumb left the picked week while the keys arrived").not.toBe(-1);
+            expect(v.thumb(), `the readout shows week ${want}`).toBe(centre(v, want));
+        });
+    }
+
+    it("writes the thumb in one place, so no handler can place it by a rule of its own", () => {
+        const {src} = visit();
+        expect(src.match(/\.style\.left\s*=/g)?.length, "more than one write to the thumb").toBe(1);
     });
 
     // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.

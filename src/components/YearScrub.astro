@@ -185,13 +185,33 @@ const chipRule = columns.flatMap((c) => [
             axl.firstElementChild.after(hint);
         }
         const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
-        const place = (i: number) => {
-            const box = labels[i].getBoundingClientRect();
+        // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
+        const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
+        // THE WEEK THE READOUT SHOWS, worked out the way the CSS works it out, so the thumb can
+        // never say another: the keys' pick while they hold one; else the LABEL under the pointer
+        // (a mouse or a pen alike), only where the primary input can hover (the CSS preview sits
+        // behind the same query); else the pick. Over the 1px gap between two columns no label is hovered.
+        const canHover = matchMedia("(hover: hover)");
+        const active = () => {
+            if (keyed()) return checked();
+            const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
+            return i >= 0 ? i : checked();
+        };
+        /*
+         * THE ONE PATH TO THE THUMB. The readout is CSS, drawn from the checked radio, `:hover` and
+         * `:focus-visible`; the thumb is `render`, drawn from `active`, which reads the same three.
+         * So every event that can change one of them calls `render` and nothing else writes the
+         * thumb. `later` waits a frame, for the events the browser sends before it has moved
+         * `:hover`: a pointer crossing a boundary, and a page scrolled under a still pointer.
+         */
+        const render = () => {
+            const box = labels[active()].getBoundingClientRect();
             const r = rail.getBoundingClientRect();
             thumb.style.left = `${box.left + box.width / 2 - r.left}px`;
         };
-        requestAnimationFrame(() => place(checked()));
-        sc.addEventListener("change", () => place(checked()));
+        const later = () => requestAnimationFrame(render);
+        later();
+        sc.addEventListener("change", render);
         const at = (x: number) => {
             let best = 0;
             let d = Infinity;
@@ -215,23 +235,11 @@ const chipRule = columns.flatMap((c) => [
             // the next arrow key steps from the week the reader dragged to (Codex, PR 405)
             const f = document.activeElement;
             if (f && f !== el && cols.contains(f)) el.focus({preventScroll: true});
-            place(i);
+            render();
         };
-        // The readout sits inside a column but spans the chart above the bars, so a press or a
-        // move on it says nothing about which week is under the pointer: it is left to the label.
+        // The readout sits inside a column but spans the chart above the bars, so a press on it
+        // says nothing about which week is under the pointer: it is left to the label.
         const onReadout = (e: PointerEvent) => (e.target as Element | null)?.closest?.(".rdo") != null;
-        // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
-        const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
-        // THE WEEK THE READOUT SHOWS, worked out the way the CSS works it out, so the thumb can
-        // never say another: the keys' pick while they hold one; else the LABEL under the mouse,
-        // only where the primary input can hover (the CSS preview sits behind the same query);
-        // else the pick. Over the 1px gap between two columns no label is hovered.
-        const canHover = matchMedia("(hover: hover)");
-        const active = () => {
-            if (keyed()) return checked();
-            const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
-            return i >= 0 ? i : checked();
-        };
         // THE ROOM ABOVE THE BARS is the tallest readout's height, measured with every readout laid
         // out at once, unseen and freed from the room it is drawn in, so a narrower readout can give room back.
         const readouts = labels.map((l) => l.querySelector<HTMLElement>(".rdo")!);
@@ -242,13 +250,16 @@ const chipRule = columns.flatMap((c) => [
             ch.style.setProperty("--rdo-h", `${Math.ceil(tallest)}px`);
         };
         reserve();
-        document.fonts?.ready.then(reserve);
-        // a new chart width moves the columns under a still mouse, and the CSS follows: so must the
-        // thumb; and it rewraps every readout
+        document.fonts?.ready.then(() => {
+            reserve();
+            render();
+        });
+        // a new chart width moves the columns under a still pointer and rewraps every readout
         new ResizeObserver(() => {
             reserve();
-            place(active());
+            render();
         }).observe(cols);
+        window.addEventListener("scroll", later, {passive: true});
         // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
         // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
         let dragging: number | undefined;
@@ -290,8 +301,10 @@ const chipRule = columns.flatMap((c) => [
                     } else if (dy > SLOP) landed = undefined;
                     return;
                 }
-                if (e.pointerType === "mouse" && el === cols && !onReadout(e)) place(active());
+                render();
             });
+            el.addEventListener("pointerover", later);
+            el.addEventListener("pointerout", later);
             el.addEventListener("pointerup", (e) => {
                 if (dragging === e.pointerId) dragging = undefined;
                 if (landed?.id !== e.pointerId) return;
@@ -305,11 +318,8 @@ const chipRule = columns.flatMap((c) => [
         }
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
         // leave the thumb goes back to whatever the readout now shows.
-        cols.addEventListener("focusin", () => place(active()));
-        cols.addEventListener("focusout", () => place(active()));
-        cols.addEventListener("pointerleave", (e) => {
-            if (e.pointerType === "mouse" && dragging !== e.pointerId) place(checked());
-        });
+        cols.addEventListener("focusin", render);
+        cols.addEventListener("focusout", render);
     }
 </script>
 
