@@ -137,6 +137,11 @@ describe("the page may grow taller than the viewport", () => {
      */
     const isGrowableTrack = (t: string): boolean => {
         if (/^(min-content|max-content|auto)$/.test(t)) return true;
+        // A BARE FRACTION IS `minmax(auto, <n>fr)`, so its floor is its own content and it
+        // grows from there. The home grid's `auto 1fr` (signed mockup v12b) is this: the second
+        // row takes whatever the spanning year column leaves, so the who block keeps its own
+        // height. `minmax(0,1fr)` stays red below, because its floor is zero.
+        if (/^\d*\.?\d+fr$/.test(t)) return true;
         const mm = /^minmax\((.*)\)$/.exec(t);
         if (mm) {
             const parts = trackTokens(mm[1]);
@@ -148,7 +153,10 @@ describe("the page may grow taller than the viewport", () => {
     /** Every track in a template that cannot grow for its content. */
     const fixedTracksIn = (value: string) => {
         const bad: string[] = [];
-        for (const tok of trackTokens(value.trim().toLowerCase())) {
+        // A shorthand's area strings name cells and carry no size, and `none` is no tracks.
+        const tracks = value.replace(/"[^"]*"/g, " ").trim().toLowerCase();
+        if (tracks === "none") return bad;
+        for (const tok of trackTokens(tracks)) {
             if (/^\[.*\]$/.test(tok)) continue; // line names carry no size
             const rep = /^repeat\((.*)\)$/.exec(tok);
             if (rep) {
@@ -348,6 +356,9 @@ describe("the page may grow taller than the viewport", () => {
         expect(fixedTracksIn("repeat(8,4.75rem)")).toEqual(["4.75rem"]);
         expect(fixedTracksIn("repeat(8,minmax(0,1fr))")).toEqual(["minmax(0,1fr)"]);
         expect(fixedTracksIn("auto minmax(0,auto) min-content")).toEqual([]);
+        expect(fixedTracksIn(`"who year""ev year"1fr`)).toEqual([]);
+        expect(fixedTracksIn(`"a""b"4rem`)).toEqual(["4rem"]);
+        expect(fixedTracksIn("none")).toEqual([]);
     });
 
     /**

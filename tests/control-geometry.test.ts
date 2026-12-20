@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
 import {LINKS} from "../src/content/site";
+import {bookedEvents} from "../src/lib/projection";
 import {appliesAt, decl, effectiveDecl, isKeyframeStep, pageCss, parseRules, px, ROOT_PX, type Rule, structuralSelector} from "./helpers/css";
 
 /**
@@ -103,7 +104,8 @@ const horizontalPadding = (body: string): number => {
  *                   leaving five loops to iterate over nothing.
  *   LABEL CONTROLS  height a declared length; width exactly `100%`, because the
  *                   label comes from data and grows with the reader's text, so any
- *                   length would be a guess that clips. One plate on the home page.
+ *                   length would be a guess that clips. One plate on the page this
+ *                   route reads: the home page while nothing is booked, else /design.
  *
  * The partition is taken from the DECLARED WIDTH rather than from a class name, so
  * it inherits the discovery above and a rename cannot slip a third kind past it:
@@ -129,7 +131,14 @@ const horizontalPadding = (body: string): number => {
 describe("every styled control declares its box", () => {
     const read = (p: string) => readFileSync(p, "utf8");
     const css = pageCss();
-    const html = read("dist/index.html");
+    /*
+     * THE PAGE THAT WEARS THE PLATE. The home page draws it only while nothing is booked: with a
+     * race booked, each Next event card is its own link (signed mockup v12b) and the plate stays
+     * home for the empty deck. `/design`'s control specimen wears it on every build, so this route
+     * reads that page then, and the same assertions hold on whichever page carries the plate.
+     */
+    const PAGE = bookedEvents().length === 0 ? "dist/index.html" : "dist/design/index.html";
+    const html = read(PAGE);
     const {document} = parseHTML(html);
 
     /**
@@ -248,18 +257,19 @@ describe("every styled control declares its box", () => {
          * four different widths over eight anchors. It replaces five loops that would each
          * have iterated over nothing.
          *
-         * ONE PLATE ON THE C2 HOME PAGE. The Next event block's `EventsLink` ("My events", to the
-         * whole wall) is the page's one plated control: the Who block's way into the wall is gone
-         * and the Year so far block's way out is a text link, not a plate. That every plated
-         * control is the ONLY one in its block is asserted separately below — a count cannot
-         * see two plates in one block and one block with none.
+         * ONE PLATE ON THE PAGE. On the home page with nothing booked, the Next event block's
+         * `EventsLink` ("My events", to the whole wall) is its one plated control: the Who block's
+         * way into the wall is gone and the Year so far block's way out is a text link, not a
+         * plate. On `/design` it is the control specimen. That every plated control is the ONLY
+         * one in its block is asserted separately below — a count cannot see two plates in one
+         * block and one block with none.
          */
         expect(elementsOf(iconBoxes()).length, "a plated control draws a mark with no words. The plate is "
             + "the mark for a card's ONE action and an action names itself: a control that is only a glyph "
             + "is a member of a set or a preference, which is the quiet kind")
             .toBe(0);
-        expect(elementsOf(labelBoxes()).length, "one label control on the home page: the Next event "
-            + "block's way into the wall")
+        expect(elementsOf(labelBoxes()).length, `one label control on ${PAGE}: the empty Next event `
+            + "block's way into the wall, or the /design specimen")
             .toBe(1);
         // Belt and braces: the two kinds must ACCOUNT FOR every control, or a third
         // kind could exist and be measured by neither of the groups below.
@@ -1195,11 +1205,18 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
             "the theme control must sit in the row that holds the name, not in a row of its own",
         ).not.toBeNull();
 
-        // EVERY PINNED CHIP IS ACCOUNTED FOR: the destinations plus the preference, in two rows.
+        // EVERY PINNED CHIP IS ACCOUNTED FOR: the destinations plus the preference, in two rows
+        // of the Who block, and outside it only the Next event deck's two buttons, which it
+        // draws with more than one race booked.
+        const all = elementsOf(pinned());
         expect(
-            elementsOf(pinned()).length,
-            "a pinned chip sits outside both the strip and the name's row",
+            all.filter((c) => c.closest(".who")).length,
+            "a pinned chip sits in the Who block outside both the strip and the name's row",
         ).toBe(LINKS.length + 1);
+        expect(
+            all.filter((c) => !c.closest(".who")).map((c) => c.closest(".next-event") ? "deck button" : `<${c.tagName.toLowerCase()} class="${c.getAttribute("class")}">`),
+            "outside the Who block, only the Next event deck's buttons may be pinned chips",
+        ).toEqual(Array(bookedEvents().length > 1 ? 2 : 0).fill("deck button"));
     });
 
     /**
@@ -1323,7 +1340,9 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
      * it happens to find.
      */
     const chipRows = () => {
-        const controls = elementsOf(pinned());
+        // THE WHO BLOCK'S ROWS ONLY. The Next event deck's two buttons are pinned chips too, in
+        // a row of their own, and this route's arguments are about the strip's column.
+        const controls = elementsOf(pinned()).filter((c) => c.closest(".who"));
         expect(controls.length, "no pinned-chip elements — every assertion about their rows would be vacuous").toBeGreaterThan(1);
         const perParent = new Map<Element, Element[]>();
         for (const control of controls) {

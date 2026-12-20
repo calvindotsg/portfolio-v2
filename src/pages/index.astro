@@ -11,15 +11,16 @@ import {formatDateline, UPDATED_AT} from "../lib/projection";
 /*
  * THE C2 HOME PAGE (design plan section 6.11; his pick of layout C2, record 826a80e8).
  *
- * TWO INDEPENDENT COLUMNS, THEN ONE BLOCK UNDER THEM. Who he is, then the next event, in the
- * left column; the year in the right; Work and Building below both. The columns are two grid
- * items with their own flex stacks rather than one grid with shared rows, because shared rows
- * make each column's height depend on the other's content, which is how an earlier mock left
- * 160px of empty page under its intro (his miss of 28 November, about 10:52).
+ * TWO COLUMNS, THEN ONE BLOCK UNDER THEM. Who he is, then the next event, in the left column;
+ * the year in the right; Work and Building below both. The three blocks are grid items placed by
+ * area, as the signed mockup v12b draws them: "who year" over "ev year". The year spans both
+ * rows, and the second row is `1fr`, so the who block is as tall as its own content and never
+ * as tall as the year, which is how an earlier mock left 160px of empty page under its intro
+ * (his miss of 28 November, about 10:52).
  *
- * THE HTML ORDER IS THE PHONE ORDER, everywhere. Desktop only puts the two stacks side by
- * side; it never moves markup, so a screen reader and a keyboard read the page in the order a
- * phone shows it (plan section 6.11, and audit fault A1: the next event before the year).
+ * THE HTML ORDER IS THE PHONE ORDER, everywhere: who, year, next event (the mockup's phone
+ * order, his round 3). Desktop only places the three by area; it never moves markup, so a
+ * screen reader and a keyboard read the page in the order a phone shows it.
  *
  * NOTHING HERE HAS A HEIGHT. The old bento grid carried a measured height budget so it could
  * be one screen at 1280x800; this page scrolls, by design, and every block is as tall as its
@@ -41,12 +42,14 @@ const dateline = formatDateline();
 >
     <main class="home text-[var(--text)]">
         <div class="home-top">
-            <div class="home-col">
+            <div class="home-col g-who">
                 <IntroCard/>
-                <NextEvent/>
             </div>
-            <div class="home-col">
+            <div class="home-col g-year">
                 <YearSoFar/>
+            </div>
+            <div class="home-col g-ev">
+                <NextEvent/>
             </div>
         </div>
         <div class="home-below">
@@ -80,7 +83,9 @@ const dateline = formatDateline();
         display: grid;
         /* 2:3, the year column wider: its 52 weeks need the room (signed mockup v12b) */
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        gap: 1.75rem 3rem;
+        grid-template-areas: "who year" "ev year";
+        grid-template-rows: auto 1fr;
+        gap: 1.5rem 3rem;
         align-items: start;
         padding: 1.5rem;
         border-bottom: 1px solid var(--card-border);
@@ -91,6 +96,18 @@ const dateline = formatDateline();
         flex-direction: column;
         gap: 1.5rem;
         min-width: 0;
+    }
+
+    .g-who {
+        grid-area: who;
+    }
+
+    .g-year {
+        grid-area: year;
+    }
+
+    .g-ev {
+        grid-area: ev;
     }
 
     .home-below {
@@ -125,6 +142,9 @@ const dateline = formatDateline();
     @media (max-width: 56rem) {
         .home-top {
             grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "who" "year" "ev";
+            grid-template-rows: none;
+            row-gap: 1.75rem;
             padding: 1rem;
         }
 

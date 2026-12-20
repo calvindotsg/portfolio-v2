@@ -12,6 +12,13 @@ export default [
       "no-debugger": "error",
       "astro/no-unused-define-vars-in-style": "error",
       /*
+       * A SCROLLING REGION MUST TAKE FOCUS, or a keyboard reader cannot scroll it: axe's
+       * `scrollable-region-focusable` asks for exactly the `tabindex="0"` this rule refuses. So a
+       * named `role="region"` joins the rule's own default, `tabpanel`. The home page's Next
+       * event deck is the one wearer.
+       */
+      "astro/jsx-a11y/no-noninteractive-tabindex": ["error", {tags: [], roles: ["tabpanel", "region"], allowExpressionValues: true}],
+      /*
        * `astro/valid-compile` IS GONE FROM HERE BECAUSE THE PLUGIN DEPRECATED IT, not because
        * the check stopped mattering. eslint-plugin-astro v3 parses `.astro` with Astro's Rust
        * compiler and dropped this rule from `recommended`; it still resolves, so setting it

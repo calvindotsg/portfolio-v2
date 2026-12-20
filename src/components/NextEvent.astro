@@ -1,61 +1,215 @@
 ---
 /**
- * THE NEXT EVENT, AND THE HOME PAGE'S ONE DOOR INTO THE WALL.
+ * THE NEXT EVENT DECK: every booked race on the whole wall, soonest first, one card each
+ * (`bookedEvents` in `src/lib/projection.ts`), in any sport and any year. This block counts
+ * down to dates and promises no kilometres, so the goal year's scope rule does not apply to it.
  *
- * The race is the first booked entry of the whole wall (`nextEvent` in
- * `src/lib/projection.ts`), in any sport and any year: this block counts down to a date, it
- * promises no kilometres, so the goal year's scope rule does not apply to it.
+ * EACH CARD IS THE LINK, as the signed mockup v12b draws it: the card's border and the arrow
+ * glued to its last word are its signifier, and it opens the race's own bib on the wall
+ * (`raceAnchor` is the id every bib wears). PR 6 repoints it at the race's week on
+ * `/training/<year>/`.
  *
- * ITS ONE ACTION IS A PLATE, and the mock drew the whole box as the link instead. Two rules
- * of this site decide against that: a link must carry a signifier a reader can perceive
- * (the gate in `tests/build-output.test.ts`), and a control's label is the heading of the
- * page it opens. So the box is a plain container and its action is `EventsLink`, labelled
- * with the wall's own heading — the same object the intro card used to end on.
+ * WITH NOTHING BOOKED THE DECK IS GONE AND THE PLATE COMES BACK: "Nothing booked yet", then
+ * `EventsLink` ("My events") to the wall, so home keeps a direct way in. The mockup draws no
+ * empty state; that is the orchestrator's choice of 20 December, named in PR 5b.
+ *
+ * THE TWO BUTTONS NEED THE SCRIPT, SO THEY SHOW ONLY ONCE IT MARKS THE DECK `data-live`. Without
+ * it a reader still has the track itself: a focusable region that scrolls by arrow keys, a swipe
+ * or a wheel. At either end a button turns `aria-disabled` and keeps focus, rather than vanishing
+ * from under it.
  */
 import EventsLink from "./EventsLink.astro";
 import {NEXT_EVENT} from "../content/home";
 import {PATCHES} from "../content/races";
 import {goalForSport} from "../lib/goal";
 import {iconClass} from "../lib/icons";
-import {formatPatchDate, nextEvent} from "../lib/projection";
-import {raceKm} from "../lib/race";
+import {bookedEvents, formatPatchDate, type NextRace} from "../lib/projection";
+import {raceAnchor, raceKm} from "../lib/race";
 
-const next = nextEvent();
-const when = next === null ? null
-        : next.underWay ? NEXT_EVENT.under_way
-                : next.daysAway === 0 ? NEXT_EVENT.today
-                        : next.daysAway === 1 ? NEXT_EVENT.tomorrow
-                                : NEXT_EVENT.in_days.replace("{days}", String(next.daysAway));
-const km = next === null ? null : raceKm(next.event);
-const meta = next === null ? [] : [
-    formatPatchDate(next.event),
-    next.event.country,
-    km !== null && Number.isFinite(km) ? `${km.toFixed(2)} km` : null,
-].filter(Boolean);
+const booked = bookedEvents();
+const whenOf = (r: NextRace): string =>
+        r.underWay ? NEXT_EVENT.under_way
+                : r.daysAway === 0 ? NEXT_EVENT.today
+                        : r.daysAway === 1 ? NEXT_EVENT.tomorrow
+                                : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
+const cards = booked.map((r, i) => {
+    const km = raceKm(r.event);
+    const words = r.event.name.split(" ");
+    return {
+        href: `/patches/#${raceAnchor(r.event)}`,
+        position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
+        when: whenOf(r),
+        sport: r.event.sport,
+        mark: iconClass(goalForSport(r.event.sport).goal_logo),
+        lead: words.slice(0, -1).join(" "),
+        last: words.at(-1),
+        meta: [formatPatchDate(r.event), r.event.country, Number.isFinite(km) ? `${km.toFixed(2)} km` : null]
+                .filter(Boolean).join(" · "),
+    };
+});
 ---
 <section class="next-event" aria-labelledby="next-event-h">
-    <h2 class="next-event-label" id="next-event-h">{when === null ? NEXT_EVENT.heading : `${NEXT_EVENT.heading} · ${when}`}</h2>
-    {next === null
-            ? <p class="next-event-none">{NEXT_EVENT.none}</p>
-            : <>
-                <p class="next-event-name">
-                    <span class={`${iconClass(goalForSport(next.event.sport).goal_logo)} next-event-mark shrink-0`}
-                          data-sport={next.event.sport} aria-hidden="true"></span>
-                    {next.event.name}
-                </p>
-                <p class="next-event-meta">{meta.join(" · ")}</p>
-            </>}
-    <EventsLink href="/patches/" label={PATCHES.heading}/>
+    <div class="nx-h">
+        <h2 class="next-event-label" id="next-event-h">{NEXT_EVENT.heading}</h2>
+        {cards.length > 1 && <>
+            <button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack" aria-label={NEXT_EVENT.prev_label}>
+                <span class={`${iconClass(NEXT_EVENT.prev_icon)} shrink-0`} aria-hidden="true"></span>
+            </button>
+            <button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack" aria-label={NEXT_EVENT.next_label}>
+                <span class={`${iconClass(NEXT_EVENT.next_icon)} shrink-0`} aria-hidden="true"></span>
+            </button>
+        </>}
+    </div>
+    {cards.length === 0
+            ? <>
+                <p class="next-event-none">{NEXT_EVENT.none}</p>
+                <EventsLink href="/patches/" label={PATCHES.heading}/>
+            </>
+            : <div class="track" id="ntrack" tabindex="0" role="region" aria-label={NEXT_EVENT.track_label}>
+                {cards.map((c) => (
+                        <a class="ev" href={c.href}>
+                            <p class="next-event-label"><span class="num">{c.position}</span> · {c.when}</p>
+                            <p class="next-event-name">
+                                <span class={`${c.mark} next-event-mark shrink-0`} data-sport={c.sport} aria-hidden="true"></span>
+                                {c.lead && `${c.lead} `}<span class="glue">{c.last}<span class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span>
+                            </p>
+                            <p class="next-event-meta">{c.meta}</p>
+                        </a>
+                ))}
+            </div>}
 </section>
+
+<script>
+    /* The deck's two buttons: one card per press; at either end a button is aria-disabled and
+       keeps focus (the signed mockup's v12 script). */
+    for (const track of document.querySelectorAll<HTMLElement>(".next-event .track[id]")) {
+        const buttons = [...document.querySelectorAll<HTMLButtonElement>(`.dk[aria-controls="${track.id}"]`)];
+        const step = (): number => {
+            const card = track.firstElementChild;
+            return card ? card.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0) : track.clientWidth;
+        };
+        const update = (): void => {
+            const max = track.scrollWidth - track.clientWidth - 2;
+            for (const button of buttons) {
+                const back = Number(button.dataset.dir) < 0;
+                button.setAttribute("aria-disabled", String(back ? track.scrollLeft <= 2 : track.scrollLeft >= max));
+            }
+        };
+        track.closest(".next-event")?.setAttribute("data-live", "");
+        for (const button of buttons) {
+            button.addEventListener("click", () => {
+                if (button.getAttribute("aria-disabled") !== "true") track.scrollBy({left: Number(button.dataset.dir) * step()});
+            });
+        }
+        track.addEventListener("scroll", update, {passive: true});
+        new ResizeObserver(update).observe(track);
+        update();
+    }
+</script>
 
 <style>
     .next-event {
         display: flex;
         flex-direction: column;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    /* The heading sits on the buttons' baseline, and the row keeps the buttons' 44px height
+       when the script has not revealed them, so the cards do not jump when it does. */
+    .nx-h {
+        min-height: 2.75rem;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.5rem;
+    }
+
+    .nx-h .next-event-label {
+        flex: 1;
+    }
+
+    /* No buttons until the script that drives them has run (it sets `data-live`). */
+    .dk {
+        display: none;
+    }
+
+    .next-event[data-live] .dk {
+        display: inline-flex;
+    }
+
+    .dk[aria-disabled="true"] {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    /* A WHOLE-PIXEL TRACK, so its last stop shows the last card's whole border (mockup v12b:
+       a fractional width cut the second card by under half a pixel at 1440). */
+    .track {
+        display: flex;
+        align-items: stretch;
+        gap: 0.5rem;
+        width: round(down, 100%, 1px);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+    }
+
+    .track:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    @media (pointer: fine) {
+        .track {
+            padding-bottom: 0.5rem;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .track {
+            scrollbar-width: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .track {
+            scroll-behavior: auto;
+        }
+    }
+
+    .ev {
+        flex: 0 0 100%;
+        min-width: 0;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
         gap: 0.25rem;
-        padding: 0.75rem 1rem 1rem;
+        padding: 0.75rem 1rem 0.5rem;
         border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
         border-radius: 2px;
+        color: var(--text);
+        text-decoration: none;
+    }
+
+    .ev > :last-child {
+        margin-top: auto;
+    }
+
+    @media (hover: hover) {
+        .ev:hover {
+            border-color: var(--text);
+        }
+
+        .ev:hover .next-event-name {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+
+    .ev:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
     }
 
     .next-event-label {
@@ -63,6 +217,10 @@ const meta = next === null ? [] : [
         font-size: 0.8125rem;
         font-weight: 600;
         color: var(--muted);
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
     }
 
     /* THE MARK SITS IN THE LINE, not in a column of its own. As a flex column it took a mark's
@@ -90,13 +248,23 @@ const meta = next === null ? [] : [
         color: var(--sport-run);
     }
 
+    /* The arrow rides on the last word, so it never wraps onto a line of its own. */
+    .glue {
+        white-space: nowrap;
+    }
+
+    /* The site's shared inline-icon rule sets its drop onto the cap band; only the gap is its own. */
+    .go {
+        margin-left: 0.3em;
+    }
+
     .next-event-meta, .next-event-none {
-        margin: 0 0 0.5rem;
+        margin: 0;
         font-variant-numeric: tabular-nums;
     }
 
     @media (forced-colors: active) {
-        .next-event {
+        .ev {
             border-color: CanvasText;
         }
     }
