@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 
+import sharp from "sharp";
 import {describe, expect, it} from "vitest";
 
 import {ABOUT_ME, CAREER, WELCOME} from "../src/content/home";
@@ -586,7 +587,11 @@ describe("prose blocks", () => {
  *   at 1200px a box wider than the block takes in the year column beside it. DOWNSCALE the crop,
  *   never up, to fit inside 1160x493 at its own aspect (about 873x493), and composite it centred
  *   on a 1200x630 canvas filled with the light `--background`, #FAFAFA. 1200x630 is the OG aspect
- *   ratio and is load-bearing. Encode with `sharp` — already a devDependency — at
+ *   ratio and is load-bearing. HIDE THE THEME TOGGLE before the capture, with `visibility: hidden`
+ *   so nothing else in the block moves: it is page chrome, and a share card has no page to set
+ *   the theme of. The box is measured over the block's visible parts (portrait, h1, roles, quote,
+ *   links), which is the same box, because the row of links already spans the block's width; the
+ *   toggle's corner is left as empty background, and the second test below holds it so. Encode with `sharp` — already a devDependency — at
  *   `{quality: 82, chromaSubsampling: "4:4:4", mozjpeg: true}`, which lands near 40 KB. 4:4:4
  *   because the subject is UI text and icon edges.
  *
@@ -609,6 +614,24 @@ describe("public/preview.jpg", () => {
         expect(fingerprint, "the intro card's content has changed, so public/preview.jpg now "
             + "disagrees with the page it is a render of. Regenerate it by the recipe above, then "
             + `record the new fingerprint here: ${fingerprint}`).toBe("29662089d64de3b4");
+    });
+
+    // The toggle sits at the who block's top right, CSS (426,24) 44x44 at 1200px. Through the
+    // recipe's crop at (24,0) and its 873/471 downscale centred at (164,69), that is the canvas
+    // box (910,113)-(991,195). The region below pads it by 6px, and every pixel in it must be the
+    // canvas's #FAFAFA, within JPEG noise. A retake with the toggle drawn puts its hairline and
+    // its sun there and reddens this; a retake whose layout moved the block reddens it too, and
+    // the fix then is to re-derive the box from the recipe, never to shrink the region.
+    it("leaves the theme toggle out of the hero", async () => {
+        const region = {left: 904, top: 107, width: 94, height: 94};
+        const {data, info} = await sharp("public/preview.jpg").extract(region).raw()
+            .toBuffer({resolveWithObject: true});
+        let darkest = 255;
+        for (let i = 0; i < data.length; i += info.channels) {
+            darkest = Math.min(darkest, data[i], data[i + 1], data[i + 2]);
+        }
+        expect(darkest, "public/preview.jpg draws something where the theme toggle would be; the "
+            + "recipe above hides it before the capture").toBeGreaterThanOrEqual(0xFA - 8);
     });
 });
 
