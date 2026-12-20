@@ -262,16 +262,11 @@ export const YEAR_SO_FAR: {
     heading: string
     swim_name: string
     swim_none: string
-    to_go: string
-    met: string
-    weeks_heading: string
     link: string
 } = {
     heading: "{year} so far",
     swim_name: "Swimming",
     swim_none: "no goal in {year}",
-    to_go: "{percent}% · {left} {unit} to go",
-    met: "{percent}% · Goal met",
     link: "Every year, week by week",
 }
 

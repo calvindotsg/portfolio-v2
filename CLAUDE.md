@@ -413,11 +413,14 @@ block above it before giving either consumer the other's list.
   column's height depend on the other's content
 - **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
   `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
-  on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then a
-  `components/VolumeSpark.astro` per sport for the last twelve weeks, then a text link
-  to `/training/`. **The bar stops at full and the figure does not**: past the target the
-  words carry the overshoot, because a bar longer than its channel would draw a scale
-  the reader was never given. The link reads "Every year, week by week →", the owner's
+  on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then
+  `components/YearScrub.astro`, the last 52 weeks with ride up and run down, then a text
+  link to `/training/`. **The bar stops at full and the figure does not**: past the target
+  the figure carries the overshoot, because a bar longer than its channel would draw a scale
+  the reader was never given. **The 52 weeks are a fieldset of radios and that is the
+  control**: the columns, the chips, the drag and the readout are drawings of which radio
+  is checked, so the chart works with no script and from the keyboard. Its draw-in is the
+  page's one authored moment, so nothing else on the site has an entrance. The link reads "Every year, week by week →", the owner's
   own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
   words win, and that link is not an `.events-link`, so the gate that pairs a control
   with its destination's heading never reads it

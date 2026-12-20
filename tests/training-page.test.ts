@@ -223,7 +223,7 @@ describe("the training spine, as it ships", () => {
             .replace("{count}", String(totals.sessions)).replace("{time}", hoursMinutes(totals.moving_seconds)));
     });
 
-    it.each(PAGES)("hangs every race on the week it was ridden in, and stagger-indexes each bib (%s)", (page) => {
+    it.each(PAGES)("hangs every race on the week it was ridden in (%s)", (page) => {
         const iso = buildDateOf(page);
         const sport = SPORT_OF[page];
         const groups = groupSpine(seasonSpine(Number(iso.slice(0, 4)), sport, iso));
@@ -242,12 +242,6 @@ describe("the training spine, as it ships", () => {
                 `${group.week.key} draws the wrong races`)
                 .toEqual(group.races.map((r) => r.event.name));
         }
-
-        const cells = [...docOf(page).querySelectorAll(".bib-cell")];
-        expect(cells.map((c) => /--i:\s*(\d+)/.exec(c.getAttribute("style") ?? "")?.[1]),
-            "every bib must carry its own render index as --i, or `calc()` over an unset custom "
-            + "property is invalid and the whole cascade collapses onto one frame")
-            .toEqual(cells.map((_, i) => String(i)));
     });
 
     it.each(PAGES)("counts each chip's own page, and wears no plate anywhere (%s)", (page) => {

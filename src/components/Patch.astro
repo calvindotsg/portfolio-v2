@@ -10,19 +10,9 @@ interface Props {
     event: RaceEvent;
     /** Derived from the calendar by `patchState`, never stored. See projection.ts. */
     state: PatchState;
-    /**
-     * This bib's position in the wall as rendered, from 0. It feeds `--i`, which the
-     * entrance cascade in BasicLayout.astro turns into a delay.
-     *
-     * IT COMES FROM THE RENDER LOOP RATHER THAN FROM `nth-child`, and that is the
-     * difference between a cascade that survives the calendar and one that has to be
-     * extended by hand every time a race is entered. The home page's ladder is written
-     * out rung by rung because its children are authored; a wall's are data.
-     */
-    index: number;
 }
 
-const {event, state, index} = Astro.props;
+const {event, state} = Astro.props;
 
 /*
  * ONE BIB. Three states, TWO treatments — and on two of the three the distance is the only
@@ -261,7 +251,7 @@ if (recordings.length === 1) {
 }
 ---
 
-<li class="bib-cell" style={`--i:${index}`}>
+<li class="bib-cell">
 {/* A `div`, always. The LIST ITEM is the cell wrapper above; a second one nested inside it
     is invalid HTML that no test in this repo reads markup strictly enough to see, and it
     was caught by looking at the built page. */}

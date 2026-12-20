@@ -7,11 +7,9 @@ import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/c
 import {DESIGN_PAGE} from "../src/content/design";
 import {NEXT_RACE, PATCHES} from "../src/content/races";
 import {GOAL_YEAR} from "../src/data/goals";
-import {TRAINING} from "../src/content/training";
 import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {nextEvent, nextRaceLine} from "../src/lib/projection";
-import {recentWeeks} from "../src/lib/season";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
 import {iconClass} from "../src/lib/icons";
 
@@ -247,77 +245,6 @@ describe("page content", () => {
             expect(blockText, `${goal.goal_name} must print its fraction`)
                 .toContain(`${done} / ${goal.total_goal.toLocaleString("en-US")} ${goal.measurable_unit}`);
         }
-    });
-
-    /**
-     * THE HERO IS aria-hidden AND THE DRAWING SAYS IT INSTEAD, which is only safe while the
-     * drawing is actually there saying it. "24.40 km this week" beside twelve bars whose last one
-     * IS that week repeats what the drawing already carries, so the visual figure is taken out of
-     * the accessibility tree — but that is a pairing, not a property of the paragraph, and nothing
-     * else in this suite would notice if the other half left.
-     *
-     * THE OTHER HALF USED TO BE A PROGRESS BAR AND IS NOW THE SPARK, which is a change of subject
-     * and deliberately NOT a loosening. The bar carried `aria-valuetext` holding the year's two
-     * figures; the hero was that fraction. The hero is one week now and the spark's accessible
-     * name is where that figure is spoken, so the gate follows the pairing rather than the element
-     * — and it got STRICTER in the move: it reads the name that is actually computed for the
-     * element rather than one attribute, so an `aria-labelledby` pointing at nothing, or an
-     * `aria-hidden` ancestor, fails here too.
-     *
-     * So: hide the figure only while an element in the same card carries every figure the hero
-     * prints, in an accessible name. Delete the spark, drop its label, or reword it out of
-     * agreement with the visible copy, and this goes red.
-     */
-    it("never hides a week's figure without an accessible equivalent beside it", () => {
-        const heroes = [...doc.querySelectorAll(".weeks-figure")];
-        expect(heroes.length, "every goal must print its week's figure").toBe(GOALS.length);
-
-        let hidden = 0;
-        for (const hero of heroes) {
-            if (hero.getAttribute("aria-hidden") !== "true") continue;
-            hidden++;
-            const card = hero.closest(".weeks-row");
-            const spark = card?.querySelector(".volume-spark");
-            expect(spark, "the hero is hidden, so its row must carry a drawing to announce it").toBeTruthy();
-
-            // IT MUST BE AN IMAGE WITH A NAME, not a bare box. `role="img"` is what makes the
-            // twelve tracks inside it presentational, so a listener meets one object rather than
-            // twelve; without the role the name may not be exposed at all, which is the failure
-            // that reads exactly like a pass from the outside.
-            expect(spark!.getAttribute("role"), "the drawing must be announced as one image").toBe("img");
-
-            // AND IT MUST BE IN THE ACCESSIBILITY TREE. Asserting only that the element EXISTS
-            // lets both halves be hidden at once — put `aria-hidden` on the spark and the card
-            // announces neither its figure nor its drawing, with this gate still green. The whole
-            // point of the pairing is that exactly one of them is hidden.
-            for (let el: Element | null = spark!; el && el !== card; el = el.parentElement) {
-                expect(
-                    el.getAttribute("aria-hidden"),
-                    "the drawing (or an ancestor inside the card) is aria-hidden while the hero is too, "
-                    + "so the card's central figure is announced by nothing at all",
-                ).not.toBe("true");
-            }
-
-            const spoken = spark!.getAttribute("aria-label") ?? "";
-            const digits = (hero.textContent ?? "").match(/\d+\.\d+/g) ?? [];
-            expect(digits.length, "the figure must print exactly one number").toBe(1);
-            for (const d of digits) {
-                expect(spoken, `the hero shows ${d} but the drawing announces "${spoken}"`).toContain(d);
-            }
-
-            // ONE SENTENCE, NOT TWELVE READINGS. The name has to say what the drawing is OF, and
-            // a bare figure does not: a listener told "24.40 km" has been told a number with no
-            // span. Both halves of the sentence the content module authors are checked, so a
-            // label trimmed back to the figure alone is red.
-            expect(spoken, "the drawing's name must say which span the figure covers")
-                .toContain(TRAINING.card_week.replace("{unit}", ""). trim());
-            expect(
-                [TRAINING.card_spark_above, TRAINING.card_spark_below, TRAINING.card_spark_level]
-                    .some((word) => spoken.includes(word)),
-                `the drawing's name must place this week against its own run — got "${spoken}"`,
-            ).toBe(true);
-        }
-        expect(hidden, "no week figure is hidden, so this assertion never ran").toBe(GOALS.length);
     });
 
     /**
@@ -836,60 +763,6 @@ describe("page content", () => {
             + "to be honest about WHERE the link is, and a column flex container stretches its items — "
             + "so without this a wearer advertises its words and navigates on blank space",
         ).toBe(true);
-    });
-
-    /**
-     * THIS USED TO ASSERT A PROGRESS BAR PER GOAL AND NOW ASSERTS THE SERIES THAT REPLACED IT.
-     *
-     * The bar is gone from this page with the fraction it drew — `goalStatus` returns `met` the
-     * day the target is passed and the rule then stood full until 31 December, so for roughly six
-     * weeks a year, twice over, the loudest mark on the card carried nothing. What is drawn
-     * instead is twelve weeks of volume, and the two are not the same KIND of object: a fraction
-     * has a value, a minimum and a maximum, and a series has none of the three. So there is no
-     * `aria-valuenow` to check here and inventing one would be a lie about what is on screen —
-     * `role="progressbar"` on a series is the mistake `WeekRow.astro` argues against next door.
-     *
-     * WHAT IS KEPT IS THE PROPERTY, not the attributes: every figure the drawing shows is derived
-     * from the same weeks the module returns, so no bar can be drawn from a number nobody can
-     * reach. That is asserted against `recentWeeks` rather than against literals, because the
-     * figures are bot-driven and a literal would be a failed deploy the morning after any ride.
-     */
-    it("renders a twelve-week series per goal, drawn from the weeks the module returns", () => {
-        const sparks = [...doc.querySelectorAll(".weeks-row .volume-spark")];
-        expect(sparks.length, "one series per goal").toBe(GOALS.length);
-        GOALS.forEach((goal) => {
-            // Looked up by the row's sport, not by label: the figures are bot-driven and can tie — Strava's
-            // YTD totals reset both goals to 0 every 1 January, and both cards then carry the same
-            // sentence — so a value-based find() would return the first spark for both goals and
-            // pass every assertion below vacuously.
-            const spark = doc.querySelector(`.weeks-row[data-sport="${goal.sport}"] .volume-spark`)!;
-            expect(spark, `${goal.goal_name} must have its own row in the twelve-week block`).toBeTruthy();
-            const weeks = recentWeeks(goal.sport, 12);
-            expect(weeks.length, "the module must return twelve weeks").toBe(12);
-
-            const bars = [...spark.querySelectorAll(".spark-week")];
-            expect(bars.length, `${goal.goal_name} must draw one bar per week the module returns`)
-                .toBe(weeks.length);
-
-            const busiest = Math.max(0, ...weeks.map((w) => w.totals.metres));
-            bars.forEach((bar, w) => {
-                const pct = busiest ? (weeks[w].totals.metres / busiest) * 100 : 0;
-                expect(
-                    bar.querySelector(".spark-fill")?.getAttribute("style"),
-                    `${goal.goal_name} week ${weeks[w].key}: the fill must derive from that week's own metres`,
-                ).toBe(`--fill: ${pct.toFixed(3)}%`);
-            });
-
-            // THE SCALE MUST ACTUALLY BE REACHED, or twelve bars at 0% would satisfy the loop
-            // above on a build where the fetcher had written nothing. A run with any distance in
-            // it has exactly one busiest week and that week is drawn full.
-            if (busiest > 0) {
-                expect(
-                    bars.some((b) => b.querySelector(".spark-fill")?.getAttribute("style") === "--fill: 100.000%"),
-                    `${goal.goal_name} has ridden weeks but no bar is drawn at the run's own scale`,
-                ).toBe(true);
-            }
-        });
     });
 
     it("renders an anchor for every configured link", () => {

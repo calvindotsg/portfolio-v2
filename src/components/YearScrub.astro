@@ -1,0 +1,655 @@
+---
+/**
+ * THE LAST 52 WEEKS: one column a week, ride up and run down, the races on a lane above.
+ *
+ * His pick "Scrub the year" (record 2fc54e52), drawn as the signed home mockup v12b (sign-off
+ * 501b9bed). Plan section 10 of the design orchestration is the argument; what is below is
+ * only what the markup cannot say.
+ *
+ * THE CONTROL IS A FIELDSET OF 52 RADIOS, and everything else is a drawing of which one is
+ * checked. A reader with a keyboard or a screen reader moves through the weeks with the arrow
+ * keys and hears each week's readout as the radio's name (`aria-labelledby`, never the
+ * `<label>` text, because the step chips are labels for the same radios and a label's text
+ * joins the name of the control it is for). With no script the chart still works: a press on
+ * a column, or on a chip, checks that week's radio, and CSS shows its readout.
+ *
+ * THE STEP CHIPS ARE CSS ONLY. Each week has its own Earlier/Later week chip and its own
+ * Earlier/Later race chip, and one generated `:has()` rule shows the ones that belong to the
+ * checked week. A chip with nowhere to go is not drawn at all, rather than drawn disabled. They
+ * are `aria-hidden`: the radio group already does what they do, by its own keys.
+ *
+ * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THE LEGEND SAYS SO FIRST. A
+ * ride week runs to ten times a run week, so one shared scale would flatten every run bar
+ * into the axis. The legend states each maximum before the reader meets a bar (the Data
+ * Visualization rule in `src/content/design.ts`).
+ *
+ * THE DRAW-IN IS THE PAGE'S ONE AUTHORED MOMENT (his 2f766840): once, when half the chart is
+ * in view, ending with a sweep onto the opening week. It exists only under
+ * `prefers-reduced-motion: no-preference`, and a page with no script draws the bars in place,
+ * because the script is what arms it.
+ */
+import {PATCHES} from "../content/races";
+import {YEAR_SCRUB} from "../content/home";
+import {iconClass} from "../lib/icons";
+import {kmFromMetres} from "../lib/race";
+import {monthYear, scrubOpening, scrubWeeks, weekSpan} from "../lib/season";
+import type {PatchState} from "../lib/projection";
+
+const WEEKS_DRAWN = 52;
+const weeks = scrubWeeks(WEEKS_DRAWN);
+const opening = scrubOpening(weeks);
+
+const busiest = (metres: number[]) => Math.max(0, ...metres);
+const rideMax = busiest(weeks.map((w) => w.ride_metres));
+const runMax = busiest(weeks.map((w) => w.run_metres));
+const height = (metres: number, max: number) => (max === 0 ? 0 : (metres / max) * 100).toFixed(1);
+// The readout prints a tenth of a kilometre, floored as `kmFromMetres` floors: a week is
+// never shown longer than it was.
+const tenths = (metres: number) => (Math.floor(kmFromMetres(metres) * 10 + 1e-9) / 10).toFixed(1);
+
+const STATE_WORD: Record<PatchState, string> = {
+    finished: YEAR_SCRUB.finished,
+    booked: PATCHES.booked_label,
+    dnf: PATCHES.dnf_result,
+    cancelled: PATCHES.cancelled_label,
+};
+
+const raceWeeks = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
+const columns = weeks.map((w, i) => {
+    const dates = weekSpan(w.monday, w.sunday, YEAR_SCRUB.dates);
+    const trained = w.ride_metres + w.run_metres > 0;
+    return {
+        i,
+        week: w,
+        title: (w.current ? YEAR_SCRUB.this_week : YEAR_SCRUB.week.replace("{n}", String(w.number))).replace("{dates}", dates),
+        ride: tenths(w.ride_metres),
+        run: tenths(w.run_metres),
+        up: height(w.ride_metres, rideMax),
+        down: height(w.run_metres, runMax),
+        mark: w.races.length === 0 ? null : w.races.some((r) => r.state === "finished") ? "fin" : "out",
+        quiet: w.races.length > 0 || trained ? null : w.current ? YEAR_SCRUB.nothing_yet : YEAR_SCRUB.rest_week,
+        earlierRace: [...raceWeeks].reverse().find((k) => k < i),
+        laterRace: raceWeeks.find((k) => k > i),
+    };
+});
+
+// One rule shows the chips of the checked week; built here because it names every week.
+const chipRule = columns.flatMap((c) => [
+    c.i > 0 ? `p${c.i}` : null,
+    c.i < weeks.length - 1 ? `n${c.i}` : null,
+    c.earlierRace !== undefined ? `rp${c.i}` : null,
+    c.laterRace !== undefined ? `rn${c.i}` : null,
+].filter((k) => k !== null).map((k) => `.scrub:has(#week-${c.i}:checked) .${k}`)).join(",") + "{display:inline-flex}";
+---
+<fieldset class="scrub" id="scrub" data-moment="chart draw-in (2f766840)">
+    <legend class="year-label">{YEAR_SCRUB.heading}</legend>
+    <div class="legend" aria-hidden="true">
+        <span class="k-ride">{YEAR_SCRUB.legend_ride.replace("{max}", String(Math.ceil(kmFromMetres(rideMax))))}</span>
+        <span class="k-run">{YEAR_SCRUB.legend_run.replace("{max}", String(Math.ceil(kmFromMetres(runMax))))}</span>
+        <span class="k-fin">{YEAR_SCRUB.legend_finished}</span>
+        <span class="k-out">{YEAR_SCRUB.legend_not_earned}</span>
+    </div>
+    <div class="ch">
+        <div class="cols">
+            {columns.map((c) => (
+                    <Fragment>
+                        <input class="sr-only" type="radio" name="week" id={`week-${c.i}`} value={c.week.key}
+                               aria-labelledby={`week-${c.i}-readout`} checked={c.i === opening}/>
+                        <label class:list={["c", {now: c.week.current}]} for={`week-${c.i}`} style={`--i:${c.i}`}
+                               data-week={c.week.key}>
+                            <span class="rl">{c.mark && <i class={`rm ${c.mark}`}></i>}</span>
+                            <span class="up" style={`--h:${c.up}%`}></span>
+                            <span class="ax"></span>
+                            <span class="dn" style={`--h:${c.down}%`}></span>
+                            <span class="rdo" id={`week-${c.i}-readout`}>
+                                <span class="wk">{c.title}</span><span class="sr-only">: </span>
+                                <span class="fig num"><span class="r">{YEAR_SCRUB.ride} <strong>{c.ride}</strong> {YEAR_SCRUB.unit}</span><span
+                                        class="sr-only">, </span><span class="u">{YEAR_SCRUB.run} <strong>{c.run}</strong> {YEAR_SCRUB.unit}</span></span>
+                                {c.week.races.length > 0 && (
+                                        <Fragment><span class="sr-only">. </span><span class="race">{YEAR_SCRUB.race_week} {c.week.races.map((r, k) => (
+                                                <Fragment>{k > 0 && "; "}<strong>{r.event.name}</strong>, {STATE_WORD[r.state]}</Fragment>
+                                        ))}</span></Fragment>
+                                )}
+                                {c.quiet && <Fragment><span class="sr-only">. </span><span class="race">{c.quiet}</span></Fragment>}
+                            </span>
+                        </label>
+                    </Fragment>
+            ))}
+        </div>
+        <span class="sweep" aria-hidden="true" style={`--sel:${opening}`}></span>
+    </div>
+    <span class="rail" aria-hidden="true"><span class="thumb"></span></span>
+    <div class="axl" aria-hidden="true" data-hint={YEAR_SCRUB.hint} data-hint-icon={iconClass(YEAR_SCRUB.hint_icon)}>
+        <span>{monthYear(weeks[0].monday)}</span>
+        <span>{YEAR_SCRUB.axis_end}</span>
+    </div>
+    <div class="step" aria-hidden="true">
+        {columns.map((c) => (
+                <Fragment>
+                    {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}>{YEAR_SCRUB.earlier_week}</label>}
+                    {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}>{YEAR_SCRUB.earlier_race}</label>}
+                    {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.later_race}</label>}
+                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.later_week}</label>}
+                </Fragment>
+        ))}
+    </div>
+    <style is:inline set:html={chipRule}></style>
+</fieldset>
+
+<script>
+    /*
+     * Two behaviours, both only drawing on top of the radios, which stay the control.
+     *
+     * THE DRAW-IN, armed only with motion allowed, plays once when half the chart is in view.
+     * Arming is what hides the bars, so a page whose script never runs shows them in place.
+     *
+     * THE DRAG (plan row H3): a press anywhere on the bars or the rail slides from week to
+     * week, and the rail's thumb sits under the checked one. A mouse press takes no focus, so a
+     * drag ends without an outline; the keyboard path is the radios' own.
+     */
+    const sc = document.getElementById("scrub");
+    const ch = sc?.querySelector<HTMLElement>(".ch");
+    const cols = sc?.querySelector<HTMLElement>(".cols");
+    const rail = sc?.querySelector<HTMLElement>(".rail");
+    const thumb = sc?.querySelector<HTMLElement>(".thumb");
+    if (sc && ch && cols && rail && thumb) {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+            sc.classList.add("armed");
+            const io = new IntersectionObserver((entries) => {
+                if (entries[0].intersectionRatio >= 0.5) {
+                    sc.classList.add("drawn");
+                    io.disconnect();
+                }
+            }, {threshold: [0, 0.5, 1]});
+            io.observe(ch);
+        }
+
+        const labels = [...cols.querySelectorAll<HTMLLabelElement>("label.c")];
+        const input = (l: HTMLLabelElement) => document.getElementById(l.htmlFor) as HTMLInputElement;
+        sc.classList.add("slide");
+        // The hint is written here rather than in the markup: it promises a drag, and only this
+        // script can keep that promise. Its words and mark come from the content module.
+        const axl = sc.querySelector<HTMLElement>(".axl");
+        if (axl?.dataset.hint && axl.firstElementChild) {
+            const hint = document.createElement("span");
+            hint.className = "scrub-hint";
+            const mark = document.createElement("span");
+            mark.className = `${axl.dataset.hintIcon ?? ""} shrink-0`;
+            mark.setAttribute("aria-hidden", "true");
+            hint.append(mark, axl.dataset.hint);
+            axl.firstElementChild.after(hint);
+        }
+        const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
+        let shown = checked();
+        const place = (i: number) => {
+            shown = i;
+            const box = labels[i].getBoundingClientRect();
+            const r = rail.getBoundingClientRect();
+            thumb.style.left = `${box.left + box.width / 2 - r.left}px`;
+        };
+        requestAnimationFrame(() => place(checked()));
+        new ResizeObserver(() => place(shown)).observe(cols);
+        sc.addEventListener("change", () => place(checked()));
+        const at = (x: number) => {
+            let best = 0;
+            let d = Infinity;
+            labels.forEach((l, k) => {
+                const r = l.getBoundingClientRect();
+                const c = Math.abs(x - (r.left + r.width / 2));
+                if (c < d) {
+                    d = c;
+                    best = k;
+                }
+            });
+            return best;
+        };
+        const pick = (i: number) => {
+            const el = input(labels[i]);
+            if (!el.checked) {
+                el.checked = true;
+                el.dispatchEvent(new Event("change", {bubbles: true}));
+            }
+            place(i);
+        };
+        for (const el of [cols, rail]) {
+            el.addEventListener("pointerdown", (e) => {
+                if (e.pointerType === "mouse") e.preventDefault();
+                el.setPointerCapture(e.pointerId);
+                pick(at(e.clientX));
+            });
+            el.addEventListener("pointermove", (e) => {
+                if (el.hasPointerCapture(e.pointerId)) pick(at(e.clientX));
+                else if (e.pointerType === "mouse" && el === cols) place(at(e.clientX));
+            });
+        }
+        cols.addEventListener("pointerleave", (e) => {
+            if (e.pointerType === "mouse" && !cols.hasPointerCapture(e.pointerId)) place(checked());
+        });
+    }
+</script>
+
+<style>
+    .scrub {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        container-type: inline-size;
+    }
+
+    .scrub legend {
+        padding: 0;
+        margin-bottom: 0.6rem;
+    }
+
+    .year-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* the legend in two rows: the bars, then the race marks */
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    .legend::after {
+        content: "";
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin-right: 0.3rem;
+        vertical-align: -1px;
+    }
+
+    .legend .k-ride::before {
+        background: var(--chart-ride);
+    }
+
+    .legend .k-run::before {
+        background: var(--chart-run);
+    }
+
+    .legend .k-fin, .legend .k-out {
+        order: 2;
+    }
+
+    .legend .k-fin::before, .legend .k-out::before {
+        border-radius: 50%;
+        box-sizing: border-box;
+    }
+
+    .legend .k-fin::before {
+        background: var(--text);
+    }
+
+    .legend .k-out::before {
+        border: 1.5px solid var(--text);
+    }
+
+    .ch {
+        position: relative;
+        padding-top: 5.6rem;
+        overflow-x: clip;
+    }
+
+    .cols {
+        display: grid;
+        grid-template-columns: repeat(52, minmax(0, 1fr));
+        gap: 1px;
+        height: 7.5rem;
+        touch-action: pan-y;
+    }
+
+
+    .c {
+        display: grid;
+        grid-template-rows: 0.8rem 1fr 1px 0.55fr;
+        opacity: 0.7;
+        cursor: pointer;
+        transition: opacity 0.12s;
+    }
+
+    .up {
+        display: flex;
+        align-items: flex-end;
+    }
+
+    .dn {
+        display: flex;
+        align-items: flex-start;
+    }
+
+    /* each bar is the cell's own pseudo-element, so the cell holds no empty child box */
+    .up::before, .dn::before {
+        content: "";
+        display: block;
+        width: 100%;
+        height: var(--h);
+    }
+
+    .up::before {
+        background: var(--chart-ride);
+        transform-origin: 50% 100%;
+    }
+
+    .dn::before {
+        background: var(--chart-run);
+        transform-origin: 50% 0;
+    }
+
+    .ax {
+        background: var(--card-border);
+    }
+
+    .rl {
+        display: grid;
+        justify-items: center;
+        align-items: start;
+    }
+
+    /* A race mark is filled only for a finish: the wall's "not earned" outline for the rest. */
+    .rm {
+        display: block;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        box-sizing: border-box;
+    }
+
+    .rm.fin {
+        background: var(--text);
+    }
+
+    .rm.out {
+        border: 1.5px solid var(--text);
+    }
+
+    /* this week, not yet over: the site's "not yet" hairline */
+    .c.now .up {
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border-bottom: 0;
+    }
+
+    .rdo {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 0.2rem 1rem;
+        cursor: default;
+    }
+
+    .rdo .wk {
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .rdo .fig {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+    }
+
+    .rdo .fig strong {
+        font-size: 1.125rem;
+    }
+
+    .rdo .r {
+        color: var(--sport-ride);
+    }
+
+    .rdo .u {
+        color: var(--sport-run);
+    }
+
+    .rdo .race {
+        grid-column: 1 / -1;
+        color: var(--muted);
+    }
+
+    .rdo .race strong {
+        color: var(--text);
+    }
+
+    input:checked + .c {
+        opacity: 1;
+        background: color-mix(in srgb, var(--text) 14%, transparent);
+    }
+
+    input:checked + .c .ax {
+        height: 0.1875rem;
+        margin-top: -0.0625rem;
+        background: var(--text);
+    }
+
+    input:checked + .c .rdo {
+        display: grid;
+    }
+
+    input:focus-visible + .c {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Hover reads exactly the hovered column; the picked one steps back only while another is hovered. */
+    @media (hover: hover) {
+        .cols:has(.c:hover) input:checked + .c:not(:hover) .rdo {
+            display: none;
+        }
+
+        .cols:has(.c:hover) input:checked + .c:not(:hover) {
+            background: none;
+        }
+
+        .cols .c:hover .rdo {
+            display: grid;
+        }
+
+        .cols .c:hover {
+            opacity: 1;
+            background: color-mix(in srgb, var(--text) 14%, transparent);
+        }
+    }
+
+    /* the rail, its thumb and the hint are drawn only once the script can move them */
+    .scrub:not(.slide) .rail {
+        display: none;
+    }
+
+    .rail {
+        position: relative;
+        display: block;
+        height: 1.5rem;
+        margin-top: -0.45rem;
+        color: var(--text);
+        touch-action: pan-y;
+    }
+
+    .rail::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        border-top: 1px solid currentColor;
+        opacity: 0.45;
+    }
+
+    .thumb {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin: -0.375rem 0 0 -0.375rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 0 2px var(--background);
+    }
+
+    @media (hover: hover) {
+        .scrub.slide .rail, .scrub.slide .cols, .scrub.slide .c {
+            cursor: ew-resize;
+        }
+    }
+
+    .axl {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.3rem 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    /* the hint on its own line under the axis, so it never reads as a midpoint date tick;
+       beside it only where the column is wide */
+    .axl :global(.scrub-hint) {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    @media (max-width: 56rem) {
+        .axl :global(.scrub-hint) {
+            order: 3;
+            flex-basis: 100%;
+        }
+    }
+
+    .step {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .step .st {
+        display: none;
+        text-transform: none;
+        letter-spacing: normal;
+        font-size: 0.875rem;
+        padding: 0 0.75rem;
+    }
+
+    .step .st.p {
+        order: 0;
+    }
+
+    .step .st.rc.p {
+        order: 1;
+    }
+
+    .step .st.rc.n {
+        order: 2;
+    }
+
+    .step .st.n:not(.rc) {
+        order: 3;
+    }
+
+    .sweep {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .scrub.armed .up::before, .scrub.armed .dn::before {
+            transform: scaleY(0);
+        }
+
+        .scrub.armed.drawn .up::before, .scrub.armed.drawn .dn::before {
+            animation: bar-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation-delay: calc(var(--i) * 6ms);
+        }
+
+        .scrub.armed.drawn .sweep {
+            display: block;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 7.5rem;
+            pointer-events: none;
+            background: linear-gradient(color-mix(in srgb, var(--text) 30%, transparent), color-mix(in srgb, var(--text) 30%, transparent)) 0 0 / calc(100% / 52) 100% no-repeat;
+            animation: sweep 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+        }
+
+        @keyframes bar-rise {
+            from {
+                transform: scaleY(0);
+            }
+            to {
+                transform: none;
+            }
+        }
+
+        @keyframes sweep {
+            from {
+                transform: none;
+                opacity: 1;
+            }
+            92% {
+                transform: translateX(calc(var(--sel) * 100% / 52));
+                opacity: 1;
+            }
+            to {
+                transform: translateX(calc(var(--sel) * 100% / 52));
+                opacity: 0;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .c {
+            transition: none;
+        }
+    }
+
+    /* a phone: the readout stacks, and the chart leaves room for its three lines above the lane */
+    @container (max-width: 30rem) {
+        .rdo {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ch {
+            padding-top: 7.5rem;
+        }
+    }
+
+    @container (max-width: 16rem) {
+        .ch {
+            padding-top: 14rem;
+        }
+    }
+
+    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21) */
+    @media (max-width: 40rem) {
+        .axl :global(.scrub-hint) {
+            font-size: 1rem;
+        }
+    }
+
+</style>
