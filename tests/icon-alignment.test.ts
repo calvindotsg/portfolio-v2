@@ -237,6 +237,12 @@ describe("an inline icon is centred on its text's cap band", () => {
         return ids * 1e4 + classes * 1e2 + types;
     };
 
+    // THE DECK'S BUTTONS ARE DRAWN ONLY ONCE ITS SCRIPT RUNS, which sets `data-live` on the
+    // block; before that they are `display:none`, so a reader without the script is never
+    // shown two buttons that do nothing. This file reads the cascade statically, so it reads
+    // it in the state the buttons are seen in, or it would sort their glyphs as inline.
+    for (const deck of document.querySelectorAll(".next-event")) deck.setAttribute("data-live", "");
+
     /** Every icon-bearing element in the built page, in document order. */
     type Icon = {el: Element, cls: string, where: string};
     const icons: Icon[] = [...document.querySelectorAll("[class]")]

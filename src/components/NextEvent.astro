@@ -52,11 +52,13 @@ const cards = booked.map((r, i) => {
     <div class="nx-h">
         <h2 class="next-event-label" id="next-event-h">{NEXT_EVENT.heading}</h2>
         {cards.length > 1 && <>
-            <button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack" aria-label={NEXT_EVENT.prev_label}>
+            <button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack">
                 <span class={`${iconClass(NEXT_EVENT.prev_icon)} shrink-0`} aria-hidden="true"></span>
+                <span class="sr-only">{NEXT_EVENT.prev_label}</span>
             </button>
-            <button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack" aria-label={NEXT_EVENT.next_label}>
+            <button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack">
                 <span class={`${iconClass(NEXT_EVENT.next_icon)} shrink-0`} aria-hidden="true"></span>
+                <span class="sr-only">{NEXT_EVENT.next_label}</span>
             </button>
         </>}
     </div>

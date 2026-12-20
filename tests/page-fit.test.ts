@@ -145,6 +145,9 @@ describe("the page may grow taller than the viewport", () => {
         const mm = /^minmax\((.*)\)$/.exec(t);
         if (mm) {
             const parts = trackTokens(mm[1]);
+            // A fraction maximum grows only from its floor, so `minmax(0,1fr)` can clip and
+            // `minmax(auto,1fr)`, which is what a bare `1fr` means, cannot.
+            if (parts.length === 2 && /fr$/.test(parts[1])) return isGrowableTrack(parts[0]) && parts[0] !== parts[1];
             return parts.length === 2 && isGrowableTrack(parts[1]);
         }
         return false;

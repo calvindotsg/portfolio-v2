@@ -10,7 +10,7 @@ import {GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import {raceKm, recordingsOf} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
-import {patchState} from "../src/lib/projection";
+import {bookedEvents, patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
 import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, splitSelectorList, structuralSelector} from "./helpers/css";
@@ -924,25 +924,33 @@ describe("dist/", () => {
      */
     it("heads each destination with the words the control that reaches it wears", () => {
         const home = parseHTML(read("dist/index.html")).document;
-        const controls = [...home.querySelectorAll(".events-link")];
-        // ONE EVENTS CONTROL ON THE HOME PAGE: the next event card's plate, "My events", which
-        // reaches the WHOLE wall. The goal cards that once carried one per sport are gone (the
-        // C2 home page), so the sport walls are no longer reached from `/`; they keep their
-        // pairing wherever else a control reaches them.
+        const design = parseHTML(read("dist/design/index.html")).document;
+        const onHome = [...home.querySelectorAll(".events-link")];
+        // THE HOME PAGE DRAWS THE PLATE ONLY WHEN NOTHING IS BOOKED. While races are booked the
+        // next event block is a deck of cards, each linking to its own bib, and the cards wear
+        // the race's name rather than the wall's heading, so they are not paired here. The plate
+        // is still drawn on `/design` as the control's specimen, in every build, and that one is
+        // read on every day so this gate is never vacuous. The goal cards that once carried one
+        // plate per sport are gone (the C2 home page), so the sport walls are no longer reached
+        // from `/`.
         //
         // `/training` is deliberately NOT paired by this gate. Its link on the home page is a
         // text link reading "Every year, week by week →", the owner's own words (record
         // 7217bc7c, 14 Dec), and the page is headed differently. His words win over the
         // pairing, and the link is not an `.events-link`, so this gate never reads it.
-        expect(controls.length, "no events controls on the home page — this assertion would be vacuous")
-            .toBe(1);
+        expect(onHome.length, "the home page draws the plate exactly when nothing is booked")
+            .toBe(bookedEvents().length === 0 ? 1 : 0);
+        const specimens = [...design.querySelectorAll(".events-link")];
+        expect(specimens.length, "/design draws no events control — this assertion would be vacuous")
+            .toBeGreaterThan(0);
+        const controls = [...onHome, ...specimens];
 
         const headings = new Map<string, string>();
         for (const control of controls) {
             const href = control.getAttribute("href")!;
             const label = (control.textContent ?? "").replace(/\s+/g, " ").trim();
             const page = `dist${href.replace(/\/$/, "")}/index.html`;
-            expect(existsSync(page), `${href} is linked from the home page but ${page} was not built`).toBe(true);
+            expect(existsSync(page), `${href} is linked from the home page or /design but ${page} was not built`).toBe(true);
 
             const doc = parseHTML(read(page)).document;
             expect(
@@ -958,6 +966,35 @@ describe("dist/", () => {
         })).filter((p) => p.h1);
         expect(new Set(all.map((p) => p.h1)).size, `two pages share a heading: ${all.map((p) => `${p.page} "${p.h1}"`).join(", ")}`)
             .toBe(all.length);
+    });
+
+    /**
+     * EACH CARD IN THE NEXT EVENT DECK LANDS ON ITS OWN BIB. A card's href is
+     * `/patches/#<anchor>`, and a fragment that names no id drops the reader at the top
+     * of the wall with no error anywhere, so the target is read off the built wall rather
+     * than trusted. The ids are also held unique on every page, because a repeated id
+     * sends the fragment to whichever one comes first.
+     */
+    it("lands each next event card on an id the wall really carries, and no page repeats an id", () => {
+        const home = parseHTML(read("dist/index.html")).document;
+        const cards = [...home.querySelectorAll(".next-event .track a.ev")];
+        expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
+        for (const card of cards) {
+            const href = card.getAttribute("href") ?? "";
+            const match = /^(\/[^#]*)#(.+)$/.exec(href);
+            expect(match, `the card ${href} carries no fragment`).not.toBeNull();
+            const page = `dist${match![1].replace(/\/$/, "")}/index.html`;
+            expect(existsSync(page), `${href} points at ${page}, which was not built`).toBe(true);
+            const target = parseHTML(read(page)).document.getElementById(decodeURIComponent(match![2]));
+            expect(target, `${href}: no element on ${page} has that id`).not.toBeNull();
+            expect(target!.classList.contains("bib-cell"), `${href} lands on something other than a bib`).toBe(true);
+        }
+
+        for (const page of builtPages()) {
+            const ids = [...parseHTML(read(page)).document.querySelectorAll("[id]")].map((el) => el.id);
+            const repeated = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+            expect(repeated, `${page} repeats an id`).toEqual([]);
+        }
     });
 
     /**
@@ -1603,8 +1640,19 @@ describe("every link on every page says that it is one", () => {
                 && (decl(r.body, "border") ?? decl(r.body, "border-color")) !== undefined,
         );
 
+        // THE NEXT EVENT DECK'S CARD IS A WHOLE-CARD LINK, and it is signified the way the
+        // signed mockup draws it: a hairline box round the card and an arrow after the race's
+        // name. Both are read rather than assumed, for the chip's reason above: the border must
+        // be an unconditional rule in the shipped sheet, and the arrow must be in the card.
+        const cardIsDrawn = parseRules(pageCss(page)).some(
+            (r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])/.test(sel) && !isStateful(sel))
+                && decl(r.body, "border") !== undefined,
+        );
+
         const unsignified = links.filter((a) => {
             if (a.classList.contains("control-cta")) return false;
+            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".next-event .track")
+                && a.querySelector(".go")) return false;
             if (a.classList.contains("text-link")) return false;
             if (chipIsDrawn && a.classList.contains("chip")) return false;
             // An icon-only control: no visible words at all, and its name comes from an sr-only
@@ -1649,7 +1697,7 @@ describe("every link on every page says that it is one", () => {
 
         expect(
             unsignified.map((a) => `${a.getAttribute("href")} "${(a.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 46)}"`),
-            `${page} ships links drawn like static text. A link needs one of: .control-cta, .text-link, `
+            `${page} ships links drawn like static text. A link needs one of: .control-cta, .text-link, a deck card (.ev) with its border and arrow, `
             + "a really-drawn .chip, an sr-only-named icon control, or a .bib-stub-link on a "
             + "bib's .bib-stub. This is the gate whose absence let five links ship unreadable as links",
         ).toEqual([]);
