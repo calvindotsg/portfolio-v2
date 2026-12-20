@@ -580,10 +580,13 @@ describe("prose blocks", () => {
  *
  *   Build, serve `dist/`, and capture `/` in the LIGHT theme, the one the site serves by default,
  *   with a headless Chromium window of 1200x630 at a device scale factor of 4, letting the entrance
- *   animation finish (a virtual-time budget of 3s). Crop the CSS box (0,0)-(600,255), which holds
- *   the Who block with the page's own margin, and DOWNSCALE it, never up, to 1160x493. Composite
- *   it at (20, 69) on a 1200x630 canvas filled with the light `--background`, #FAFAFA. 1200x630 is
- *   the OG aspect ratio and is load-bearing. Encode with `sharp` — already a devDependency — at
+ *   animation finish (a virtual-time budget of 3s). Crop the Who block's own box, measured on the
+ *   page, grown by 24 CSS px on every side; at that width the block is about 422x218 at (48, 24),
+ *   so the crop is near (24,0)-(495,266). A fixed crop is wrong since the home columns went 2:3:
+ *   at 1200px a box wider than the block takes in the year column beside it. DOWNSCALE the crop,
+ *   never up, to fit inside 1160x493 at its own aspect (about 873x493), and composite it centred
+ *   on a 1200x630 canvas filled with the light `--background`, #FAFAFA. 1200x630 is the OG aspect
+ *   ratio and is load-bearing. Encode with `sharp` — already a devDependency — at
  *   `{quality: 82, chromaSubsampling: "4:4:4", mozjpeg: true}`, which lands near 40 KB. 4:4:4
  *   because the subject is UI text and icon edges.
  *
