@@ -232,7 +232,8 @@ export const WELCOME: {
 } = {
     mark_label: "Calvin's mark — its bar is {percent}% full, the average of this year's "
         + "cycling and running goals",
-    portrait_alt: "Calvin smiling and making a peace sign, in a black T-shirt in front of green leaves",
+    portrait_alt: "Calvin laughing as he finishes the Singapore marathon, in a blue race T-shirt, "
+        + "red stadium seats behind him",
     description: [FULL_NAME, "Marathon Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
 }
 

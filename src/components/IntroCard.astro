@@ -65,14 +65,19 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
     }
 
     /* Photo, then the name column. The shadow sits outside the photo's box, so the gap
-       to the name is widened by exactly its offset and the two never touch. */
+       to the name is widened by exactly how far it reaches and the two never touch.
+       A 2px BAND OF PAGE GROUND SITS BETWEEN THE PHOTO AND ITS SHADOW (his 42e91315, 14 Dec):
+       the photo's red stadium seats meet the red shadow, and without the band the two read
+       as one shape. The shadow keeps its 6px; the band adds 2px to its reach. */
     .who-head {
         --photo-shadow: 6px;
+        --photo-gap: 2px;
+        --photo-reach: calc(var(--photo-shadow) + var(--photo-gap));
         display: grid;
         grid-template-columns: 7rem minmax(0, 1fr);
-        column-gap: calc(1rem + var(--photo-shadow));
+        column-gap: calc(1rem + var(--photo-reach));
         align-items: start;
-        margin-bottom: calc(0.5rem + var(--photo-shadow));
+        margin-bottom: calc(0.5rem + var(--photo-reach));
     }
 
     .portrait {
@@ -80,7 +85,8 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         width: 100%;
         height: auto;
         border-radius: 8px;
-        box-shadow: var(--photo-shadow) var(--photo-shadow) 0 var(--shadow);
+        box-shadow: 0 0 0 var(--photo-gap) var(--background),
+            var(--photo-shadow) var(--photo-shadow) 0 var(--photo-gap) var(--shadow);
     }
 
     /* THE TOGGLE SITS IN THE NAME'S OWN ROW (910d36c1: beside the name), not in a third
