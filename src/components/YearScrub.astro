@@ -312,11 +312,21 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
          * given is given to the picked week instead, so the keys go on from there.
          */
         let picked = false;
+        // The pointers whose press the gesture's owner shut out, by id: each one's own click is
+        // cancelled, whichever lifts first (Codex on #410). Only the chart's own presses add or
+        // drop an id. A click carries its pointer's id (MDN: a click is a PointerEvent); one with
+        // none, from an older browser, answers for all of them.
+        const shut = new Set<number>();
         cols.addEventListener("click", (e) => {
-            if (picked && e.detail > 0) {
+            const id = (e as PointerEvent).pointerId;
+            const known = typeof id === "number" && id >= 0;
+            const stray = known ? shut.has(id) : shut.size > 0;
+            if ((picked || stray) && e.detail > 0) {
                 e.preventDefault();
                 input(labels[checked()]).focus({preventScroll: true});
             }
+            if (stray && known) shut.delete(id);
+            else if (stray) shut.clear();
             picked = false;
         }, {capture: true});
         document.addEventListener("pointerdown", () => {
@@ -324,9 +334,17 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         }, {capture: true});
         for (const el of [cols, rail]) {
             el.addEventListener("pointerdown", (e) => {
+                shut.delete(e.pointerId);
                 if (onReadout(e)) return;
                 // a right, middle or pen barrel press opens a menu or a link, never a pick
                 if (e.button !== 0) return;
+                // One pointer owns a gesture until it lifts: a second finger cannot take it over,
+                // and the click that follows a second pointer is cancelled like one after a pick,
+                // or the label it lands on would check its week under the drag (Codex on #410).
+                if (dragging !== undefined || landed) {
+                    shut.add(e.pointerId);
+                    return;
+                }
                 if (e.pointerType !== "mouse") {
                     landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
                     return;
@@ -363,6 +381,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                 pick(at(e.clientX));
             });
             el.addEventListener("pointercancel", (e) => {
+                // a cancelled pointer sends no click, so its id leaves the shut set here
+                shut.delete(e.pointerId);
                 if (dragging === e.pointerId) dragging = undefined;
                 if (landed?.id === e.pointerId) landed = undefined;
                 later();
@@ -472,8 +492,10 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
 
+    /* at 320 a week is about 5px: its own column keeps that width, not the race mark's */
     .c {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: 0.8rem 1fr 1px 0.55fr;
         opacity: 0.7;
         cursor: pointer;
@@ -521,8 +543,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     /* A race mark is filled only for a finish: the wall's "not earned" outline for the rest. */
     .rm {
         display: block;
-        width: 0.5rem;
-        height: 0.5rem;
+        width: min(0.5rem, 100%);
+        aspect-ratio: 1;
         border-radius: 50%;
         box-sizing: border-box;
     }
