@@ -621,6 +621,21 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, k), "pointermove", j * 10 + 5, "touch", 0, 0, 1, 1);
             v.fire(up(v, j + 3), "pointerdown", (j + 3) * 10 + 5, "touch", 0, 0, 1, 2);
             v.fire(up(v, j + 3), "pointerup", (j + 3) * 10 + 5, "touch", 0, 0, 0, 2);
+            // Codex, PR 410 at 0604a78: the ignored pointer's own click must not check its week either
+            v.nativeClick(j + 3);
+            if (v.picked() !== j) return -5;
+            v.fire(up(v, k), "pointermove", (j + 1) * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, k), "pointerup", (j + 1) * 10 + 5, "touch", 0, 0, 0, 1);
+            return v.picked() === j + 1 ? j + 1 : -5;
+        }},
+        // Codex, PR 410 at 0604a78: on a hybrid device, a mouse click on another week during a touch drag
+        {input: "touch", event: "a mouse clicks another week during a drag", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, j + 3), "pointerdown", (j + 3) * 10 + 5, "mouse", 0, 0, 1, 2);
+            v.fire(up(v, j + 3), "pointerup", (j + 3) * 10 + 5, "mouse", 0, 0, 0, 2);
+            v.nativeClick(j + 3);
+            if (v.picked() !== j) return -5;
             v.fire(up(v, k), "pointermove", (j + 1) * 10 + 5, "touch", 0, 0, 1, 1);
             v.fire(up(v, k), "pointerup", (j + 1) * 10 + 5, "touch", 0, 0, 0, 1);
             return v.picked() === j + 1 ? j + 1 : -5;

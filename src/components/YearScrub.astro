@@ -312,23 +312,32 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
          * given is given to the picked week instead, so the keys go on from there.
          */
         let picked = false;
+        // A press the gesture's owner shut out; only the chart's own presses set or clear it.
+        let stray = false;
         cols.addEventListener("click", (e) => {
-            if (picked && e.detail > 0) {
+            if ((picked || stray) && e.detail > 0) {
                 e.preventDefault();
                 input(labels[checked()]).focus({preventScroll: true});
             }
             picked = false;
+            stray = false;
         }, {capture: true});
         document.addEventListener("pointerdown", () => {
             picked = false;
         }, {capture: true});
         for (const el of [cols, rail]) {
             el.addEventListener("pointerdown", (e) => {
+                stray = false;
                 if (onReadout(e)) return;
                 // a right, middle or pen barrel press opens a menu or a link, never a pick
                 if (e.button !== 0) return;
-                // one pointer owns a gesture until it lifts: a second finger cannot take it over
-                if (dragging !== undefined || landed) return;
+                // One pointer owns a gesture until it lifts: a second finger cannot take it over,
+                // and the click that follows a second pointer is cancelled like one after a pick,
+                // or the label it lands on would check its week under the drag (Codex on #410).
+                if (dragging !== undefined || landed) {
+                    stray = true;
+                    return;
+                }
                 if (e.pointerType !== "mouse") {
                     landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
                     return;
