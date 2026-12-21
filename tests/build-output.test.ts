@@ -1,5 +1,5 @@
 import {readFileSync, readdirSync, existsSync} from "node:fs";
-import {parseHTML} from "linkedom";
+import {Event as DomEvent, parseHTML} from "linkedom";
 import sharp from "sharp";
 import {describe, expect, it} from "vitest";
 
@@ -3380,5 +3380,61 @@ describe("a next event card keeps its focus ring and its name inside the card", 
             const name = card.querySelector(".next-event-name")?.textContent?.replace(/\s+/g, " ").trim();
             expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
         });
+    });
+});
+
+describe("the deck's tab stop follows the card on show", () => {
+    /**
+     * A ROVING TAB STOP, SET ONLY BY THE SCRIPT. The Next button scrolls the deck to a card, but
+     * every card kept its place in the tab order, so a reader who then pressed Tab landed on the
+     * FIRST card and the deck scrolled back to it (Codex on #406 at fd322c8). Once scrolling
+     * settles, the card on show is the deck's one tab stop and the rest take -1. The markup
+     * carries no tabindex, so with no script every card is still reached by Tab.
+     *
+     * This runs the shipped module against the shipped markup. Cards are laid out 300px wide
+     * with an 8px gap from the track's left edge, and scrolling the track moves them left.
+     */
+    it("leaves every card in the tab order without the script, and only the card on show with it", () => {
+        const html = read("dist/index.html");
+        const {document, window} = parseHTML(html);
+        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
+        expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
+        expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
+            .toBe(0);
+        if (cards.length < 2) return;
+
+        const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+            .map((m) => m[1]).find((s) => s.includes(".next-event"));
+        if (src === undefined) throw new Error("the deck's script is not inlined in dist/index.html");
+        const track = document.querySelector<HTMLElement>(".next-event .track")!;
+        const [CARD, GAP] = [300, 8];
+        let scrollLeft = 0;
+        Object.defineProperty(track, "scrollLeft", {get: () => scrollLeft, set: (v: number) => void (scrollLeft = v)});
+        Object.defineProperty(track, "clientWidth", {value: CARD});
+        Object.defineProperty(track, "scrollWidth", {value: cards.length * (CARD + GAP) - GAP});
+        track.getBoundingClientRect = () => ({left: 0, width: CARD}) as DOMRect;
+        track.scrollBy = ((o: {left: number}) => {
+            scrollLeft = Math.max(0, Math.min(scrollLeft + o.left, track.scrollWidth - CARD));
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        }) as never;
+        cards.forEach((c, i) => {
+            c.getBoundingClientRect = () => ({left: i * (CARD + GAP) - scrollLeft, width: CARD}) as DOMRect;
+        });
+        class Quiet {
+            observe() {}
+        }
+        new Function("document", "window", "ResizeObserver", "getComputedStyle", "setTimeout", "clearTimeout", src)(
+            document, window, Quiet, () => ({columnGap: `${GAP}px`}), (f: () => void) => f(), () => {});
+
+        const stops = () => cards.map((c) => c.getAttribute("tabindex"));
+        const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
+        expect(stops(), "on load, the first card is the deck's one tab stop").toEqual(only(0));
+        const next = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="1"]')!;
+        const back = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="-1"]')!;
+        next.dispatchEvent(new DomEvent("click") as unknown as Event);
+        expect(stops(), "after Next, Tab still goes to the first card and scrolls the deck back").toEqual(only(1));
+        back.dispatchEvent(new DomEvent("click") as unknown as Event);
+        expect(stops(), "after Back, the first card is the tab stop again").toEqual(only(0));
     });
 });

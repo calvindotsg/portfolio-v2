@@ -101,15 +101,38 @@ const cards = booked.map((r, i) => {
                 button.setAttribute("aria-disabled", String(back ? track.scrollLeft <= 2 : track.scrollLeft >= max));
             }
         };
+        /* The card on show is the deck's one keyboard stop, so moving focus on after Next reaches
+           that card rather than the first one, which scrolled the deck back (Codex on #406). The
+           markup sets no tabindex: with no script, the keyboard reaches every card. */
+        const cards = [...track.children] as HTMLElement[];
+        const rove = (): void => {
+            const edge = track.getBoundingClientRect().left;
+            const away = cards.map((card) => Math.abs(card.getBoundingClientRect().left - edge));
+            const shown = away.indexOf(Math.min(...away));
+            cards.forEach((card, i) => card.setAttribute("tabindex", i === shown ? "0" : "-1"));
+        };
+        let settle: ReturnType<typeof setTimeout> | undefined;
+        const settled = (): void => {
+            clearTimeout(settle);
+            settle = setTimeout(rove, 150);
+        };
         track.closest(".next-event")?.setAttribute("data-live", "");
         for (const button of buttons) {
             button.addEventListener("click", () => {
                 if (button.getAttribute("aria-disabled") !== "true") track.scrollBy({left: Number(button.dataset.dir) * step()});
             });
         }
-        track.addEventListener("scroll", update, {passive: true});
-        new ResizeObserver(update).observe(track);
+        track.addEventListener("scroll", () => {
+            update();
+            settled();
+        }, {passive: true});
+        track.addEventListener("scrollend", rove);
+        new ResizeObserver(() => {
+            update();
+            rove();
+        }).observe(track);
         update();
+        rove();
     }
 </script>
 
