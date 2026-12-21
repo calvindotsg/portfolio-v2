@@ -3421,6 +3421,22 @@ describe("the deck's tab stop follows the card on show", () => {
         cards.forEach((c, i) => {
             c.getBoundingClientRect = () => ({left: i * (CARD + GAP) - scrollLeft, width: CARD}) as DOMRect;
         });
+        // linkedom keeps no focus: `focus()` moves this one, and a scroll it asked for is recorded
+        let active: Element | null = document.body;
+        const scrolledBy: Element[] = [];
+        Object.defineProperty(document, "activeElement", {get: () => active});
+        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>(".next-event .dk")]) {
+            el.focus = ((o?: {preventScroll?: boolean}) => {
+                active = el;
+                if (!o?.preventScroll) scrolledBy.push(el);
+            }) as never;
+        }
+        // an arrow key or a trackpad on the track: it scrolls, and focus stays where it was
+        const swipe = (to: number) => {
+            scrollLeft = to * (CARD + GAP);
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
         class Quiet {
             observe() {}
         }
@@ -3436,5 +3452,27 @@ describe("the deck's tab stop follows the card on show", () => {
         expect(stops(), "after Next, Tab still goes to the first card and scrolls the deck back").toEqual(only(1));
         back.dispatchEvent(new DomEvent("click") as unknown as Event);
         expect(stops(), "after Back, the first card is the tab stop again").toEqual(only(0));
+
+        /*
+         * FOCUS FOLLOWS THE CARD ON SHOW, BUT ONLY FROM A CARD (Codex on #406 at 7a8d5dd). With a
+         * card focused, scrolling the track left focus on a card now out of view: no mark on
+         * screen, and Enter opened a race the reader could not see. Focus on the track or on a
+         * button is the reader's own place and stays put.
+         */
+        // named rather than compared as elements: a failing diff of two linkedom nodes overflows the stack
+        const focused = () => (active === track ? "track" : active === next ? "next" : active === back ? "back"
+            : cards.includes(active as HTMLElement) ? `card ${cards.indexOf(active as HTMLElement) + 1}` : String(active?.tagName));
+        cards[0]!.focus();
+        scrolledBy.length = 0;
+        swipe(1);
+        expect(focused(), "a focused card scrolled out of view kept the focus").toBe("card 2");
+        expect(scrolledBy.length, "moving focus to the card on show scrolled the page").toBe(0);
+        track.focus();
+        swipe(0);
+        expect(focused(), "focus on the track itself moved").toBe("track");
+        next.focus();
+        next.dispatchEvent(new DomEvent("click") as unknown as Event);
+        expect(focused(), "focus on Next moved off the button").toBe("next");
+        expect(stops(), "after Next, the card on show is the tab stop").toEqual(only(1));
     });
 });

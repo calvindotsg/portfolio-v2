@@ -110,6 +110,11 @@ const cards = booked.map((r, i) => {
             const away = cards.map((card) => Math.abs(card.getBoundingClientRect().left - edge));
             const shown = away.indexOf(Math.min(...away));
             cards.forEach((card, i) => card.setAttribute("tabindex", i === shown ? "0" : "-1"));
+            // Focus on a card follows the card on show, or it would sit unseen on one scrolled
+            // away and Enter would open that race (Codex on #406). On the track or a button it
+            // is the reader's own place, and stays.
+            const focused = document.activeElement;
+            if (focused !== cards[shown] && cards.includes(focused as HTMLElement)) cards[shown]?.focus({preventScroll: true});
         };
         let settle: ReturnType<typeof setTimeout> | undefined;
         const settled = (): void => {
