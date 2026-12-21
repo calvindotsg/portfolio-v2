@@ -1,0 +1,823 @@
+---
+/**
+ * THE LAST 52 WEEKS: one column a week, ride up and run down, the races on a lane above.
+ *
+ * His pick "Scrub the year" (record 2fc54e52), drawn as the signed home mockup v12b (sign-off
+ * 501b9bed). Plan section 10 of the design orchestration is the argument; what is below is
+ * only what the markup cannot say.
+ *
+ * THE CONTROL IS A FIELDSET OF 52 RADIOS, and everything else is a drawing of which one is
+ * checked. A reader with a keyboard or a screen reader moves through the weeks with the arrow
+ * keys and hears each week's readout as the radio's name (`aria-labelledby`, never the
+ * `<label>` text, because the step chips are labels for the same radios and a label's text
+ * joins the name of the control it is for). With no script the chart still works: a press on
+ * a column, or on a chip, checks that week's radio, and CSS shows its readout.
+ *
+ * THE STEP CHIPS ARE CSS ONLY. Each week has its own Earlier/Later week chip and its own
+ * Earlier/Later race chip, and one generated `:has()` rule shows the ones that belong to the
+ * checked week. A chip with nowhere to go is not drawn at all, rather than drawn disabled. They
+ * are `aria-hidden`: the radio group already does what they do, by its own keys.
+ *
+ * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THE LEGEND SAYS SO FIRST. A
+ * ride week runs to ten times a run week, so one shared scale would flatten every run bar
+ * into the axis. The legend states each maximum before the reader meets a bar (the Data
+ * Visualization rule in `src/content/design.ts`).
+ *
+ * THE DRAW-IN IS THE PAGE'S ONE AUTHORED MOMENT (his 2f766840): once, when half the chart is
+ * in view, ending with a sweep onto the opening week. It exists only under
+ * `prefers-reduced-motion: no-preference`, and a page with no script draws the bars in place,
+ * because the script is what arms it.
+ */
+import {PATCHES} from "../content/races";
+import {YEAR_SCRUB} from "../content/home";
+import {iconClass} from "../lib/icons";
+import {kmFromMetres} from "../lib/race";
+import {monthYear, scrubOpening, scrubWeeks, weekSpan} from "../lib/season";
+import type {PatchState} from "../lib/projection";
+
+const WEEKS_DRAWN = 52;
+const weeks = scrubWeeks(WEEKS_DRAWN);
+const opening = scrubOpening(weeks);
+
+const busiest = (metres: number[]) => Math.max(0, ...metres);
+const rideMax = busiest(weeks.map((w) => w.ride_metres));
+const runMax = busiest(weeks.map((w) => w.run_metres));
+const height = (metres: number, max: number) => (max === 0 ? 0 : (metres / max) * 100).toFixed(1);
+// The readout prints a tenth of a kilometre, floored as `kmFromMetres` floors: a week is
+// never shown longer than it was.
+const tenths = (metres: number) => (Math.floor(kmFromMetres(metres) * 10 + 1e-9) / 10).toFixed(1);
+
+const STATE_WORD: Record<PatchState, string> = {
+    finished: YEAR_SCRUB.finished,
+    booked: PATCHES.booked_label,
+    dnf: PATCHES.dnf_result,
+    cancelled: PATCHES.cancelled_label,
+};
+
+const raceWeeks = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
+const columns = weeks.map((w, i) => {
+    const dates = weekSpan(w.monday, w.sunday, YEAR_SCRUB.dates);
+    const trained = w.ride_metres + w.run_metres > 0;
+    return {
+        i,
+        week: w,
+        title: (w.current ? YEAR_SCRUB.this_week : YEAR_SCRUB.week.replace("{n}", String(w.number))).replace("{dates}", dates),
+        ride: tenths(w.ride_metres),
+        run: tenths(w.run_metres),
+        up: height(w.ride_metres, rideMax),
+        down: height(w.run_metres, runMax),
+        mark: w.races.length === 0 ? null : w.races.some((r) => r.state === "finished") ? "fin" : "out",
+        quiet: w.races.length > 0 || trained ? null : w.current ? YEAR_SCRUB.nothing_yet : YEAR_SCRUB.rest_week,
+        earlierRace: [...raceWeeks].reverse().find((k) => k < i),
+        laterRace: raceWeeks.find((k) => k > i),
+    };
+});
+
+// One rule shows the chips of the checked week; built here because it names every week.
+const chipRule = columns.flatMap((c) => [
+    c.i > 0 ? `p${c.i}` : null,
+    c.i < weeks.length - 1 ? `n${c.i}` : null,
+    c.earlierRace !== undefined ? `rp${c.i}` : null,
+    c.laterRace !== undefined ? `rn${c.i}` : null,
+].filter((k) => k !== null).map((k) => `.scrub:has(#week-${c.i}:checked) .${k}`)).join(",") + "{display:inline-flex}";
+
+/*
+ * THE ROOM ABOVE THE BARS WITH NO SCRIPT. The script measures the tallest readout; a page whose
+ * script never ran has only this, worked out here from the longest text of every week, one band
+ * of container width at a time (rem, so it grows with the reader's text). It is deliberately
+ * generous: each band is estimated at its narrowest width, with a wide letter and a tall line,
+ * because too little room is text over the legend and too much is only space.
+ */
+const EM_PER_CHAR = 0.62;
+const lines = (chars: number, size: number, width: number) => Math.max(1, Math.ceil((chars * EM_PER_CHAR * size) / width));
+const readoutRem = (width: number) => Math.max(...columns.map((c) => {
+    const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
+    const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
+    const figRows = ride + run + 1 <= width ? 1 : Math.ceil(ride / width) + Math.ceil(run / width);
+    const race = c.week.races.length > 0
+        ? `${YEAR_SCRUB.race_week} ${c.week.races.map((r) => `${r.event.name}, ${STATE_WORD[r.state]}`).join("; ")}`
+        : c.quiet ?? "";
+    return lines(c.title.length, 1.25, width) * 1.25 * 1.15 + 0.2 + figRows * 1.125 * 1.5
+        + (race ? 0.2 + lines(race.length, 1, width) * 1.5 : 0);
+}));
+const noScriptRoom = (base: number, width: number) =>
+    `.scrub:not(.slide) .ch{--room:max(${base}rem,${Math.ceil(readoutRem(width) * 10) / 10}rem)}`;
+const BANDS = [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8];
+const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width:${w}rem){${noScriptRoom(w > 16 ? 7.5 : 14, w - 2)}}`).join("");
+---
+<fieldset class="scrub" id="scrub" data-moment="chart draw-in (2f766840)">
+    <legend class="year-label">{YEAR_SCRUB.heading}</legend>
+    <div class="legend" aria-hidden="true">
+        <span class="k-ride">{YEAR_SCRUB.legend_ride.replace("{max}", String(Math.ceil(kmFromMetres(rideMax))))}</span>
+        <span class="k-run">{YEAR_SCRUB.legend_run.replace("{max}", String(Math.ceil(kmFromMetres(runMax))))}</span>
+        <span class="k-fin">{YEAR_SCRUB.legend_finished}</span>
+        <span class="k-out">{YEAR_SCRUB.legend_not_earned}</span>
+    </div>
+    <div class="ch">
+        <div class="cols">
+            {columns.map((c) => (
+                    <Fragment>
+                        <input class="sr-only" type="radio" name="week" id={`week-${c.i}`} value={c.week.key}
+                               aria-labelledby={`week-${c.i}-readout`} checked={c.i === opening}/>
+                        <label class:list={["c", {now: c.week.current}]} for={`week-${c.i}`} style={`--i:${c.i}`}
+                               data-week={c.week.key}>
+                            <span class="rl">{c.mark && <i class={`rm ${c.mark}`}></i>}</span>
+                            <span class="up" style={`--h:${c.up}%`}></span>
+                            <span class="ax"></span>
+                            <span class="dn" style={`--h:${c.down}%`}></span>
+                            <span class="rdo" id={`week-${c.i}-readout`}>
+                                <span class="wk">{c.title}</span><span class="sr-only">: </span>
+                                <span class="fig num"><span class="r">{YEAR_SCRUB.ride} <strong>{c.ride}</strong> {YEAR_SCRUB.unit}</span><span
+                                        class="sr-only">, </span><span class="u">{YEAR_SCRUB.run} <strong>{c.run}</strong> {YEAR_SCRUB.unit}</span></span>
+                                {c.week.races.length > 0 && (
+                                        <Fragment><span class="sr-only">. </span><span class="race">{YEAR_SCRUB.race_week} {c.week.races.map((r, k) => (
+                                                <Fragment>{k > 0 && "; "}<strong>{r.event.name}</strong>, {STATE_WORD[r.state]}</Fragment>
+                                        ))}</span></Fragment>
+                                )}
+                                {c.quiet && <Fragment><span class="sr-only">. </span><span class="race">{c.quiet}</span></Fragment>}
+                            </span>
+                        </label>
+                    </Fragment>
+            ))}
+        </div>
+        <span class="sweep" aria-hidden="true" style={`--sel:${opening}`}></span>
+    </div>
+    <span class="rail" aria-hidden="true"><span class="thumb"></span></span>
+    <div class="axl" aria-hidden="true" data-hint={YEAR_SCRUB.hint} data-hint-icon={iconClass(YEAR_SCRUB.hint_icon)}>
+        <span>{monthYear(weeks[0].monday)}</span>
+        <span>{YEAR_SCRUB.axis_end}</span>
+    </div>
+    <div class="step" aria-hidden="true">
+        {columns.map((c) => (
+                <Fragment>
+                    {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}>{YEAR_SCRUB.earlier_week}</label>}
+                    {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}>{YEAR_SCRUB.earlier_race}</label>}
+                    {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.later_race}</label>}
+                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.later_week}</label>}
+                </Fragment>
+        ))}
+    </div>
+    <style is:inline set:html={chipRule + roomRule}></style>
+</fieldset>
+
+<script>
+    /*
+     * Two behaviours, both only drawing on top of the radios, which stay the control.
+     *
+     * THE DRAW-IN, armed only with motion allowed, plays once when half the chart is in view.
+     * Arming is what hides the bars, so a page whose script never runs shows them in place.
+     *
+     * THE DRAG (plan row H3): a press anywhere on the bars or the rail slides from week to
+     * week, and the rail's thumb sits under the checked one. A mouse press takes no focus, so a
+     * drag ends without an outline; the keyboard path is the radios' own.
+     */
+    const sc = document.getElementById("scrub");
+    const ch = sc?.querySelector<HTMLElement>(".ch");
+    const cols = sc?.querySelector<HTMLElement>(".cols");
+    const rail = sc?.querySelector<HTMLElement>(".rail");
+    const thumb = sc?.querySelector<HTMLElement>(".thumb");
+    if (sc && ch && cols && rail && thumb) {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+            sc.classList.add("armed");
+            // Half the chart, or half the screen when the chart is taller than that: a chart over
+            // twice the viewport's height (large text, high zoom, a landscape phone) never shows
+            // half of itself at once, and arming would leave its bars at zero (Codex, PR 405).
+            const io = new IntersectionObserver((entries) => {
+                const e = entries[0];
+                const screen = e.rootBounds?.height ?? innerHeight;
+                if (e.intersectionRect.height >= Math.min(e.boundingClientRect.height, screen) / 2) {
+                    sc.classList.add("drawn");
+                    io.disconnect();
+                }
+            }, {threshold: Array.from({length: 21}, (_, k) => k / 20)});
+            io.observe(ch);
+        }
+
+        const labels = [...cols.querySelectorAll<HTMLLabelElement>("label.c")];
+        const input = (l: HTMLLabelElement) => document.getElementById(l.htmlFor) as HTMLInputElement;
+        sc.classList.add("slide");
+        // The hint is written here rather than in the markup: it promises a drag, and only this
+        // script can keep that promise. Its words and mark come from the content module.
+        const axl = sc.querySelector<HTMLElement>(".axl");
+        if (axl?.dataset.hint && axl.firstElementChild) {
+            const hint = document.createElement("span");
+            hint.className = "scrub-hint";
+            const mark = document.createElement("span");
+            mark.className = `${axl.dataset.hintIcon ?? ""} shrink-0`;
+            mark.setAttribute("aria-hidden", "true");
+            hint.append(mark, axl.dataset.hint);
+            axl.firstElementChild.after(hint);
+        }
+        const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
+        // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
+        const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
+        // THE WEEK THE READOUT SHOWS, worked out the way the CSS works it out, so the thumb can
+        // never say another: the keys' pick while they hold one; else the LABEL under the pointer
+        // (a mouse or a pen alike), only where the primary input can hover (the CSS preview sits
+        // behind the same query); else the pick. Over the 1px gap between two columns no label is hovered.
+        const canHover = matchMedia("(hover: hover)");
+        const active = () => {
+            if (keyed()) return checked();
+            const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
+            return i >= 0 ? i : checked();
+        };
+        /*
+         * THE ONE PATH TO THE THUMB. The readout is CSS, drawn from the checked radio, `:hover` and
+         * `:focus-visible`; the thumb is `render`, drawn from `active`, which reads the same three.
+         * So every event that can change one of them calls `render` and nothing else writes the
+         * thumb. `later` waits a frame, for the events the browser sends before it has moved
+         * `:hover`: a pointer crossing a boundary, and a page scrolled under a still pointer.
+         */
+        const render = () => {
+            const box = labels[active()].getBoundingClientRect();
+            const r = rail.getBoundingClientRect();
+            thumb.style.left = `${box.left + box.width / 2 - r.left}px`;
+        };
+        const later = () => requestAnimationFrame(render);
+        later();
+        sc.addEventListener("change", render);
+        const at = (x: number) => {
+            let best = 0;
+            let d = Infinity;
+            labels.forEach((l, k) => {
+                const r = l.getBoundingClientRect();
+                const c = Math.abs(x - (r.left + r.width / 2));
+                if (c < d) {
+                    d = c;
+                    best = k;
+                }
+            });
+            return best;
+        };
+        const pick = (i: number) => {
+            const el = input(labels[i]);
+            if (!el.checked) {
+                el.checked = true;
+                el.dispatchEvent(new Event("change", {bubbles: true}));
+            }
+            // a mouse press takes no focus, so where the keys hold a week, focus follows the pick:
+            // the next arrow key steps from the week the reader dragged to (Codex, PR 405)
+            const f = document.activeElement;
+            if (f && f !== el && cols.contains(f)) el.focus({preventScroll: true});
+            render();
+        };
+        // The readout sits inside a column but spans the chart above the bars, so a press on it
+        // says nothing about which week is under the pointer: it is left to the label.
+        const onReadout = (e: PointerEvent) => (e.target as Element | null)?.closest?.(".rdo") != null;
+        // THE ROOM ABOVE THE BARS is the tallest readout's height, measured with every readout laid
+        // out at once, unseen and freed from the room it is drawn in, so a narrower readout can give room back.
+        const readouts = labels.map((l) => l.querySelector<HTMLElement>(".rdo")!);
+        const reserve = () => {
+            for (const r of readouts) r.style.cssText = "display:grid;visibility:hidden;min-height:0";
+            const tallest = Math.max(0, ...readouts.map((r) => r.getBoundingClientRect().height));
+            for (const r of readouts) r.style.cssText = "";
+            ch.style.setProperty("--rdo-h", `${Math.ceil(tallest)}px`);
+        };
+        reserve();
+        document.fonts?.ready.then(() => {
+            reserve();
+            render();
+        });
+        // a new chart width moves the columns under a still pointer and rewraps every readout
+        new ResizeObserver(() => {
+            reserve();
+            render();
+        }).observe(cols);
+        window.addEventListener("scroll", later, {passive: true});
+        // :focus-visible can turn on or off with focus kept: a key pressed after a chip click gave
+        // a radio focus, or a pointer pressed elsewhere. A page shown again may sit under a moved pointer.
+        document.addEventListener("keydown", later, {capture: true});
+        document.addEventListener("pointerdown", later, {capture: true});
+        document.addEventListener("visibilitychange", later);
+        window.addEventListener("pageshow", later);
+        // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
+        // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
+        let dragging: number | undefined;
+        const grab = (el: HTMLElement, e: PointerEvent) => {
+            dragging = e.pointerId;
+            el.setPointerCapture(e.pointerId);
+            pick(at(e.clientX));
+        };
+        // A touch or a pen may be the start of a vertical scroll, which the chart's `pan-y`
+        // hands to the browser (it then sends pointercancel). So it picks nothing on landing:
+        // a lift where it landed is a tap, and a move mostly sideways is a drag.
+        const SLOP = 8;
+        let landed: {id: number; x: number; y: number} | undefined;
+        /*
+         * ONE PATH OWNS A TOUCH'S PICK. The browser follows a tap with its own click, held on the
+         * label the touch LANDED on, which would check that week again; on a narrow phone a week
+         * is narrower than the slop, so the lift is often over the next one. So the click after a
+         * pick this script made is cancelled, and a click a key made (`detail` 0) never is. The
+         * next press clears the flag, whether or not a click came. The focus the label would have
+         * given is given to the picked week instead, so the keys go on from there.
+         */
+        let picked = false;
+        cols.addEventListener("click", (e) => {
+            if (picked && e.detail > 0) {
+                e.preventDefault();
+                input(labels[checked()]).focus({preventScroll: true});
+            }
+            picked = false;
+        }, {capture: true});
+        document.addEventListener("pointerdown", () => {
+            picked = false;
+        }, {capture: true});
+        for (const el of [cols, rail]) {
+            el.addEventListener("pointerdown", (e) => {
+                if (onReadout(e)) return;
+                // a right, middle or pen barrel press opens a menu or a link, never a pick
+                if (e.button !== 0) return;
+                if (e.pointerType !== "mouse") {
+                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
+                    return;
+                }
+                e.preventDefault();
+                grab(el, e);
+            });
+            el.addEventListener("pointermove", (e) => {
+                if (dragging === e.pointerId) {
+                    // pointerup waits for the LAST button: the primary lifting ends the drag
+                    if (e.pointerType === "mouse" && (e.buttons & 1) === 0) dragging = undefined;
+                    else pick(at(e.clientX));
+                    return;
+                }
+                if (landed?.id === e.pointerId) {
+                    const dx = Math.abs(e.clientX - landed.x);
+                    const dy = Math.abs(e.clientY - landed.y);
+                    if (dx > SLOP && dx > dy) {
+                        landed = undefined;
+                        grab(el, e);
+                    } else if (dy > SLOP) landed = undefined;
+                    return;
+                }
+                render();
+            });
+            el.addEventListener("pointerover", later);
+            el.addEventListener("pointerout", later);
+            // The lift is a pick for a drag as much as for a tap: it can land past the last move.
+            el.addEventListener("pointerup", (e) => {
+                if (dragging !== e.pointerId && landed?.id !== e.pointerId) return;
+                dragging = undefined;
+                landed = undefined;
+                if (e.pointerType !== "mouse") picked = true;
+                pick(at(e.clientX));
+            });
+            el.addEventListener("pointercancel", (e) => {
+                if (dragging === e.pointerId) dragging = undefined;
+                if (landed?.id === e.pointerId) landed = undefined;
+                later();
+            });
+        }
+        // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
+        // leave the thumb goes back to whatever the readout now shows.
+        cols.addEventListener("focusin", render);
+        cols.addEventListener("focusout", render);
+    }
+</script>
+
+<style>
+    .scrub {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        container-type: inline-size;
+    }
+
+    .scrub legend {
+        padding: 0;
+        margin: 0;
+    }
+
+    .year-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* the legend in two rows: the bars, then the race marks */
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    .legend::after {
+        content: "";
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin-right: 0.3rem;
+        vertical-align: -1px;
+    }
+
+    .legend .k-ride::before {
+        background: var(--chart-ride);
+    }
+
+    .legend .k-run::before {
+        background: var(--chart-run);
+    }
+
+    .legend .k-fin, .legend .k-out {
+        order: 2;
+    }
+
+    .legend .k-fin::before, .legend .k-out::before {
+        border-radius: 50%;
+        box-sizing: border-box;
+    }
+
+    .legend .k-fin::before {
+        background: var(--text);
+    }
+
+    .legend .k-out::before {
+        border: 1.5px solid var(--text);
+    }
+
+    /*
+     * The room above the bars: the design's height, or the tallest readout's where the script has
+     * measured a taller one (a long race name on a narrow phone).
+     */
+    .ch {
+        --room: max(5.6rem, var(--rdo-h, 0px));
+        position: relative;
+        padding-top: var(--room);
+        overflow-x: clip;
+    }
+
+    .cols {
+        display: grid;
+        grid-template-columns: repeat(52, minmax(0, 1fr));
+        gap: 1px;
+        height: 7.5rem;
+        touch-action: pan-y pinch-zoom;
+    }
+
+
+    .c {
+        display: grid;
+        grid-template-rows: 0.8rem 1fr 1px 0.55fr;
+        opacity: 0.7;
+        cursor: pointer;
+        transition: opacity 0.12s;
+    }
+
+    .up {
+        display: flex;
+        align-items: flex-end;
+    }
+
+    .dn {
+        display: flex;
+        align-items: flex-start;
+    }
+
+    /* each bar is the cell's own pseudo-element, so the cell holds no empty child box */
+    .up::before, .dn::before {
+        content: "";
+        display: block;
+        width: 100%;
+        height: var(--h);
+    }
+
+    .up::before {
+        background: var(--chart-ride);
+        transform-origin: 50% 100%;
+    }
+
+    .dn::before {
+        background: var(--chart-run);
+        transform-origin: 50% 0;
+    }
+
+    .ax {
+        background: var(--card-border);
+    }
+
+    .rl {
+        display: grid;
+        justify-items: center;
+        align-items: start;
+    }
+
+    /* A race mark is filled only for a finish: the wall's "not earned" outline for the rest. */
+    .rm {
+        display: block;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        box-sizing: border-box;
+    }
+
+    .rm.fin {
+        background: var(--text);
+    }
+
+    .rm.out {
+        border: 1.5px solid var(--text);
+    }
+
+    /* this week, not yet over: the site's "not yet" hairline */
+    .c.now .up {
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border-bottom: 0;
+    }
+
+    /*
+     * The readout hangs from the bars' top and fills the room down from its top edge, so text
+     * longer than the room, with no script to measure it, rises over the legend rather than
+     * covering the bars. Only its text takes a press, as when it held no more than its text.
+     */
+    .rdo {
+        display: none;
+        position: absolute;
+        bottom: 7.5rem;
+        left: 0;
+        right: 0;
+        min-height: var(--room);
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
+        align-items: end;
+        gap: 0.2rem 1rem;
+        cursor: default;
+        pointer-events: none;
+    }
+
+    .rdo > * {
+        pointer-events: auto;
+    }
+
+    .rdo .wk {
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .rdo .fig {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+    }
+
+    .rdo .fig strong {
+        font-size: 1.125rem;
+    }
+
+    .rdo .r {
+        color: var(--sport-ride);
+    }
+
+    .rdo .u {
+        color: var(--sport-run);
+    }
+
+    .rdo .race {
+        grid-column: 1 / -1;
+        color: var(--muted);
+    }
+
+    .rdo .race strong {
+        color: var(--text);
+    }
+
+    input:checked + .c {
+        opacity: 1;
+        background: color-mix(in srgb, var(--text) 14%, transparent);
+    }
+
+    input:checked + .c .ax {
+        height: 0.1875rem;
+        margin-top: -0.0625rem;
+        background: var(--text);
+    }
+
+    input:checked + .c .rdo {
+        display: grid;
+    }
+
+    input:focus-visible + .c {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /*
+     * Hover reads exactly the hovered column; the picked one steps back only while another is hovered.
+     * Not while a week has keyboard focus: a mouse resting on a column would otherwise keep its
+     * figures up while the arrow keys move the pick (Codex, PR 405).
+     */
+    @media (hover: hover) {
+        .cols:not(:has(:focus-visible)):has(.c:hover) input:checked + .c:not(:hover) .rdo {
+            display: none;
+        }
+
+        .cols:not(:has(:focus-visible)):has(.c:hover) input:checked + .c:not(:hover) {
+            background: none;
+        }
+
+        .cols:not(:has(:focus-visible)) .c:hover .rdo {
+            display: grid;
+        }
+
+        .cols:not(:has(:focus-visible)) .c:hover {
+            opacity: 1;
+            background: color-mix(in srgb, var(--text) 14%, transparent);
+        }
+    }
+
+    /* the rail, its thumb and the hint are drawn only once the script can move them */
+    .scrub:not(.slide) .rail {
+        display: none;
+    }
+
+    .rail {
+        position: relative;
+        display: block;
+        height: 1.5rem;
+        margin-top: -0.45rem;
+        color: var(--text);
+        touch-action: pan-y pinch-zoom;
+    }
+
+    .rail::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        border-top: 1px solid currentColor;
+        opacity: 0.45;
+    }
+
+    .thumb {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin: -0.375rem 0 0 -0.375rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 0 2px var(--background);
+    }
+
+    @media (hover: hover) {
+        .scrub.slide .rail, .scrub.slide .cols, .scrub.slide .c {
+            cursor: ew-resize;
+        }
+    }
+
+    .axl {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.3rem 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    /* the hint on its own line under the axis, so it never reads as a midpoint date tick;
+       beside it only where the column is wide */
+    .axl :global(.scrub-hint) {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    @media (max-width: 56rem) {
+        .axl :global(.scrub-hint) {
+            order: 3;
+            flex-basis: 100%;
+        }
+    }
+
+    .step {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .step .st {
+        display: none;
+        text-transform: none;
+        letter-spacing: normal;
+        font-size: 0.875rem;
+        padding: 0 0.75rem;
+    }
+
+    .step .st.p {
+        order: 0;
+    }
+
+    .step .st.rc.p {
+        order: 1;
+    }
+
+    .step .st.rc.n {
+        order: 2;
+    }
+
+    .step .st.n:not(.rc) {
+        order: 3;
+    }
+
+    .sweep {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .scrub.armed .up::before, .scrub.armed .dn::before {
+            transform: scaleY(0);
+        }
+
+        .scrub.armed.drawn .up::before, .scrub.armed.drawn .dn::before {
+            animation: bar-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation-delay: calc(var(--i) * 6ms);
+        }
+
+        .scrub.armed.drawn .sweep {
+            display: block;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 7.5rem;
+            pointer-events: none;
+            background: linear-gradient(color-mix(in srgb, var(--text) 30%, transparent), color-mix(in srgb, var(--text) 30%, transparent)) 0 0 / calc(100% / 52) 100% no-repeat;
+            animation: sweep 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+        }
+
+        @keyframes bar-rise {
+            from {
+                transform: scaleY(0);
+            }
+            to {
+                transform: none;
+            }
+        }
+
+        @keyframes sweep {
+            from {
+                transform: none;
+                opacity: 1;
+            }
+            92% {
+                transform: translateX(calc(var(--sel) * 100% / 52));
+                opacity: 1;
+            }
+            to {
+                transform: translateX(calc(var(--sel) * 100% / 52));
+                opacity: 0;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .c {
+            transition: none;
+        }
+    }
+
+    /* a phone: the readout stacks, and the chart leaves room for its three lines above the lane */
+    @container (max-width: 30rem) {
+        .rdo {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ch {
+            --room: max(7.5rem, var(--rdo-h, 0px));
+        }
+    }
+
+    @container (max-width: 16rem) {
+        .ch {
+            --room: max(14rem, var(--rdo-h, 0px));
+        }
+    }
+
+    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21) */
+    @media (max-width: 40rem) {
+        .axl :global(.scrub-hint) {
+            font-size: 1rem;
+        }
+    }
+
+</style>

@@ -113,12 +113,6 @@ const summary = [
         .replace("{time}", hoursMinutes(totals.moving_seconds)),
 ].join(" ");
 
-// THE BIB'S ENTRANCE INDEX IS ITS POSITION AMONG THE RACES ON THIS PAGE, counted in render
-// order. It feeds `--i`, which the cascade in BasicLayout.astro turns into a delay; an unset one
-// is not a small defect, because `calc()` over an unresolved custom property is invalid at
-// computed-value time and every bib then arrives on the same frame. See the gate that measured
-// exactly that in tests/build-output.test.ts.
-let bibIndex = 0;
 ---
 
 <Layout title={title} description={description} markdown={markdown} header>
@@ -163,7 +157,7 @@ let bibIndex = 0;
                                                  instead of stacking two full-width rows. */}
                                             <ul class="spine-races">
                                                 {races.map(({event, state}) => (
-                                                        <Patch event={event} state={state} index={bibIndex++}/>
+                                                        <Patch event={event} state={state}/>
                                                 ))}
                                             </ul>
                                         </li>

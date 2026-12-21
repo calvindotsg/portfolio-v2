@@ -179,7 +179,7 @@ const markdown = sport === undefined ? "/patches.md" : `/patches/${sport}.md`;
         </div>
         <Card>
             <ul class="patch-wall">
-                {patches.map(({event, state}, index) => <Patch event={event} state={state} index={index}/>)}
+                {patches.map(({event, state}) => <Patch event={event} state={state}/>)}
             </ul>
         </Card>
     </main>

@@ -262,18 +262,74 @@ export const YEAR_SO_FAR: {
     heading: string
     swim_name: string
     swim_none: string
-    to_go: string
-    met: string
-    weeks_heading: string
     link: string
 } = {
     heading: "{year} so far",
     swim_name: "Swimming",
     swim_none: "no goal in {year}",
-    to_go: "{percent}% · {left} {unit} to go",
-    met: "{percent}% · Goal met",
-    weeks_heading: "The last 12 weeks",
     link: "Every year, week by week",
+}
+
+/**
+ * THE LAST 52 WEEKS (his pick "Scrub the year", record 2fc54e52; plan section 10). Every word
+ * is the signed home mockup's (v12b, sign-off 501b9bed), and labels stay in sentence case by
+ * his ruling fce443b3.
+ *
+ * THE STATE WORDS ARE THE WALL'S, with one added. A race not earned prints the word its bib
+ * prints (`PATCHES.booked_label`, `dnf_result`, `cancelled_label`), so the chart and the wall
+ * never call one race two things. "Finished" is new because a bib never needs it: there the
+ * patch itself says so, and a lane mark is only 8px.
+ *
+ * `{n}` is the ISO week number and `{dates}` its Monday to Sunday; `{max}` is the busiest
+ * week drawn, so the legend states the scale each bar is read against (the Data
+ * Visualization rule that a bar names its scale in words the reader meets first).
+ */
+export const YEAR_SCRUB: {
+    heading: string
+    legend_ride: string
+    legend_run: string
+    legend_finished: string
+    legend_not_earned: string
+    week: string
+    this_week: string
+    dates: string
+    ride: string
+    run: string
+    unit: string
+    race_week: string
+    finished: string
+    rest_week: string
+    nothing_yet: string
+    axis_end: string
+    hint: string
+    hint_icon: string
+    earlier_week: string
+    later_week: string
+    earlier_race: string
+    later_race: string
+} = {
+    heading: "The last 52 weeks",
+    legend_ride: "ride, up to {max} km a week",
+    legend_run: "run, up to {max} km",
+    legend_finished: "race finished",
+    legend_not_earned: "race not finished, cancelled or booked",
+    week: "W{n}, {dates}",
+    this_week: "This week, {dates}",
+    dates: "{from} to {to}",
+    ride: "Ride",
+    run: "Run",
+    unit: "km",
+    race_week: "Race week:",
+    finished: "Finished",
+    rest_week: "Rest week",
+    nothing_yet: "Nothing yet this week",
+    axis_end: "this week",
+    hint: "Slide to read each week",
+    hint_icon: "ri:arrow-left-right-line",
+    earlier_week: "‹ Earlier week",
+    later_week: "Later week ›",
+    earlier_race: "‹ Earlier race",
+    later_race: "Later race ›",
 }
 
 /**

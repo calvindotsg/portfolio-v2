@@ -484,9 +484,9 @@ export const SECTIONS: Readonly<Record<
      */
     status: {
         heading: "Status Indicators",
-        lede: "A dot with a halo, worn by whatever is happening now: the card that says what "
-            + "its owner is doing at the moment, and the week of the training year still in "
-            + "progress. The dot is the whole indicator. The halo pulses, and only for a reader "
+        lede: "A dot with a halo, worn by whatever is happening now: the week of the training "
+            + "year still in progress. It is left off a page whose one moving moment is already "
+            + "spent elsewhere, as the home page's is on its year chart. The dot is the whole indicator. The halo pulses, and only for a reader "
             + "who has not asked for less motion, so a still frame, a screenshot and a printout "
             + "all keep the dot and lose nothing. It is geometry rather than a glyph, in colors "
             + "of its own, and it says one thing — this one is live — so the word beside it is "

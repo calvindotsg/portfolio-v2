@@ -1159,7 +1159,7 @@ describe("dist/patches", () => {
         }
         // EVERY `.bib-cell` RULE, not the first one. `.find` asked which rule comes first in
         // the sheet and then asked IT for `display` — so the day a second `.bib-cell` rule was
-        // added anywhere earlier (the shared entrance cascade in BasicLayout.astro is one), a
+        // added anywhere earlier (the entrance cascade in BasicLayout.astro was one, until it went), a
         // correct `display: grid` further down became invisible and this reddened on a page
         // that was fine. The property is "the cell is declared a grid SOMEWHERE", and the
         // cascade is what the browser reads, so the search has to span the sheet.

@@ -165,10 +165,10 @@ describe("the training spine, as it ships", () => {
             expect(dot.closest(".spine-day"), "the dot must trail the date, inside its own cell").not.toBeNull();
             expect(text(row.querySelector(".spine-day")), "the dot must add no text to the date")
                 .toBe(shortDate(weeks.find((w) => w.current)!.monday));
-            const home = parseHTML(read("dist/index.html")).document.querySelector('[class*="status-live"]');
-            expect(home, "the home page draws no live indicator, so there is nothing to be the same as").not.toBeNull();
-            expect(dot.getAttribute("class"), "the spine's dot must be the Now card's dot — one component, not a copy")
-                .toBe(home!.getAttribute("class"));
+            const specimen = parseHTML(read("dist/design/index.html")).document.querySelector('[class*="status-live"]');
+            expect(specimen, "/design draws no live indicator, so there is nothing to be the same as").not.toBeNull();
+            expect(dot.getAttribute("class"), "the spine's dot must be the published specimen's dot — one component, not a copy")
+                .toBe(specimen!.getAttribute("class"));
         }
         // The other carrier of aria-current on this page is the filter row, and it is a
         // different token; a week must never be marked as a page or a page as a date.
@@ -223,7 +223,7 @@ describe("the training spine, as it ships", () => {
             .replace("{count}", String(totals.sessions)).replace("{time}", hoursMinutes(totals.moving_seconds)));
     });
 
-    it.each(PAGES)("hangs every race on the week it was ridden in, and stagger-indexes each bib (%s)", (page) => {
+    it.each(PAGES)("hangs every race on the week it was ridden in (%s)", (page) => {
         const iso = buildDateOf(page);
         const sport = SPORT_OF[page];
         const groups = groupSpine(seasonSpine(Number(iso.slice(0, 4)), sport, iso));
@@ -242,12 +242,6 @@ describe("the training spine, as it ships", () => {
                 `${group.week.key} draws the wrong races`)
                 .toEqual(group.races.map((r) => r.event.name));
         }
-
-        const cells = [...docOf(page).querySelectorAll(".bib-cell")];
-        expect(cells.map((c) => /--i:\s*(\d+)/.exec(c.getAttribute("style") ?? "")?.[1]),
-            "every bib must carry its own render index as --i, or `calc()` over an unset custom "
-            + "property is invalid and the whole cascade collapses onto one frame")
-            .toEqual(cells.map((_, i) => String(i)));
     });
 
     it.each(PAGES)("counts each chip's own page, and wears no plate anywhere (%s)", (page) => {

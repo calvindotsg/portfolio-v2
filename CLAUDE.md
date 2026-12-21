@@ -30,13 +30,13 @@ half of the same rule: an elapsed week with no training draws a full-length TRAC
 with no fill, so a rest week in March and a week in November are not one picture.
 
 **THE LIVE INDICATOR IS THE OTHER TREATMENT SHARED ACROSS PAGES, AND IT IS ONE
-COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the Work block's Now line
-beside its label and by the spine's week in progress beside its date, after the name in both
-places, because both mean "this one is live". `/design` publishes it as Status
-Indicators. Three facts about it are not derivable from the drawing: the spine's row carries
+COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the spine's week in
+progress beside its date, because it means "this one is live". `/design` publishes it as Status
+Indicators. The home page's Now line does NOT wear it: that page's one moving moment is the
+52-week chart's draw-in, and the signed mockup v12b draws no dot there; its label prints "to
+today" instead. Three facts about it are not derivable from the drawing: the spine's row carries
 `aria-current="date"` (the markup's own word for the dot there, and the reason there is no
-printed word — `TRAINING.current_label` is what the markdown twin prints instead), while the
-Now line needs none because its label already prints "to today"; the
+printed word — `TRAINING.current_label` is what the markdown twin prints instead); the
 halo's animation is emitted only under `prefers-reduced-motion: no-preference` via the
 preset's `motion-safe:` variant, so no layout arm has to remember a wearer, and
 `tests/build-output.test.ts` refuses an unconditional rule; and `SpineWeek.current` is
@@ -413,11 +413,14 @@ block above it before giving either consumer the other's list.
   column's height depend on the other's content
 - **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
   `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
-  on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then a
-  `components/VolumeSpark.astro` per sport for the last twelve weeks, then a text link
-  to `/training/`. **The bar stops at full and the figure does not**: past the target the
-  words carry the overshoot, because a bar longer than its channel would draw a scale
-  the reader was never given. The link reads "Every year, week by week →", the owner's
+  on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then
+  `components/YearScrub.astro`, the last 52 weeks with ride up and run down, then a text
+  link to `/training/`. **The bar stops at full and the figure does not**: past the target
+  the figure carries the overshoot, because a bar longer than its channel would draw a scale
+  the reader was never given. **The 52 weeks are a fieldset of radios and that is the
+  control**: the columns, the chips, the drag and the readout are drawings of which radio
+  is checked, so the chart works with no script and from the keyboard. Its draw-in is the
+  page's one authored moment, so nothing else on the site has an entrance. The link reads "Every year, week by week →", the owner's
   own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
   words win, and that link is not an `.events-link`, so the gate that pairs a control
   with its destination's heading never reads it

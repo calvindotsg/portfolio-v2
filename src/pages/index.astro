@@ -69,7 +69,8 @@ const dateline = formatDateline();
 
     .home-top {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        /* 2:3, the year column wider: its 52 weeks need the room (signed mockup v12b) */
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         gap: 1.75rem 3rem;
         align-items: start;
         padding: 1.5rem;

@@ -64,6 +64,6 @@ Don't:
 
 ## Iconography
 
-17 marks ship and no others, each a `.i-` class sized with `font-size`.
+18 marks ship and no others, each a `.i-` class sized with `font-size`.
 
 The brand mark is a file: fetch `/brand/mark.svg`, never redraw it.

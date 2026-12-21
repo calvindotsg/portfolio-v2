@@ -33,13 +33,27 @@ describe("nothing inside a home block is capped in a unit the reader's text size
     const {document} = parseHTML(readFileSync("dist/index.html", "utf8"));
     const rules = parseRules(css);
 
-    /** Every rule that can reach `el`, at any at-rule depth. See page-fit.test.ts. */
-    const rulesMatching = (el: Element) => rules.filter((rule) =>
-        !isKeyframeStep(rule) && rule.selectors.some((selector) => {
+    /**
+     * Every rule that can reach `el`, at any at-rule depth. See page-fit.test.ts.
+     *
+     * Each selector is matched against the document ONCE and the result inverted, as
+     * icon-alignment.test.ts does. Asking the document again per element is quadratic in the
+     * page: the 52-week chart's markup took this file from seconds to 166s, past the timeout.
+     */
+    const reach = new Map<Element, Set<(typeof rules)[number]>>();
+    for (const rule of rules) {
+        if (isKeyframeStep(rule)) continue;
+        for (const selector of rule.selectors) {
             const structural = structuralSelector(selector);
-            if (!structural) return false;
-            return [...document.querySelectorAll(structural)].includes(el as never);
-        }));
+            if (!structural) continue;
+            for (const hit of document.querySelectorAll(structural)) {
+                const set = reach.get(hit as unknown as Element) ?? new Set();
+                set.add(rule);
+                reach.set(hit as unknown as Element, set);
+            }
+        }
+    }
+    const rulesMatching = (el: Element) => rules.filter((rule) => reach.get(el)?.has(rule) ?? false);
 
     // The blocks, by the classes the components render. The Who block is found by the page's
     // one headline rather than by its class, so a rename of the class cannot make the

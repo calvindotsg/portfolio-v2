@@ -1,0 +1,700 @@
+import {readFileSync} from "node:fs";
+import {Event as DomEvent, parseHTML} from "linkedom";
+import postcss from "postcss";
+import {describe, expect, it} from "vitest";
+
+import {YEAR_SCRUB} from "../src/content/home";
+import {PATCHES} from "../src/content/races";
+import {kmFromMetres} from "../src/lib/race";
+import {scrubOpening, scrubWeeks, weekSpan} from "../src/lib/season";
+import {pageCss} from "./helpers/css";
+
+/**
+ * WHAT THIS SUITE IS FOR: the home page's 52-week chart as it ships, read out of `dist/`.
+ *
+ * The chart's control is a fieldset of radios, and everything a reader sees is CSS drawing
+ * which one is checked. So the facts worth holding are in the markup: that there are 52 weeks
+ * in order, that the page opens on the latest week with training, that each radio's name is its
+ * week's readout, that a race mark is filled only for a finish, and that a step chip with
+ * nowhere to go is not drawn. Each is checked against `scrubWeeks`, the module the component
+ * reads, with the page's own build date, so the page and the module must agree.
+ *
+ * IT READS THE PAGE'S OWN `<meta name="build-date">`, for the reason `tests/patch-wall.test.ts`
+ * records: a page built yesterday compared against today's calendar is a red suite on correct code.
+ */
+
+const read = (p: string) => readFileSync(p, "utf8");
+const PAGE = "dist/index.html";
+const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+const buildDate = (): string => {
+    const found = /<meta name="build-date" content="(\d{4}-\d{2}-\d{2})"/.exec(read(PAGE));
+    if (found === null) throw new Error(`${PAGE} carries no <meta name="build-date">`);
+    return found[1];
+};
+
+describe("the last 52 weeks, as the home page ships them", () => {
+    const {document} = parseHTML(read(PAGE));
+    const scrub = document.querySelector("fieldset#scrub")!;
+    const weeks = scrubWeeks(52, buildDate());
+    const radios = [...scrub.querySelectorAll<HTMLInputElement>("input[type=radio][name=week]")];
+
+    it("is one fieldset of 52 radios, oldest first, named by its legend", () => {
+        expect(scrub, "the chart must be a fieldset").toBeTruthy();
+        expect(text(scrub.querySelector("legend")), "the group's name").toBe(YEAR_SCRUB.heading);
+        expect(radios.length).toBe(52);
+        expect(radios.map((r) => r.getAttribute("value"))).toEqual(weeks.map((w) => w.key));
+        expect(weeks[51].current, "the last week drawn is this week").toBe(true);
+    });
+
+    it("opens on the latest week with training, not simply this week", () => {
+        const checked = radios.flatMap((r, i) => (r.hasAttribute("checked") ? [i] : []));
+        expect(checked, "exactly one week is checked").toEqual([scrubOpening(weeks)]);
+        const at = weeks[checked[0]];
+        expect(at.ride_metres + at.run_metres, "the opening week has training on it").toBeGreaterThan(0);
+    });
+
+    it("names each radio by its own readout, which carries the week, both figures and its races", () => {
+        radios.forEach((radio, i) => {
+            const id = radio.getAttribute("aria-labelledby");
+            expect(id, `week ${i} must take its name from its readout, not from the chips' labels`).toBeTruthy();
+            const readout = text(document.getElementById(id!));
+            const w = weeks[i];
+            const span = weekSpan(w.monday, w.sunday, YEAR_SCRUB.dates);
+            expect(readout).toContain(span);
+            for (const metres of [w.ride_metres, w.run_metres]) {
+                const figure = (Math.floor(kmFromMetres(metres) * 10 + 1e-9) / 10).toFixed(1);
+                expect(readout, `week ${w.key} must print ${figure} km`).toContain(`${figure} ${YEAR_SCRUB.unit}`);
+            }
+            for (const race of w.races) {
+                const word = {finished: YEAR_SCRUB.finished, booked: PATCHES.booked_label,
+                    dnf: PATCHES.dnf_result, cancelled: PATCHES.cancelled_label}[race.state];
+                expect(readout, `${race.event.name} must print its own state word`).toContain(`${race.event.name}, ${word}`);
+            }
+            const trained = w.ride_metres + w.run_metres > 0;
+            if (w.races.length === 0 && !trained) {
+                expect(readout).toContain(w.current ? YEAR_SCRUB.nothing_yet : YEAR_SCRUB.rest_week);
+            }
+        });
+    });
+
+    it("marks a race week on the lane, filled only for a finish", () => {
+        const raced = weeks.filter((w) => w.races.length > 0);
+        expect(raced.length, "no race week in the last 52 — this assertion would be vacuous").toBeGreaterThan(0);
+        weeks.forEach((w, i) => {
+            const mark = document.querySelector(`label[for="week-${i}"].c .rm`);
+            if (w.races.length === 0) {
+                expect(mark, `${w.key} has no race and must draw no mark`).toBeNull();
+                return;
+            }
+            const finished = w.races.some((r) => r.state === "finished");
+            expect(mark?.classList.contains(finished ? "fin" : "out"), `${w.key}'s mark`).toBe(true);
+        });
+    });
+
+    it("draws a step chip only where it has somewhere to go", () => {
+        const chips = [...scrub.querySelectorAll(".step label")];
+        const target = (cls: string) => chips.find((c) => c.classList.contains(cls))?.getAttribute("for") ?? null;
+        expect(target("p0"), "the oldest week has no earlier week").toBeNull();
+        expect(target("n51"), "this week has no later week").toBeNull();
+        expect(target("n0")).toBe("week-1");
+        const raced = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
+        expect(target(`rp${raced[0]}`), "the first race week has no earlier race").toBeNull();
+        expect(target(`rn${raced[raced.length - 1]}`), "the last race week has no later race").toBeNull();
+        if (raced.length > 1) expect(target(`rn${raced[0]}`)).toBe(`week-${raced[1]}`);
+        expect(scrub.querySelector(".step")?.getAttribute("aria-hidden"), "the radios already do what the chips do").toBe("true");
+    });
+
+    it("states each sport's scale in the legend before any bar", () => {
+        const legend = text(scrub.querySelector(".legend"));
+        const max = (pick: (w: (typeof weeks)[number]) => number) => Math.ceil(kmFromMetres(Math.max(...weeks.map(pick))));
+        expect(legend).toContain(YEAR_SCRUB.legend_ride.replace("{max}", String(max((w) => w.ride_metres))));
+        expect(legend).toContain(YEAR_SCRUB.legend_run.replace("{max}", String(max((w) => w.run_metres))));
+    });
+});
+
+/**
+ * THE READOUT SAYS WHICH WEEK IS PICKED, so nothing may make it disagree with the radios (Codex,
+ * PR 405 at 4f7622f, two findings). A mouse resting on a column while the reader steps with the
+ * arrow keys must not keep the hovered week's figures up; and a press on the readout, which sits
+ * above the bars at the chart's full width, must not pick whatever week lies under the pointer's x.
+ */
+describe("the week readout follows the picked week, whatever the pointer does", () => {
+    it("switches every hover rule off while a week has keyboard focus", () => {
+        const hoverRules: string[] = [];
+        postcss.parse(pageCss()).walkAtRules("media", (at) => {
+            if (!/hover:\s*hover/.test(at.params)) return;
+            at.walkRules((rule) => {
+                if (/\.cols\b/.test(rule.selector) && rule.selector.includes(":hover")) hoverRules.push(rule.selector);
+            });
+        });
+        expect(hoverRules.length, "no hover rule on the chart — this assertion would be vacuous").toBeGreaterThan(0);
+        for (const sel of hoverRules) {
+            expect(sel, "a hover rule that can outvote the arrow keys").toMatch(/\.cols[^\s]*:not\(:has\([^)]*:focus-visible\)\)/);
+        }
+    });
+
+    // Codex, PR 405 at fcb0a14: with no script nothing measures the readout, and a long one rose over the legend.
+    it("leaves a page with no script room for its longest readout, at every narrow width", () => {
+        const {document} = parseHTML(read(PAGE));
+        const longest = Math.max(...[...document.querySelectorAll("#scrub .rdo .race")].map((r) => text(r).length));
+        const bands: {w: number; room: number}[] = [];
+        postcss.parse(pageCss()).walkRules((rule) => {
+            if (!rule.selectors.includes(".scrub:not(.slide) .ch")) return;
+            const at = rule.parent?.type === "atrule" ? (rule.parent as postcss.AtRule) : undefined;
+            const w = Number(/max-width:\s*([\d.]+)rem/.exec(at?.params ?? "")?.[1]);
+            rule.walkDecls("--room", (d) => {
+                const rems = [...d.value.matchAll(/([\d.]+)rem/g)].map((m) => Number(m[1]));
+                if (w) bands.push({w, room: Math.max(...rems)});
+            });
+        });
+        expect(bands.length, "no room for a page with no script").toBeGreaterThan(0);
+        expect(Math.min(...bands.map((b) => b.w)), "the narrowest band must reach a 320px phone at 200% text").toBeLessThanOrEqual(10);
+        for (const {w, room} of bands) {
+            // an independent floor: the race line alone at a narrow sans's 0.45em a character, 1.2 lines
+            const floor = Math.ceil((longest * 0.45) / w) * 1.2;
+            expect(room, `${w}rem: room for ${longest} characters`).toBeGreaterThanOrEqual(floor);
+        }
+    });
+
+    // Codex, PR 405 at a95db7b: `pan-y` alone stopped a pinch begun on the chart from zooming the page.
+    it("leaves pinch zoom to the browser wherever it takes a touch's pan", () => {
+        const found: string[] = [];
+        postcss.parse(pageCss()).walkDecls("touch-action", (d) => {
+            const sel = (d.parent as postcss.Rule).selector ?? "";
+            if (/\.(cols|rail)\b/.test(sel)) found.push(`${sel} { ${d.value} }`);
+        });
+        expect(found.length, "the chart and the rail both set touch-action").toBeGreaterThanOrEqual(2);
+        for (const f of found) expect(f, "a touch-action that blocks pinch zoom").toMatch(/pinch-zoom/);
+    });
+
+    /*
+     * Runs the shipped module against the shipped markup, as tests/build-output.test.ts does for the
+     * theme toggle. Each column is laid out 10px wide from x = 0; the rail starts at 0 too.
+     */
+    const visit = ({motion = false, hoverable = true, heights = {} as Record<number, number>} = {}) => {
+        let colW = 10;
+        const html = read(PAGE);
+        const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+            .map((m) => m[1]).find((s) => s.includes("getElementById(`scrub`)"));
+        if (src === undefined) throw new Error("the chart's script is not inlined in dist/index.html");
+        const {document, window} = parseHTML(html);
+        const labels = [...document.querySelectorAll<HTMLLabelElement>("#scrub label.c")];
+        // linkedom reflects neither `htmlFor` nor `checked` as a property; give it a radio group's.
+        const radios = [...document.querySelectorAll<HTMLInputElement>("#scrub input[name=week]")];
+        for (const r of radios) {
+            Object.defineProperty(r, "checked", {
+                get: () => r.hasAttribute("checked"),
+                set: (v: boolean) => {
+                    if (!v) return r.removeAttribute("checked");
+                    for (const o of radios) o.removeAttribute("checked");
+                    r.setAttribute("checked", "");
+                },
+            });
+        }
+        // each readout's own height as laid out with nothing reserved for it; `tall` sets one
+        const rdoH = new Map<number, number>(Object.entries(heights).map(([k, h]) => [Number(k), h]));
+        labels.forEach((l, k) => {
+            Object.defineProperty(l, "htmlFor", {value: l.getAttribute("for")});
+            l.getBoundingClientRect = () => ({left: k * colW, width: colW}) as DOMRect;
+            const r = l.querySelector<HTMLElement>(".rdo")!;
+            r.getBoundingClientRect = () => ({left: 0, width: 520, height: r.style.minHeight === "0px" || r.style.minHeight === "0"
+                ? rdoH.get(k) ?? 40 : Math.max(rdoH.get(k) ?? 40, 90)}) as DOMRect;
+        });
+        const captured = new Set<number>();
+        for (const el of document.querySelectorAll<HTMLElement>("#scrub .cols, #scrub .rail")) {
+            el.getBoundingClientRect = () => ({left: 0, width: 520}) as DOMRect;
+            el.setPointerCapture = (id: number) => void captured.add(id);
+            el.hasPointerCapture = (id: number) => captured.has(id);
+        }
+        let resized: (() => void) | undefined;
+        class Quiet {
+            constructor(cb: () => void) {
+                resized = cb;
+            }
+
+            observe() {}
+        }
+        /*
+         * An IntersectionObserver that keeps the real one's promise: the callback runs only when the
+         * visible ratio crosses one of the thresholds the script asked for. `view` scrolls it.
+         */
+        let seen: {cb: (e: unknown[]) => void; thresholds: number[]; ratio: number} | undefined;
+        class Watch {
+            constructor(cb: (e: unknown[]) => void, opts: {threshold: number[]}) {
+                seen = {cb, thresholds: opts.threshold, ratio: 0};
+            }
+            observe() {}
+            disconnect() {}
+        }
+        const view = (chart: number, viewport: number, visible: number) => {
+            if (seen === undefined) throw new Error("the script armed no IntersectionObserver");
+            const ratio = visible / chart;
+            const [lo, hi] = [Math.min(seen.ratio, ratio), Math.max(seen.ratio, ratio)];
+            const crossed = seen.thresholds.some((t) => t > lo && t <= hi);
+            seen.ratio = ratio;
+            if (crossed) {
+                seen.cb([{intersectionRatio: ratio, isIntersecting: visible > 0, intersectionRect: {height: visible},
+                    boundingClientRect: {height: chart}, rootBounds: {height: viewport}}]);
+            }
+        };
+        if (motion) Object.assign(window, {IntersectionObserver: Watch, innerHeight: 800});
+        new Function("document", "window", "matchMedia", "requestAnimationFrame", "ResizeObserver", "Event",
+            "IntersectionObserver", "innerHeight", src)(
+            document, window, (q: string) => ({matches: q.includes("(hover") ? hoverable : !motion}),
+            (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
+        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0, button = 0, buttons = 1) => {
+            // The browser's OWN capture: a touch or pen is captured, unasked, by the element it
+            // lands on (MDN, Pointer events: implicit pointer capture). Landing on the rail or in a
+            // gap, that element is the one whose hasPointerCapture the script can read.
+            if (type === "pointerdown" && pointerType !== "mouse" && el.matches("#scrub .cols, #scrub .rail")) captured.add(1);
+            const e = new DomEvent(type, {bubbles: true});
+            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1, button, buttons});
+            el.dispatchEvent(e as unknown as Event);
+            if (type === "pointerup" || type === "pointercancel") captured.clear();
+        };
+        const picked = () => labels.findIndex((l) => (document.getElementById(l.htmlFor) as HTMLInputElement).checked);
+        const thumb = () => document.querySelector<HTMLElement>("#scrub .thumb")!.style.left;
+        // linkedom knows neither :hover nor :focus-visible; these stand in for the pointer and the keys
+        let hovered: Element | null = null;
+        let active: Element | null = null;
+        // the browser's modality: focus a pointer gave is not :focus-visible until a key is pressed
+        let visible = true;
+        Object.defineProperty(document, "activeElement", {get: () => active, configurable: true});
+        for (const el of [...labels, ...radios]) {
+            const own = el.matches.bind(el);
+            Object.defineProperty(el, "matches", {value: (s: string) =>
+                (s === ":hover" ? el === hovered : s === ":focus-visible" ? el === active && visible : own(s))});
+        }
+        const moved: Element[] = [];
+        for (const r of radios) {
+            r.focus = () => {
+                moved.push(r);
+                active = r;
+            };
+        }
+        const hover = (i: number | null) => {
+            hovered = i === null ? null : labels[i];
+        };
+        // a click on a step chip: its week is checked and its radio focused, not :focus-visible
+        const chip = (i: number) => {
+            const r = document.getElementById(labels[i].htmlFor) as HTMLInputElement;
+            visible = false;
+            active = r;
+            r.dispatchEvent(new DomEvent("focusin", {bubbles: true}) as unknown as Event);
+            r.checked = true;
+            r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
+        };
+        // a key pressed with focus kept: the same radio turns :focus-visible, no focusin, no change
+        const press = () => {
+            visible = true;
+            (active ?? document).dispatchEvent(new DomEvent("keydown", {bubbles: true}) as unknown as Event);
+        };
+        // the browser's own click on a label (linkedom has no label activation): unless something
+        // cancels it, it checks the label's radio. `detail` is 0 for a click a key made
+        const nativeClick = (i: number, detail = 1) => {
+            const e = new DomEvent("click", {bubbles: true, cancelable: true});
+            Object.assign(e, {detail});
+            labels[i].querySelector(".up")!.dispatchEvent(e as unknown as Event);
+            if (e.defaultPrevented) return;
+            const r = document.getElementById(labels[i].htmlFor) as HTMLInputElement;
+            if (r.checked) return;
+            r.checked = true;
+            r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
+        };
+        // a pointer pressed outside the chart with focus kept: the modality turns back to the pointer
+        const poke = () => {
+            visible = false;
+            document.body.dispatchEvent(new DomEvent("pointerdown", {bubbles: true}) as unknown as Event);
+        };
+        const key = (i: number | null) => {
+            visible = true;
+            const was = active;
+            active = i === null ? null : document.getElementById(labels[i].htmlFor);
+            if (was) was.dispatchEvent(new DomEvent("focusout", {bubbles: true}) as unknown as Event);
+            if (active) active.dispatchEvent(new DomEvent("focusin", {bubbles: true}) as unknown as Event);
+        };
+        const scrub = document.getElementById("scrub")!;
+        // the window changes size: every column is `w` wide now, and the observer reports it
+        const resize = (w: number) => {
+            colW = w;
+            resized?.();
+        };
+        const focused = () => labels.findIndex((l) => document.getElementById(l.htmlFor) === active);
+        const tall = (k: number, h: number) => rdoH.set(k, h);
+        const room = () => document.querySelector<HTMLElement>("#scrub .ch")!.style.getPropertyValue("--rdo-h");
+        const scroll = () => window.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        // a page event with no pointer, key or focus in it (pageshow, visibilitychange)
+        const page = (type: string) => (type === "visibilitychange" ? document : window)
+            .dispatchEvent(new DomEvent(type) as unknown as Event);
+        return {document, labels, fire, picked, thumb, hover, key, view, scrub, resize, focused, moved, tall, room, scroll, src,
+            chip, press, page, poke, nativeClick};
+    };
+
+    it("lets a press on the bars pick the week under it (the harness drives the real handlers)", () => {
+        const {labels, fire, picked, thumb} = visit();
+        fire(labels[3].querySelector(".up")!, "pointerdown", 35);
+        expect(picked()).toBe(3);
+        expect(thumb()).toBe("35px");
+    });
+
+    it("ignores a press or a move on the readout, which spans the chart above the bars", () => {
+        const {labels, fire, picked, thumb} = visit();
+        const before = picked();
+        const left = thumb();
+        const far = before > 26 ? 5 : 45;
+        const readout = labels[before].querySelector(".rdo .wk")!;
+        fire(readout, "pointerdown", far * 10 + 5, "touch");
+        expect(picked(), "a tap on the readout picked an unrelated week").toBe(before);
+        fire(readout, "pointermove", far * 10 + 5);
+        expect(thumb(), "moving across the readout moved the thumb off the week it shows").toBe(left);
+    });
+
+    it("keeps the thumb on the picked week while a week has keyboard focus and the mouse moves", () => {
+        const {labels, fire, thumb, key} = visit();
+        const left = thumb();
+        key(10);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb(), "the hover moved the thumb away from the week the keys picked").toBe(left);
+    });
+
+    // Codex, PR 405 at add430b: focus entering the group fires no `change`, so nothing moved the thumb.
+    it("brings the thumb back to the picked week when the keys arrive, and back to the hover when they leave", () => {
+        const {labels, fire, picked, thumb, hover, key} = visit();
+        const left = thumb();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb(), "the hover previews week 20").toBe("205px");
+        key(picked());
+        expect(thumb(), "Tab into the group left the thumb on the hovered week").toBe(left);
+        key(null);
+        expect(thumb(), "with the keys gone, the thumb follows the column still under the mouse").toBe("205px");
+    });
+
+    // Codex, PR 405 at add430b: the CSS reads the hovered LABEL, so the thumb must read the same thing.
+    it("previews the hovered column, and the picked week when the mouse rests in a gap", () => {
+        const {document, labels, fire, thumb, hover} = visit();
+        const left = thumb();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 999);
+        expect(thumb(), "the thumb followed the pointer's x rather than the column it is over").toBe("205px");
+        hover(null);
+        fire(document.querySelector("#scrub .cols")!, "pointermove", 305);
+        expect(thumb(), "over a gap no column is hovered, so the readout is the picked week's").toBe(left);
+    });
+
+    // Codex, PR 405 at 9d9cd1c: a resize moves the columns under a still mouse, and the CSS follows.
+    it("works the preview out again when the chart resizes, rather than reusing the last one", () => {
+        const {labels, fire, picked, thumb, hover, key, resize} = visit();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb()).toBe("205px");
+        hover(10);
+        resize(20);
+        expect(thumb(), "the mouse now rests on week 10, whose middle is at 210px").toBe("210px");
+        key(picked());
+        resize(10);
+        expect(thumb(), "with the keys on the pick, a resize keeps the thumb there").toBe(`${picked() * 10 + 5}px`);
+    });
+
+    // Codex, PR 405 at 9d9cd1c: the CSS preview needs (hover: hover); a touch-first device with a mouse lacks it.
+    it("previews nothing on a device whose primary input cannot hover, as the CSS does", () => {
+        const {labels, fire, thumb, hover, key} = visit({hoverable: false});
+        const left = thumb();
+        hover(20);
+        fire(labels[20].querySelector(".up")!, "pointermove", 205);
+        expect(thumb(), "the thumb previewed a week the readout does not show").toBe(left);
+        key(5);
+        key(null);
+        expect(thumb(), "focus leaving previewed a week the readout does not show").toBe(left);
+    });
+
+    // Codex, PR 405 at 9d9cd1c: the chart is pan-y, so a touch that starts a vertical scroll is not a pick.
+    it("picks by touch only on a tap or a sideways drag, never as a scroll begins", () => {
+        const {labels, fire, picked, thumb} = visit();
+        const before = picked();
+        const left = thumb();
+        const bar = labels[20].querySelector(".up")!;
+        fire(bar, "pointerdown", 205, "touch", 300);
+        expect(picked(), "the finger has only landed; it may yet scroll").toBe(before);
+        fire(bar, "pointermove", 206, "touch", 330);
+        fire(bar, "pointercancel", 206, "touch", 330);
+        expect(picked(), "a vertical scroll picked a week").toBe(before);
+        expect(thumb()).toBe(left);
+
+        fire(bar, "pointerdown", 205, "touch", 300);
+        fire(bar, "pointerup", 205, "touch", 300);
+        expect(picked(), "a tap picks the week under it").toBe(20);
+
+        fire(bar, "pointerdown", 205, "touch", 300);
+        fire(bar, "pointermove", 235, "touch", 302);
+        expect(picked(), "a sideways drag picks as it goes").toBe(23);
+    });
+
+    // Codex, PR 405 at f180ea2: the browser's own touch capture is not a drag the script started.
+    it("lets a scroll begin on the rail or in a gap, where the browser has already captured the touch", () => {
+        const {document, fire, picked, thumb} = visit();
+        const before = picked();
+        const left = thumb();
+        for (const sel of ["#scrub .rail", "#scrub .cols"]) {
+            const el = document.querySelector(sel)!;
+            fire(el, "pointerdown", 205, "touch", 300);
+            fire(el, "pointermove", 206, "touch", 330);
+            expect(picked(), `a vertical scroll from ${sel} picked a week`).toBe(before);
+            fire(el, "pointercancel", 206, "touch", 330);
+            expect(thumb()).toBe(left);
+        }
+    });
+
+    // Codex, PR 405 at f180ea2: a right or middle press is for a menu or a new tab, never a pick.
+    it("scrubs with the primary mouse button only", () => {
+        const {labels, fire, picked} = visit();
+        const before = picked();
+        for (const button of [1, 2]) {
+            fire(labels[20].querySelector(".up")!, "pointerdown", 205, "mouse", 0, button);
+            expect(picked(), `mouse button ${button} picked a week`).toBe(before);
+        }
+        fire(labels[20].querySelector(".up")!, "pointerdown", 205, "mouse", 0, 0);
+        expect(picked(), "the primary button still picks").toBe(20);
+    });
+
+    // Codex, PR 405 at ae01f54: a pen's barrel button is a secondary press too.
+    it("lets no pen barrel-button press tap or drag", () => {
+        const {document, fire, picked} = visit();
+        const before = picked();
+        const rail = document.querySelector("#scrub .rail")!;
+        fire(rail, "pointerdown", 205, "pen", 300, 2, 2);
+        fire(rail, "pointerup", 205, "pen", 300, 2, 0);
+        expect(picked(), "a barrel-button tap picked a week").toBe(before);
+        fire(rail, "pointerdown", 205, "pen", 300, 2, 2);
+        fire(rail, "pointermove", 305, "pen", 300, -1, 2);
+        expect(picked(), "a barrel-button drag picked a week").toBe(before);
+    });
+
+    // Codex, PR 405 at ae01f54: pointerup waits for the LAST button, so a drag must watch the primary bit.
+    it("ends a mouse drag when the primary button lifts, though another is still held", () => {
+        const {labels, fire, picked} = visit();
+        const bar = labels[20].querySelector(".up")!;
+        fire(bar, "pointerdown", 205, "mouse", 0, 0, 1);
+        fire(bar, "pointermove", 255, "mouse", 0, -1, 1);
+        expect(picked(), "the primary button drags").toBe(25);
+        fire(bar, "pointermove", 305, "mouse", 0, -1, 2);
+        expect(picked(), "only the secondary button is down, and the drag went on").toBe(25);
+    });
+
+    // Codex, PR 405 at 9cdc8d2: a mouse press takes no focus, so the keys stayed on the old week.
+    it("moves focus to the dragged week when the keys held one, and takes it from nothing else", () => {
+        const keyed = visit();
+        keyed.key(10);
+        const bar = keyed.labels[20].querySelector(".up")!;
+        keyed.fire(bar, "pointerdown", 205);
+        keyed.fire(bar, "pointermove", 255, "mouse", 0, -1, 1);
+        keyed.fire(bar, "pointerup", 255, "mouse", 0, 0, 0);
+        expect(keyed.picked()).toBe(25);
+        expect(keyed.focused(), "the next arrow key would step from the week the keys left").toBe(25);
+
+        const unkeyed = visit();
+        unkeyed.fire(unkeyed.labels[20].querySelector(".up")!, "pointerdown", 205);
+        expect(unkeyed.picked()).toBe(20);
+        expect(unkeyed.moved, "a drag took focus that was on no week").toEqual([]);
+    });
+
+    // Codex, PR 405 at 9cdc8d2: a long race name wrapped past a fixed room and over the bars.
+    it("reserves room above the bars for the tallest readout, at every width", () => {
+        const big = visit({heights: {30: 300}});
+        expect(big.room(), "the room is sized from the tallest readout").toBe("300px");
+        big.tall(30, 40);
+        big.tall(31, 180);
+        big.resize(6);
+        expect(big.room(), "a new width re-measures every readout, not the room it last set").toBe("180px");
+    });
+
+    it("hangs the readout from the top of the bars, so text past its room rises rather than covers them", () => {
+        const rules = (sel: RegExp) => {
+            const found: postcss.Declaration[][] = [];
+            postcss.parse(pageCss()).walkRules((r) => {
+                if (r.selectors.some((s) => sel.test(s))) found.push(r.nodes.filter((n): n is postcss.Declaration => n.type === "decl"));
+            });
+            return found;
+        };
+        const rdo = rules(/^\.rdo\[data-astro-cid-\w+\]$/).flat();
+        expect(rdo.find((d) => d.prop === "top")?.value, "anchored to the top of the chart, a long readout runs down over the bars").not.toBe("0");
+        expect(rdo.find((d) => d.prop === "bottom")?.value, "the readout's foot is the bars' top").toBeTruthy();
+        const rooms = rules(/^\.ch\[data-astro-cid-\w+\]$/).flat().filter((d) => d.prop === "--room");
+        expect(rooms.length, "no room declared — this assertion would be vacuous").toBeGreaterThan(0);
+        for (const d of rooms) expect(d.value, "a fixed room ignores what the readout holds").toContain("var(--rdo-h");
+    });
+
+    /*
+     * EVERY INPUT THAT CAN CHANGE THE WEEK THE READOUT SHOWS MOVES THE THUMB WITH IT (Codex, PR 405,
+     * seven rounds of one class). The readout is CSS over three facts, the checked radio, `:hover`
+     * and `:focus-visible`; the thumb must follow every event that can change one of them. One row
+     * per input and event that can; each sets up what the browser would hold, fires only that event,
+     * and names the week the CSS would show. The cells that cannot change any of the three:
+     *   keyboard x move, down, up    a key has no pointer
+     *   any input x fonts loading    moves no week; it only re-measures the readout's room
+     *   touch x over, out             on a device that cannot hover the CSS preview is off
+     */
+    type Cell = {input: string; event: string; hoverable?: boolean; run: (v: ReturnType<typeof visit>, o: number, k: number, j: number) => number};
+    const up = (v: ReturnType<typeof visit>, i: number) => v.labels[i].querySelector(".up")!;
+    const cells: Cell[] = [
+        {input: "mouse", event: "move", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0), k)},
+        {input: "mouse", event: "over, with no move (the page moved)", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointerover", k * 10 + 5), k)},
+        {input: "mouse", event: "out, with no move", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0);
+            v.hover(null);
+            v.fire(up(v, k), "pointerout", k * 10 + 5);
+            return o;
+        }},
+        {input: "mouse", event: "down", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointerdown", k * 10 + 5), k)},
+        {input: "mouse", event: "up, after a drag", run: (v, o, k, j) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5);
+            v.hover(j);
+            v.fire(up(v, k), "pointermove", j * 10 + 5);
+            v.fire(up(v, k), "pointerup", j * 10 + 5, "mouse", 0, 0, 0);
+            return j;
+        }},
+        {input: "mouse", event: "page scroll, pointer still", run: (v, o, k) => (v.hover(k), v.scroll(), k)},
+        {input: "mouse", event: "resize, pointer still", run: (v, o, k) => (v.hover(k), v.resize(12), k)},
+        {input: "mouse", event: "focus in, then out", run: (v, o, k, j) => {
+            v.hover(k);
+            v.key(j);
+            if (v.thumb() !== centre(v, o)) return -1;
+            v.key(null);
+            return k;
+        }},
+        {input: "pen", event: "move, hovering", run: (v, o, k) => (v.hover(k), v.fire(up(v, k), "pointermove", k * 10 + 5, "pen", 0, -1, 0), k)},
+        {input: "pen", event: "out, hovering", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "pen", 0, -1, 0);
+            v.hover(null);
+            v.fire(up(v, k), "pointerout", k * 10 + 5, "pen", 0, -1, 0);
+            return o;
+        }},
+        {input: "pen", event: "down, up (a tap)", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "pen");
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "pen", 0, 0, 0);
+            return k;
+        }},
+        {input: "pen", event: "page scroll, pen still", run: (v, o, k) => (v.hover(k), v.scroll(), k)},
+        {input: "touch", event: "down", hoverable: false, run: (v, o, k) => (v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch"), o)},
+        {input: "touch", event: "up (a tap)", hoverable: false, run: (v, o, k) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "touch", 0, 0, 0);
+            return k;
+        }},
+        {input: "touch", event: "move sideways", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch");
+            return j;
+        }},
+        // Codex, PR 405 at c27eecb: a drag's lift can land past its last move, and the lift is the pick
+        {input: "touch", event: "drag lifting past its last move", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch");
+            v.fire(up(v, k), "pointerup", (j + 2) * 10 + 5, "touch", 0, 0, 0);
+            return v.picked() === j + 2 ? j + 2 : -4;
+        }},
+        {input: "mouse", event: "drag lifting past its last move", run: (v, o, k, j) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5);
+            v.hover(j);
+            v.fire(up(v, k), "pointermove", j * 10 + 5);
+            v.hover(j + 2);
+            v.fire(up(v, k), "pointerup", (j + 2) * 10 + 5, "mouse", 0, 0, 0);
+            return v.picked() === j + 2 ? j + 2 : -4;
+        }},
+        // Codex, PR 405 at fcb0a14: on a narrow phone a week is narrower than the slop, and the
+        // browser's click, held on the label the touch landed on, checked that week again
+        {input: "touch", event: "tap lifting on a neighbour week (then the browser's own click)", hoverable: false, run: (v, o, k) => {
+            v.resize(5);
+            v.fire(up(v, k), "pointerdown", k * 5 + 2, "touch");
+            v.fire(up(v, k), "pointerup", (k + 1) * 5 + 2, "touch", 0, 0, 0);
+            v.nativeClick(k);
+            if (v.focused() !== k + 1) return -3;
+            return v.picked() === k + 1 ? k + 1 : -2;
+        }},
+        {input: "keyboard", event: "a key's click after a tap (never cancelled)", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "touch", 0, 0, 0);
+            v.nativeClick(k);
+            v.nativeClick(j, 0);
+            return v.picked() === j ? j : -2;
+        }},
+        {input: "touch", event: "page scroll, a tap's hover left behind", hoverable: false, run: (v, o, k) => (v.hover(k), v.scroll(), o)},
+        {input: "keyboard", event: "arrow (change)", run: (v, o, k, j) => {
+            v.key(o);
+            const r = v.document.getElementById(v.labels[j].htmlFor) as HTMLInputElement;
+            r.checked = true;
+            v.key(j);
+            r.dispatchEvent(new DomEvent("change", {bubbles: true}) as unknown as Event);
+            return j;
+        }},
+        // Codex, PR 405 at a95db7b: a chip click focuses a radio without :focus-visible; a key turns it on
+        {input: "keyboard", event: "modality switch with focus kept (a chip click, then Space)", run: (v, o, k, j) => {
+            v.chip(j);
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0);
+            if (v.thumb() !== centre(v, k)) return -1;
+            v.press();
+            return j;
+        }},
+        {input: "mouse", event: "press outside the chart, focus kept (modality back to the pointer)", run: (v, o, k) => {
+            v.key(o);
+            v.hover(k);
+            v.poke();
+            return k;
+        }},
+        {input: "touch", event: "cancel, a hybrid device's hover dropped", run: (v, o, k) => {
+            v.hover(k);
+            v.fire(up(v, k), "pointermove", k * 10 + 5, "mouse", 0, -1, 0);
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch");
+            v.hover(null);
+            v.fire(up(v, k), "pointercancel", k * 10 + 5, "touch");
+            return o;
+        }},
+        {input: "page", event: "pageshow (back to the page, pointer elsewhere)", run: (v, o, k) => (v.hover(k), v.page("pageshow"), k)},
+        {input: "page", event: "visibilitychange (tab shown again)", run: (v, o, k) => (v.hover(k), v.page("visibilitychange"), k)},
+        {input: "keyboard", event: "page scroll under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.scroll(), o)},
+        {input: "keyboard", event: "resize under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.resize(12), o)},
+    ];
+    const centre = (v: ReturnType<typeof visit>, i: number) => {
+        const r = v.labels[i].getBoundingClientRect();
+        return `${r.left + r.width / 2}px`;
+    };
+    for (const c of cells) {
+        it(`moves the thumb with the readout: ${c.input} x ${c.event}`, () => {
+            const v = visit({hoverable: c.hoverable ?? true});
+            const o = v.picked();
+            const k = o > 26 ? 10 : 40;
+            const want = c.run(v, o, k, k + 5);
+            expect(want, "the thumb left the picked week while the keys arrived").not.toBe(-1);
+            expect(want, "the browser's click checked another week than the one picked").not.toBe(-2);
+            expect(want, "a cancelled click must still give the picked week the focus the label would have").not.toBe(-3);
+            expect(want, "a drag's lift left the week under it unpicked").not.toBe(-4);
+            expect(v.thumb(), `the readout shows week ${want}`).toBe(centre(v, want));
+        });
+    }
+
+    it("writes the thumb in one place, so no handler can place it by a rule of its own", () => {
+        const {src} = visit();
+        expect(src.match(/\.style\.left\s*=/g)?.length, "more than one write to the thumb").toBe(1);
+    });
+
+    // Codex, PR 405 at add430b: half of a chart taller than twice the viewport is never in view at once.
+    it("draws the bars in once a chart taller than the screen fills half of it", () => {
+        const tall = visit({motion: true});
+        expect(tall.scrub.classList.contains("armed"), "motion allowed: the draw-in is armed").toBe(true);
+        for (const seen of [50, 150, 320]) tall.view(1000, 320, seen);
+        expect(tall.scrub.classList.contains("drawn"), "a 1000px chart in a 320px screen stayed at zero").toBe(true);
+
+        const short = visit({motion: true});
+        short.view(200, 800, 40);
+        expect(short.scrub.classList.contains("drawn"), "a short chart waits for half of itself").toBe(false);
+        short.view(200, 800, 120);
+        expect(short.scrub.classList.contains("drawn")).toBe(true);
+    });
+});
