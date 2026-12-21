@@ -1143,7 +1143,7 @@ describe("the design system this site publishes", () => {
 
 /**
  * THE DESIGN LINT'S EXCEPTIONS STAY TRUE OR GO. `./gate` runs the design skill's lint with
- * `DESIGN.md` as its config, but CI does not, and the lint cannot tell an exemption that still
+ * `DESIGN.md` as its config, but `ci.yml` does not, and the lint cannot tell an exemption that still
  * matches a page from one whose words left the site. So the two facts the lint cannot see are
  * asked here: every exempt string is still on a built page, and every entry names the record or
  * commit it rests on, in the shape the lint parses.
