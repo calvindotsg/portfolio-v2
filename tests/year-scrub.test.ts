@@ -308,10 +308,11 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             (active ?? document).dispatchEvent(new DomEvent("keydown", {bubbles: true}) as unknown as Event);
         };
         // the browser's own click on a label (linkedom has no label activation): unless something
-        // cancels it, it checks the label's radio. `detail` is 0 for a click a key made
-        const nativeClick = (i: number, detail = 1) => {
+        // cancels it, it checks the label's radio. `detail` is 0 for a click a key made. A click is
+        // a PointerEvent (MDN, Element: click event) and carries the pointer's id where it has one
+        const nativeClick = (i: number, detail = 1, pointerId?: number) => {
             const e = new DomEvent("click", {bubbles: true, cancelable: true});
-            Object.assign(e, {detail});
+            Object.assign(e, {detail}, pointerId === undefined ? {} : {pointerId});
             labels[i].querySelector(".up")!.dispatchEvent(e as unknown as Event);
             if (e.defaultPrevented) return;
             const r = document.getElementById(labels[i].htmlFor) as HTMLInputElement;
@@ -639,6 +640,17 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, k), "pointermove", (j + 1) * 10 + 5, "touch", 0, 0, 1, 1);
             v.fire(up(v, k), "pointerup", (j + 1) * 10 + 5, "touch", 0, 0, 0, 1);
             return v.picked() === j + 1 ? j + 1 : -5;
+        }},
+        // Codex, PR 410 at 35ef859: the same two pointers, released the other way round. The touch's
+        // own click came first and freed the mouse's click, which then undid the touch's pick
+        {input: "touch", event: "a mouse presses another week, and the touch lifts first", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, j), "pointerdown", j * 10 + 5, "mouse", 0, 0, 1, 2);
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "touch", 0, 0, 0, 1);
+            v.nativeClick(k, 1, 1);
+            v.fire(up(v, j), "pointerup", j * 10 + 5, "mouse", 0, 0, 0, 2);
+            v.nativeClick(j, 1, 2);
+            return v.picked() === k ? k : -5;
         }},
         {input: "mouse", event: "drag lifting past its last move", run: (v, o, k, j) => {
             v.hover(k);
