@@ -19,10 +19,13 @@
 #     python dns/test_filters.py and octodns-validate. CI uses pip; here it is uv pip with --require-hashes,
 #     into a throwaway venv, on the workflow's PYTHON_VERSION.
 #
-# Two rows no workflow runs, both over the dist/ the pnpm test row builds (design plan PR 4,
-# ~/.claude/plans/design-orchestration.md section 7). They call the design skill in Calvin's ~/.claude
-# (DESIGN_SKILL overrides the path), so they run only in a local run on a Mac (platform "mac-local", which no
-# GATE_RUNNER selects): a hosted job never has that skill or dist/. A Mac run without the skill is "not run".
+# Two rows ci.yml does not run, both over the dist/ the pnpm test row builds (design plan PR 4,
+# ~/.claude/plans/design-orchestration.md section 7). They run the design skill's two scripts from the copy
+# vendored under vendor/claude-code-user-config@5e472022/ (its SOURCE names the commit; DESIGN_SKILL overrides
+# the path, for example to a newer skill on Calvin's Mac). They are Linux rows: the hosted `gate / linux` job
+# (.github/workflows/gate.yml) runs them, and so does a local run on a Mac. A copy that differs from its
+# SHA256SUMS fails its own row. On Linux, a11y_check.mjs finds no Chromium by itself, so A11Y_CHROME is set
+# to the Playwright headless shell scripts/gate/hosted.sh installs, the same build the Mac runs.
 #   design lint: slop_lint.py over dist/ with DESIGN.md as its config. DESIGN.md's "Copy exemptions" and
 #     "Waivers" sections are authored in src/content/design.ts (LINT_EXCEPTIONS). A block finding fails;
 #     warn findings print and pass, as the skill's steps say.
@@ -141,7 +144,23 @@ dns_install() { # exit status is its contract
 }
 # octodns-validate's contract is its exit status; the token is the same placeholder dns.yml sets.
 dns_validate() { CLOUDFLARE_DNS_TOKEN=unused-by-validate "$DNS_VENV/bin/octodns-validate" --config-file dns/config.yaml; }
-DESIGN_SKILL="${DESIGN_SKILL:-$HOME/.claude/skills/design}"
+DESIGN_VENDOR="vendor/claude-code-user-config@5e472022"
+DESIGN_SKILL="${DESIGN_SKILL:-$DESIGN_VENDOR/skills/design}"
+# The vendored copy is byte for byte the commit SOURCE names. Checked always, even when DESIGN_SKILL points
+# elsewhere, so a hand edit to the copy is caught before a hosted run uses it.
+design_pinned() { (cd "$DESIGN_VENDOR" && "$PY" -c '
+import hashlib, sys
+bad = [n for h, n in (l.split() for l in open("SHA256SUMS") if l.strip())
+       if hashlib.sha256(open(n, "rb").read()).hexdigest() != h]
+print("\n".join(n + ": differs from SHA256SUMS" for n in bad) or "all files match SHA256SUMS")
+sys.exit(1 if bad else 0)'); }
+# Linux: the newest Playwright headless shell in its Linux cache, unless A11Y_CHROME is set already.
+if [ -z "${A11Y_CHROME:-}" ] && [ "$(uname -s)" = Linux ]; then
+  for c in "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-*/chrome-headless-shell; do
+    [ -x "$c" ] && A11Y_CHROME="$c"
+  done
+  [ -n "${A11Y_CHROME:-}" ] && export A11Y_CHROME
+fi
 A11Y_ONLY="axe,keyboard,alt,title,h1,main"
 # slop_lint's contract: exit 0 and its own summary line with 0 block, so a lint that exits 0 early does not pass.
 design_lint() { local out rc
@@ -189,8 +208,9 @@ check "dns: install requirements.txt"  "linux" uv   dns_install
 check "dns/test_filters.py"            "linux" uv   suite "$DNS_VENV/bin/python" dns/test_filters.py
 check "dns: octodns-validate"          "linux" uv   dns_validate
 check "gate-rules.py matches its pin"  "linux" ""   rules_pinned
-check "design lint over dist/"         "mac-local" "$DESIGN_TOOL" design_lint
-check "accessibility over dist/"       "mac-local" "$DESIGN_TOOL" design_a11y
+check "design copy matches its pin"    "linux" ""   design_pinned
+check "design lint over dist/"         "linux" "$DESIGN_TOOL" design_lint
+check "accessibility over dist/"       "linux" "$DESIGN_TOOL" design_a11y
 
 # The needs-Calvin rules (plan § 3.4). Run only when the vendored copy matches its pin.
 if applies linux; then

@@ -1,0 +1,24 @@
+# Runs ./gate on every pull request through the shared gate workflow in calvindotsg/.github, pinned by full
+# commit sha. The check reports as `gate / linux`; `gate / macos` reports as skipped, because no path here
+# needs a Mac: `.github/mac-paths` is empty, and mac-scope stays empty to match it.
+#
+# The Linux job runs scripts/gate/hosted.sh, which puts Node, pnpm, uv and a headless Chromium on PATH and
+# then runs ./gate with GATE_RUNNER=linux, design lint and accessibility included. It needs no secret.
+#
+# This is not ci.yml: that workflow builds the artifact the deploy jobs upload, and nothing here deploys.
+name: gate
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  gate:
+    uses: calvindotsg/.github/.github/workflows/gate.yml@a1ace8011f283b4058e57a1c5dfce382cd1147fe
+    with:
+      gate-command: scripts/gate/hosted.sh
+      mac-scope: ""
+      linux-timeout-minutes: 1

@@ -1,0 +1,7 @@
+# The Mac paths of this repository: a pull request that changes a file matching one of these globs needs the
+# local ./gate on Calvin's Mac before it merges. Any other pull request may merge on a green hosted
+# `gate / linux` check (Calvin, 21 Dec 2026, record 4e01a650). The list is read from the pull request's base.
+# A glob's `*` spans `/`; `#` starts a comment.
+#
+# Empty: every check ./gate runs here also runs on Linux, design lint and accessibility included. A future
+# VoiceOver or Safari step (design plan row H4) would be the first entry.
