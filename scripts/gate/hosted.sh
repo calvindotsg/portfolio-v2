@@ -53,4 +53,18 @@ npx --yes "playwright@$PLAYWRIGHT_VERSION" install --with-deps --only-shell chro
   || { cat "$RUNNER_TEMP/playwright.log"; exit 1; }
 echo "hosted: Playwright $PLAYWRIGHT_VERSION headless shell ($((SECONDS - t0)) s)"
 
+# Chromium's sandbox needs unprivileged user namespaces, which Ubuntu's AppArmor restricts from 24.04 on; with
+# them refused the shell exits before it opens a debugging port. Playwright hides this by turning the sandbox
+# off. a11y_check.mjs keeps it on, as on the Mac, so the restriction is lifted on this throwaway runner instead.
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2> /dev/null || echo 0)" = 1 ]; then
+  sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+  echo "hosted: unprivileged user namespaces allowed, for Chromium's sandbox"
+fi
+# One launch before the gate, so a browser that cannot start says why here, not as a missing debugging port.
+for c in "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-*/chrome-headless-shell; do shell="$c"; done
+if ! timeout 60 "$shell" --headless --dump-dom about:blank > "$RUNNER_TEMP/chrome-probe.log" 2>&1; then
+  echo "hosted: $shell does not start:"; cat "$RUNNER_TEMP/chrome-probe.log"; exit 1
+fi
+echo "hosted: $("$shell" --version) starts"
+
 exec ./gate
