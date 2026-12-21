@@ -21,4 +21,4 @@ jobs:
     with:
       gate-command: scripts/gate/hosted.sh
       mac-scope: ""
-      linux-timeout-minutes: 1
+      linux-timeout-minutes: 15
