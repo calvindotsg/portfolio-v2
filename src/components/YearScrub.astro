@@ -381,6 +381,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                 pick(at(e.clientX));
             });
             el.addEventListener("pointercancel", (e) => {
+                // a cancelled pointer sends no click, so its id leaves the shut set here
+                shut.delete(e.pointerId);
                 if (dragging === e.pointerId) dragging = undefined;
                 if (landed?.id === e.pointerId) landed = undefined;
                 later();

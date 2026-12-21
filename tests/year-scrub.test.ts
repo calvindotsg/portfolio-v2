@@ -652,6 +652,19 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.nativeClick(j, 1, 2);
             return v.picked() === k ? k : -5;
         }},
+        // Codex, PR 410 at a331a8e: a shut-out pointer the browser cancels sends no click, so its id
+        // stayed shut, and a later click with no pointer id (an older browser's) was cancelled
+        {input: "touch", event: "a second finger is cancelled during a drag, then a click with no pointer id", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, j + 3), "pointerdown", (j + 3) * 10 + 5, "touch", 0, 0, 1, 2);
+            v.fire(up(v, j + 3), "pointercancel", (j + 3) * 10 + 5, "touch", 0, 0, 0, 2);
+            v.fire(up(v, k), "pointerup", (j + 1) * 10 + 5, "touch", 0, 0, 0, 1);
+            v.nativeClick(j + 1, 1, 1);
+            if (v.picked() !== j + 1) return -5;
+            v.nativeClick(j + 3);
+            return v.picked() === j + 3 ? j + 3 : -2;
+        }},
         {input: "mouse", event: "drag lifting past its last move", run: (v, o, k, j) => {
             v.hover(k);
             v.fire(up(v, k), "pointerdown", k * 10 + 5);
