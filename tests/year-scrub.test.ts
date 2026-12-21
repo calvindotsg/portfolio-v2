@@ -158,6 +158,23 @@ describe("the week readout follows the picked week, whatever the pointer does", 
     });
 
     // Codex, PR 405 at a95db7b: `pan-y` alone stopped a pinch begun on the chart from zooming the page.
+    // Codex, PR 405 at 5bb401c (issue 409): at 320 a week is about 5px and the race mark 8px; an
+    // implicit `auto` column inside a week grows to the mark, and that week's bars spill over its neighbours
+    it("keeps a race week as narrow as every other week, whatever its mark", () => {
+        const decls = (sel: RegExp) => {
+            const found: postcss.Declaration[] = [];
+            postcss.parse(pageCss()).walkRules((r) => {
+                if (r.selectors.some((s) => sel.test(s))) found.push(...r.nodes.filter((n): n is postcss.Declaration => n.type === "decl"));
+            });
+            return found;
+        };
+        const c = decls(/^\.c\[data-astro-cid-\w+\]$/);
+        expect(c.length, "no week rule found: this assertion would be vacuous").toBeGreaterThan(0);
+        expect(c.find((d) => d.prop === "grid-template-columns")?.value.replace(/\s/g, ""), "a week's own column sizes to its widest child").toBe("minmax(0,1fr)");
+        const rm = decls(/^\.rm\[data-astro-cid-\w+\]$/);
+        expect(rm.find((d) => d.prop === "width")?.value, "the race mark is wider than a week on a phone").toMatch(/^min\(.*100%.*\)$/);
+    });
+
     it("leaves pinch zoom to the browser wherever it takes a touch's pan", () => {
         const found: string[] = [];
         postcss.parse(pageCss()).walkDecls("touch-action", (d) => {
@@ -243,13 +260,13 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             "IntersectionObserver", "innerHeight", src)(
             document, window, (q: string) => ({matches: q.includes("(hover") ? hoverable : !motion}),
             (f: () => void) => f(), Quiet, DomEvent, Watch, 800);
-        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0, button = 0, buttons = 1) => {
+        const fire = (el: Element, type: string, x: number, pointerType = "mouse", y = 0, button = 0, buttons = 1, pointerId = 1) => {
             // The browser's OWN capture: a touch or pen is captured, unasked, by the element it
             // lands on (MDN, Pointer events: implicit pointer capture). Landing on the rail or in a
             // gap, that element is the one whose hasPointerCapture the script can read.
             if (type === "pointerdown" && pointerType !== "mouse" && el.matches("#scrub .cols, #scrub .rail")) captured.add(1);
             const e = new DomEvent(type, {bubbles: true});
-            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId: 1, button, buttons});
+            Object.assign(e, {clientX: x, clientY: y, pointerType, pointerId, isPrimary: pointerId === 1, button, buttons});
             el.dispatchEvent(e as unknown as Event);
             if (type === "pointerup" || type === "pointercancel") captured.clear();
         };
@@ -598,6 +615,16 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, k), "pointerup", (j + 2) * 10 + 5, "touch", 0, 0, 0);
             return v.picked() === j + 2 ? j + 2 : -4;
         }},
+        // Codex, PR 405 at 5bb401c (issue 409): a second finger's tap took the first finger's drag
+        {input: "touch", event: "a second finger taps during a drag", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, j + 3), "pointerdown", (j + 3) * 10 + 5, "touch", 0, 0, 1, 2);
+            v.fire(up(v, j + 3), "pointerup", (j + 3) * 10 + 5, "touch", 0, 0, 0, 2);
+            v.fire(up(v, k), "pointermove", (j + 1) * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, k), "pointerup", (j + 1) * 10 + 5, "touch", 0, 0, 0, 1);
+            return v.picked() === j + 1 ? j + 1 : -5;
+        }},
         {input: "mouse", event: "drag lifting past its last move", run: (v, o, k, j) => {
             v.hover(k);
             v.fire(up(v, k), "pointerdown", k * 10 + 5);
@@ -675,6 +702,7 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             expect(want, "the browser's click checked another week than the one picked").not.toBe(-2);
             expect(want, "a cancelled click must still give the picked week the focus the label would have").not.toBe(-3);
             expect(want, "a drag's lift left the week under it unpicked").not.toBe(-4);
+            expect(want, "a second pointer took over the gesture the first one owns").not.toBe(-5);
             expect(v.thumb(), `the readout shows week ${want}`).toBe(centre(v, want));
         });
     }

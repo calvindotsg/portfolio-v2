@@ -327,6 +327,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                 if (onReadout(e)) return;
                 // a right, middle or pen barrel press opens a menu or a link, never a pick
                 if (e.button !== 0) return;
+                // one pointer owns a gesture until it lifts: a second finger cannot take it over
+                if (dragging !== undefined || landed) return;
                 if (e.pointerType !== "mouse") {
                     landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
                     return;
@@ -472,8 +474,10 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
 
+    /* at 320 a week is about 5px: its own column keeps that width, not the race mark's */
     .c {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: 0.8rem 1fr 1px 0.55fr;
         opacity: 0.7;
         cursor: pointer;
@@ -521,8 +525,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     /* A race mark is filled only for a finish: the wall's "not earned" outline for the rest. */
     .rm {
         display: block;
-        width: 0.5rem;
-        height: 0.5rem;
+        width: min(0.5rem, 100%);
+        aspect-ratio: 1;
         border-radius: 50%;
         box-sizing: border-box;
     }
