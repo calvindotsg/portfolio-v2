@@ -352,6 +352,7 @@ its own words, and each names the record or commit that shows he wrote it.
 Lint rules switched off for the whole site, each with every place it fires today and why.
 
 - S06: a literal color outside the theme block is right in four places today. Print draws black on white because paper is white in either theme (commit 17c1232). A mask reads only alpha (commit 72f4b1e). `/design` prints the value of each token as read from the layout (commit b3e4837). The utility engine's reset ships its own. The finisher patch art adds a fifth: organiser colors, flag lines and a black base, on his records 12451811, 04c4ea22 and c5104b1b.
+- S16: every color token sits under a data-theme block on purpose, since the inline head script sets data-theme before first paint (see Set data-theme, or nothing is styled; commit dc2790c).
 
 ## Do's and Don'ts
 
