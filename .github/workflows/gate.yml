@@ -17,8 +17,7 @@ permissions:
   pull-requests: read
 jobs:
   gate:
-    uses: calvindotsg/.github/.github/workflows/gate.yml@a1ace8011f283b4058e57a1c5dfce382cd1147fe
+    uses: calvindotsg/.github/.github/workflows/gate.yml@e8c6c988ade9c7760a66b90bc1871b0164317776
     with:
       gate-command: scripts/gate/hosted.sh
       mac-scope: ""
-      linux-timeout-minutes: 15
