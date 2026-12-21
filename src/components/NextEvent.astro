@@ -105,11 +105,12 @@ const cards = booked.map((r, i) => {
            that card rather than the first one, which scrolled the deck back (Codex on #406). The
            markup sets no tabindex: with no script, the keyboard reaches every card. */
         const cards = [...track.children] as HTMLElement[];
+        const stop = (k: number): void => cards.forEach((card, i) => card.setAttribute("tabindex", i === k ? "0" : "-1"));
         const rove = (): void => {
             const edge = track.getBoundingClientRect().left;
             const away = cards.map((card) => Math.abs(card.getBoundingClientRect().left - edge));
             const shown = away.indexOf(Math.min(...away));
-            cards.forEach((card, i) => card.setAttribute("tabindex", i === shown ? "0" : "-1"));
+            stop(shown);
             // Focus on a card follows the card on show, or it would sit unseen on one scrolled
             // away and Enter would open that race (Codex on #406). On the track or a button it
             // is the reader's own place, and stays.
@@ -124,7 +125,14 @@ const cards = booked.map((r, i) => {
         track.closest(".next-event")?.setAttribute("data-live", "");
         for (const button of buttons) {
             button.addEventListener("click", () => {
-                if (button.getAttribute("aria-disabled") !== "true") track.scrollBy({left: Number(button.dataset.dir) * step()});
+                if (button.getAttribute("aria-disabled") === "true") return;
+                const dir = Number(button.dataset.dir);
+                // The card the press is going to is the stop at once: a smooth scroll is still on
+                // its way, and the old stop, focused now, would scroll the deck back (Codex on
+                // #406). The scroll settling checks it against where the deck really is.
+                const at = cards.findIndex((card) => card.getAttribute("tabindex") === "0");
+                stop(Math.min(cards.length - 1, Math.max(0, at + dir)));
+                track.scrollBy({left: dir * step()});
             });
         }
         track.addEventListener("scroll", () => {

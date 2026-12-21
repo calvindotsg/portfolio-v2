@@ -3391,21 +3391,30 @@ describe("the deck's tab stop follows the card on show", () => {
      * settles, the card on show is the deck's one tab stop and the rest take -1. The markup
      * carries no tabindex, so with no script every card is still reached by Tab.
      *
-     * This runs the shipped module against the shipped markup. Cards are laid out 300px wide
-     * with an 8px gap from the track's left edge, and scrolling the track moves them left.
+     * The built markup is checked as built. The script is run against a FIXED deck of three cards
+     * rather than the built one, because the built deck has as many cards as races are booked,
+     * and on a day with one or none every assertion about the script would switch off unseen
+     * (Codex on #406 at 7af7eee). Cards are laid out 300px wide with an 8px gap from the track's
+     * left edge, and scrolling the track moves them left.
      */
-    it("leaves every card in the tab order without the script, and only the card on show with it", () => {
-        const html = read("dist/index.html");
-        const {document, window} = parseHTML(html);
+    it("leaves every card in the tab order without the script", () => {
+        const {document} = parseHTML(read("dist/index.html"));
         const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
             .toBe(0);
-        if (cards.length < 2) return;
+    });
 
-        const src = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+    it("makes the card on show the one tab stop, from the moment a button is pressed", () => {
+        const src = [...read("dist/index.html").matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
             .map((m) => m[1]).find((s) => s.includes(".next-event"));
         if (src === undefined) throw new Error("the deck's script is not inlined in dist/index.html");
+        const {document, window} = parseHTML(`<!doctype html><html><body><section class="next-event"><div class="nx-h">`
+            + `<button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack"></button>`
+            + `<button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack"></button></div>`
+            + `<div class="track" id="ntrack" tabindex="0"><a class="ev" href="#a">A</a><a class="ev" href="#b">B</a>`
+            + `<a class="ev" href="#c">C</a></div></section></body></html>`);
+        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
         const track = document.querySelector<HTMLElement>(".next-event .track")!;
         const [CARD, GAP] = [300, 8];
         let scrollLeft = 0;
@@ -3413,11 +3422,22 @@ describe("the deck's tab stop follows the card on show", () => {
         Object.defineProperty(track, "clientWidth", {value: CARD});
         Object.defineProperty(track, "scrollWidth", {value: cards.length * (CARD + GAP) - GAP});
         track.getBoundingClientRect = () => ({left: 0, width: CARD}) as DOMRect;
+        // A smooth scroll: nothing moves until `settle()`, as a reader's next key can come first.
+        // Timers wait for it too, so a debounce cannot stand in for the scroll ending.
+        let pending: number | undefined;
+        let timers: (() => void)[] = [];
         track.scrollBy = ((o: {left: number}) => {
-            scrollLeft = Math.max(0, Math.min(scrollLeft + o.left, track.scrollWidth - CARD));
-            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
-            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+            pending = Math.max(0, Math.min((pending ?? scrollLeft) + o.left, track.scrollWidth - CARD));
         }) as never;
+        const settle = () => {
+            if (pending !== undefined) scrollLeft = pending;
+            pending = undefined;
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            const due = timers;
+            timers = [];
+            due.forEach((f) => f());
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
         cards.forEach((c, i) => {
             c.getBoundingClientRect = () => ({left: i * (CARD + GAP) - scrollLeft, width: CARD}) as DOMRect;
         });
@@ -3441,16 +3461,27 @@ describe("the deck's tab stop follows the card on show", () => {
             observe() {}
         }
         new Function("document", "window", "ResizeObserver", "getComputedStyle", "setTimeout", "clearTimeout", src)(
-            document, window, Quiet, () => ({columnGap: `${GAP}px`}), (f: () => void) => f(), () => {});
+            document, window, Quiet, () => ({columnGap: `${GAP}px`}), (f: () => void) => void timers.push(f), () => {});
 
         const stops = () => cards.map((c) => c.getAttribute("tabindex"));
         const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
         expect(stops(), "on load, the first card is the deck's one tab stop").toEqual(only(0));
         const next = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="1"]')!;
         const back = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="-1"]')!;
-        next.dispatchEvent(new DomEvent("click") as unknown as Event);
+        const press = (b: HTMLButtonElement) => b.dispatchEvent(new DomEvent("click") as unknown as Event);
+        // Codex on #406 at 7af7eee: Tab straight after Next, before the smooth scroll ends
+        press(next);
+        expect(stops(), "straight after Next, Tab goes to the old card and scrolls the deck back").toEqual(only(1));
+        settle();
         expect(stops(), "after Next, Tab still goes to the first card and scrolls the deck back").toEqual(only(1));
-        back.dispatchEvent(new DomEvent("click") as unknown as Event);
+        press(next);
+        press(next);
+        expect(stops(), "a second Next before the first settles went nowhere, or past the last card").toEqual(only(2));
+        settle();
+        expect(stops(), "after two presses of Next, the last card is the tab stop").toEqual(only(2));
+        press(back);
+        press(back);
+        settle();
         expect(stops(), "after Back, the first card is the tab stop again").toEqual(only(0));
 
         /*
