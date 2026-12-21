@@ -13,7 +13,7 @@ import stravaProgress from "../src/data/strava-progress.json";
 import {bookedEvents, patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
-import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, splitSelectorList, structuralSelector} from "./helpers/css";
+import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
 import {builtPages, classTokens, cssChunks} from "./helpers/pages";
 
 /**
@@ -3334,5 +3334,51 @@ describe("a control whose label comes from data can narrow to fit the reader", (
             + "sideways. Wrap the label in <span class=\"break-anywhere\">, as PageHeader.astro and "
             + "the /design section index do")
             .toEqual([]);
+    });
+});
+
+describe("a next event card keeps its focus ring and its name inside the card", () => {
+    /**
+     * THE TRACK IS A SCROLL CONTAINER, SO IT CLIPS ON BOTH AXES. A non-visible `overflow-x`
+     * makes `overflow-y` compute to `auto` too, and each card fills the track's width, so a
+     * ring drawn outside a card's border is cut off at the track's edge. On a coarse pointer
+     * the track has no bottom padding and the whole ring went (Codex on #406). The ring is
+     * drawn inside the border instead: its offset is negative by at least its own width.
+     */
+    it("draws a deck card's focus ring inside the card", () => {
+        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])[^\s,]*:focus-visible/.test(sel))
+            && lastDecl(r.body, "outline") !== undefined);
+        expect(rings.length, "no rule draws a focus ring on a deck card").toBeGreaterThan(0);
+        for (const ring of rings) {
+            const width = px(lastDecl(ring.body, "outline")!.split(/\s+/).find((t) => px(t) !== null));
+            const offset = px(lastDecl(ring.body, "outline-offset") ?? "0px");
+            expect(width, `${ring.selectors.join(",")}: the ring's width is not a length`).not.toBeNull();
+            expect(offset, `${ring.selectors.join(",")}: the ring's offset is not a length`).not.toBeNull();
+            expect(offset! + width!, `${ring.selectors.join(",")}: the ring reaches ${offset! + width!}px past the card's border, `
+                + "where the track's scrollport cuts it off").toBeLessThanOrEqual(0);
+        }
+    });
+
+    /**
+     * THE ARROW RIDES ON THE LAST WORD WITHOUT FREEZING IT. Nothing breaks inside a `nowrap`
+     * run, not even `overflow-wrap`'s emergency break, so a `nowrap` span holding the whole last
+     * word let a long one run out of the card and take the arrow with it (Codex on #406). The
+     * glue holds only the word's last character and the arrow; the rest of the word is the
+     * name's ordinary text, where it can still break.
+     */
+    it("glues the arrow to the last character only, and the name still reads whole", () => {
+        const doc = parseHTML(read("dist/index.html")).document;
+        const cards = [...doc.querySelectorAll(".next-event .track a.ev")];
+        const booked = bookedEvents();
+        expect(cards.length, "the deck draws one card per booked race").toBe(booked.length);
+        const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
+        cards.forEach((card, i) => {
+            const glue = card.querySelector(".glue");
+            expect(glue?.querySelector(".go"), `card ${i + 1}: the arrow is not in the glue`).toBeTruthy();
+            expect([...graphemes.segment(glue!.textContent ?? "")].length, `card ${i + 1}: the glue holds "${glue!.textContent}", `
+                + "and a nowrap run can never break").toBe(1);
+            const name = card.querySelector(".next-event-name")?.textContent?.replace(/\s+/g, " ").trim();
+            expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
+        });
     });
 });

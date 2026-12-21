@@ -32,9 +32,12 @@ const whenOf = (r: NextRace): string =>
                 : r.daysAway === 0 ? NEXT_EVENT.today
                         : r.daysAway === 1 ? NEXT_EVENT.tomorrow
                                 : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
+const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
 const cards = booked.map((r, i) => {
     const km = raceKm(r.event);
     const words = r.event.name.split(" ");
+    // The arrow is glued to the last word's LAST CHARACTER only (see `.glue` below).
+    const letters = [...graphemes.segment(words.at(-1) ?? "")].map((g) => g.segment);
     return {
         href: `/patches/#${raceAnchor(r.event)}`,
         position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
@@ -42,7 +45,8 @@ const cards = booked.map((r, i) => {
         sport: r.event.sport,
         mark: iconClass(goalForSport(r.event.sport).goal_logo),
         lead: words.slice(0, -1).join(" "),
-        last: words.at(-1),
+        stem: letters.slice(0, -1).join(""),
+        tail: letters.at(-1),
         meta: [formatPatchDate(r.event), r.event.country, Number.isFinite(km) ? `${km.toFixed(2)} km` : null]
                 .filter(Boolean).join(" · "),
     };
@@ -73,7 +77,7 @@ const cards = booked.map((r, i) => {
                             <p class="next-event-label"><span class="num">{c.position}</span> · {c.when}</p>
                             <p class="next-event-name text-balance">
                                 <span class={`${c.mark} next-event-mark shrink-0`} data-sport={c.sport} aria-hidden="true"></span>
-                                {c.lead && `${c.lead} `}<span class="glue">{c.last}<span class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span>
+                                {c.lead && `${c.lead} `}{c.stem}<span class="glue">{c.tail}<span class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span>
                             </p>
                             <p class="next-event-meta">{c.meta}</p>
                         </a>
@@ -209,9 +213,12 @@ const cards = booked.map((r, i) => {
         }
     }
 
+    /* THE FOCUS MARK IS DRAWN INSIDE THE CARD. The track scrolls, so it clips on both axes, and
+       a card fills its width: a mark past the card's edge was cut away whole on a phone, which
+       gives the track no bottom padding (Codex on #406). */
     .ev:focus-visible {
         outline: 2px solid var(--accent);
-        outline-offset: 4px;
+        outline-offset: -4px;
     }
 
     .next-event-label {
@@ -258,7 +265,10 @@ const cards = booked.map((r, i) => {
         color: var(--sport-run);
     }
 
-    /* The arrow rides on the last word, so it never wraps onto a line of its own. */
+    /* The arrow rides on the last word, so it never wraps onto a line of its own. Only the
+       word's last character shares its run: nothing breaks inside a nowrap run, not even the
+       name's emergency break, so a whole word here ran a long one out of the card (Codex on
+       #406). The rest of the word is ordinary text and can still break. */
     .glue {
         white-space: nowrap;
     }
