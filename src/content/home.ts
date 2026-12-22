@@ -334,25 +334,41 @@ export const YEAR_SCRUB: {
 }
 
 /**
- * The next race booked in ANY sport and ANY year, which is a different question from a
- * goal's next race (`nextRace` in `src/lib/projection.ts` is one sport inside one goal
- * year). The label reads "Next event · in 97 days" as the mock drew it, in days rather
- * than weeks, because his ruling fce443b3 kept those words.
+ * The races booked in ANY sport and ANY year, soonest first, one card each in the Next event
+ * deck: a different question from a goal's next race (`nextRace` in `src/lib/projection.ts` is
+ * one sport inside one goal year). A card reads "1 of 2 · in 95 days" as the signed mockup
+ * v12b draws it, in days rather than weeks, because his ruling fce443b3 kept those words.
+ * `prev_label` and `next_label` name the deck's two buttons; `go_icon` is the arrow glued to
+ * a card's last word, the mark that says the card is a link.
  */
 export const NEXT_EVENT: {
     heading: string
+    position: string
     in_days: string
     tomorrow: string
     today: string
     under_way: string
     none: string
+    track_label: string
+    prev_label: string
+    next_label: string
+    prev_icon: string
+    next_icon: string
+    go_icon: string
 } = {
     heading: "Next event",
+    position: "{n} of {total}",
     in_days: "in {days} days",
     tomorrow: "tomorrow",
     today: "today",
     under_way: "under way",
     none: "Nothing booked yet",
+    track_label: "Booked events, soonest first",
+    prev_label: "Previous event",
+    next_label: "Next event",
+    prev_icon: "ri:arrow-left-s-line",
+    next_icon: "ri:arrow-right-s-line",
+    go_icon: "ri:arrow-right-line",
 }
 
 /**

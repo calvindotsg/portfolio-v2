@@ -29,7 +29,7 @@
  * `src/data/races/index.ts`.
  */
 
-import {CAREER, YEAR_SCRUB} from "../content/home"
+import {CAREER, NEXT_EVENT, YEAR_SCRUB} from "../content/home"
 import {NEXT_RACE, PATCHES} from "../content/races"
 import {LINKS, MARKDOWN_TWIN, NOT_FOUND, PAGE_HEADER} from "../content/site"
 import {GOALS} from "./goal"
@@ -55,6 +55,9 @@ export const ICON_IDS: readonly string[] = [
     NOT_FOUND.home_icon,
     MARKDOWN_TWIN.link_icon,
     YEAR_SCRUB.hint_icon,
+    NEXT_EVENT.prev_icon,
+    NEXT_EVENT.next_icon,
+    NEXT_EVENT.go_icon,
     /*
      * THE THEME TOGGLE'S TWO MARKS, WHICH ARE THE ONLY ONES ON THIS SITE THAT DO NOT COME
      * FROM A CONTENT CONSTANT — and until `/design` existed, the only ones nothing had to

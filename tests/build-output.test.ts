@@ -1,5 +1,5 @@
 import {readFileSync, readdirSync, existsSync} from "node:fs";
-import {parseHTML} from "linkedom";
+import {Event as DomEvent, parseHTML} from "linkedom";
 import sharp from "sharp";
 import {describe, expect, it} from "vitest";
 
@@ -10,10 +10,10 @@ import {GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import {raceKm, recordingsOf} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
-import {patchState} from "../src/lib/projection";
+import {bookedEvents, patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
-import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, splitSelectorList, structuralSelector} from "./helpers/css";
+import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
 import {builtPages, classTokens, cssChunks} from "./helpers/pages";
 
 /**
@@ -924,25 +924,33 @@ describe("dist/", () => {
      */
     it("heads each destination with the words the control that reaches it wears", () => {
         const home = parseHTML(read("dist/index.html")).document;
-        const controls = [...home.querySelectorAll(".events-link")];
-        // ONE EVENTS CONTROL ON THE HOME PAGE: the next event card's plate, "My events", which
-        // reaches the WHOLE wall. The goal cards that once carried one per sport are gone (the
-        // C2 home page), so the sport walls are no longer reached from `/`; they keep their
-        // pairing wherever else a control reaches them.
+        const design = parseHTML(read("dist/design/index.html")).document;
+        const onHome = [...home.querySelectorAll(".events-link")];
+        // THE HOME PAGE DRAWS THE PLATE ONLY WHEN NOTHING IS BOOKED. While races are booked the
+        // next event block is a deck of cards, each linking to its own bib, and the cards wear
+        // the race's name rather than the wall's heading, so they are not paired here. The plate
+        // is still drawn on `/design` as the control's specimen, in every build, and that one is
+        // read on every day so this gate is never vacuous. The goal cards that once carried one
+        // plate per sport are gone (the C2 home page), so the sport walls are no longer reached
+        // from `/`.
         //
         // `/training` is deliberately NOT paired by this gate. Its link on the home page is a
         // text link reading "Every year, week by week →", the owner's own words (record
         // 7217bc7c, 14 Dec), and the page is headed differently. His words win over the
         // pairing, and the link is not an `.events-link`, so this gate never reads it.
-        expect(controls.length, "no events controls on the home page — this assertion would be vacuous")
-            .toBe(1);
+        expect(onHome.length, "the home page draws the plate exactly when nothing is booked")
+            .toBe(bookedEvents().length === 0 ? 1 : 0);
+        const specimens = [...design.querySelectorAll(".events-link")];
+        expect(specimens.length, "/design draws no events control — this assertion would be vacuous")
+            .toBeGreaterThan(0);
+        const controls = [...onHome, ...specimens];
 
         const headings = new Map<string, string>();
         for (const control of controls) {
             const href = control.getAttribute("href")!;
             const label = (control.textContent ?? "").replace(/\s+/g, " ").trim();
             const page = `dist${href.replace(/\/$/, "")}/index.html`;
-            expect(existsSync(page), `${href} is linked from the home page but ${page} was not built`).toBe(true);
+            expect(existsSync(page), `${href} is linked from the home page or /design but ${page} was not built`).toBe(true);
 
             const doc = parseHTML(read(page)).document;
             expect(
@@ -958,6 +966,35 @@ describe("dist/", () => {
         })).filter((p) => p.h1);
         expect(new Set(all.map((p) => p.h1)).size, `two pages share a heading: ${all.map((p) => `${p.page} "${p.h1}"`).join(", ")}`)
             .toBe(all.length);
+    });
+
+    /**
+     * EACH CARD IN THE NEXT EVENT DECK LANDS ON ITS OWN BIB. A card's href is
+     * `/patches/#<anchor>`, and a fragment that names no id drops the reader at the top
+     * of the wall with no error anywhere, so the target is read off the built wall rather
+     * than trusted. The ids are also held unique on every page, because a repeated id
+     * sends the fragment to whichever one comes first.
+     */
+    it("lands each next event card on an id the wall really carries, and no page repeats an id", () => {
+        const home = parseHTML(read("dist/index.html")).document;
+        const cards = [...home.querySelectorAll(".next-event .track a.ev")];
+        expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
+        for (const card of cards) {
+            const href = card.getAttribute("href") ?? "";
+            const match = /^(\/[^#]*)#(.+)$/.exec(href);
+            expect(match, `the card ${href} carries no fragment`).not.toBeNull();
+            const page = `dist${match![1].replace(/\/$/, "")}/index.html`;
+            expect(existsSync(page), `${href} points at ${page}, which was not built`).toBe(true);
+            const target = parseHTML(read(page)).document.getElementById(decodeURIComponent(match![2]));
+            expect(target, `${href}: no element on ${page} has that id`).not.toBeNull();
+            expect(target!.classList.contains("bib-cell"), `${href} lands on something other than a bib`).toBe(true);
+        }
+
+        for (const page of builtPages()) {
+            const ids = [...parseHTML(read(page)).document.querySelectorAll("[id]")].map((el) => el.id);
+            const repeated = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+            expect(repeated, `${page} repeats an id`).toEqual([]);
+        }
     });
 
     /**
@@ -1603,8 +1640,19 @@ describe("every link on every page says that it is one", () => {
                 && (decl(r.body, "border") ?? decl(r.body, "border-color")) !== undefined,
         );
 
+        // THE NEXT EVENT DECK'S CARD IS A WHOLE-CARD LINK, and it is signified the way the
+        // signed mockup draws it: a hairline box round the card and an arrow after the race's
+        // name. Both are read rather than assumed, for the chip's reason above: the border must
+        // be an unconditional rule in the shipped sheet, and the arrow must be in the card.
+        const cardIsDrawn = parseRules(pageCss(page)).some(
+            (r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])/.test(sel) && !isStateful(sel))
+                && decl(r.body, "border") !== undefined,
+        );
+
         const unsignified = links.filter((a) => {
             if (a.classList.contains("control-cta")) return false;
+            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".next-event .track")
+                && a.querySelector(".go")) return false;
             if (a.classList.contains("text-link")) return false;
             if (chipIsDrawn && a.classList.contains("chip")) return false;
             // An icon-only control: no visible words at all, and its name comes from an sr-only
@@ -1649,7 +1697,7 @@ describe("every link on every page says that it is one", () => {
 
         expect(
             unsignified.map((a) => `${a.getAttribute("href")} "${(a.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 46)}"`),
-            `${page} ships links drawn like static text. A link needs one of: .control-cta, .text-link, `
+            `${page} ships links drawn like static text. A link needs one of: .control-cta, .text-link, a deck card (.ev) with its border and arrow, `
             + "a really-drawn .chip, an sr-only-named icon control, or a .bib-stub-link on a "
             + "bib's .bib-stub. This is the gate whose absence let five links ship unreadable as links",
         ).toEqual([]);
@@ -3286,5 +3334,202 @@ describe("a control whose label comes from data can narrow to fit the reader", (
             + "sideways. Wrap the label in <span class=\"break-anywhere\">, as PageHeader.astro and "
             + "the /design section index do")
             .toEqual([]);
+    });
+});
+
+describe("a next event card keeps its focus ring and its name inside the card", () => {
+    /**
+     * THE TRACK IS A SCROLL CONTAINER, SO IT CLIPS ON BOTH AXES. A non-visible `overflow-x`
+     * makes `overflow-y` compute to `auto` too, and each card fills the track's width, so a
+     * ring drawn outside a card's border is cut off at the track's edge. On a coarse pointer
+     * the track has no bottom padding and the whole ring went (Codex on #406). The ring is
+     * drawn inside the border instead: its offset is negative by at least its own width.
+     */
+    it("draws a deck card's focus ring inside the card", () => {
+        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])[^\s,]*:focus-visible/.test(sel))
+            && lastDecl(r.body, "outline") !== undefined);
+        expect(rings.length, "no rule draws a focus ring on a deck card").toBeGreaterThan(0);
+        for (const ring of rings) {
+            const width = px(lastDecl(ring.body, "outline")!.split(/\s+/).find((t) => px(t) !== null));
+            const offset = px(lastDecl(ring.body, "outline-offset") ?? "0px");
+            expect(width, `${ring.selectors.join(",")}: the ring's width is not a length`).not.toBeNull();
+            expect(offset, `${ring.selectors.join(",")}: the ring's offset is not a length`).not.toBeNull();
+            expect(offset! + width!, `${ring.selectors.join(",")}: the ring reaches ${offset! + width!}px past the card's border, `
+                + "where the track's scrollport cuts it off").toBeLessThanOrEqual(0);
+        }
+    });
+
+    /**
+     * THE ARROW RIDES ON THE LAST WORD WITHOUT FREEZING IT. Nothing breaks inside a `nowrap`
+     * run, not even `overflow-wrap`'s emergency break, so a `nowrap` span holding the whole last
+     * word let a long one run out of the card and take the arrow with it (Codex on #406). The
+     * glue holds only the word's last character and the arrow; the rest of the word is the
+     * name's ordinary text, where it can still break.
+     */
+    it("glues the arrow to the last character only, and the name still reads whole", () => {
+        const doc = parseHTML(read("dist/index.html")).document;
+        const cards = [...doc.querySelectorAll(".next-event .track a.ev")];
+        const booked = bookedEvents();
+        expect(cards.length, "the deck draws one card per booked race").toBe(booked.length);
+        const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
+        cards.forEach((card, i) => {
+            const glue = card.querySelector(".glue");
+            expect(glue?.querySelector(".go"), `card ${i + 1}: the arrow is not in the glue`).toBeTruthy();
+            expect([...graphemes.segment(glue!.textContent ?? "")].length, `card ${i + 1}: the glue holds "${glue!.textContent}", `
+                + "and a nowrap run can never break").toBe(1);
+            const name = card.querySelector(".next-event-name")?.textContent?.replace(/\s+/g, " ").trim();
+            expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
+        });
+    });
+});
+
+describe("the deck's tab stop follows the card on show", () => {
+    /**
+     * A ROVING TAB STOP, SET ONLY BY THE SCRIPT. The Next button scrolls the deck to a card, but
+     * every card kept its place in the tab order, so a reader who then pressed Tab landed on the
+     * FIRST card and the deck scrolled back to it (Codex on #406 at fd322c8). Once scrolling
+     * settles, the card on show is the deck's one tab stop and the rest take -1. The markup
+     * carries no tabindex, so with no script every card is still reached by Tab.
+     *
+     * The built markup is checked as built. The script is run against a FIXED deck of three cards
+     * rather than the built one, because the built deck has as many cards as races are booked,
+     * and on a day with one or none every assertion about the script would switch off unseen
+     * (Codex on #406 at 7af7eee). Cards are laid out 300px wide with an 8px gap from the track's
+     * left edge, and scrolling the track moves them left.
+     */
+    it("leaves every card in the tab order without the script", () => {
+        const {document} = parseHTML(read("dist/index.html"));
+        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
+        expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
+        expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
+            .toBe(0);
+    });
+
+    it("makes the card on show the one tab stop, from the moment a button is pressed", () => {
+        const src = [...read("dist/index.html").matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+            .map((m) => m[1]).find((s) => s.includes(".next-event"));
+        if (src === undefined) throw new Error("the deck's script is not inlined in dist/index.html");
+        const {document, window} = parseHTML(`<!doctype html><html><body><section class="next-event"><div class="nx-h">`
+            + `<button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack"></button>`
+            + `<button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack"></button></div>`
+            + `<div class="track" id="ntrack" tabindex="0"><a class="ev" href="#a">A</a><a class="ev" href="#b">B</a>`
+            + `<a class="ev" href="#c">C</a></div></section></body></html>`);
+        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
+        const track = document.querySelector<HTMLElement>(".next-event .track")!;
+        const [CARD, GAP] = [300, 8];
+        let scrollLeft = 0;
+        Object.defineProperty(track, "scrollLeft", {get: () => scrollLeft, set: (v: number) => void (scrollLeft = v)});
+        Object.defineProperty(track, "clientWidth", {value: CARD});
+        Object.defineProperty(track, "scrollWidth", {value: cards.length * (CARD + GAP) - GAP});
+        track.getBoundingClientRect = () => ({left: 0, width: CARD}) as DOMRect;
+        // A smooth scroll: nothing moves until `settle()`, as a reader's next key can come first.
+        // Timers wait for it too, so a debounce cannot stand in for the scroll ending. A relative
+        // scroll starts from where the deck IS, not from where a scroll still on its way will end:
+        // that is how a browser does it, and two quick presses of Next used to land on one card
+        // (Codex on #406 at c1e5361).
+        let pending: number | undefined;
+        const clamp = (x: number) => Math.max(0, Math.min(x, track.scrollWidth - CARD));
+        track.scrollBy = ((o: {left: number}) => void (pending = clamp(scrollLeft + o.left))) as never;
+        track.scrollTo = ((o: {left: number}) => void (pending = clamp(o.left))) as never;
+        const timers = new Map<number, () => void>();
+        let timerId = 0;
+        const fire = () => {
+            const due = [...timers.values()];
+            timers.clear();
+            due.forEach((f) => f());
+        };
+        const settle = () => {
+            if (pending !== undefined) scrollLeft = pending;
+            pending = undefined;
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            fire();
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
+        cards.forEach((c, i) => {
+            c.getBoundingClientRect = () => ({left: i * (CARD + GAP) - scrollLeft, width: CARD}) as DOMRect;
+        });
+        // linkedom keeps no focus: `focus()` moves this one, and a scroll it asked for is recorded
+        let active: Element | null = document.body;
+        const scrolledBy: Element[] = [];
+        Object.defineProperty(document, "activeElement", {get: () => active});
+        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>(".next-event .dk")]) {
+            el.focus = ((o?: {preventScroll?: boolean}) => {
+                active = el;
+                if (!o?.preventScroll) scrolledBy.push(el);
+            }) as never;
+        }
+        // an arrow key or a trackpad on the track: it scrolls, and focus stays where it was
+        const swipe = (to: number) => {
+            scrollLeft = to * (CARD + GAP);
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
+        class Quiet {
+            observe() {}
+        }
+        new Function("document", "window", "ResizeObserver", "getComputedStyle", "setTimeout", "clearTimeout", src)(
+            document, window, Quiet, () => ({columnGap: `${GAP}px`}),
+            (f: () => void) => (timers.set(++timerId, f), timerId), (id: number) => void timers.delete(id));
+
+        const stops = () => cards.map((c) => c.getAttribute("tabindex"));
+        const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
+        expect(stops(), "on load, the first card is the deck's one tab stop").toEqual(only(0));
+        const next = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="1"]')!;
+        const back = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="-1"]')!;
+        const press = (b: HTMLButtonElement) => b.dispatchEvent(new DomEvent("click") as unknown as Event);
+        // Codex on #406 at 7af7eee: Tab straight after Next, before the smooth scroll ends
+        press(next);
+        expect(stops(), "straight after Next, Tab goes to the old card and scrolls the deck back").toEqual(only(1));
+        settle();
+        expect(stops(), "after Next, Tab still goes to the first card and scrolls the deck back").toEqual(only(1));
+        press(next);
+        press(next);
+        expect(stops(), "a second Next before the first settles went nowhere, or past the last card").toEqual(only(2));
+        settle();
+        expect(stops(), "after two presses of Next, the last card is the tab stop").toEqual(only(2));
+        press(back);
+        press(back);
+        settle();
+        expect(stops(), "after Back, the first card is the tab stop again").toEqual(only(0));
+
+        /*
+         * A STALE TIMER MAY NOT UNDO A PRESS (Codex on #406 at c1e5361). The last scroll event
+         * of one scroll leaves a 150 ms fallback behind it, and `scrollend` arrives first. If the
+         * next press comes before that timer runs, and the timer runs before the new scroll's
+         * first event, it puts the tab stop back on the card the deck is leaving.
+         */
+        press(next);
+        scrollLeft = pending!;
+        pending = undefined;
+        track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        expect(stops(), "the scroll ended, and the second card is not the tab stop").toEqual(only(1));
+        press(next);
+        fire();
+        expect(stops(), "the last scroll's timer put the tab stop back on the card the deck is leaving").toEqual(only(2));
+        settle();
+        expect(stops(), "after Next, the last card is the tab stop").toEqual(only(2));
+
+        /*
+         * FOCUS FOLLOWS THE CARD ON SHOW, BUT ONLY FROM A CARD (Codex on #406 at 7a8d5dd). With a
+         * card focused, scrolling the track left focus on a card now out of view: no mark on
+         * screen, and Enter opened a race the reader could not see. Focus on the track or on a
+         * button is the reader's own place and stays put.
+         */
+        // named rather than compared as elements: a failing diff of two linkedom nodes overflows the stack
+        const focused = () => (active === track ? "track" : active === next ? "next" : active === back ? "back"
+            : cards.includes(active as HTMLElement) ? `card ${cards.indexOf(active as HTMLElement) + 1}` : String(active?.tagName));
+        cards[0]!.focus();
+        scrolledBy.length = 0;
+        swipe(1);
+        expect(focused(), "a focused card scrolled out of view kept the focus").toBe("card 2");
+        expect(scrolledBy.length, "moving focus to the card on show scrolled the page").toBe(0);
+        track.focus();
+        swipe(0);
+        expect(focused(), "focus on the track itself moved").toBe("track");
+        next.focus();
+        next.dispatchEvent(new DomEvent("click") as unknown as Event);
+        expect(focused(), "focus on Next moved off the button").toBe("next");
+        expect(stops(), "after Next, the card on show is the tab stop").toEqual(only(1));
     });
 });

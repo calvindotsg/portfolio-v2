@@ -7,13 +7,15 @@ import {iconClass} from "../lib/icons";
 /*
  * TWO CALLERS, TWO WAYS TO SAY THE SAME THING, AND THE UNION IS WHAT KEEPS THEM APART.
  *
- * A goal card hands over its goal and this derives both halves from it. The intro card's way in
- * points at the whole wall rather than at one sport, so it has no goal to derive from and states
- * the pair outright.
+ * A caller with a goal hands it over and this derives both halves from it; the goal arm points at
+ * `/training/<sport>`. A caller pointing at the whole wall has no goal to derive from and states
+ * the pair outright. Today both callers take the second arm: the next event block, which draws
+ * the plate only when nothing is booked (while races are booked its cards link to their bibs),
+ * and `/design`, whose specimen IS this component, so the plate and every gate on it reach
+ * every build whatever the calendar holds.
  *
- * IT IS STILL CALLED `EventsLink` AND ONE OF ITS TWO CALLERS NO LONGER OPENS THE EVENTS, which is
- * a name kept on purpose rather than an edit nobody got to. The goal card's arm points at
- * `/training/<sport>` now; the intro card's still opens the wall. Renaming the FILE is two import
+ * IT IS STILL CALLED `EventsLink` THOUGH ITS GOAL ARM NO LONGER OPENS THE EVENTS, which is
+ * a name kept on purpose rather than an edit nobody got to. Renaming the FILE is two import
  * lines, but the class token this element wears is `events-link`, and that token is read by NAME
  * by eleven assertions across three suites and by a forced-colours rule in BasicLayout.astro — so
  * a rename here is a rename of the surface every one of those gates is written against, in a

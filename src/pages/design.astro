@@ -3,6 +3,7 @@ import Layout from "../layouts/BasicLayout.astro";
 import Card from "../components/Card/index.astro";
 import BrandMark from "../components/BrandMark.astro";
 import Pulse from "../components/Pulse.astro";
+import EventsLink from "../components/EventsLink.astro";
 import {CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, MARK_READING, MARK_REGIONS, MARK_SIZE_LABEL, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design";
 import {NOW} from "../content/home";
 import {NEXT_RACE, PATCHES} from "../content/races";
@@ -599,16 +600,13 @@ const MARKDOWN = "/design.md";
                                     {CONTROL_ROWS.map(({name, role, specimen}) => (
                                             <li class="design-row">
                                                 {specimen.form === "cta" && (
-                                                        /* The label is wrapped for the reason EventsLink.astro
-                                                             records at length: a bare text node in a flex
-                                                             container is an anonymous item whose automatic
-                                                             minimum width is a whole word, and no selector can
-                                                             reach it to say otherwise, so the words clip instead
-                                                             of wrapping once the reader enlarges them. */
-                                                        <a href={specimen.href} class="control-cta design-cta">
-                                                            <span class="design-cta-label">{specimen.label}</span><span
-                                                                class={`${iconClass(specimen.icon)} shrink-0`} aria-hidden="true"></span>
-                                                        </a>
+                                                        /* THE SPECIMEN IS THE COMPONENT, not a copy of its
+                                                             markup: the home page draws this plate only while
+                                                             nothing is booked, so this is where EventsLink is
+                                                             built on every deploy and where its gates read it. */
+                                                        <div class="design-cta">
+                                                            <EventsLink href={specimen.href} label={specimen.label}/>
+                                                        </div>
                                                 )}
                                                 {specimen.form === "words" && (
                                                         <a href={specimen.href} class="text-link text-sm">{specimen.label}</a>
@@ -1361,21 +1359,9 @@ const MARKDOWN = "/design.md";
         opacity: 0.75;
     }
 
-    /*
-     * THE LABEL NARROWS AND BREAKS, mirroring EventsLink.astro, which measured 42.2px of ink
-     * lost past a card's edge at a 40px root before these three declarations went in. This
-     * specimen is short today; the reason it clips is structural — a labelled control spends
-     * its width on padding, a gap and a mark, and the card gets narrower as the root grows —
-     * so a short label is a reprieve rather than an exemption.
-     */
+    /* The specimen's width: the plate fills what holds it, so this box is its card. */
     .design-cta {
         max-width: 20rem;
-    }
-
-    .design-cta-label {
-        min-width: 0;
-        overflow-wrap: break-word;
-        text-align: center;
     }
 
     /*
@@ -1540,10 +1526,6 @@ const MARKDOWN = "/design.md";
      * doing this: every swatch is named, in the hairline box beside it, in text the mode
      * keeps. A reader who cannot use the colour still gets the whole list of tokens, both of
      * each one's values, and their roles.
-     *
-     * The labelled control takes `LinkText` for the reason EventsLink.astro takes it: the mode
-     * discards the accent and the text token alike, and `LinkText` is the colour it reserves
-     * for a thing that navigates.
      */
     @media (forced-colors: active) {
         .design-swatch,
@@ -1551,10 +1533,6 @@ const MARKDOWN = "/design.md";
         .design-stack-ground,
         .design-stack-plate {
             forced-color-adjust: none;
-        }
-
-        .design-cta {
-            color: LinkText;
         }
     }
 </style>

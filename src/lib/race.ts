@@ -114,6 +114,15 @@ export const raceKm = (event: RaceEvent): number => {
 };
 
 /**
+ * A RACE'S ADDRESS ON A PAGE: its start date, then its name in lower case with every run of
+ * other characters as one hyphen, e.g. `2027-03-21-2xu-singapore-compression-run`. Every bib
+ * wears it as its cell's `id`, and the home page's Next event cards link to it. The date
+ * comes first so two editions of one race never share an address.
+ */
+export const raceAnchor = (event: RaceEvent): string =>
+    `${event.date}-${event.name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+
+/**
  * A race the site owner has entered — completed ones are in the past, booked ones
  * are ahead. Completion is derived from the date rather than stored, so no flag can
  * go stale.

@@ -2,7 +2,7 @@
 import {PATCHES} from "../content/races";
 import {NEW_TAB_NOTICE} from "../content/site";
 import {goalForSport} from "../lib/goal";
-import {type RaceEvent, raceKm, recordingKm, recordingsOf, stravaActivityUrl} from "../lib/race";
+import {type RaceEvent, raceAnchor, raceKm, recordingKm, recordingsOf, stravaActivityUrl} from "../lib/race";
 import {formatPatchDate, officialAccount, patchDateSegments, type PatchState} from "../lib/projection";
 import {iconClass} from "../lib/icons";
 
@@ -251,7 +251,7 @@ if (recordings.length === 1) {
 }
 ---
 
-<li class="bib-cell">
+<li class="bib-cell" id={raceAnchor(event)}>
 {/* A `div`, always. The LIST ITEM is the cell wrapper above; a second one nested inside it
     is invalid HTML that no test in this repo reads markup strictly enough to see, and it
     was caught by looking at the built page. */}

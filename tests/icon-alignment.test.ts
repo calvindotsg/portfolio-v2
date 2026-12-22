@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
 import {LINKS} from "../src/content/site";
+import {bookedEvents} from "../src/lib/projection";
 import {appliesAt, decl, isKeyframeStep, maxWidthOf, minWidthOf, pageCss, parseRules, type Rule, structuralSelector} from "./helpers/css";
 
 /**
@@ -236,6 +237,12 @@ describe("an inline icon is centred on its text's cap band", () => {
         return ids * 1e4 + classes * 1e2 + types;
     };
 
+    // THE DECK'S BUTTONS ARE DRAWN ONLY ONCE ITS SCRIPT RUNS, which sets `data-live` on the
+    // block; before that they are `display:none`, so a reader without the script is never
+    // shown two buttons that do nothing. This file reads the cascade statically, so it reads
+    // it in the state the buttons are seen in, or it would sort their glyphs as inline.
+    for (const deck of document.querySelectorAll(".next-event")) deck.setAttribute("data-live", "");
+
     /** Every icon-bearing element in the built page, in document order. */
     type Icon = {el: Element, cls: string, where: string};
     const icons: Icon[] = [...document.querySelectorAll("[class]")]
@@ -268,24 +275,27 @@ describe("an inline icon is centred on its text's cap band", () => {
     const TOGGLE_GLYPHS = 2;
     /**
      * C2 HOME PAGE, COUNTED BY WHAT DRAWS THEM. The Who block's links (`LINKS`, in
-     * `chip-icon` anchors) and the toggle's two glyphs; the Next event block's plate chevron
+     * `chip-icon` anchors) and the toggle's two glyphs; the Next event deck's two buttons, which
+     * it draws only with more than one race booked, or with none booked its plate's chevron
      * (`EventsLink`, an `inline-flex` anchor); and the Year so far block's text link, whose arrow
      * sits in an `inline-flex` anchor. Every one is a flex item, so the cap-band correction must
      * NOT reach any of them.
      */
-    const EVENTS_PLATE_CHEVRON = 1;
+    const BOOKED = bookedEvents().length;
+    const DECK_BUTTONS = BOOKED > 1 ? 2 : 0;
+    const EVENTS_PLATE_CHEVRON = BOOKED === 0 ? 1 : 0;
     const YEAR_SO_FAR_ARROW = 1;
-    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW;
+    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + DECK_BUTTONS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW;
     /**
-     * ONE ICON IS LAID OUT INLINE ON THE C2 HOME PAGE: the Next event's sport mark, in the line of
-     * the race's name. It was a flex column of its own until that column split "Compression"
-     * mid-word at 200% text (Codex on #400); in the line, the cap-band correction is what sits it
-     * on the name's capitals. The job titles (`CAREER` icons) and the footer heart were the
-     * earlier inline-hosted members; C2 removed both. The brand mark is an inline `<svg>`, not a
-     * `presetIcons` mask, so none of the rules this file walks can reach it
-     * (`tests/brand-mark.test.ts` holds its baseline).
+     * TWO ICONS PER NEXT EVENT CARD ARE LAID OUT INLINE: the race's sport mark, in the line of its
+     * name, and the arrow glued to the name's last word. The mark was a flex column of its own
+     * until that column split "Compression" mid-word at 200% text (Codex on #400); in the line,
+     * the cap-band correction is what sits both on the name's capitals. The job titles (`CAREER`
+     * icons) and the footer heart were the earlier inline-hosted members; C2 removed both. The
+     * brand mark is an inline `<svg>`, not a `presetIcons` mask, so none of the rules this file
+     * walks can reach it (`tests/brand-mark.test.ts` holds its baseline).
      */
-    const EXPECTED_INLINE_HOSTED = 1;
+    const EXPECTED_INLINE_HOSTED = 2 * BOOKED;
     const EXPECTED_ICONS = EXPECTED_FLEX_HOSTED + EXPECTED_INLINE_HOSTED;
 
     /**
@@ -574,8 +584,8 @@ describe("an inline icon is centred on its text's cap band", () => {
                     [width, isFlexHostedAt(icon, width)]))}`).toBe(1);
         }
 
-        // One per social link, the two toggle glyphs, the Next event mark and its plate's
-        // chevron and the Year so far arrow, against none laid out inline. Counted from the
+        // One per social link, the two toggle glyphs, the deck's buttons or the plate's chevron
+        // and the Year so far arrow, against each card's mark and arrow laid out inline. Counted from the
         // data, because the interesting failure is an icon crossing from one group
         // to the other, which no per-element check would notice — and because a
         // content edit should not land in this file.

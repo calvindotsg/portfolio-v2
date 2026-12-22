@@ -3,18 +3,28 @@ import {parseHTML} from "linkedom";
 import {beforeAll, describe, expect, it} from "vitest";
 
 import Index from "../src/pages/index.astro";
+import EventsLink from "../src/components/EventsLink.astro";
 import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
 import {DESIGN_PAGE} from "../src/content/design";
 import {NEXT_RACE, PATCHES} from "../src/content/races";
 import {GOAL_YEAR} from "../src/data/goals";
 import {CREDITS, LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
-import {nextEvent, nextRaceLine} from "../src/lib/projection";
+import {bookedEvents, formatPatchDate, nextRaceLine} from "../src/lib/projection";
+import {raceAnchor} from "../src/lib/race";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
 import {iconClass} from "../src/lib/icons";
 
 let doc: Document;
 let html: string;
+/**
+ * THE PLATE, RENDERED ALONE. The home page draws `EventsLink` only while nothing is booked (with a
+ * race booked, each Next event card is its own link), so its markup is asked of the component and
+ * its stylesheet of the page that ships it today: home with nothing booked, else /design, whose
+ * control specimen IS the component.
+ */
+let plateDoc: Document;
+const PLATE_PAGE = bookedEvents().length === 0 ? "dist/index.html" : "dist/design/index.html";
 /** Decoded, whitespace-normalised visible text — assert content against this, not raw HTML. */
 let text: string;
 
@@ -22,6 +32,8 @@ beforeAll(async () => {
     const container = await AstroContainer.create();
     html = await container.renderToString(Index);
     doc = parseHTML(html).document as unknown as Document;
+    plateDoc = parseHTML(await container.renderToString(EventsLink, {props: {href: "/patches/", label: PATCHES.heading}}))
+        .document as unknown as Document;
 
     // Re-parse the markup inside a real body so textContent is reliable
     // regardless of any leading non-element content in the rendered string.
@@ -266,23 +278,36 @@ describe("page content", () => {
     });
 
     /**
-     * THE PAGE HAS TWO WAYS OUT AND THEY ARE DIFFERENT KINDS OF CONTROL. The next event's one
-     * action is the plate (`EventsLink`) and it opens the wall under the wall's own heading; the
-     * year block's way to every week is a text link inside the block. The goal cards' per-sport
-     * plates are gone (C2), so there is exactly ONE plate on this page and a second one appearing
-     * fails here. The printed label IS the accessible name for both, so no aria-label may replace
-     * the visible words, and each label must be the heading of the page it opens (that agreement
-     * is asserted where the built pages can be read, in tests/build-output.test.ts).
+     * THE NEXT EVENT DECK: ONE CARD PER BOOKED RACE, EACH CARD ITS OWN LINK TO ITS BIB.
+     *
+     * The signed mockup v12b draws every booked race as a card and the card as the link, so with a
+     * race booked this page carries NO plate: a card's border and the arrow on its last word are its
+     * signifier, and it opens the race's own bib on the wall (`raceAnchor`). With nothing booked the
+     * deck is gone and the plate (`EventsLink`, "My events") is the block's way to the wall, the
+     * orchestrator's choice of 20 December, so home keeps a direct way in. Either way the year
+     * block's way to every week is a text link inside the block. The printed words are the
+     * accessible name, so no aria-label may replace them.
      */
-    it("gives the next event one plate to the wall and the year block a link to the spine", () => {
+    it("gives each booked race a card to its bib, or the plate when none is, and the year block a link to the spine", () => {
+        const booked = bookedEvents();
+        const cards = [...doc.querySelectorAll(".next-event .track > a")];
         const plates = [...doc.querySelectorAll(".events-link")];
-        expect(plates.length, "one plate on the page: the next event's way to the wall").toBe(1);
-        const plate = plates[0];
-        expect(plate.getAttribute("href")).toBe("/patches/");
-        expect((plate.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(PATCHES.heading);
-        expect(plate.getAttribute("aria-label"), "an aria-label would REPLACE the visible words, not extend them")
-            .toBeNull();
-        expect(plate.closest(".next-event"), "the plate belongs to the next event block").toBeTruthy();
+        if (booked.length === 0) {
+            expect(cards, "no cards with nothing booked").toHaveLength(0);
+            expect(plates.length, "one plate: the empty deck's way to the wall").toBe(1);
+            expect(plates[0].getAttribute("href")).toBe("/patches/");
+            expect((plates[0].textContent ?? "").replace(/\s+/g, " ").trim()).toBe(PATCHES.heading);
+            expect(plates[0].getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
+            expect(plates[0].closest(".next-event"), "the plate belongs to the next event block").toBeTruthy();
+        } else {
+            expect(plates, "with a race booked the cards are the links, and no plate is drawn").toHaveLength(0);
+            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its bib")
+                .toEqual(booked.map((r) => `/patches/#${raceAnchor(r.event)}`));
+            for (const card of cards) {
+                expect(card.getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
+                expect(card.querySelector(".go[aria-hidden='true']"), "a card carries its arrow").toBeTruthy();
+            }
+        }
 
         const spine = doc.querySelector('.year a[href="/training/"]');
         expect(spine, "the year block must lead to the spine").toBeTruthy();
@@ -292,37 +317,32 @@ describe("page content", () => {
     });
 
     /**
-     * The countdown is a FIGURE, in the next event's heading, so it must not be inside the
-     * plate and must not be a link of its own. Splitting them is the design: a tidy-up that wrapped
-     * the countdown back into the anchor would restore the element that was doing two jobs, with
-     * every other assertion here still green.
-     *
-     * Asserted against the same derivation the block used rather than against a phrase written
-     * here: which race is next is a function of the build day, and a literal would be a
-     * bot-triggered failed deploy the morning after any race. The race is the first booked of
-     * the WHOLE wall (`nextEvent`), not a sport's.
+     * EACH CARD PRINTS ITS PLACE IN THE DECK AND ITS COUNTDOWN, then the race's name and its date,
+     * place and distance. Asserted against the same derivation the block used rather than against
+     * a phrase written here: which races are booked is a function of the build day, and a literal
+     * would be a bot-triggered failed deploy the morning after any race. The heading is the block's
+     * name alone; the countdown belongs to each card.
      */
-    it("prints the countdown as a figure, outside the control", () => {
-        const next = nextEvent();
+    it("prints each card's place, countdown and race under the block's own heading", () => {
         const heading = doc.querySelector(".next-event h2");
         expect(heading, "the next event block must have its heading").toBeTruthy();
-        const said = (heading!.textContent ?? "").replace(/\s+/g, " ").trim();
-        if (next === null) {
-            expect(said).toBe(NEXT_EVENT.heading);
-        } else {
-            const when = next.underWay ? NEXT_EVENT.under_way
-                : next.daysAway === 0 ? NEXT_EVENT.today
-                    : next.daysAway === 1 ? NEXT_EVENT.tomorrow
-                        : NEXT_EVENT.in_days.replace("{days}", String(next.daysAway));
-            expect(said).toBe(`${NEXT_EVENT.heading} \u00b7 ${when}`);
-            expect(text).toContain(next.event.name);
-        }
-        for (const control of [...doc.querySelectorAll(".events-link")]) {
-            const inside = (control.textContent ?? "").replace(/\s+/g, " ").trim();
-            expect(inside, "the countdown must not be inside the control").not.toMatch(/next event|in \d+ days|booked/i);
-            expect(control.querySelector("a"), "and the control holds no nested link").toBeNull();
-            expect(control.contains(heading), "the heading is outside the control").toBe(false);
-        }
+        expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
+        const booked = bookedEvents();
+        const cards = [...doc.querySelectorAll(".next-event .track > a")];
+        expect(cards).toHaveLength(booked.length);
+        booked.forEach((r, i) => {
+            const when = r.underWay ? NEXT_EVENT.under_way
+                : r.daysAway === 0 ? NEXT_EVENT.today
+                    : r.daysAway === 1 ? NEXT_EVENT.tomorrow
+                        : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
+            const said = (cards[i].textContent ?? "").replace(/\s+/g, " ").trim();
+            const place = NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length));
+            expect(said.startsWith(`${place} \u00b7 ${when}`), `card ${i + 1} reads: ${said}`).toBe(true);
+            expect(said).toContain(r.event.name);
+            expect(said).toContain(formatPatchDate(r.event));
+            expect(said).toContain(r.event.country);
+        });
+        if (booked.length === 0) expect(text).toContain(NEXT_EVENT.none);
     });
 
     /**
@@ -387,7 +407,7 @@ describe("page content", () => {
      * the ratio check that a border needs.
      */
     it("identifies the control by a shape, not by colour alone", () => {
-        const controls = [...doc.querySelectorAll(".events-link")];
+        const controls = [...plateDoc.querySelectorAll(".events-link")];
         expect(controls.length, "no controls found — this assertion would be vacuous").toBe(1);
 
         for (const control of controls) {
@@ -449,7 +469,7 @@ describe("page content", () => {
         // not any more, so an edge added to the SHARED shortcut would land on both goal-card
         // controls with this guard still green.
         const guarded = /\.(events-link|control-cta|text-link)\b/;
-        const rules = parseRules(pageCss()).filter((r) => r.selectors.some((s) => guarded.test(s)));
+        const rules = parseRules(pageCss(PLATE_PAGE)).filter((r) => r.selectors.some((s) => guarded.test(s)));
         expect(rules.length, "no rules for any of those classes — this assertion would be vacuous").toBeGreaterThan(0);
         const UNDRAWN = /^(0|none|transparent)$/;
         const MEASURED = /var\(\s*--accent\s*\)/;
@@ -536,10 +556,10 @@ describe("page content", () => {
         // and names no component at all — so the question has to be asked of the ELEMENT:
         // does any forced-colours rule in this page's sheet reach this span. A text pattern
         // answered "no" on a build where the glyph was correctly painted.
-        const chevron = doc.querySelector(".events-link span[aria-hidden]");
+        const chevron = plateDoc.querySelector(".events-link span[aria-hidden]");
         expect(chevron, "the control has no decorative mark at all, so there is nothing to keep").toBeTruthy();
 
-        const forced = parseRules(pageCss()).filter(
+        const forced = parseRules(pageCss(PLATE_PAGE)).filter(
             (r) => (r.at ?? "").includes("forced-colors")
                 && r.selectors.some((sel) => {
                     try {
@@ -606,7 +626,7 @@ describe("page content", () => {
      * declarations that prevent it, which is the half that can rot silently in a stylesheet.
      */
     it("lets the control's label break rather than clip when the reader enlarges their text", () => {
-        for (const control of doc.querySelectorAll(".events-link")) {
+        for (const control of plateDoc.querySelectorAll(".events-link")) {
             const label = control.querySelector(".events-link-label");
             expect(
                 label?.textContent?.trim(),
@@ -615,7 +635,7 @@ describe("page content", () => {
             ).toBeTruthy();
         }
 
-        const rules = parseRules(pageCss())
+        const rules = parseRules(pageCss(PLATE_PAGE))
             .filter((r) => r.selectors.some((s) => /\.(events-link|events-link-label|control-cta)\b/.test(s)));
         expect(rules.length, "no control rules — this assertion would be vacuous").toBeGreaterThan(0);
 
@@ -669,7 +689,7 @@ describe("page content", () => {
         // green. Nothing else covered it either — control-geometry's font-relative loop reads
         // only the width and height axes, and its font-size comparison is icon-controls-only.
         const scoped = /\.(events-link|events-link-label|control-cta)\b/;
-        const rules = parseRules(pageCss()).filter((r) => r.selectors.some((s) => scoped.test(s)));
+        const rules = parseRules(pageCss(PLATE_PAGE)).filter((r) => r.selectors.some((s) => scoped.test(s)));
         expect(rules.length, "no control rules found — this assertion would be vacuous").toBeGreaterThan(0);
 
         // AND THE SCOPE MUST STILL REACH THE PROPERTIES. The hole above was not an empty rule
@@ -740,7 +760,7 @@ describe("page content", () => {
         // Shared, structural statefulness — same reason as the sibling walk above: the
         // held-press rule merges `[data-leaving]` selectors into the same rule as `:active`,
         // which flipped this `.every()` to false and made the rule read as permanent.
-        const drawnRules = parseRules(pageCss())
+        const drawnRules = parseRules(pageCss(PLATE_PAGE))
             .filter((r) => r.selectors.some((s) => /\.(events-link|control-cta)\b/.test(s)));
         const boxIsDrawn = drawnRules.some((r) => {
             if (r.selectors.every((sel) => isStateful(sel))) return false;
@@ -820,7 +840,7 @@ describe("page content", () => {
         }
         const arrow = doc.querySelector(`.year-link span[class~="${iconClass(NEXT_RACE.icon)}"]`);
         expect(arrow, "the year link's arrow").toBeTruthy();
-        if (nextEvent() !== null) {
+        if (bookedEvents().length > 0) {
             const mark = doc.querySelector(".next-event-mark");
             expect(mark?.getAttribute("aria-hidden"), "the next event's sport mark is decorative beside its name").toBe("true");
         }
@@ -1111,8 +1131,15 @@ describe("control semantics", () => {
     });
 
     it("keeps the theme toggle the page's only button, since it acts rather than navigates", () => {
-        const buttons = [...doc.querySelectorAll("button")];
-        expect(buttons.map((b) => b.getAttribute("id")), "only the theme toggle performs an in-page action").toEqual(["theme-toggle"]);
+        // THE DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn the Next event deck one
+        // card at a time, drawn only with more than one race booked. They act on the deck and
+        // navigate nowhere, so they are buttons, and nothing else on the page may be one.
+        const deck = [...doc.querySelectorAll(".next-event button")];
+        expect(deck.map((b) => b.getAttribute("aria-controls")), "the deck's buttons drive its track")
+            .toEqual(bookedEvents().length > 1 ? ["ntrack", "ntrack"] : []);
+        for (const b of deck) expect(b.getAttribute("type")).toBe("button");
+        const buttons = [...doc.querySelectorAll("button")].filter((b) => !deck.includes(b));
+        expect(buttons.map((b) => b.getAttribute("id")), "only the theme toggle and the deck perform an in-page action").toEqual(["theme-toggle"]);
         expect(buttons[0].getAttribute("type"), "a bare button would submit a form if one is ever added").toBe("button");
         expect(buttons[0].hasAttribute("href")).toBe(false);
         // The toggle wears the SAME icon box as the six destinations beside it — the quiet
