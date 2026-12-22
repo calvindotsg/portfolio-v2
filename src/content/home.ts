@@ -190,9 +190,9 @@ export const FULL_NAME = "Calvin Loh"
  *
  * THE TAGLINES RUN SPORT FIRST AND THE JOB LAST, and that is an editorial call rather than a
  * derived one — so it is written down here, where the lines are, instead of being inferred from
- * their order. The words are the owner's own pick (16 December 2026, record 2aaf027a):
- * `Marathon Runner.`, `Road cyclist.`, then the job, which stays derived from `CAREER[0]`. The
- * home page has no height budget any more, so a further line costs page length, never a clip.
+ * their order. The words are the owner's own pick (16 December 2026, record 2aaf027a; the
+ * lower-case "runner" 21 December, record f475754b): `Marathon runner.`, `Road cyclist.`, then the
+ * job, which stays derived from `CAREER[0]`. The home page has no height budget any more, so a further line costs page length, never a clip.
  *
  * ANY EDIT HERE OWES A `public/preview.jpg` REGENERATION. That file is both the OG/social image and
  * README's hero, and it is a render of this very card. It used to go stale invisibly — nothing
@@ -234,7 +234,7 @@ export const WELCOME: {
         + "cycling and running goals",
     portrait_alt: "Calvin laughing as he finishes the Singapore marathon, in a blue race T-shirt, "
         + "red stadium seats behind him",
-    description: [FULL_NAME, "Marathon Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
+    description: [FULL_NAME, "Marathon runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
 }
 
 /**
