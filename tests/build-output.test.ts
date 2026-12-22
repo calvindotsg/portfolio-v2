@@ -3423,19 +3423,26 @@ describe("the deck's tab stop follows the card on show", () => {
         Object.defineProperty(track, "scrollWidth", {value: cards.length * (CARD + GAP) - GAP});
         track.getBoundingClientRect = () => ({left: 0, width: CARD}) as DOMRect;
         // A smooth scroll: nothing moves until `settle()`, as a reader's next key can come first.
-        // Timers wait for it too, so a debounce cannot stand in for the scroll ending.
+        // Timers wait for it too, so a debounce cannot stand in for the scroll ending. A relative
+        // scroll starts from where the deck IS, not from where a scroll still on its way will end:
+        // that is how a browser does it, and two quick presses of Next used to land on one card
+        // (Codex on #406 at c1e5361).
         let pending: number | undefined;
-        let timers: (() => void)[] = [];
-        track.scrollBy = ((o: {left: number}) => {
-            pending = Math.max(0, Math.min((pending ?? scrollLeft) + o.left, track.scrollWidth - CARD));
-        }) as never;
+        const clamp = (x: number) => Math.max(0, Math.min(x, track.scrollWidth - CARD));
+        track.scrollBy = ((o: {left: number}) => void (pending = clamp(scrollLeft + o.left))) as never;
+        track.scrollTo = ((o: {left: number}) => void (pending = clamp(o.left))) as never;
+        const timers = new Map<number, () => void>();
+        let timerId = 0;
+        const fire = () => {
+            const due = [...timers.values()];
+            timers.clear();
+            due.forEach((f) => f());
+        };
         const settle = () => {
             if (pending !== undefined) scrollLeft = pending;
             pending = undefined;
             track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
-            const due = timers;
-            timers = [];
-            due.forEach((f) => f());
+            fire();
             track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
         };
         cards.forEach((c, i) => {
@@ -3461,7 +3468,8 @@ describe("the deck's tab stop follows the card on show", () => {
             observe() {}
         }
         new Function("document", "window", "ResizeObserver", "getComputedStyle", "setTimeout", "clearTimeout", src)(
-            document, window, Quiet, () => ({columnGap: `${GAP}px`}), (f: () => void) => void timers.push(f), () => {});
+            document, window, Quiet, () => ({columnGap: `${GAP}px`}),
+            (f: () => void) => (timers.set(++timerId, f), timerId), (id: number) => void timers.delete(id));
 
         const stops = () => cards.map((c) => c.getAttribute("tabindex"));
         const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
@@ -3483,6 +3491,24 @@ describe("the deck's tab stop follows the card on show", () => {
         press(back);
         settle();
         expect(stops(), "after Back, the first card is the tab stop again").toEqual(only(0));
+
+        /*
+         * A STALE TIMER MAY NOT UNDO A PRESS (Codex on #406 at c1e5361). The last scroll event
+         * of one scroll leaves a 150 ms fallback behind it, and `scrollend` arrives first. If the
+         * next press comes before that timer runs, and the timer runs before the new scroll's
+         * first event, it puts the tab stop back on the card the deck is leaving.
+         */
+        press(next);
+        scrollLeft = pending!;
+        pending = undefined;
+        track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        expect(stops(), "the scroll ended, and the second card is not the tab stop").toEqual(only(1));
+        press(next);
+        fire();
+        expect(stops(), "the last scroll's timer put the tab stop back on the card the deck is leaving").toEqual(only(2));
+        settle();
+        expect(stops(), "after Next, the last card is the tab stop").toEqual(only(2));
 
         /*
          * FOCUS FOLLOWS THE CARD ON SHOW, BUT ONLY FROM A CARD (Codex on #406 at 7a8d5dd). With a
