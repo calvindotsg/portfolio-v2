@@ -47,7 +47,7 @@ WHAT THE MIX IS WORTH, which is the half a list of names leaves out. Those kilom
 were ridden and are not in the frozen totals, so the required rate below asks for them a
 second time — by this much:
 
-- cycling: the required rate is overstated by 48.64 km/wk (1097.87 km / 22.57 weeks), 40.4% of the 120.5196 published below
+- cycling: the required rate is overstated by 48.64 km/wk (1097.87 km / 22.57 weeks), 49.4% of the 98.3677 published below
 - running: the required rate is overstated by 2.80 km/wk (63.16 km / 22.57 weeks), 14.1% of the 19.8171 published below
 
 The de-raced pace is NOT affected: its numerator subtracts only races that ended on or
@@ -57,10 +57,10 @@ before the reference, which is the one scoping rule this generator applies.
 
 | figure | cycling | running |
 |---|---|---|
-| booked ahead | 0.00 km | 0.00 km |
-| required rate | 121 km/wk (exactly 120.5196; 48.64 of that is the epoch mix) | 20 km/wk (exactly 19.8171; 2.80 of that is the epoch mix) |
+| booked ahead | 500.00 km | 0.00 km |
+| required rate | 99 km/wk (exactly 98.3677; 48.64 of that is the epoch mix) | 20 km/wk (exactly 19.8171; 2.80 of that is the epoch mix) |
 | ignoring races | 121 km/wk (exactly 120.5196) | 20 km/wk (exactly 19.8171) |
-| what booking races is worth | 121 → 121 km/wk, 0.0% | 20 → 20 km/wk, 0.0% |
+| what booking races is worth | 121 → 99 km/wk, 18.2% | 20 → 20 km/wk, 0.0% |
 | observed pace | 76.72 km/wk | 5.14 km/wk |
 | de-raced pace | 61.54 km/wk | 5.14 km/wk |
 | races ridden by the reference | 3 (451.18 km) | 0 (0.00 km) |
@@ -77,13 +77,13 @@ between them is not a rule but a fact about the year, and at this reference no s
 puts it there. Read the lines below as a counter-example to the ordering sentence in
 `src/lib/projection.ts`, not as an illustration of it:
 
-- cycling: 61.54 de-raced · 121 required · 76.72 observed — the requirement does not sit between the two paces at this reference
+- cycling: 61.54 de-raced · 99 required · 76.72 observed — the requirement does not sit between the two paces at this reference
 - running: 5.14 de-raced · 20 required · 5.14 observed — nothing was recorded for this sport by the reference, so the two paces are the same figure and this sport cannot demonstrate the rule
 
 ## Ceil against round
 
 Over every day from the reference to 31 December, both sports: **290** sport-days
-land in the rate branch, and on **161** of them rounding the requirement
+land in the rate branch, and on **142** of them rounding the requirement
 to nearest would ask for LESS than the goal needs. That is the whole case for rounding up:
 a rider following a rounded-down rate exactly misses the goal, and which days discriminate
 moves with the numerator, so no single worked example survives a data edit.
