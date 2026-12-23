@@ -334,27 +334,22 @@ export const SECURITY: {
  * 99173051, 20 Dec 2026). Each one is there because a licence or an owner asks for it, not as
  * thanks; README.md's Acknowledgements carry the thanks.
  *
- * - The portrait is NORTHSOUTH's photo (the file's own credit reads "NorthSouth Live"). The
- *   link is the Instagram account their own site links, `northsouth.live` with a dot (his
- *   "northsouthlive", record a819baf5, 20 Dec 2026). Replace the photo and this line goes too.
+ * - The portrait is NORTHSOUTH's photo and is NOT here: they gave written permission on
+ *   23 Dec 2026 to use the square crop as the profile photo, for personal, non-commercial use,
+ *   with no credit needed, and he took the line out (record 3db245d5, 23 Dec 2026). Advertising
+ *   or commercial use needs asking them first. README.md says who holds the copyright.
  * - The brand icons are Font Awesome Free, CC BY 4.0, which requires the creator, the licence
  *   and a link to it wherever the icons are shown. UnoCSS inlines each icon as a data URL, so
  *   the attribution comment in Font Awesome's own files never reaches the page; this line is
  *   what carries it. Remix Icon asks for no credit, so it is not here.
  */
 export const CREDITS: {
-    photo_label: string
-    photo_by: string
-    photo_url: string
     icons_label: string
     icons_by: string
     icons_url: string
     icons_licence: string
     icons_licence_url: string
 } = {
-    photo_label: "Photo",
-    photo_by: "NORTHSOUTH",
-    photo_url: "https://www.instagram.com/northsouth.live/",
     icons_label: "Brand icons",
     icons_by: "Font Awesome",
     icons_url: "https://fontawesome.com/license/free",

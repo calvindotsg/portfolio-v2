@@ -239,20 +239,21 @@ describe("page content", () => {
 
     /**
      * THE CREDITS ARE OWED, NOT OFFERED. The brand icons are CC BY 4.0, which asks for the
-     * creator, the licence and a link to it where the icons are shown, and the portrait is
-     * NORTHSOUTH's photo. Each credit is asserted by its link, because a credit with no way to
-     * the source or the licence does not meet CC BY's terms.
+     * creator, the licence and a link to it where the icons are shown. Each credit is asserted
+     * by its link, because a credit with no way to the source or the licence does not meet CC
+     * BY's terms. The portrait's owner, NORTHSOUTH, asked for no credit, so the line names only
+     * the icons.
      */
-    it("credits the photo and the brand icons, each with its link", () => {
+    it("credits the brand icons, with a link to the maker and to the licence", () => {
         const credits = doc.querySelector(".home-credits");
         expect(credits, "no credits line").toBeTruthy();
         for (const [href, label] of [
-            [CREDITS.photo_url, CREDITS.photo_by],
             [CREDITS.icons_url, CREDITS.icons_by],
             [CREDITS.icons_licence_url, CREDITS.icons_licence],
         ]) {
             expect(credits!.querySelector(`a[href="${href}"]`)?.textContent?.trim(), href).toBe(label);
         }
+        expect(credits!.textContent, "the photo needs no credit line").not.toContain("NORTHSOUTH");
     });
 
     /**
