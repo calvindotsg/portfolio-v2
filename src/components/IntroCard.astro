@@ -140,6 +140,17 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         border-color: transparent;
     }
 
+    /* ONE OPTICAL SIZE ACROSS TWO ICON SETS. Simple Icons draws to the edge of its box and Remix
+       leaves an eighth on each side, so at one font size LinkedIn's square is 0.75em beside
+       Instagram's 1em. Both squares are set to 0.875em, a little under the round marks. */
+    .who-links .i-ri-linkedin-box-fill {
+        font-size: 1.1667em;
+    }
+
+    .who-links .i-simple-icons-instagram {
+        font-size: 0.875em;
+    }
+
     @media (max-width: 30rem) {
         .who-head {
             grid-template-columns: 5.5rem minmax(0, 1fr);

@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
 import {beforeAll, describe, expect, it} from "vitest";
@@ -8,12 +9,12 @@ import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/c
 import {DESIGN_PAGE} from "../src/content/design";
 import {NEXT_RACE, PATCHES} from "../src/content/races";
 import {GOAL_YEAR} from "../src/data/goals";
-import {CREDITS, LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
+import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {bookedEvents, formatPatchDate, nextRaceLine} from "../src/lib/projection";
 import {raceAnchor} from "../src/lib/race";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
-import {iconClass} from "../src/lib/icons";
+import {ICON_IDS, iconClass} from "../src/lib/icons";
 
 let doc: Document;
 let html: string;
@@ -225,7 +226,7 @@ describe("page content", () => {
     });
 
     /**
-     * THE FOOTER IS THE DATELINE AND THE WAY TO /design, then the credits. The template credit
+     * THE FOOTER IS THE DATELINE AND THE WAY TO /design. The template credit
      * and its heart went with the bento footer card (plan section 6.4); the /design link is what
      * keeps the page reachable in the link graph, so it is asserted by href as well as by label.
      */
@@ -238,22 +239,28 @@ describe("page content", () => {
     });
 
     /**
-     * THE CREDITS ARE OWED, NOT OFFERED. The brand icons are CC BY 4.0, which asks for the
-     * creator, the licence and a link to it where the icons are shown. Each credit is asserted
-     * by its link, because a credit with no way to the source or the licence does not meet CC
-     * BY's terms. The portrait's owner, NORTHSOUTH, asked for no credit, so the line names only
-     * the icons.
+     * AN ICON SET THAT ASKS FOR A CREDIT GETS ONE, AND A SET THAT DOES NOT IS WHY THERE IS NONE. The
+     * home footer carried a credits line while the brand icons were Font Awesome's (CC BY 4.0). They
+     * are not now, so the line is gone, and this is what stops such a set coming back without it.
+     *
+     * The licence is read from the installed package, for every set the site draws from or declares.
+     * A licence outside the list below, a new or an unknown one included, needs a link to its terms
+     * on the home page.
      */
-    it("credits the brand icons, with a link to the maker and to the licence", () => {
-        const credits = doc.querySelector(".home-credits");
-        expect(credits, "no credits line").toBeTruthy();
-        for (const [href, label] of [
-            [CREDITS.icons_url, CREDITS.icons_by],
-            [CREDITS.icons_licence_url, CREDITS.icons_licence],
-        ]) {
-            expect(credits!.querySelector(`a[href="${href}"]`)?.textContent?.trim(), href).toBe(label);
+    it("credits every icon set whose licence asks for it", () => {
+        const NO_VISIBLE_CREDIT = ["CC0-1.0", "Apache-2.0", "MIT", "ISC"];
+        const declared = Object.keys(JSON.parse(readFileSync("package.json", "utf8")).dependencies)
+            .filter((name) => name.startsWith("@iconify-json/")).map((name) => name.split("/")[1]);
+        const drawn = ICON_IDS.map((id) => id.split(":")[0]);
+        expect([...new Set(drawn)].sort(), "an icon set is declared and not used, or used and not declared")
+            .toEqual([...declared].sort());
+        for (const set of declared) {
+            const {license} = JSON.parse(readFileSync(`node_modules/@iconify-json/${set}/info.json`, "utf8"));
+            if (NO_VISIBLE_CREDIT.includes(license.spdx)) continue;
+            expect(doc.querySelector(`a[href="${license.url}"]`),
+                `${set} is ${license.spdx}, which may ask for a visible credit, and the home page has no link to ${license.url}`)
+                .toBeTruthy();
         }
-        expect(credits!.textContent, "the photo needs no credit line").not.toContain("NORTHSOUTH");
     });
 
     /**
@@ -850,7 +857,7 @@ describe("page content", () => {
     it("renders a decorative icon element for every configured icon", () => {
         const wanted = LINKS.map(({logo}) => iconClass(logo));
         // Count *references*, not distinct classes. This mattered acutely when
-        // `fa6-brands:strava` was used once in LINKS plus once per goal CTA, so the
+        // the Strava mark was used once in LINKS plus once per goal CTA, so the
         // references collapsed to fewer classes and asserting per class let
         // querySelector return the first copy while leaving the later elements, the
         // goal CTA icons, unchecked — deleting one outright kept the whole suite

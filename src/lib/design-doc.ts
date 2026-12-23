@@ -375,13 +375,13 @@ const controlList = () => CONTROLS.map(({name, role}) => `- **\`${name}\`** — 
 function markInventory(): string {
     const all = marks()
     const family = (prefix: string) => all.filter((m) => m.startsWith(prefix))
-    const remix = family("i-ri-"), brands = family("i-fa6-brands-")
+    const remix = family("i-ri-"), brands = family("i-simple-icons-")
     return [
         `These ${all.length} ship and no others. Remix Icon (${remix.length}):`,
         "",
         `${remix.map((m) => `\`${m}\``).join(", ")}.`,
         "",
-        `Brand marks (${brands.length}):`,
+        `Simple Icons, for brands (${brands.length}):`,
         "",
         `${brands.map((m) => `\`${m}\``).join(", ")}.`,
     ].join("\n")

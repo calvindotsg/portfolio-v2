@@ -427,7 +427,7 @@ export const PATCHES: {
     official_row: "Official",
     recorded_row: "Recorded",
     time_head: "Time",
-    strava_icon: "fa6-brands:strava",
+    strava_icon: "simple-icons:strava",
     strava_name: "View on Strava",
     race_name: "{race}, {date}",
     official_icon: "ri:file-list-3-line",
