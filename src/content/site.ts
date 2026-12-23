@@ -77,26 +77,31 @@ const STRAVA_PROFILE_URL = "https://www.strava.com/athletes/37641259/";
  * to be a bare noun that the template suffixed with " Profile", which is why the
  * résumé link announced as "Resume Profile": a PDF is not a profile, and the
  * suffix lived in markup where nobody editing this file could see it.
+ *
+ * `logo` comes from a set that asks for NO VISIBLE CREDIT, which is why the footer prints none:
+ * Simple Icons (CC0) for the brands, and Remix Icon for LinkedIn, whose mark Simple Icons no
+ * longer carries. `tests/rendered-html.test.ts` reads each set's licence and fails when one that
+ * asks for a credit is used without it.
  */
 export const LINKS: {
     link: string
     logo: string
     name: string
 }[] = [{
-    link: "https://github.com/calvindotsg/", logo: "fa6-brands:github", name: "Github Profile"
+    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile"
 }, {
-    link: "https://www.linkedin.com/in/calvin-loh/", logo: "fa6-brands:linkedin", name: "LinkedIn Profile"
+    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile"
 }, {
-    link: "https://www.instagram.com/calvindotsg/", logo: "fa6-brands:instagram", name: "Instagram Profile"
+    link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram Profile"
 }, {
-    link: STRAVA_PROFILE_URL, logo: "fa6-brands:strava", name: "Strava Profile"
+    link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava Profile"
 }, {
-    link: "https://t.me/calvindotsg/", logo: "fa6-brands:telegram", name: "Telegram Profile"
+    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile"
 }, {
     // The one entry that is neither work nor sport. The rest of this list says what
     // Calvin does; this says what he listens to, and it is a RECORD rather than a feed,
     // which is the same shape as everything else this site publishes.
-    link: "https://last.fm/user/geektech510", logo: "fa6-brands:lastfm", name: "Last.fm Profile"
+    link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm Profile"
 }, {
     // "View", not "Download": the file opens in a tab rather than saving.
     link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)"
@@ -327,39 +332,6 @@ export const SECURITY: {
     contact: "mailto:security@calvin.sg",
     expires: "2027-08-20T00:00:00.000Z",
     policy: "https://github.com/calvindotsg/.github/blob/main/SECURITY.md"
-}
-
-/**
- * THE CREDITS THE SITE OWES, printed as one line in the home page's footer (his pick, record
- * 99173051, 20 Dec 2026). Each one is there because a licence or an owner asks for it, not as
- * thanks; README.md's Acknowledgements carry the thanks.
- *
- * - The portrait is NORTHSOUTH's photo (the file's own credit reads "NorthSouth Live"). The
- *   link is the Instagram account their own site links, `northsouth.live` with a dot (his
- *   "northsouthlive", record a819baf5, 20 Dec 2026). Replace the photo and this line goes too.
- * - The brand icons are Font Awesome Free, CC BY 4.0, which requires the creator, the licence
- *   and a link to it wherever the icons are shown. UnoCSS inlines each icon as a data URL, so
- *   the attribution comment in Font Awesome's own files never reaches the page; this line is
- *   what carries it. Remix Icon asks for no credit, so it is not here.
- */
-export const CREDITS: {
-    photo_label: string
-    photo_by: string
-    photo_url: string
-    icons_label: string
-    icons_by: string
-    icons_url: string
-    icons_licence: string
-    icons_licence_url: string
-} = {
-    photo_label: "Photo",
-    photo_by: "NORTHSOUTH",
-    photo_url: "https://www.instagram.com/northsouth.live/",
-    icons_label: "Brand icons",
-    icons_by: "Font Awesome",
-    icons_url: "https://fontawesome.com/license/free",
-    icons_licence: "CC BY 4.0",
-    icons_licence_url: "https://creativecommons.org/licenses/by/4.0/",
 }
 
 export const METADATA: {

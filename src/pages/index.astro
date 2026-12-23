@@ -5,7 +5,7 @@ import NextEvent from "../components/NextEvent.astro";
 import YearSoFar from "../components/YearSoFar.astro";
 import Work from "../components/Work.astro";
 import {DESIGN_PAGE} from "../content/design";
-import {CREDITS, METADATA} from "../content/site";
+import {METADATA} from "../content/site";
 import {formatDateline, UPDATED_AT} from "../lib/projection";
 
 /*
@@ -54,19 +54,10 @@ const dateline = formatDateline();
         </div>
         <div class="home-below">
             <Work/>
-            <div class="home-foot-group">
-                <p class="home-foot">
-                    {dateline && <>Updated <time datetime={UPDATED_AT}>{dateline}</time> · </>}<a
-                        href="/design/" class="text-link inline-flex items-center min-h-6">{DESIGN_PAGE.link_label}</a>
-                </p>
-                <p class="home-credits">
-                    {CREDITS.photo_label}: <a href={CREDITS.photo_url}
-                        class="text-link inline-flex items-center min-h-6">{CREDITS.photo_by}</a> · {CREDITS.icons_label}: <a
-                        href={CREDITS.icons_url} class="text-link inline-flex items-center min-h-6">{CREDITS.icons_by}</a>, <a
-                        href={CREDITS.icons_licence_url}
-                        class="text-link inline-flex items-center min-h-6">{CREDITS.icons_licence}</a>
-                </p>
-            </div>
+            <p class="home-foot">
+                {dateline && <>Updated <time datetime={UPDATED_AT}>{dateline}</time> · </>}<a
+                    href="/design/" class="text-link inline-flex items-center min-h-6">{DESIGN_PAGE.link_label}</a>
+            </p>
         </div>
     </main>
 </Layout>
@@ -117,15 +108,7 @@ const dateline = formatDateline();
         padding: 1.75rem 1.5rem 2rem;
     }
 
-    /* The dateline and the credits are one footer, so they sit closer to each other than to
-       the Work block above them. */
-    .home-foot-group {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .home-foot, .home-credits {
+    .home-foot {
         margin: 0;
         font-size: 0.875rem;
         color: var(--muted);
@@ -134,7 +117,7 @@ const dateline = formatDateline();
     /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
        label, stays at the body size where the screen is smallest. Labels keep their own size. */
     @media (max-width: 30rem) {
-        .home-foot, .home-credits {
+        .home-foot {
             font-size: 1rem;
         }
     }

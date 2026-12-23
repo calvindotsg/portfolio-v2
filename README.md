@@ -172,13 +172,11 @@ template and has diverged a long way since. Fork it and make it yours; a star is
 - **The portrait** on the home page is my finish at the 2026 Singapore Marathon. The photo is by
   [NORTHSOUTH](https://www.instagram.com/northsouth.live/), cropped to a square. NORTHSOUTH
   keeps the copyright, so the MIT licence below does not cover it. Do not reuse it in a fork.
-- **The brand icons** (GitHub, LinkedIn, Strava and the rest) are from
-  [Font Awesome Free](https://fontawesome.com/license/free) 6, by Fonticons, Inc. They are under
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and are not changed. They reach the
-  site through [`@iconify-json/fa6-brands`](https://www.npmjs.com/package/@iconify-json/fa6-brands).
-  Each brand is a trademark of its owner.
-- **The other icons** are from [Remix Icon](https://remixicon.com). Its licence asks for no
-  credit, so this line is a thank-you.
+- **The brand icons** (GitHub, Strava and the rest) are from [Simple Icons](https://simpleicons.org),
+  released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **The LinkedIn icon and the other icons** are from [Remix Icon](https://remixicon.com).
+- Neither set asks for a credit, so these lines are a thank-you. Each brand is a trademark of its
+  owner.
 
 ## License
 

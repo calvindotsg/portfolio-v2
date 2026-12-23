@@ -925,7 +925,7 @@ describe("where every published figure comes from", () => {
          * brand guidelines require a link to an activity to read "View on Strava", and that is
          * accepted here — the links stay. An allow-list around the brand name was tried first and
          * would have REDDENED A CORRECT BUILD 42 TIMES, on two forms that are not link labels at
-         * all: the icon token `i-fa6-brands-strava`, which `/design` also publishes as
+         * all: the icon token `i-simple-icons-strava`, which `/design` also publishes as
          * documentation, and the accessible name on a split race's part link, which reads
          * ", on Strava, <race>, <date>". Five carve-outs around a brand name is a rule that goes
          * red on correct prose the first time somebody writes some. One rule about the origin

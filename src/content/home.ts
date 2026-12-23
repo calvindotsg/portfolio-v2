@@ -226,6 +226,11 @@ export const WELCOME: {
      * THE PORTRAIT'S ALT TEXT, and it describes the photo rather than repeating the name,
      * because the greeting beside it already says who this is. It belongs to the bytes in
      * `src/assets/me.webp`: replace the photo and this line is owed in the same change.
+     *
+     * THE PHOTO IS NORTHSOUTH'S AND NEEDS NO CREDIT ON THE PAGE. They gave written permission on
+     * 23 Dec 2026 to use the square crop as the profile photo, for personal, non-commercial use,
+     * with no credit needed. Advertising or commercial use needs asking them first. README.md says
+     * who holds the copyright.
      */
     portrait_alt: string
     description: string[]
