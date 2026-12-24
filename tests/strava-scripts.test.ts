@@ -1,11 +1,15 @@
-import {execFileSync} from "node:child_process";
-import {readFileSync, readdirSync} from "node:fs";
+import {execFileSync, spawnSync} from "node:child_process";
+import {
+    copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
-    orderSessions, renderWeek, toSession, weekKeysOfYear, yearWindow,
+    bucketByWeek, isoWeekMonday, orderSessions, renderWeek, toSession, weekKeysOfYear, yearWindow,
 } from "../scripts/fetch-strava-weeks.mjs";
 import {accessToken, canReachTheTruth} from "../scripts/strava-auth.mjs";
 import {
@@ -860,5 +864,102 @@ describe("the week fetcher's output", () => {
         expect(before - after, "a year's window is at least a year wide").toBeGreaterThan(370 * 86400);
         expect(Number.isInteger(after) && Number.isInteger(before), "epochs must be whole seconds")
             .toBe(true);
+    });
+});
+
+/**
+ * THE WEEK FETCHER RUN WHOLE, AGAINST A STUBBED STRAVA AND A COPY OF THE DIRECTORY IT REWRITES.
+ *
+ * The functions above are pure and were green while the script deleted a year: the loop that
+ * decides when to stop paging and the sweep that unlinks files both live in its `main`. So this
+ * block starts the real script in a child process, on a temporary copy, with `fetch` replaced
+ * before it loads. Nothing here reaches the network and nothing touches this checkout.
+ */
+describe("the week fetcher, run whole on a stubbed Strava", () => {
+    const roots: string[] = [];
+    afterEach(() => {
+        for (const root of roots.splice(0)) rmSync(root, {recursive: true, force: true});
+    });
+
+    const activity = (id: number, date: string, extra: Record<string, unknown> = {}) => ({
+        id, sport_type: "Run", start_date_local: `${date}T06:30:15Z`, distance: 5000,
+        moving_time: 1800, elapsed_time: 1900, visibility: "everyone", private: false, ...extra,
+    });
+    const WEEKS_2025 = weekKeysOfYear(2025);
+    /** One activity a week over 2025, so every week module of that year has a reason to exist. */
+    const YEAR = WEEKS_2025.map((key, i) => activity(1000 + i, isoWeekMonday(key)));
+
+    /** Seeds the 2025 modules, answers page N with `pages[N - 1]`, and returns what is left. */
+    const run = (pages: readonly (readonly unknown[])[], seeded: readonly unknown[] = YEAR) => {
+        // The real path: the script runs only when `argv[1]` is its own URL, and macOS links /var.
+        const root = realpathSync(mkdtempSync(join(tmpdir(), "weeks-")));
+        roots.push(root);
+        const dir = join(root, "src/data/weeks");
+        mkdirSync(dir, {recursive: true});
+        mkdirSync(join(root, "scripts"));
+        for (const file of ["fetch-strava-weeks.mjs", "fetch-strava-progress.mjs", "strava-auth.mjs"]) {
+            copyFileSync(join("scripts", file), join(root, "scripts", file));
+        }
+        for (const [key, sessions] of bucketByWeek(seeded.map(toSession), WEEKS_2025)) {
+            writeFileSync(join(dir, `${key}.ts`), renderWeek(sessions));
+        }
+        const stub = join(root, "stub.mjs");
+        writeFileSync(stub, `const pages = ${JSON.stringify(pages)};
+globalThis.fetch = async (url) => {
+    const body = String(url).includes("/oauth/token")
+        ? {access_token: "stub", refresh_token: "stub"}
+        : pages[Number(new URL(url).searchParams.get("page")) - 1] ?? [];
+    return new Response(JSON.stringify(body), {status: 200});
+};
+`);
+        const child = spawnSync(process.execPath, ["--import", stub, join(root, "scripts/fetch-strava-weeks.mjs")], {
+            encoding: "utf8",
+            env: {
+                PATH: process.env.PATH, STRAVA_CLIENT_ID: "1", STRAVA_CLIENT_SECRET: "stub",
+                STRAVA_REFRESH_TOKEN: "stub", STRAVA_WEEKS_YEAR: "2025",
+            },
+        });
+        const files = readdirSync(dir).sort();
+        return {
+            status: child.status,
+            log: child.stdout + child.stderr,
+            files,
+            text: files.map((file) => readFileSync(join(dir, file), "utf8")).join(""),
+        };
+    };
+
+    it("rewrites an unchanged year to the same modules, which is the control for this block", () => {
+        const ran = run([YEAR]);
+        expect(ran.status, ran.log).toBe(0);
+        expect(ran.files).toHaveLength(52);
+        expect(ran.log).toContain("0 module(s) written, 0 removed");
+    });
+
+    it("removes nothing when Strava answers 200 with an empty list", () => {
+        const ran = run([[]]);
+        expect(ran.files, "an empty reply deleted the year").toHaveLength(52);
+        expect(ran.status).not.toBe(0);
+        expect(ran.log).toMatch(/no activities/);
+    });
+
+    it("asks for the next page after a short one, and stops only on an empty one", () => {
+        // Strava: a page may hold fewer than `per_page` items "even when that page is not the last".
+        const ran = run([YEAR.slice(0, 1), YEAR.slice(1, 30), YEAR.slice(30)]);
+        expect(ran.files, "the pages after a short page were never read").toHaveLength(52);
+        expect(ran.status, ran.log).toBe(0);
+    });
+
+    it("refuses to remove more than two weeks in one run, before it writes anything", () => {
+        const ran = run([[...YEAR.slice(3), activity(9999, "2025-06-04")]]);
+        expect(ran.files).toHaveLength(52);
+        expect(ran.text, "a refused run had already written a module").not.toContain("9999");
+        expect(ran.status).not.toBe(0);
+        expect(ran.log).toMatch(/would remove 3 weeks/);
+    });
+
+    it("still removes a week whose activities were deleted on Strava", () => {
+        const ran = run([YEAR.slice(2)]);
+        expect(ran.status, ran.log).toBe(0);
+        expect(ran.files).toHaveLength(50);
     });
 });
