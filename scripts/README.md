@@ -68,10 +68,16 @@ athlete-authored title, a route polyline, start and end coordinates, a heart rat
 writer projects onto six named keys one at a time and never spreads. `src/data/weeks/README.md`
 lists the six; `tests/training.test.ts` asserts the projection rather than the fixture.
 
-It rewrites the **whole** week-year every run rather than tracking a watermark, which is two
+It rewrites the **whole** week-year every run rather than tracking a watermark, which is a few
 requests and is the only shape that sees a retro-edited distance or a late upload. What pays
 for that is byte-stability, exactly as it is for the totals: an unchanged year writes
 byte-identical files and the commit step finds nothing staged.
+
+**It pages until Strava answers an empty page, and it refuses to delete much.** A page may be short
+without being the last, so a short page ends nothing. A reply with no activity at all, or one that
+would remove more than two weeks, fails the run before any file is touched: a cut-off reply and a
+cleared account look the same from here. If the weeks really are gone from Strava, delete their
+modules by hand and run it again.
 
 **`scripts/scaffold-race.mjs`** — `pnpm race:add <activity-id> [<activity-id> …]`. Writes a
 module under `src/data/races/` from the Strava activities a race was recorded as. One race,

@@ -22,7 +22,11 @@ import type {RaceEvent} from "../lib/race"
 import type {ABOUT_ME, WELCOME} from "./home"
 import type {PATCHES} from "./races"
 
+import {GOAL_YEAR, goalsOf} from "../data/goals"
 import {CAREER, FULL_NAME} from "./home"
+
+/** The year's two targets, read rather than typed: they move when `GOAL_YEAR` does, in one pull request. */
+const {cycling, running} = goalsOf(GOAL_YEAR)
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -438,7 +442,7 @@ export const METADATA: {
     email_obfuscated: string
 } = {
     title: `${FULL_NAME} — ${CAREER[0].job_name} | Road Cyclist`,
-    description: "Building things at a startup, probably cycling when you find me. Join my 5000km cycling and 600km running goals this year.",
+    description: `Building things at a startup, probably cycling when you find me. Join my ${cycling.total_goal}km cycling and ${running.total_goal}km running goals this year.`,
     site_url: "https://calvin.sg/",
     name: "Calvin",
     full_name: FULL_NAME,

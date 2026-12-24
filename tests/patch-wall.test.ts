@@ -169,8 +169,8 @@ const buildDateOf = (page: string): string => {
  * two of these tests on data that is entirely correct (`expected 'Booked' to be null` and
  * `expected '121.98' to be '118.50'`), with the messages naming the race twice and unable
  * to say which edition they meant. A red suite BLOCKS THE DEPLOY, so that is a failed
- * production deploy caused by an ordinary data edit: precisely the edit {@link GOAL_YEAR}'s
- * January checklist now asks for, having stopped telling the maintainer to delete last
+ * production deploy caused by an ordinary data edit: precisely the edit the note on
+ * {@link GOAL_YEAR} now asks for, having stopped telling the maintainer to delete last
  * year's races.
  *
  * FIXING IT HERE DID NOT FIX IT EVERYWHERE, which is the part worth carrying forward. The

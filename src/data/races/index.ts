@@ -4,9 +4,8 @@ import type {RaceEvent} from "../../lib/race"
  * THIS IS THE WHOLE CALENDAR, NOT THIS YEAR'S, and that changed in the same revision
  * that gave the earned bib its name. Every race he has entered, in any year, stays
  * here: the wall draws all of it, because a Finisher Patch is a thing you keep. It
- * held one year until then, and the January checklist beside `GOAL_YEAR` in
- * `src/data/goals.ts` said to delete the old races; that step is now the opposite
- * instruction.
+ * held one year until then, and the note beside `GOAL_YEAR` in `src/data/goals.ts` said
+ * to delete the old races each January; it now says the opposite.
  *
  * ONE ARRAY, TWO SCOPES, AND THE SPLIT IS ENFORCED IN projection.ts RATHER THAN HERE.
  * The wall reads all of it; a goal card reads only the races that start in

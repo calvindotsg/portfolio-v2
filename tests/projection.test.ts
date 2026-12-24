@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
-import {GOAL_YEAR} from "../src/data/goals";
+import {GOAL_YEAR, goalsOf, YEAR_GOALS} from "../src/data/goals";
 import {type Goal, GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
@@ -15,7 +15,7 @@ import {PATCHES} from "../src/content/races";
 import type {RaceEvent} from "../src/lib/race";
 import {BUILD_DATE, singaporeDate as siteSingaporeDate} from "../src/lib/today";
 import {nextProgress, serialise, singaporeDate} from "../scripts/fetch-strava-progress.mjs";
-import {AS_OF, CYCLING_KM, RUNNING_KM} from "./helpers/reference";
+import {AS_OF, CYCLING_KM, REFERENCE_YEAR, RUNNING_KM} from "./helpers/reference";
 
 /**
  * What this file exists to catch, since NOTHING else can.
@@ -38,10 +38,11 @@ import {AS_OF, CYCLING_KM, RUNNING_KM} from "./helpers/reference";
  * generator can emit, and that string is the one that was measured.
  */
 
-const goalBySport = (sport: string): Goal => {
+/** The goal with the reference year's own target: the live card moves to a new one each January. */
+const goalBySport = (sport: "cycling" | "running"): Goal => {
     const g = GOALS.find((x) => x.sport === sport);
     if (!g) throw new Error(`no goal for sport ${sport}`);
-    return g;
+    return {...g, total_goal: goalsOf(REFERENCE_YEAR)[sport].total_goal};
 };
 
 describe("date handling", () => {
@@ -70,10 +71,10 @@ describe("date handling", () => {
      * are still owed, and the day it falls on is still available to ride them.
      */
     it("counts BOTH ends, agreeing with bookedAhead about today, and never goes negative", () => {
-        expect(daysRemaining("2026-07-27")).toBe(158);   // 27 Jul .. 31 Dec inclusive
-        expect(daysRemaining("2026-12-31")).toBe(1);     // the last day is a riding day
-        expect(daysRemaining("2027-01-01")).toBe(0);     // and the year is over the day after
-        expect(daysRemaining("2027-03-01")).toBe(0);
+        expect(daysRemaining("2026-07-27", REFERENCE_YEAR)).toBe(158);   // 27 Jul .. 31 Dec inclusive
+        expect(daysRemaining("2026-12-31", REFERENCE_YEAR)).toBe(1);     // the last day is a riding day
+        expect(daysRemaining("2027-01-01", REFERENCE_YEAR)).toBe(0);     // and the year is over the day after
+        expect(daysRemaining("2027-03-01", REFERENCE_YEAR)).toBe(0);
 
         // The pairing, pinned to values rather than to an inequality. A single-day running
         // race on 6 December: on that date its whole 42.20 km is still owed, and the day
@@ -92,34 +93,24 @@ describe("date handling", () => {
         ];
         expect(bookedAhead("running", "2026-12-06", stillToRun)).toBeCloseTo(42.20, 2);
         expect(bookedAhead("running", "2026-12-07", stillToRun)).toBeCloseTo(0, 2);
-        expect(daysRemaining("2026-12-06")).toBe(26);
-        expect(daysRemaining("2026-12-07")).toBe(25);
+        expect(daysRemaining("2026-12-06", REFERENCE_YEAR)).toBe(26);
+        expect(daysRemaining("2026-12-07", REFERENCE_YEAR)).toBe(25);
     });
 
     /**
-     * THE ONE TEST HERE THAT IS DELIBERATELY COUPLED TO LIVE BOT DATA, and it is a
-     * tripwire rather than an oversight — do not "fix" it by pinning the date the
-     * way every other assertion in this file is pinned.
+     * THE YEAR FOLLOWS THE BOT'S STAMP, AND A YEAR NOBODY SET TARGETS FOR IS REFUSED.
      *
-     * On the bot's first push of a new year this goes red, which fails the build
-     * command and stops the deploy. That is the intent: `GOAL_YEAR` is pinned, so
-     * until someone bumps it the page would otherwise render a fresh year's
-     * near-zero kilometres against last year's target and last year's races, and
-     * every other test would stay green. A blocked deploy is the cheap failure; a
-     * silently wrong page for the first weeks of January is the expensive one.
-     *
-     * The January checklist is in the `GOAL_YEAR` doc comment in `src/data/goals.ts`.
+     * This was a tripwire on a pinned constant, and it could not be cleared: the bot's January
+     * pull request was red until the constant moved, and moving the constant was red until the
+     * bot's pull request landed. The year now comes from the same file as the kilometres, so the
+     * expensive failure the tripwire was for, a fresh year's near-zero kilometres drawn against
+     * last year's target, is refused where the target is looked up instead.
      */
-    it("stamps the goal year, so a stale JSON cannot divide fresh days into last year's km", () => {
-        // Written out here rather than imported. It was an export of `projection.ts` whose
-        // only caller was this line — a comparison shipped to every reader of the site so
-        // that one assertion could make it. The claim belongs to the assertion that makes
-        // it; the fixture arm below is what proves the comparison can still say `false`.
-        const stampYearMatchesGoalYear = (iso: string = UPDATED_AT, year: number = GOAL_YEAR) =>
-            !Number.isNaN(parseIsoDate(iso)) && Number(iso.slice(0, 4)) === year;
-
-        expect(stampYearMatchesGoalYear()).toBe(true);
-        expect(stampYearMatchesGoalYear("2025-12-31", 2026)).toBe(false);
+    it("takes the goal year from the stamp, and names the step when a year has no targets", () => {
+        expect(GOAL_YEAR).toBe(Number(UPDATED_AT.slice(0, 4)));
+        const only2026 = {2026: YEAR_GOALS[2026]};
+        expect(goalsOf(2026, only2026)).toBe(YEAR_GOALS[2026]);
+        expect(() => goalsOf(2027, only2026)).toThrow(/add a 2027 entry to YEAR_GOALS in src\/data\/goals\.ts/);
     });
 });
 
@@ -254,12 +245,13 @@ describe("booked race distance", () => {
         // out by the first mechanism like the rest. The September Kiprun is out the same way,
         // though 27 July is before it. The Festive 500 (500.00, 24 to 31 December) is the one
         // event still booked on this calendar, so it is the whole of the cycling figure.
-        expect(bookedAhead("cycling", "2026-07-27")).toBe(500);
-        expect(bookedAhead("running", "2026-07-27")).toBe(0);
+        const events = eventsInYear(REFERENCE_YEAR);
+        expect(bookedAhead("cycling", "2026-07-27", events)).toBe(500);
+        expect(bookedAhead("running", "2026-07-27", events)).toBe(0);
     });
 
     it("drops an event once it is past", () => {
-        expect(bookedAhead("running", "2026-12-31")).toBe(0);
+        expect(bookedAhead("running", "2026-12-31", eventsInYear(REFERENCE_YEAR))).toBe(0);
     });
 
     it("PRO-RATES a multi-day event instead of dropping it whole on day one", () => {
@@ -336,7 +328,7 @@ describe("booked race distance", () => {
  * freezing them at all, and the measured production failure that settled it, is written
  * out there rather than restated here.
  */
-const at = (sport: string, raw: number): Goal => ({...goalBySport(sport), raw_progress: raw});
+const at = (sport: "cycling" | "running", raw: number): Goal => ({...goalBySport(sport), raw_progress: raw});
 
 /**
  * THE THIRD INPUT, AND THE ONE THAT USED TO BE LIVE: the calendar those kilometres are
@@ -394,9 +386,9 @@ const REFERENCE_CALENDAR: readonly RaceEvent[] = [
 
 describe("required rate", () => {
     it("produces the figures the page rendered when this was written", () => {
-        expect(goalStatus(at("cycling", CYCLING_KM), AS_OF, REFERENCE_CALENDAR)).toEqual(
+        expect(goalStatus(at("cycling", CYCLING_KM), AS_OF, REFERENCE_CALENDAR, REFERENCE_YEAR)).toEqual(
             expect.objectContaining({kind: "rate", kmPerWeek: 74, days: 158}));
-        expect(goalStatus(at("running", RUNNING_KM), AS_OF, REFERENCE_CALENDAR)).toEqual(
+        expect(goalStatus(at("running", RUNNING_KM), AS_OF, REFERENCE_CALENDAR, REFERENCE_YEAR)).toEqual(
             expect.objectContaining({kind: "rate", kmPerWeek: 18, days: 158}));
     });
 
@@ -431,14 +423,14 @@ describe("required rate", () => {
         // fixture. If this goes red, the arithmetic moved; do not relax it to an inequality,
         // which is what the pair exists to rule out.
         for (const iso of [AS_OF, "2026-07-28"]) {
-            const cycling = goalStatus(at("cycling", CYCLING_KM), iso, REFERENCE_CALENDAR);
+            const cycling = goalStatus(at("cycling", CYCLING_KM), iso, REFERENCE_CALENDAR, REFERENCE_YEAR);
             if (cycling.kind !== "rate") throw new Error(`expected a rate at ${iso}`);
             const weeks = cycling.days / 7;
             expect(cycling.kmPerWeek * weeks, iso).toBeGreaterThanOrEqual(cycling.km);
             expect((cycling.kmPerWeek - 1) * weeks, iso).toBeLessThan(cycling.km);
         }
         // The discriminating assertion, stated outright: at AS_OF, round is wrong.
-        const discriminating = goalStatus(at("cycling", CYCLING_KM), AS_OF, REFERENCE_CALENDAR);
+        const discriminating = goalStatus(at("cycling", CYCLING_KM), AS_OF, REFERENCE_CALENDAR, REFERENCE_YEAR);
         if (discriminating.kind !== "rate") throw new Error("expected a rate");
         const exact = discriminating.km / (discriminating.days / 7);
         expect(Math.round(exact)).toBeLessThan(exact);
@@ -454,10 +446,10 @@ describe("required rate", () => {
         const base = goalBySport("running");
         const skewed: Goal = {...base, raw_progress: 100, current_progress: 590};
         // From raw: 500 km short, races cover 63.3 of it, so a rate is owed.
-        expect(goalStatus(skewed, AS_OF, REFERENCE_CALENDAR).kind).toBe("rate");
+        expect(goalStatus(skewed, AS_OF, REFERENCE_CALENDAR, REFERENCE_YEAR).kind).toBe("rate");
         // From the clamped field it would read 10 km short with 63.3 km booked,
         // and report the goal as already covered.
-        expect(goalStatus({...base, raw_progress: 590}, AS_OF, REFERENCE_CALENDAR).kind).toBe("covered");
+        expect(goalStatus({...base, raw_progress: 590}, AS_OF, REFERENCE_CALENDAR, REFERENCE_YEAR).kind).toBe("covered");
     });
 
     it("handles every degenerate state distinctly", () => {
@@ -465,20 +457,21 @@ describe("required rate", () => {
         // bot's real running_km passes 600 the `unknown` case below would silently
         // become `met` and fail — a deploy broken by the owner reaching his goal.
         const base = at("running", RUNNING_KM);
+        const thisYear = eventsInYear(REFERENCE_YEAR);
         expect(goalStatus({...base, raw_progress: base.total_goal}, AS_OF).kind).toBe("met");
         // Booked races alone cover the remainder.
-        expect(goalStatus({...base, raw_progress: 560}, AS_OF, REFERENCE_CALENDAR).kind).toBe("covered");
+        expect(goalStatus({...base, raw_progress: 560}, AS_OF, REFERENCE_CALENDAR, REFERENCE_YEAR).kind).toBe("covered");
         // Year over — from 1 JANUARY. 31 December is the last riding day, not the
         // first dead one, so it belongs to `final`; see `daysRemaining`.
-        expect(goalStatus({...base, raw_progress: 0}, "2027-01-01").kind).toBe("closed");
+        expect(goalStatus({...base, raw_progress: 0}, "2027-01-01", REFERENCE_CALENDAR, REFERENCE_YEAR).kind).toBe("closed");
         // Final fortnight: an absolute total, not a weekly rate. Both sides of the
         // boundary, because the day count that decides it is what this PR changed —
         // 18 December is the fourteenth-last day and still gets a rate, 19 December is
         // the thirteenth and does not. Without both, `FINAL_STRETCH_DAYS` can be moved
         // a day in either direction with the suite still green.
-        expect(goalStatus({...base, raw_progress: 0}, "2026-12-18").kind).toBe("rate");
-        expect(goalStatus({...base, raw_progress: 0}, "2026-12-19").kind).toBe("final");
-        expect(goalStatus({...base, raw_progress: 0}, "2026-12-31").kind).toBe("final");
+        expect(goalStatus({...base, raw_progress: 0}, "2026-12-18", thisYear, REFERENCE_YEAR).kind).toBe("rate");
+        expect(goalStatus({...base, raw_progress: 0}, "2026-12-19", thisYear, REFERENCE_YEAR).kind).toBe("final");
+        expect(goalStatus({...base, raw_progress: 0}, "2026-12-31", thisYear, REFERENCE_YEAR).kind).toBe("final");
         // Unparseable input renders nothing rather than a guess.
         expect(goalStatus(base, "2026-02-30").kind).toBe("unknown");
         expect(goalStatus({...base, total_goal: 0}, AS_OF).kind).toBe("unknown");

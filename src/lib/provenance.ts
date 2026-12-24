@@ -190,7 +190,7 @@ export const WEEK_SOURCE_OF_RECORD: Readonly<Record<string, SourceOfRecord>> = {
     "sessions.id": "strava",
     /** Strava's own classification of the activity. `sportOf` maps it; it does not restate it. */
     "sessions.sport_type": "strava",
-    /** `start_date_local`, verbatim — the wall clock Strava recorded the activity against. */
+    /** The day of `start_date_local`, the wall clock Strava recorded the activity against. */
     "sessions.start_local": "strava",
     /** The API's `distance`, verbatim. `kmFromMetres` owns the conversion; this is the source figure. */
     "sessions.metres": "strava",

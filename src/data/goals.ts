@@ -11,34 +11,59 @@
 
 import stravaProgress from "./strava-progress.json"
 
+/** What one year asks of each sport. `progress_last_year` is null where there is nothing to compare. */
+type YearGoals = Record<"running" | "cycling", {total_goal: number, progress_last_year: number | null}>
+
 /**
- * The calendar year every figure on this page is year-to-date against: the bot's
- * km, `progress_last_year`, and the races in `src/data/races/`.
+ * THE TARGETS, BY YEAR. ADD THE NEW YEAR'S ENTRY BEFORE 1 JANUARY, on any day: an entry for a
+ * year the bot has not reached is read by nothing, so it can land early and wait.
  *
- * It is a constant rather than `new Date().getFullYear()` on purpose. A derived
- * year rolls over at midnight UTC on 1 January and the page silently starts
- * reporting a fresh year's target against last year's races and last year's
- * closing kilometres, with every test still green. Pinned, the January rollover is
- * a deliberate edit.
+ * `progress_last_year` is the closing total of the year before, in km to one place, rounded down.
+ * Nothing prints it today, so a new entry may leave it null. Set it once the year has closed and
+ * `tests/training.test.ts` holds it to that year's stored sessions. Never copy it from the bot's
+ * JSON: the bot runs once a day, so whatever is ridden after its last run of the year is never in
+ * there. The sessions of 31 December reach `src/data/weeks/` in the first runs of January.
  *
- * THE JANUARY CHECKLIST LIVES HERE, not in README.md, which has no section for it.
- * Three steps, and only the first is gated:
- *
- *   1. Bump this constant. `tests/projection.test.ts` asserts it matches the year
- *      in the bot's `updated_at`, so forgetting it fails the suite, which is the
- *      build command — the page cannot ship with the two out of step.
- *   2. Set each goal's `progress_last_year` from the closing totals. NOTHING checks
- *      this: the repo has no memory of last year's kilometres, so a stale figure
- *      renders happily. Read them off the bot JSON before step 1 overwrites it.
- *   3. Add the new year's races, one module each, under `src/data/races/`. DO NOT
- *      REMOVE LAST YEAR'S — this step said to until the wall became the whole
- *      calendar, and deleting a past
- *      race now deletes a Finisher Patch that was earned. They cost the goal cards
- *      nothing: `eventsInYear` in projection.ts hands those only the races that START
- *      in this year, so a past race contributes to no projection and a race booked for
- *      NEXT year cannot lower this year's required rate.
+ * IF THE ENTRY IS LATE, nothing merges until it lands, and the nightly leaves the old year's last
+ * week behind on the first Monday whose week belongs to the new one. Run the workflow by hand once
+ * with `year` set to the old year, and that week is fetched again.
  */
-export const GOAL_YEAR = 2026
+export const YEAR_GOALS: Readonly<Record<number, YearGoals>> = {
+    2026: {
+        running: {total_goal: 600, progress_last_year: null},
+        cycling: {total_goal: 5000, progress_last_year: 1440.8},
+    },
+}
+
+/**
+ * One year's targets, or an error that names the step. A year with no targets stops the build,
+ * which is on purpose: a new year's first kilometres must never be drawn against an old target.
+ */
+export function goalsOf(year: number, goals: Readonly<Record<number, YearGoals>> = YEAR_GOALS): YearGoals {
+    if (goals[year] === undefined) {
+        throw new Error(`No goals for ${year}. Strava's totals have moved into ${year}, so add a ${year} entry `
+            + "to YEAR_GOALS in src/data/goals.ts and merge it to main. The next nightly run then lands by itself.")
+    }
+    return goals[year]
+}
+
+/**
+ * The calendar year every figure on this page is year-to-date against: the bot's km, the targets
+ * above, and the races in `src/data/races/`.
+ *
+ * READ OFF THE BOT'S STAMP, NOT OFF A CLOCK. The totals and the year they belong to arrive in one
+ * file, so the page moves to a new year when the kilometres do and never before. It was a constant
+ * until 25 December 2026, and that could not roll over by itself: the bot's pull request failed
+ * until the constant moved, and the pull request that moved it failed until the bot's landed.
+ * What the constant protected still holds, because {@link goalsOf} refuses a year nobody set.
+ *
+ * ADD THE NEW YEAR'S RACES TOO, one module each, under `src/data/races/`, and DO NOT REMOVE LAST
+ * YEAR'S: deleting a past race deletes a Finisher Patch that was earned. They cost the goal cards
+ * nothing, since `eventsInYear` in projection.ts hands those only the races that START in this year.
+ */
+export const GOAL_YEAR: number = Number(stravaProgress.updated_at.slice(0, 4))
+
+const targets = goalsOf(GOAL_YEAR)
 
 /**
  * The shape `RAW_GOALS` is checked against. It is a separate type from `Goal` in
@@ -73,18 +98,16 @@ type GoalSource = {
  * saying not to, so anything new that imports it owes a reason.
  */
 export const RAW_GOALS = [{
-    total_goal: 600,
+    ...targets.running,
     current_progress: stravaProgress.running_km,
-    progress_last_year: null,
     goal_name: "Running",
     short_name: "Run",
     goal_logo: "ri:run-line",
     measurable_unit: "km",
     sport: "running"
 }, {
-    total_goal: 5000,
+    ...targets.cycling,
     current_progress: stravaProgress.cycling_km,
-    progress_last_year: 1440.8,
     goal_name: "Cycling",
     short_name: "Ride",
     goal_logo: "ri:riding-line",

@@ -20,7 +20,7 @@
 // PROJECTS onto six named keys, one at a time. It never spreads, never deletes, and every
 // field it copies is validated on the way past.
 //
-// A FULL REWRITE OF THE YEAR EVERY RUN, NEVER A WATERMARK. It is two requests, and it is the
+// A FULL REWRITE OF THE YEAR EVERY RUN, NEVER A WATERMARK. It is a few requests, and it is the
 // only shape that sees a retro-edited distance or a late upload — which a "since I last
 // looked" fetch cannot. What pays for it is byte-stability: an unchanged year writes
 // byte-identical files, so the workflow's staged-index gate finds nothing and no commit,
@@ -115,6 +115,23 @@ export function yearWindow(year) {
 }
 
 /**
+ * MAY THIS ACTIVITY BE PUBLISHED AT ALL? One he keeps to himself on Strava never reaches a file.
+ *
+ * `followers_only` IS PUBLISHED. A race's own recording can carry it, and which visibilities belong here is the owner's choice rather than this script's.
+ *
+ * AN UNKNOWN VALUE THROWS. Either answer would be a guess, and the wrong guess is public. The
+ * documented `private` flag is read as well as `visibility`, so losing one field hides nothing
+ * and publishes nothing. No message here names the activity: the Actions log is public too.
+ */
+export function mayPublish(activity) {
+    const visibility = activity?.visibility;
+    if (visibility === "only_me" || activity?.private === true) return false;
+    if (visibility === "everyone" || visibility === "followers_only") return true;
+    if (visibility === undefined && activity?.private === false) return true;
+    throw new Error(`Bad visibility from Strava: ${JSON.stringify(visibility)}`);
+}
+
+/**
  * ONE ACTIVITY, PROJECTED ONTO THE SIX KEYS THIS SITE KEEPS.
  *
  * EXPLICIT, ONE KEY AT A TIME. Never `{...activity}` and never a `delete` — a spread is a
@@ -138,10 +155,12 @@ export function toSession(activity) {
         throw bad("sport_type", sport_type);
     }
 
-    const start_local = activity?.start_date_local;
-    if (typeof start_local !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?$/.test(start_local)) {
-        throw bad("start_date_local", start_local);
+    const started = activity?.start_date_local;
+    if (typeof started !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?$/.test(started)) {
+        throw bad("start_date_local", started);
     }
+    // THE DAY ONLY. Nothing on the site reads the time.
+    const start_local = started.slice(0, 10);
 
     const metres = activity?.distance;
     // Zero is legal and common — 34 weight-training sessions recorded none in 2026.
@@ -164,7 +183,7 @@ export function toSession(activity) {
  * A TOTAL ORDER OVER A WEEK'S SESSIONS, so a re-fetch cannot reorder a file.
  *
  * `start_local` first because that is what a reader of the module wants, then the id to settle
- * two sessions started in the same second — which a duplicated upload really does produce.
+ * two sessions on the same day, which is ordinary: `start_local` holds no time.
  * Without the tiebreak the order would follow whatever order the API paged them in, and the
  * byte-stability contract would hold on most nights and not all of them.
  */
@@ -249,6 +268,39 @@ export function weeksYear(raw, today = singaporeDate()) {
     return year;
 }
 
+/** Six full pages is a year of a thousand activities and the empty page that ends it. */
+const MAX_PAGES = 6;
+
+/** How many weeks one run may delete. A deleted activity empties one; a cut-off reply empties many. */
+const MAX_REMOVED = 2;
+
+/**
+ * EVERY ACTIVITY IN THE YEAR'S WINDOW, READ UNTIL STRAVA ANSWERS AN EMPTY PAGE.
+ *
+ * NEVER STOP ON A SHORT PAGE. Strava's own Pagination note says a page may hold fewer items than
+ * `per_page` "even when that page is not the last", so a loop that stopped below 200 read a short
+ * page as the end of the year, and the sweep then deleted every week it had not been told about.
+ *
+ * `MAX_PAGES` IS A CEILING, NOT AN EXPECTATION: 2026 holds 400 activities, so three requests. More
+ * than the ceiling means the year is larger than anything measured here, and the rate budget
+ * (100 requests per 15 minutes) deserves a look before it is spent silently.
+ */
+async function fetchActivities(year, headers) {
+    const { after, before } = yearWindow(year);
+    const activities = [];
+    for (let page = 1; ; page++) {
+        if (page > MAX_PAGES) throw new Error(`More than ${MAX_PAGES} pages of activities for ${year} — read the note above this line`);
+        const url = `${API}/athlete/activities?per_page=200&after=${after}&before=${before}&page=${page}`;
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error(`Activities fetch failed on page ${page}: ${res.status} ${await res.text()}`);
+        const batch = await res.json();
+        if (!Array.isArray(batch)) throw new Error(`Activities page ${page} is not an array`);
+        console.log(`page ${page}: ${batch.length} activities (rate usage ${res.headers.get("x-ratelimit-usage") ?? "unknown"})`);
+        if (batch.length === 0) return activities;
+        activities.push(...batch);
+    }
+}
+
 async function main() {
     // THIS SCRIPT READS NO ATHLETE ID, AND THAT IS A PROPERTY OF THE ENDPOINT RATHER THAN AN
     // OMISSION. `GET /athlete/activities` is scoped to whoever the access token belongs to —
@@ -263,52 +315,45 @@ async function main() {
 
     const access_token = await accessToken(process.env);
     const headers = { Authorization: `Bearer ${access_token}` };
-    const { after, before } = yearWindow(year);
-
-    // FIVE PAGES IS A CEILING, NOT AN EXPECTATION. A year of this athlete is 230 activities,
-    // so two pages; the plan that added this script made "more than five requests for one year"
-    // a stop condition, because it means the year is larger than anything measured here and the
-    // rate budget (100 requests per 15 minutes) deserves a look before it is spent silently.
-    const activities = [];
-    for (let page = 1; ; page++) {
-        if (page > 5) throw new Error(`More than 5 pages of activities for ${year} — read the note above this line`);
-        const url = `${API}/athlete/activities?per_page=200&after=${after}&before=${before}&page=${page}`;
-        const res = await fetch(url, { headers });
-        if (!res.ok) throw new Error(`Activities fetch failed on page ${page}: ${res.status} ${await res.text()}`);
-        const batch = await res.json();
-        if (!Array.isArray(batch)) throw new Error(`Activities page ${page} is not an array`);
-        activities.push(...batch);
-        console.log(`page ${page}: ${batch.length} activities (rate usage ${res.headers.get("x-ratelimit-usage") ?? "unknown"})`);
-        if (batch.length < 200) break;
-    }
+    const activities = await fetchActivities(year, headers);
 
     const covered = weekKeysOfYear(year);
-    const weeks = bucketByWeek(activities.map(toSession), covered);
+    const weeks = bucketByWeek(activities.filter(mayPublish).map(toSession), covered);
 
     const dir = new URL("../src/data/weeks/", import.meta.url);
     mkdirSync(dir, { recursive: true });
 
-    let written = 0;
-    let removed = 0;
     const onDisk = new Set(readdirSync(dir).filter((name) => name.endsWith(".ts") && name !== "index.ts"));
+
+    // A COVERED WEEK THAT CAME BACK EMPTY IS DELETED, which is what makes a deleted Strava
+    // activity leave this repository. Scoped to `covered` rather than to a `<year>-W*` glob:
+    // the two agree today only because `yearWindow` is derived from the same list.
+    //
+    // BOTH REFUSALS RUN BEFORE ANYTHING IS WRITTEN. "Strava says the year is empty" and "Strava
+    // did not say" are the same reply, and only one of them should cost a week module.
+    const emptied = covered.filter((key) => onDisk.has(`${key}.ts`) && !weeks.has(key));
+    if (activities.length === 0 && emptied.length > 0) {
+        throw new Error(`Strava returned no activities for ${year}, and ${emptied.length} week(s) are on file. Nothing was written.`);
+    }
+    if (emptied.length > MAX_REMOVED) {
+        throw new Error(`This run would remove ${emptied.length} weeks of ${year}, and more than ${MAX_REMOVED} reads as a cut-off reply. `
+            + "Nothing was written. If they really are gone from Strava, delete their modules by hand and run again.");
+    }
+
+    let written = 0;
     for (const key of covered) {
         const file = new URL(`./${key}.ts`, dir);
         const sessions = weeks.get(key);
-        if (sessions && sessions.length > 0) {
-            const next = renderWeek(sessions);
-            let current = "";
-            try { current = readFileSync(file, "utf8"); } catch { /* new week */ }
-            if (current !== next) { writeFileSync(file, next); written++; }
-            continue;
-        }
-        // A COVERED WEEK THAT CAME BACK EMPTY IS DELETED, which is what makes a deleted Strava
-        // activity leave this repository. Scoped to `covered` rather than to a `<year>-W*` glob:
-        // the two agree today only because `yearWindow` is derived from the same list.
-        if (onDisk.has(`${key}.ts`)) { unlinkSync(file); removed++; }
+        if (!sessions) continue;
+        const next = renderWeek(sessions);
+        let current = "";
+        try { current = readFileSync(file, "utf8"); } catch { /* new week */ }
+        if (current !== next) { writeFileSync(file, next); written++; }
     }
+    for (const key of emptied) unlinkSync(new URL(`./${key}.ts`, dir));
 
     const sessions = [...weeks.values()].reduce((total, list) => total + list.length, 0);
-    console.log(`${year}: ${sessions} sessions across ${weeks.size} weeks — ${written} module(s) written, ${removed} removed`);
+    console.log(`${year}: ${sessions} sessions across ${weeks.size} weeks — ${written} module(s) written, ${emptied.length} removed`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

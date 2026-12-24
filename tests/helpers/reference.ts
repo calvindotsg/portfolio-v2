@@ -50,5 +50,12 @@
  * regenerated document is claiming and what it cannot claim.
  */
 export const AS_OF = "2026-07-27";
+/**
+ * THE REFERENCE'S OWN YEAR. `GOAL_YEAR` follows the bot's stamp, so in January it names the next
+ * year while everything pinned here still belongs to this one. A test that counts days, races or
+ * targets against {@link AS_OF} takes its year from here, or the first pull request of a new year
+ * is red for a reason no reader of it can act on.
+ */
+export const REFERENCE_YEAR = Number(AS_OF.slice(0, 4));
 export const CYCLING_KM = 2279.7;
 export const RUNNING_KM = 152.7;
