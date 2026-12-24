@@ -251,9 +251,10 @@ describe("booked race distance", () => {
         // a 2024 race is out by YEAR and would be out even with no recording at all.
         //
         // RE-PINNED as the November tour and then the December marathon were recorded: both are
-        // out by the first mechanism like the rest, and neither sport has anything booked left
-        // on this calendar. The September Kiprun is out the same way, though 27 July is before it.
-        expect(bookedAhead("cycling", "2026-07-27")).toBe(0);
+        // out by the first mechanism like the rest. The September Kiprun is out the same way,
+        // though 27 July is before it. The Festive 500 (500.00, 24 to 31 December) is the one
+        // event still booked on this calendar, so it is the whole of the cycling figure.
+        expect(bookedAhead("cycling", "2026-07-27")).toBe(500);
         expect(bookedAhead("running", "2026-07-27")).toBe(0);
     });
 
