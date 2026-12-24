@@ -115,6 +115,23 @@ export function yearWindow(year) {
 }
 
 /**
+ * MAY THIS ACTIVITY BE PUBLISHED AT ALL? One he keeps to himself on Strava never reaches a file.
+ *
+ * `followers_only` IS PUBLISHED. A race's own recording can carry it, and which visibilities belong here is the owner's choice rather than this script's.
+ *
+ * AN UNKNOWN VALUE THROWS. Either answer would be a guess, and the wrong guess is public. The
+ * documented `private` flag is read as well as `visibility`, so losing one field hides nothing
+ * and publishes nothing. No message here names the activity: the Actions log is public too.
+ */
+export function mayPublish(activity) {
+    const visibility = activity?.visibility;
+    if (visibility === "only_me" || activity?.private === true) return false;
+    if (visibility === "everyone" || visibility === "followers_only") return true;
+    if (visibility === undefined && activity?.private === false) return true;
+    throw new Error(`Bad visibility from Strava: ${JSON.stringify(visibility)}`);
+}
+
+/**
  * ONE ACTIVITY, PROJECTED ONTO THE SIX KEYS THIS SITE KEEPS.
  *
  * EXPLICIT, ONE KEY AT A TIME. Never `{...activity}` and never a `delete` — a spread is a
@@ -138,10 +155,12 @@ export function toSession(activity) {
         throw bad("sport_type", sport_type);
     }
 
-    const start_local = activity?.start_date_local;
-    if (typeof start_local !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?$/.test(start_local)) {
-        throw bad("start_date_local", start_local);
+    const started = activity?.start_date_local;
+    if (typeof started !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?$/.test(started)) {
+        throw bad("start_date_local", started);
     }
+    // THE DAY ONLY. Nothing on the site reads the time.
+    const start_local = started.slice(0, 10);
 
     const metres = activity?.distance;
     // Zero is legal and common — 34 weight-training sessions recorded none in 2026.
@@ -164,7 +183,7 @@ export function toSession(activity) {
  * A TOTAL ORDER OVER A WEEK'S SESSIONS, so a re-fetch cannot reorder a file.
  *
  * `start_local` first because that is what a reader of the module wants, then the id to settle
- * two sessions started in the same second — which a duplicated upload really does produce.
+ * two sessions on the same day, which is ordinary: `start_local` holds no time.
  * Without the tiebreak the order would follow whatever order the API paged them in, and the
  * byte-stability contract would hold on most nights and not all of them.
  */
@@ -299,7 +318,7 @@ async function main() {
     const activities = await fetchActivities(year, headers);
 
     const covered = weekKeysOfYear(year);
-    const weeks = bucketByWeek(activities.map(toSession), covered);
+    const weeks = bucketByWeek(activities.filter(mayPublish).map(toSession), covered);
 
     const dir = new URL("../src/data/weeks/", import.meta.url);
     mkdirSync(dir, { recursive: true });

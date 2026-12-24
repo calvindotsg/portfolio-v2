@@ -796,8 +796,8 @@ describe("the race scaffold's edit-order note", () => {
  */
 describe("the week fetcher's output", () => {
     const SESSIONS = [
-        {id: "19876422727", sport_type: "Run", start_local: "2026-08-24T18:27:38Z", metres: 6007.3, moving_seconds: 2439, elapsed_seconds: 2971},
-        {id: "19871739075", sport_type: "WeightTraining", start_local: "2026-08-24T06:22:00Z", metres: 0, moving_seconds: 3586, elapsed_seconds: 3586},
+        {id: "19876422727", sport_type: "Run", start_local: "2026-08-25", metres: 6007.3, moving_seconds: 2439, elapsed_seconds: 2971},
+        {id: "19871739075", sport_type: "WeightTraining", start_local: "2026-08-24", metres: 0, moving_seconds: 3586, elapsed_seconds: 3586},
     ];
 
     it("writes a module that compiles, imports its own type, and ends in a newline", () => {
@@ -813,14 +813,13 @@ describe("the week fetcher's output", () => {
     });
 
     it("orders sessions totally, so a re-fetch cannot reorder a file", () => {
-        // START TIME FIRST, THEN THE ID. Two uploads really can share a start second — a
-        // duplicated import does it — and without the tiebreak the order would follow whatever
-        // order the API paged them in. That is stable on most nights and not all of them, which
+        // THE DAY FIRST, THEN THE ID. Two sessions on one day is ordinary, and without the
+        // tiebreak the order would follow whatever order the API paged them in. That is stable on most nights and not all of them, which
         // is the worst kind of unstable: a nightly deploy nobody can reproduce.
-        const sameSecond = [
+        const sameDay = [
             {...SESSIONS[0], id: "300"}, {...SESSIONS[0], id: "100"}, {...SESSIONS[0], id: "200"},
         ];
-        expect(orderSessions(sameSecond).map((s) => s.id)).toEqual(["100", "200", "300"]);
+        expect(orderSessions(sameDay).map((s) => s.id)).toEqual(["100", "200", "300"]);
         expect(orderSessions(SESSIONS).map((s) => s.id)).toEqual(["19871739075", "19876422727"]);
         // Ordering is not mutation: the caller's array survives.
         expect(SESSIONS.map((s) => s.id)).toEqual(["19876422727", "19871739075"]);
@@ -961,5 +960,35 @@ globalThis.fetch = async (url) => {
         const ran = run([YEAR.slice(2)]);
         expect(ran.status, ran.log).toBe(0);
         expect(ran.files).toHaveLength(50);
+    });
+
+    it("never writes an activity he keeps to himself, and says nothing about it in the log", () => {
+        const ran = run([[
+            ...YEAR,
+            activity(777001, "2025-06-04", {visibility: "only_me", private: true}),
+            activity(777002, "2025-06-05", {visibility: "only_me", private: false}),
+            activity(777003, "2025-06-06", {visibility: "everyone", private: true}),
+            activity(777004, "2025-06-07", {visibility: "followers_only"}),
+        ]]);
+        expect(ran.status, ran.log).toBe(0);
+        for (const hidden of ["777001", "777002", "777003"]) {
+            expect(ran.text, `${hidden} was published`).not.toContain(hidden);
+            expect(ran.log, "the Actions log of a public repository is public too").not.toContain(hidden);
+        }
+        expect(ran.text, "followers_only is published today and stays so").toContain("777004");
+    });
+
+    it("stops on a visibility it does not know, rather than guessing that it is public", () => {
+        const ran = run([[...YEAR, activity(777005, "2025-06-04", {visibility: "close_friends"})]]);
+        expect(ran.status).not.toBe(0);
+        expect(ran.log).toMatch(/visibility/);
+        expect(ran.text).not.toContain("777005");
+    });
+
+    it("writes the day of a session and never its time", () => {
+        const ran = run([[...YEAR, activity(888001, "2025-06-04")]]);
+        expect(ran.status, ran.log).toBe(0);
+        expect(ran.text).toContain('start_local: "2025-06-04"');
+        expect(ran.text, "a time of day reached a week module").not.toMatch(/T\d{2}:\d{2}/);
     });
 });

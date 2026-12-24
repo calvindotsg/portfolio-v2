@@ -46,6 +46,7 @@ import type {Sport} from "./goal"
  *   suffer_score             physiology. The owner's recorded decision keeps this private
  *   average_watts, gear_id,
  *   device_name              nothing on this site asks
+ *   the time of day          only the date is ever read
  *
  * `metres` is stored EXACTLY as the API reported it, for the reason `Recording.metres`
  * in `./race.ts` gives: the conversion belongs at the edge, in one place, so a change to
@@ -56,7 +57,7 @@ export type TrainingSession = {
     id: string
     /** Strava's own `sport_type`, verbatim. {@link sportOf} is what maps it to a goal. */
     sport_type: string
-    /** ISO local datetime, exactly Strava's `start_date_local` — see the note in {@link isoWeekKey}. */
+    /** `YYYY-MM-DD`: the day of Strava's `start_date_local`, its time dropped. See {@link isoWeekKey}. */
     start_local: string
     /** The API's `distance`, verbatim. Zero is legal: a gym session records no distance. */
     metres: number

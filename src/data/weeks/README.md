@@ -9,7 +9,7 @@ directory and `src/data/races/` next door, where adding a race *is* writing a fi
 import type {TrainingWeek} from "../../lib/training"
 
 export default {sessions: [
-    {id: "12058884605", sport_type: "Ride", start_local: "2026-08-24T06:02:11Z", metres: 42123.4, moving_seconds: 5400, elapsed_seconds: 5620},
+    {id: "12058884605", sport_type: "Ride", start_local: "2026-08-24", metres: 42123.4, moving_seconds: 5400, elapsed_seconds: 5620},
 ]} satisfies TrainingWeek
 ```
 
@@ -40,12 +40,18 @@ projection rather than the fixture. The full argument is on `TrainingSession` in
 - `id` — the Strava activity id, as a string.
 - `sport_type` — Strava's own value, verbatim. `sportOf` is what maps it to a goal, and it maps
   three of them; the rest are kept as sessions and counted in no sport's total.
-- `start_local` — Strava's `start_date_local`, verbatim. Local wall clock, spelled with a
-  trailing `Z` the API stamps on a value that is not UTC. Only its date head is ever read.
+- `start_local` — the day of Strava's `start_date_local`, as `YYYY-MM-DD`. Nothing reads
+  the time, so it is not stored.
 - `metres` — the API's `distance`, verbatim. Zero is legal: a gym session records no distance.
   Do not convert it here; `kmFromMetres` owns the conversion and owns it once.
 - `moving_seconds` — the API's `moving_time`.
 - `elapsed_seconds` — the API's `elapsed_time`. Never below `moving_seconds`.
+
+## Which activities are here
+
+An activity Strava marks `only_me` or `private` is never written, whatever its sport. One set to
+`followers_only` is written, like one open to everyone. `mayPublish` in
+`scripts/fetch-strava-weeks.mjs` holds the rule, and a visibility it does not know stops the run.
 
 ## Why sessions and not weekly totals
 

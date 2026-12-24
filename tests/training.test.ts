@@ -165,7 +165,7 @@ describe("what a week module is allowed to hold", () => {
         for (const session of sessions) {
             expect(session.id, `session id ${session.id}`).toMatch(/^\d+$/);
             expect(session.sport_type, `session ${session.id}`).toMatch(/^[A-Za-z][A-Za-z0-9]*$/);
-            expect(session.start_local, `session ${session.id}`).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z?$/);
+            expect(session.start_local, `session ${session.id} stores more than its day`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
             expect(Number.isFinite(session.metres) && session.metres >= 0, `metres on ${session.id}`).toBe(true);
             expect(Number.isInteger(session.moving_seconds) && session.moving_seconds >= 0, `moving on ${session.id}`).toBe(true);
             expect(session.elapsed_seconds, `elapsed below moving on ${session.id}`)
@@ -251,11 +251,11 @@ describe("the writer's allow-list, asked of the writer rather than of the data",
         expect(Object.keys(session).sort()).toEqual([...SESSION_KEYS].sort());
     });
 
-    it("copies each of the six through unchanged, and stringifies the id", () => {
+    it("copies each of the six through, stringifying the id and keeping only the day", () => {
         expect(toSession(ACTIVITY)).toEqual({
             id: "19876422727",
             sport_type: "Run",
-            start_local: "2026-08-24T18:27:38Z",
+            start_local: "2026-08-24",
             metres: 6007.3,
             moving_seconds: 2439,
             elapsed_seconds: 2971,
@@ -415,7 +415,7 @@ describe("the sessions, against the year total they are published beside", () =>
         }
         // The conversion is `kmFromMetres` and is not restated: 6007.3 m rounds DOWN to 6.00 km.
         expect(sessionKm({
-            id: "1", sport_type: "Run", start_local: "2026-08-24T18:27:38Z",
+            id: "1", sport_type: "Run", start_local: "2026-08-24",
             metres: 6007.3, moving_seconds: 1, elapsed_seconds: 1,
         })).toBe(6.00);
     });
