@@ -382,18 +382,31 @@ describe("the sessions, against the year total they are published beside", () =>
         });
     }
 
+    // Not a claim that the map is COMPLETE — it cannot be, and `sportOf` returning null for an
+    // unseen value is the fail-loud half of the design. This is the record of what was placed on
+    // purpose, so a value nobody placed shows up as a named surprise rather than as a silent zero
+    // in the rows above. All but one were measured in 2026. `Swim` was placed before the first
+    // one, because an unplaced sport holds back every ride and run in the same pull request, and
+    // Strava keeps swimming out of both the ride and the run totals.
+    const PLACED = [
+        "Elliptical", "HighIntensityIntervalTraining", "Hike", "Kayaking", "Ride", "Run",
+        "Swim", "TrailRun", "Walk", "WeightTraining", "Workout",
+    ];
+    const unplaced = (list: readonly {sport_type: string}[]) =>
+        [...new Set(list.map((session) => session.sport_type))].sort()
+            .filter((sport) => !PLACED.includes(sport));
+
+    it("lets the first swim through, and still names a sport nobody placed", () => {
+        const swim = {id: "1", sport_type: "Swim", start_local: "2027-01-05", metres: 1000, moving_seconds: 1500, elapsed_seconds: 1600};
+        expect(unplaced([swim])).toEqual([]);
+        expect(unplaced([swim, {...swim, sport_type: "Quidditch"}])).toEqual(["Quidditch"]);
+        const totals = weekTotals({sessions: [swim]});
+        expect(totals.metres, "a swim is part of the week").toBe(1000);
+        expect(totals.run_metres + totals.ride_metres, "a swim reached the ride or the run total").toBe(0);
+    });
+
     it("assigns every stored sport_type deliberately, to a goal or to neither", () => {
-        // Not an assertion that the map is COMPLETE — it cannot be, and `sportOf` returning
-        // null for an unseen value is the fail-loud half of the design. This is the record of
-        // what was measured, so a value appearing that the measurement never saw shows up here
-        // as a named surprise rather than as a silent zero in the rows above.
-        const MEASURED_2026 = [
-            "Elliptical", "HighIntensityIntervalTraining", "Hike", "Kayaking", "Ride", "Run",
-            "TrailRun", "Walk", "WeightTraining", "Workout",
-        ];
-        const seen = [...new Set(sessions.map((session) => session.sport_type))].sort();
-        const unmeasured = seen.filter((sport) => !MEASURED_2026.includes(sport));
-        expect(unmeasured,
+        expect(unplaced(sessions),
             "a sport_type nobody measured is now stored. Re-run the step-1 measurement before "
             + "deciding whether it belongs in a goal — `sportOf` returns null for it today, so "
             + "its metres are in no total").toEqual([]);
@@ -401,6 +414,7 @@ describe("the sessions, against the year total they are published beside", () =>
         expect(sportOf("Run")).toBe("running");
         expect(sportOf("TrailRun")).toBe("running");
         expect(sportOf("Walk"), "walking is training and is not a goal").toBeNull();
+        expect(sportOf("Swim"), "a swim counts to neither the ride nor the run goal").toBeNull();
     });
 
     it("derives a week's totals rather than reading them, and keeps the two sports apart", () => {
