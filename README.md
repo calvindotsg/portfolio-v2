@@ -80,7 +80,7 @@ of their own.
 | `src/content/training.ts` | The copy on the training pages. The headings, the lede, and the labels around the weekly bars |
 | `src/content/design.ts` | The copy on `/design`. What each token is for, and the guidance under each heading |
 | `src/content/races.ts` | The racing copy and the next-race line |
-| `src/data/goals.ts` | The year's targets and `GOAL_YEAR` |
+| `src/data/goals.ts` | The targets, by year. Add the new year's before 1 January |
 | `src/data/races/` | One module per race. The procedure, and every field a race may carry, are in [`src/data/races/README.md`](src/data/races/README.md) — read that rather than this |
 | `astro.config.mjs` | `site`, the origin the sitemap and the canonical URLs are built from. `METADATA.site_url` in `src/content/site.ts` carries the same origin for the structured data, so change both |
 

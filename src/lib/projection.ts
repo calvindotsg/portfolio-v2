@@ -363,7 +363,13 @@ export type GoalStatus =
 /** Below this many days remaining, a weekly rate misleads and an absolute total does not. */
 const FINAL_STRETCH_DAYS = 14
 
-export function goalStatus(goal: Goal, iso: string = UPDATED_AT, events: readonly RaceEvent[] = GOAL_YEAR_EVENTS): GoalStatus {
+/** `year` is the year being counted down, and only a test pinned to a past one passes it. */
+export function goalStatus(
+    goal: Goal,
+    iso: string = UPDATED_AT,
+    events: readonly RaceEvent[] = GOAL_YEAR_EVENTS,
+    year: number = GOAL_YEAR,
+): GoalStatus {
     const {raw_progress: ridden, total_goal: target} = goal
     if (!Number.isFinite(ridden) || !Number.isFinite(target) || target <= 0) return {kind: "unknown"}
 
@@ -372,7 +378,7 @@ export function goalStatus(goal: Goal, iso: string = UPDATED_AT, events: readonl
     // unclamped figure precisely so this branch can fire.
     if (ridden >= target) return {kind: "met"}
 
-    const days = daysRemaining(iso)
+    const days = daysRemaining(iso, year)
     const booked = bookedAhead(goal.sport, iso, events)
     if (Number.isNaN(days) || Number.isNaN(booked)) return {kind: "unknown"}
 

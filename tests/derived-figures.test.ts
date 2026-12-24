@@ -1,10 +1,10 @@
 import {describe, expect, it} from "vitest";
 
-import {GOAL_YEAR} from "../src/data/goals";
+import {goalsOf} from "../src/data/goals";
 import {type Goal, GOALS, type Sport} from "../src/lib/goal";
 import {type RaceEvent, type Recording, raceKm, recordingsOf} from "../src/lib/race";
 import {bookedAhead, daysRemaining, eventsInYear, goalStatus, parseIsoDate, patchState} from "../src/lib/projection";
-import {AS_OF, CYCLING_KM, RUNNING_KM} from "./helpers/reference";
+import {AS_OF, CYCLING_KM, REFERENCE_YEAR, RUNNING_KM} from "./helpers/reference";
 
 /**
  * THE FIGURES THAT USED TO BE TYPED INTO A COMMENT, GENERATED INSTEAD.
@@ -38,10 +38,11 @@ import {AS_OF, CYCLING_KM, RUNNING_KM} from "./helpers/reference";
  * exactly the mistake that would put an authoritative wrong number in a generated file.
  */
 
-const goalBySport = (sport: string): Goal => {
+/** The goal with the reference year's own target: the live card moves to a new one each January. */
+const goalBySport = (sport: "cycling" | "running"): Goal => {
     const g = GOALS.find((x) => x.sport === sport);
     if (!g) throw new Error(`no goal for sport ${sport}`);
-    return g;
+    return {...g, total_goal: goalsOf(REFERENCE_YEAR)[sport].total_goal};
 };
 
 const MS_PER_DAY = 86_400_000;
@@ -56,7 +57,7 @@ const eventEnd = (e: RaceEvent): string => e.end_date ?? e.date;
  */
 const isRecorded = (e: RaceEvent): boolean => e.elapsed_time !== undefined && recordingsOf(e).length > 0;
 
-const THIS_YEAR = eventsInYear(GOAL_YEAR);
+const THIS_YEAR = eventsInYear(REFERENCE_YEAR);
 const REFERENCE = parseIsoDate(AS_OF);
 
 /**
@@ -147,8 +148,8 @@ const POST_REFERENCE: readonly RaceEvent[] = recordedAfter(THIS_YEAR, REFERENCE)
 const BOOKED_AT_REFERENCE: readonly RaceEvent[] = THIS_YEAR.filter((e) => patchState(e, AS_OF) === "booked");
 
 /** The reference's own week counts: elapsed since 1 January, and remaining to 31 December. */
-const DAYS_ELAPSED = Math.round((REFERENCE - parseIsoDate(`${GOAL_YEAR}-01-01`)) / MS_PER_DAY) + 1;
-const DAYS_LEFT = daysRemaining(AS_OF);
+const DAYS_ELAPSED = Math.round((REFERENCE - parseIsoDate(`${REFERENCE_YEAR}-01-01`)) / MS_PER_DAY) + 1;
+const DAYS_LEFT = daysRemaining(AS_OF, REFERENCE_YEAR);
 
 /**
  * BOTH SPANS COUNT BOTH ENDS, and the convention is not free to choose: `daysRemaining`
@@ -190,9 +191,9 @@ const kmOfSport = (events: readonly RaceEvent[], sport: Sport): number =>
     events.filter((e) => e.sport === sport).reduce((sum, e) => sum + raceKm(e), 0);
 
 function figuresFor(goal: Goal, frozen: number): Figures {
-    const status = goalStatus({...goal, raw_progress: frozen}, AS_OF);
+    const status = goalStatus({...goal, raw_progress: frozen}, AS_OF, THIS_YEAR, REFERENCE_YEAR);
     if (status.kind !== "rate") throw new Error(`${goal.sport}: expected a rate at ${AS_OF}, got ${status.kind}`);
-    const booked = bookedAhead(goal.sport, AS_OF);
+    const booked = bookedAhead(goal.sport, AS_OF, THIS_YEAR);
     const raced = kmOfSport(RIDDEN_BY_REFERENCE, goal.sport);
     const unaccounted = kmOfSport(POST_REFERENCE, goal.sport);
     return {
@@ -236,11 +237,11 @@ const FIGURES: Figures[] = [
 function ceilVsRound(): {sportDays: number, roundUnderstates: number} {
     let sportDays = 0;
     let roundUnderstates = 0;
-    const end = parseIsoDate(`${GOAL_YEAR}-12-31`);
+    const end = parseIsoDate(`${REFERENCE_YEAR}-12-31`);
     for (let day = REFERENCE; day <= end; day += MS_PER_DAY) {
         const iso = new Date(day).toISOString().slice(0, 10);
         for (const {goal, frozen} of FIGURES) {
-            const status = goalStatus({...goal, raw_progress: frozen}, iso);
+            const status = goalStatus({...goal, raw_progress: frozen}, iso, THIS_YEAR, REFERENCE_YEAR);
             if (status.kind !== "rate") continue;
             sportDays++;
             const exact = status.km / (status.days / 7);

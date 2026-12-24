@@ -13,11 +13,11 @@ import {
     weeksYear,
     yearWindow,
 } from "../scripts/fetch-strava-weeks.mjs";
+import {YEAR_GOALS} from "../src/data/goals";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {WEEKS} from "../src/data/weeks";
 import {recordingsOf} from "../src/lib/race";
-import {BUILD_DATE} from "../src/lib/today";
 import {
     isoWeekKey, isoWeekMonday, isoWeeksInYear, SESSION_KEYS, sessionKm, sportOf, weekTotals,
 } from "../src/lib/training";
@@ -346,11 +346,19 @@ describe("the sessions, against the year total they are published beside", () =>
      */
     const TOLERANCE_M = 2;
 
-    const year = Number(BUILD_DATE.slice(0, 4));
-    const inYear = sessions.filter((session) => session.start_local.slice(0, 4) === String(year));
-    const metresFor = (sport: "cycling" | "running") => inYear
-        .filter((session) => sportOf(session.sport_type) === sport)
+    // THE STAMP'S YEAR, NOT THE BUILD'S. The totals belong to the year the bot stamped them in, and
+    // on 1 January the build is already in the next one: asking the build's year compared last
+    // year's closing totals with a year of no sessions, and held every pull request until the bot's
+    // next one landed. A stamp in the new year over totals Strava has not reset yet is still red
+    // here, and the next night clears it.
+    const year = Number(stravaProgress.updated_at.slice(0, 4));
+    const metresIn = (list: typeof sessions, of: number, sport: "cycling" | "running") => list
+        .filter((session) => session.start_local.slice(0, 4) === String(of) && sportOf(session.sport_type) === sport)
         .reduce((total, session) => total + session.metres, 0);
+    const metresFor = (sport: "cycling" | "running") => metresIn(sessions, year, sport);
+    /** A year's closing total the way the bot rounds one: km to one place, rounded down. */
+    const closingKm = (list: typeof sessions, of: number, sport: "cycling" | "running") =>
+        Math.floor(metresIn(list, of, sport) / 100) / 10;
 
     it("has sessions to compare at all", () => {
         expect(sessions.length, "src/data/weeks/ is empty — every row below would pass on nothing")
@@ -381,6 +389,28 @@ describe("the sessions, against the year total they are published beside", () =>
             }
         });
     }
+
+    it("holds each goal's closing total of the year before to that year's sessions", () => {
+        const entries = Object.entries(YEAR_GOALS);
+        expect(entries.length, "no year has goals — this gate is vacuous").toBeGreaterThan(0);
+        for (const [of, goals] of entries) {
+            for (const sport of ["cycling", "running"] as const) {
+                const authored = goals[sport].progress_last_year;
+                if (authored === null) continue;
+                expect(authored, `${of} ${sport}: progress_last_year is not ${Number(of) - 1}'s closing total`)
+                    .toBe(closingKm(sessions, Number(of) - 1, sport));
+            }
+        }
+    });
+
+    it("counts a ride on 31 December to the year it closes, though its week ends in January", () => {
+        const ride = (id: string, start_local: string, metres: number) =>
+            ({id, sport_type: "Ride", start_local, metres, moving_seconds: 60, elapsed_seconds: 60});
+        const lastWeek = [ride("1", "2026-12-30", 40000), ride("2", "2026-12-31", 62590), ride("3", "2027-01-01", 30000)];
+        expect(new Set(lastWeek.map((s) => isoWeekKey(s.start_local)))).toEqual(new Set(["2026-W53"]));
+        expect(closingKm(lastWeek, 2026, "cycling")).toBe(102.5);
+        expect(closingKm(lastWeek, 2027, "cycling")).toBe(30);
+    });
 
     // Not a claim that the map is COMPLETE — it cannot be, and `sportOf` returning null for an
     // unseen value is the fail-loud half of the design. This is the record of what was placed on
