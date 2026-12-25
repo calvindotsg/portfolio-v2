@@ -33,6 +33,10 @@ export const YEAR_GOALS: Readonly<Record<number, YearGoals>> = {
         running: {total_goal: 600, progress_last_year: null},
         cycling: {total_goal: 5000, progress_last_year: 1440.8},
     },
+    2027: {
+        running: {total_goal: 1500, progress_last_year: null},
+        cycling: {total_goal: 2500, progress_last_year: null},
+    },
 }
 
 /**
