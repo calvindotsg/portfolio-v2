@@ -1170,6 +1170,32 @@ describe("dist/patches", () => {
     });
 
     /**
+     * THE PATCHES START ON A ROW OF THEIR OWN, so a booked bib never shares a row with one (#424).
+     * The cell above fills its row, and a booked bib beside a patch with nine rides was drawn
+     * 414px tall around 110px of print.
+     *
+     * The shipped selector is run against the built wall with the states SET HERE, because the
+     * number of booked races is the calendar's: on a day with none, the built page holds no
+     * boundary and every assertion about it would pass on nothing.
+     */
+    it("starts the patches on a new row, so no booked bib is stretched by one", () => {
+        const starts = parseRules(pageCss(PAGES.all))
+            .filter((r) => decl(r.body, "grid-column-start") === "1" && r.selectors.some((s) => /\.bib-cell\b/.test(s)));
+        expect(starts.length, "no rule starts the patches on a new row, so a booked bib shares a patch's row and stretches")
+            .toBe(1);
+        const doc = parseHTML(read(PAGES.all)).document;
+        const cells = [...doc.querySelectorAll(".patch-wall > .bib-cell")];
+        const broken = (booked: number) => {
+            cells.forEach((cell, i) => cell.querySelector(".bib")!.classList.toggle("bib--booked", i < booked));
+            return cells.flatMap((cell, i) => (starts[0]!.selectors.some((s) => cell.matches(s)) ? [i] : []));
+        };
+        expect(broken(0), "with nothing booked there is no boundary to break at").toEqual([]);
+        expect(broken(1), "the first patch after one booked bib must start a row").toEqual([1]);
+        expect(broken(5), "the first patch after five booked bibs, and only that one, must start a row").toEqual([5]);
+        expect(broken(cells.length), "with every race booked there is no boundary to break at").toEqual([]);
+    });
+
+    /**
      * THE AFFORDANCE IS A LABEL A READER CAN SEE, and the previous version of this assertion is
      * the reason it has to be said that way.
      *

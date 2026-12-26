@@ -205,6 +205,18 @@ const markdown = sport === undefined ? "/patches.md" : `/patches/${sport}.md`;
     }
 
     /*
+     * THE PATCHES START ON A ROW OF THEIR OWN. A row is as tall as its tallest bib, and a
+     * patch grows with its rides, so a booked bib in the same row was drawn 414px tall around
+     * 110px of print (#424). `patchWall` puts every booked race first, so there is one place
+     * where a patch follows a booked bib, and the break goes there. Letting a booked bib keep
+     * its own height instead was drawn too: it leaves the booked row ragged and a hole beside
+     * the patch. In one column this changes nothing.
+     */
+    .patch-wall > :global(.bib-cell:has(> .bib--booked) + .bib-cell:not(:has(> .bib--booked))) {
+        grid-column-start: 1;
+    }
+
+    /*
      * THE FILTER ROW BORROWS THE WALL'S OWN TWO TREATMENTS: the page you are on is
      * drawn like a bib you have earned — inverted, solid — and the ones you are not
      * on are drawn like bibs you have not. It costs no new visual vocabulary and it
