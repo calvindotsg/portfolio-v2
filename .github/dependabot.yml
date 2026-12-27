@@ -162,6 +162,15 @@ updates:
         update-types:
           - minor
           - patch
+    # TypeScript 7 waits for two tools that refuse it: `@astrojs/check` accepts ^5 or ^6, and
+    # `@typescript-eslint/parser` accepts under 6.1.0. #373 proposed 7.0.2 and failed. Read on
+    # 2026-12-27; remove this once both accept 7:
+    #   pnpm view @astrojs/check peerDependencies
+    #   pnpm view @typescript-eslint/parser peerDependencies
+    ignore:
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: pip
     directory: /dns

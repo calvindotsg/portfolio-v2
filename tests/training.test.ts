@@ -11,6 +11,7 @@ import {
     toSession,
     weekKeysOfYear,
     weeksYear,
+    weeksYears,
     yearWindow,
 } from "../scripts/fetch-strava-weeks.mjs";
 import {YEAR_GOALS} from "../src/data/goals";
@@ -323,6 +324,21 @@ describe("the writer's allow-list, asked of the writer rather than of the data",
         expect(weeksYear("", "2027-01-01")).toBe(2026);
         expect(() => weeksYear("2026", "2027-01-01")).toThrow(/current week-year 2026/);
         expect(weeksYear("2026", "2027-01-04")).toBe(2026);
+    });
+
+    it("still reads last week-year for seven days after it ends, so its last Sunday is not lost", () => {
+        const covers = (today: string, day: string) =>
+            weeksYears("", today).some((year) => weekKeysOfYear(year).includes(isoWeekKey(day)));
+        expect(covers("2027-01-04", "2027-01-03"), "Sunday's evening ride, on Monday morning").toBe(true);
+        expect(covers("2027-01-10", "2027-01-03"), "and after six mornings that failed").toBe(true);
+        expect(weeksYears("", "2027-01-11"), "then the closed year is left alone").toEqual([2027]);
+        expect(weeksYears("", "2027-01-03")).toEqual([2026]);
+        expect(weeksYears("2025", "2027-01-04"), "a backfill names one year and gets one").toEqual([2025]);
+        // Every day of four years: yesterday is always inside what this morning's run reads.
+        for (let at = Date.parse("2025-01-01"); at < Date.parse("2029-01-15"); at += 86_400_000) {
+            const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+            expect(covers(iso(at), iso(at - 86_400_000)), iso(at)).toBe(true);
+        }
     });
 });
 
