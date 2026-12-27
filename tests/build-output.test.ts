@@ -15,7 +15,7 @@ import {bookedEvents, patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
 import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
-import {builtPages, classTokens, cssChunks} from "./helpers/pages";
+import {builtPages, classTokens, cssChunks, ownPages} from "./helpers/pages";
 
 /**
  * Asserts on what `pnpm build` actually emits. A green build is not evidence the
@@ -332,7 +332,7 @@ describe("dist/", () => {
         // EVERY BUILT PAGE MUST BE LINKED, which nothing asserted: the whole `## Pages`
         // section could be deleted and the suite stayed green. llms.txt is a map of the
         // site, and a map missing the wall is the one failure it exists to prevent.
-        for (const page of builtPages().filter((p) => p !== NOT_FOUND_PAGE)) {
+        for (const page of ownPages().filter((p) => p !== NOT_FOUND_PAGE)) {
             const url = new URL(page.replace(/^dist/, "").replace(/index\.html$/, ""), METADATA.site_url).href;
             expect(llms, `${page} is built but ${url} is linked from nowhere in llms.txt`)
                 .toContain(`](${url})`);
@@ -711,7 +711,7 @@ describe("dist/", () => {
             "the 404 page is in the sitemap, which asks crawlers to index the page that says a page does not exist",
         ).toEqual([]);
 
-        for (const page of builtPages().filter((p) => p !== NOT_FOUND_PAGE)) {
+        for (const page of ownPages().filter((p) => p !== NOT_FOUND_PAGE)) {
             // dist/index.html -> "/", dist/patches/cycling/index.html -> "/patches/cycling/"
             const path = page.replace(/^dist/, "").replace(/index\.html$/, "");
             const expected = new URL(path, METADATA.site_url).href;
@@ -775,7 +775,7 @@ describe("dist/", () => {
      */
     it("reaches every built page from the site root by following links", () => {
         const pathOf = (page: string) => page.replace(/^dist/, "").replace(/index\.html$/, "");
-        const byPath = new Map(builtPages().filter((p) => p !== NOT_FOUND_PAGE).map((page) => [pathOf(page), page]));
+        const byPath = new Map(ownPages().filter((p) => p !== NOT_FOUND_PAGE).map((page) => [pathOf(page), page]));
         expect(byPath.has("/"), "the site root must be built").toBe(true);
 
         // THE EXEMPTION EARNS ITSELF HERE. The 404 page is unreachable by design, but a
@@ -961,7 +961,7 @@ describe("dist/", () => {
             headings.set(href, label);
         }
 
-        const all = builtPages().map((page) => ({
+        const all = ownPages().map((page) => ({
             page,
             h1: parseHTML(read(page)).document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
         })).filter((p) => p.h1);
@@ -969,14 +969,23 @@ describe("dist/", () => {
             .toBe(all.length);
     });
 
+    /** THE ONE PAGE SERVED TWICE IS THE SAME PAGE TWICE: this year's training, by name and by year. */
+    it("serves this year's training at two addresses, and no other page at more than one", () => {
+        const twice = builtPages().filter((p) => !ownPages().includes(p));
+        expect(twice.map((p) => p.replace(/\d{4}/, "YEAR"))).toEqual(["dist/training/YEAR/index.html"]);
+        const main = (page: string) => parseHTML(read(page)).document.querySelector("main")!.outerHTML;
+        expect(main(twice[0])).toBe(main("dist/training/index.html"));
+        expect(read("dist/sitemap-0.xml")).not.toContain(twice[0].slice(4, -"index.html".length));
+    });
+
     /**
-     * EACH CARD IN THE NEXT EVENT DECK LANDS ON ITS OWN BIB. A card's href is
-     * `/patches/#<anchor>`, and a fragment that names no id drops the reader at the top
-     * of the wall with no error anywhere, so the target is read off the built wall rather
+     * EACH CARD IN THE NEXT EVENT DECK LANDS ON ITS OWN RACE. A card's href is
+     * `/training/<year>/#<anchor>`, and a fragment that names no id drops the reader at the top
+     * of the page with no error anywhere, so the target is read off the built page rather
      * than trusted. The ids are also held unique on every page, because a repeated id
      * sends the fragment to whichever one comes first.
      */
-    it("lands each next event card on an id the wall really carries, and no page repeats an id", () => {
+    it("lands each next event card on its race, and no page repeats an id", () => {
         const home = parseHTML(read("dist/index.html")).document;
         const cards = [...home.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
@@ -988,7 +997,7 @@ describe("dist/", () => {
             expect(existsSync(page), `${href} points at ${page}, which was not built`).toBe(true);
             const target = parseHTML(read(page)).document.getElementById(decodeURIComponent(match![2]));
             expect(target, `${href}: no element on ${page} has that id`).not.toBeNull();
-            expect(target!.classList.contains("bib-cell"), `${href} lands on something other than a bib`).toBe(true);
+            expect(target!.closest("[data-event]"), `${href} lands on something other than a race's box`).not.toBeNull();
         }
 
         for (const page of builtPages()) {
@@ -1281,94 +1290,45 @@ describe("dist/", () => {
     });
 
     /**
-     * The live dot is a non-text status graphic, so SC 1.4.11 asks
-     * 3:1 of it against the card it sits on. It went unmeasured for as long as
-     * it existed because it borrowed --shadow, a token whose own job (a
-     * decorative offset plate) carries no such requirement — at #EC7981 it sat
-     * at 2.53:1 and nobody was looking. Splitting --status-live off is what
-     * makes this assertable; pinning `.via` is what stops a future re-coupling
-     * from quietly reintroducing the same blind spot.
-     *
-     * ON EVERY PAGE THAT DRAWS ONE, NOT THE HOME PAGE ALONE. The indicator was the Now
-     * card's for years and this read `dist/index.html` by name; it is worn by the spine's
-     * current week and by `/design`'s specimen now, and each of those sits on a surface
-     * this gate has to resolve for itself — the same card token today, which is exactly the
-     * kind of fact a gate should measure rather than assume. The set is discovered from the
-     * built pages so a fourth wearer is gated the day it lands. The home page is asserted
-     * to be in it, because a build that dropped the card's dot would otherwise shrink the
-     * population silently.
+     * THE LIVE DOT, WHEREVER IT IS WORN. It is a status graphic, so it owes 3:1 to the page and to a
+     * card, and it owns its colour, so re-toning a control cannot re-tone it. `/design` draws it on every
+     * date; the training page does while the year runs, and only one dot on a page may move.
      */
-    it("holds the live status dot at 3:1 against the surface it sits on, wherever it is worn", () => {
-        const css = sheet();
-        const wearers = builtPages().filter((page) =>
-            parseHTML(read(page)).document.querySelector('[class*="status-live"]') !== null);
+    it("holds the live status dot at 3:1 against every surface, wherever it is worn", () => {
+        const wearers = builtPages().filter((page) => parseHTML(read(page)).document.querySelector(".pulse-dot") !== null);
         expect(wearers, "/design must render the published live indicator").toContain("dist/design/index.html");
-        // No count of the others: on 1 to 3 January the spine holds no current week and rightly draws
-        // no dot. `tests/training-page.test.ts` holds the spine's dot to the page's own date.
-
         for (const page of wearers) {
-            const doc = parseHTML(read(page)).document;
-            const dots = [...doc.querySelectorAll('[class*="status-live"]')];
-            expect(dots.length, `${page} draws more than one live dot — now is one moment`).toBe(1);
-            const dot = dots[0]!;
-
-            let card = dot.parentElement;
-            while (card && !painted(css, card.getAttribute("class"), "background-color", themeTokens(css, "light"))) {
-                card = card.parentElement;
-            }
-            expect(card, `${page}: the dot must sit on an element that paints a surface`).toBeTruthy();
-
+            const css = pageCss(page);
+            const moving = [...parseHTML(read(page)).document.querySelectorAll(".pulse")].filter((p) => p.querySelector(".pulse-halo"));
+            expect(moving.length, `${page} moves more than one live dot — now is one moment`).toBe(1);
+            const paints = parseRules(css).filter((r) => r.at === "" && r.selectors.some((s) => /^\.pulse-dot(\[[^\]]*\])?$/.test(s)))
+                .map((r) => ruleDecl(r.body, "background-color")).filter(Boolean);
+            expect(paints, `${page}: the indicator must own its colour`).toEqual(["var(--status-live)"]);
             for (const theme of ["light", "dark"]) {
-                const t = themeTokens(css, theme);
-                const ink = painted(css, dot.getAttribute("class"), "background-color", t)!;
-                const surface = painted(css, card!.getAttribute("class"), "background-color", t)!;
-                expect(ink?.via, `${page} ${theme}: the dot paints ${ink?.via} — the indicator must own its colour`)
-                    .toBe("--status-live");
-                const ratio = contrast(ink.hex, surface.hex);
-                expect(
-                    ratio,
-                    `${page} ${theme}: live dot ${ink.hex} on ${surface.hex} is ${ratio.toFixed(2)}:1 — a status indicator needs 3:1`,
-                ).toBeGreaterThanOrEqual(3);
+                const tokens = themeTokens(css, theme);
+                for (const surface of ["--background", "--card-background"]) {
+                    const ratio = contrast(expandHex(tokens["--status-live"]), expandHex(tokens[surface]));
+                    expect(ratio, `${page} ${theme}: the live dot on ${surface} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+                }
             }
         }
     });
 
     /**
-     * THE HALO MOVES ONLY FOR A READER WHO HAS NOT ASKED FOR LESS MOTION. It is the one thing
-     * on the site that keeps animating after the page has arrived, and for as long as it was
-     * one card's detail it ran under `prefers-reduced-motion: reduce` unchecked — the layout's
-     * arm names `main > *` and `.bib-cell`, and a span inside a card is neither. The repair is
-     * not a wider arm: the animation utility carries the preset's reduced-motion variant, so
-     * the ping is EMITTED inside `prefers-reduced-motion: no-preference` and there is no
-     * unconditional rule for a third wearer to be missed by.
-     *
-     * ASSERTED ON THE SHIPPED SHEET, BOTH WAYS. Every rule that animates the halo's class must
-     * sit under that media query, and there must be at least one — a halo with no animation at
-     * all would pass a one-directional check and be a dot with a second, static dot behind it.
-     * The halo is found from the markup by the token it paints, on every page that wears one,
-     * so the class this gate reads is whatever the component actually ships.
+     * THE HALO MOVES ONLY FOR A READER WHO HAS NOT ASKED FOR LESS MOTION, and it stops by itself after
+     * three pulses, which is the owner's choice. Read off the shipped sheet, both ways: every rule that
+     * animates it sits under the media query, and there is one, or the halo would be a second, still dot.
      */
     it("emits the live indicator's pulse only under prefers-reduced-motion: no-preference", () => {
-        const wearers = builtPages().filter((page) =>
-            parseHTML(read(page)).document.querySelector('[class*="status-halo"]') !== null);
+        const wearers = builtPages().filter((page) => parseHTML(read(page)).document.querySelector(".pulse-halo") !== null);
         expect(wearers, "/design must render the published halo, on any date").toContain("dist/design/index.html");
-        // A class token as the shipped sheet spells it: every character outside the identifier
-        // set is backslash-escaped, which is how `a:b` becomes the selector `.a\:b`.
-        const asSelector = (token: string) => `.${token.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)}`;
-
         for (const page of wearers) {
-            const rules = parseRules(pageCss(page));
-            const halo = parseHTML(read(page)).document.querySelector('[class*="status-halo"]')!;
-            const selectors = (halo.getAttribute("class") ?? "").split(/\s+/).filter(Boolean).map(asSelector);
-            // `ruleDecl` is the helper's; this describe shadows `decl` with a class-list resolver.
-            const animating = rules.filter((r) => ruleDecl(r.body, "animation") !== undefined
-                && r.selectors.some((s) => selectors.includes(s)));
-            expect(animating.length, `${page}: no rule animates the halo — it would be a static second dot`)
-                .toBeGreaterThan(0);
+            const animating = parseRules(pageCss(page)).filter((r) => ruleDecl(r.body, "animation") !== undefined
+                && r.selectors.some((s) => /\.pulse-halo(\[[^\]]*\])?$/.test(s)));
+            expect(animating.length, `${page}: no rule animates the halo`).toBeGreaterThan(0);
             for (const rule of animating) {
-                expect(rule.at ?? "", `${page}: "${rule.selectors.join(", ")}" animates the halo unconditionally, so a `
-                    + "reader who asked for less motion gets the pulse anyway")
-                    .toMatch(/prefers-reduced-motion:\s*no-preference/);
+                expect(rule.at ?? "", `${page}: the halo moves for a reader who asked for less motion`).toMatch(/prefers-reduced-motion:\s*no-preference/);
+                expect(ruleDecl(rule.body, "animation"), "three pulses, then still").toMatch(/(^|\s)3(\s|$)/);
             }
         }
     });
@@ -1650,8 +1610,22 @@ describe("every link on every page says that it is one", () => {
                 && decl(r.body, "border") !== undefined,
         );
 
+        // THE TRAINING PAGE'S FOUR KINDS OF LINK, each signified as the signed page draws it: a year
+        // is a hairline box in a row of them, the next event a box with an arrow, This week a ruled
+        // name with an arrow, and a record's own links are ruled. The box and the rule are read off
+        // the sheet, unconditional, as the chip's border is.
+        const shipped = (name: string, props: readonly string[], value: RegExp) => parseRules(pageCss(page)).some(
+            (r) => r.selectors.some((sel) => new RegExp(`\\.${name}(\\[data-astro[^\\]]*\\])?$`).test(sel) && !isStateful(sel))
+                && props.some((p) => value.test(decl(r.body, p) ?? "")));
+        const boxed = (name: string) => shipped(name, ["border"], /solid/);
+        const ruled = (name: string) => shipped(name, ["text-decoration", "text-decoration-line"], /underline/);
+
         const unsignified = links.filter((a) => {
             if (a.classList.contains("control-cta")) return false;
+            if (a.classList.contains("year-item") && a.closest("nav") && boxed("year-item")) return false;
+            if (a.classList.contains("up-next") && a.querySelector(".go") && boxed("up-next")) return false;
+            if (a.classList.contains("this-week") && a.querySelector(".go") && ruled("this-week-name")) return false;
+            if (a.classList.contains("record-link") && ruled("record-link")) return false;
             if (cardIsDrawn && a.classList.contains("ev") && a.closest(".deck .track")
                 && a.querySelector(".go")) return false;
             // A FINISH CARD IS THE PATCH ITSELF, a black plate with the event's own edge, and it
@@ -3098,7 +3072,9 @@ describe("hashed assets are cached forever, and are hashed", () => {
             // `design_tokens.json` IS THE NAME THE DESIGN.md FORMAT'S OWN EXAMPLES USE beside a
             // DESIGN.md, which is what makes it findable by a tool that globs for it — the same
             // reason `llms.txt` and `robots.txt` sit here under names nobody chose either.
-            "_headers", "404.html", "design.md", "design_tokens.json", "favicon.ico", "index.html",
+            // `_redirects` IS CONFIGURATION, AND DELIBERATE: it sends an address the site used to have to
+            // the page that holds the same thing now. The test after this one holds what is in it.
+            "_headers", "_redirects", "404.html", "design.md", "design_tokens.json", "favicon.ico", "index.html",
             "llms.txt", "patches.md", "preview.jpg", "resume.pdf", "robots.txt", "sitemap-0.xml",
             "sitemap-index.xml", "training.md",
         ];
@@ -3125,6 +3101,22 @@ describe("hashed assets are cached forever, and are hashed", () => {
         expect(directories, "the set of directories at the root of dist/ is not what it was — a route "
             + "was added or removed. Add it to ALLOWED_DIRECTORIES if that was the intent")
             .toEqual([...ALLOWED_DIRECTORIES].sort());
+    });
+
+    /**
+     * A REDIRECT WINS OVER A FILE AT THE SAME ADDRESS, so one that names a live page would take that
+     * page off the site, and one that lands on a missing page is a dead link with an extra step.
+     */
+    it("redirects only addresses that are gone, each to a page that is there", () => {
+        const built = (path: string) => existsSync(`dist${path}`) && !path.endsWith("/") || existsSync(`dist${path.replace(/\/?$/, "/")}index.html`);
+        const rules = read("dist/_redirects").split("\n").filter((l) => l.trim() !== "" && !l.startsWith("#")).map((l) => l.trim().split(/\s+/));
+        expect(rules.length, "no redirects — this would check nothing").toBeGreaterThan(0);
+        for (const [from, to, status] of rules) {
+            expect(status, `${from}: a page that moved for good`).toBe("301");
+            expect(from, "one address at a time, never a pattern").not.toMatch(/[*:]/);
+            expect(built(from), `${from} is a page, and the redirect would hide it`).toBe(false);
+            expect(built(to), `${from} leads to ${to}, which is not there`).toBe(true);
+        }
     });
 });
 

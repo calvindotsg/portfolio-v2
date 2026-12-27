@@ -32,7 +32,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     ))}</div>
     <div class="caption foot">{strip.foot.map((line, i) => <span class:list={["num", {mean: i === strip.foot.length - 1}]}>{line}</span>)}</div>
     {strip.note && <div class="caption"><span>{strip.note}</span></div>}
-    <span class={`${iconClass(YEAR_SCRUB.hint_icon)} hint-icon`} aria-hidden="true" hidden></span>
+    <span class={`${iconClass(YEAR_SCRUB.hint_icon)} hint-icon`} hidden></span>
 </div>
 
 <style>

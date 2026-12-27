@@ -20,7 +20,6 @@ Every token is defined only under the two theme blocks, with no bare :root fallb
 | `--shadow` | the offset plate cast by the portrait and the controls |
 | `--accent` | the interactive affordance: control border, hover ink |
 | `--text` | body ink |
-| `--progress-fill` | the marked region of a progress bar |
 | `--progress-track` | the rest of that bar |
 | `--status-live` | the live indicator's dot |
 | `--status-halo` | that dot's pulsing halo |

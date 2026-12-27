@@ -4,7 +4,7 @@ import {describe, expect, it} from "vitest";
 
 import {EVENTS} from "../src/data/races";
 import {FLAGS, PATCH_LOOKS} from "../src/data/patch-looks";
-import {eventCount, latestFinishes, nextEvents, raceHref, YEAR_PAGES} from "../src/lib/finishes";
+import {eventCount, latestFinishes, nextEvents, raceHref} from "../src/lib/finishes";
 import {bookedEvents} from "../src/lib/projection";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {decl, pageCss, parseRules} from "./helpers/css";
@@ -78,15 +78,13 @@ describe("the finishes, from the race records", () => {
 });
 
 describe("the address a race's card opens", () => {
-    const event = race({date: "2024-08-04", name: "A Ride"});
-    it("is its bib until its year has a page, and that page after", () => {
-        expect(raceHref(event, [])).toBe("/patches/#2024-08-04-a-ride");
-        expect(raceHref(event, [2023])).toBe("/patches/#2024-08-04-a-ride");
-        expect(raceHref(event, [2024])).toBe("/training/2024/#2024-08-04-a-ride");
-    });
-
-    it("lists only years whose page is really built", () => {
-        for (const year of YEAR_PAGES) expect(() => readFileSync(`dist/training/${year}/index.html`)).not.toThrow();
+    it("is its own box on its year's training page, whatever day it is", () => {
+        expect(raceHref(race({date: "2024-08-04", name: "A Ride"}))).toBe("/training/2024/#2024-08-04-a-ride");
+        for (const event of EVENTS) {
+            const [path, id] = raceHref(event).split("#");
+            const {document} = parseHTML(readFileSync(`dist${path}index.html`, "utf8"));
+            expect(document.getElementById(id)?.closest("[data-event]"), `${event.name}: ${path}#${id}`).toBeTruthy();
+        }
     });
 });
 
@@ -101,7 +99,8 @@ describe("the deck as the home page ships it", () => {
         expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".finish-place")), text(c.querySelector(".ev-name")), text(c.querySelector(".finish-meta"))]))
             .toEqual(wanted.map((f, i) => [f.href, `${i + 1} of ${wanted.length}`, f.name, `${f.meta} · ${f.country}`]));
         const track = document.querySelector("#latest-finish")!;
-        expect(text(track.lastElementChild)).toBe(`All ${eventCount()} events →`);
+        expect(text(track.lastElementChild)).toBe(`All ${eventCount()} events, on Training →`);
+        expect(track.lastElementChild!.getAttribute("href")).toBe("/training/");
     });
 
     it("contains its cards' hidden text, which would widen the page from a card out of view", () => {

@@ -24,7 +24,7 @@ const {year, totals} = Astro.props;
                     {bar.missed === undefined ? <i class="room" style={`width:${bar.at}%`}></i>
                             : <i class="missed" style={`left:${bar.fill}%;width:${bar.missed}%`}></i>}
                     {Number(bar.fill) > 0 && <i class="done" style={`width:max(2px,${bar.fill}%)`}></i>}
-                    <i class="tick" style={`left:${bar.at}%`}></i>
+                    <i class="tick" style={`left:min(${bar.at}%, 100% - 2px)`}></i>
                 </span>
                 <span class="goal-line" style={`--at:${bar.at}%`}><span>{bar.line}</span></span>}
                 {past && <details class="past">

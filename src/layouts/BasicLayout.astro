@@ -43,7 +43,7 @@ interface Props {
     markdown?: string;
     /**
      * DRAW THE SITE'S PAGE HEADER ABOVE THE CONTENT — the way back, the markdown twin where
-     * there is one, and the theme toggle. Every page carries it but two, and both exceptions
+     * there is one, and the theme toggle. Two pages do not carry all of it, and both exceptions
      * are decisions rather than omissions:
      *
      * `src/pages/index.astro` keeps its chrome in the intro card. Its `<main>` has a measured
@@ -51,16 +51,14 @@ interface Props {
      * the arithmetic — so a header row there is a page that scrolls at the default text size.
      *
      * `src/pages/404.astro` answers a URL the site does not have, and its way back IS its
-     * content: the page lists the whole site. It also carries two named exemptions from
-     * build-wide gates, and chrome offering a fourth route out of a page whose body is nothing
-     * but routes out would be furniture arguing with its own subject.
+     * content: the page lists the whole site. So its header, `"theme"`, holds the toggle alone.
      *
      * THE HEADER IS A SIBLING OF `<main>`, NEVER A DESCENDANT, and that is a positional fact
      * rather than a class: a `<header>` inside `<main>` is demoted out of the `banner` role and
      * nothing else here would notice. `tests/page-header.test.ts` is what stands between that
      * and a merge.
      */
-    header?: boolean | "wide";
+    header?: boolean | "wide" | "theme";
     /** This page's own address, where another page is the same one: a path, such as `/training/`. */
     canonical?: string;
 }
@@ -342,9 +340,9 @@ const schema = {
     </script>
 </head>
 <body
-        class="bg-[var(--background)] md:min-h-screen flex flex-col justify-center items-center"
+        class:list={["bg-[var(--background)] md:min-h-screen flex flex-col items-center", header ? "justify-start" : "justify-center"]}
 >
-{header && <PageHeader markdown={markdown} wide={header === "wide"}/>}
+{header && <PageHeader markdown={markdown} wide={header === "wide" || header === "theme"} themeOnly={header === "theme"}/>}
 <slot/>
 </body>
 </html>
@@ -411,7 +409,7 @@ const schema = {
      *   --accent          the interactive affordance: control border, hover ink
      *   --progress-fill   the *marked* region of a progress bar
      *   --progress-track  the unmarked remainder of that bar
-     *   --status-live     the live indicator's dot — the spine's current week and its /design specimen
+     *   --status-live     the live indicator's dot — on the training page's This week, and its /design specimen
      *   --status-halo     that dot's decorative pulsing halo
      *   --brand-ink       a brand-coloured glyph standing in for a word in prose
      *

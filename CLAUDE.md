@@ -7,9 +7,9 @@ design. The home page is two columns and a block under them, and it scrolls: who
 is, his next event and his latest finish on the left, his year so far on the right, his work and what he
 is building below both;
 `/patches` is a wall of **every race he has entered**, in any year, drawn as bibs,
-with a prerendered page per sport; `/training` is the same dataset drawn as a
-series — one bar a week for a whole calendar year, with the races on the weeks
-they were ridden in. A **Finisher Patch** is a race completed and
+with a prerendered page per sport; `/training` is the same dataset drawn by year —
+the year's totals against its goals, a bar for every month and week, and each event's own
+box on the month it happened in. A **Finisher Patch** is a race completed and
 earned, which is why the wall's headings say "events" and only the earned bibs are
 patches. **An outline is a bib with no patch on it, and that is THREE different
 facts**: a race still to come, one that was started and not finished, or one the
@@ -18,43 +18,27 @@ what tells them apart is the word each one prints — `Booked` or `Cancelled` in
 row, or `DNF` in the hero slot. See `patchState` in `projection.ts` and `.bib--dnf` in
 `Patch.astro`.
 
-**THAT OUTLINE IS ONE TREATMENT WORN BY THREE OBJECTS, AND THE THIRD IS ON THE
-OTHER PAGE.** A week that has not happened is drawn exactly like a race not yet
-earned — the same `color-mix(in srgb, var(--text) 32%, transparent)` hairline, no
-fill — because the treatment means "not earned, not yet, nothing here" and it means
-that wherever it appears. The word is again what separates them: `Ahead` on a week,
-where a bib prints `Booked` or `DNF`. It is a hairline rather than a stroke on a
-week, which is what keeps eighteen weeks nobody has ridden from being the loudest
-thing in the column. See `.spine-row--ahead` in `WeekRow.astro`, and note the second
-half of the same rule: an elapsed week with no training draws a full-length TRACK
-with no fill, so a rest week in March and a week in November are not one picture.
+**THAT OUTLINE IS ONE TREATMENT, AND THE TRAINING PAGE WEARS IT TOO.** A race that is not a patch
+stands in an outlined box with its word on it, and a month or week still to come is a hairline with
+the word `Ahead`. A day that has passed with nothing done keeps its grey channel and prints a dot, so
+a rest week in March and a week in November are not one picture. See `TrainingCells.astro` and
+`EventPatch.astro`.
 
-**THE LIVE INDICATOR IS THE OTHER TREATMENT SHARED ACROSS PAGES, AND IT IS ONE
-COMPONENT.** `Pulse.astro` — a dot with a pulsing halo — is worn by the spine's week in
-progress beside its date, because it means "this one is live". `/design` publishes it as Status
-Indicators. The home page's Now line does NOT wear it: that page's one moving moment is the
-52-week chart's draw-in, and the signed mockup v12b draws no dot there; its label prints "to
-today" instead. Three facts about it are not derivable from the drawing: the spine's row carries
-`aria-current="date"` (the markup's own word for the dot there, and the reason there is no
-printed word — `TRAINING.current_label` is what the markdown twin prints instead); the
-halo's animation is emitted only under `prefers-reduced-motion: no-preference` via the
-preset's `motion-safe:` variant, so no layout arm has to remember a wearer, and
-`tests/build-output.test.ts` refuses an unconditional rule; and `SpineWeek.current` is
-true for AT MOST one week, and for none on up to three days a year, because a spine holds
-weeks by their Monday and a build on 2 January sits on last year's — the zero case is a
-correct page, not a case to paper over. `NOW.heading` is the specimen's word; the Now
-line's own label is `WORK.now_label`.
+**THE LIVE INDICATOR IS ONE COMPONENT.** `Pulse.astro` is a dot whose halo pulses three times when it
+first comes into view and then stops, which is his choice. The training page's This week link wears it,
+because it means "this one is live"; that week's own row further down wears the `still` form, and
+`/design` publishes it as Status Indicators. The row also carries `aria-current="date"`, the markup's
+own word for it. The halo moves only under `prefers-reduced-motion: no-preference`, and
+`tests/build-output.test.ts` refuses an unconditional rule. The home page's Now line does not wear it:
+that page's one moving moment is the 52-week chart's draw-in, and its label prints "to today".
 
-**THE RACES AND THE TRAINING ARE ONE DATASET, AND `/training` IS WHERE THAT STOPS
-BEING A CLAIM.** A race stores `recordings: [{id, metres, elapsed_time}]`, one entry
-per Strava activity, and a `TrainingWeek` stores the same activities as sessions —
-so a race's kilometres are ALREADY INSIDE its week. The year summary therefore reads
-"N km this year, M **of it** in races", never "plus": any figure that adds them is
-the double count `src/lib/projection.ts` refuses at length. `seasonTotals` in
-`src/lib/season.ts` makes it true by construction rather than by arithmetic that
-happens to agree — the race figure is the sum of the sessions whose Strava id is one
-of a race's recording ids, so it is literally a subset of the total it is quoted
-against. **The spine adds nothing to the year; it only marks it.**
+**THE RACES AND THE TRAINING ARE ONE DATASET.** A race stores `recordings: [{id, metres,
+elapsed_time}]`, one entry per Strava activity, and a `TrainingWeek` stores the same activities as
+sessions, so a race's kilometres are ALREADY INSIDE its week. The training page therefore stripes the
+part of a bar that was an event and never adds it: `src/lib/training-year.ts` takes the event's share
+from the sessions whose Strava id is one of a finished race's recording ids, so it is a subset of the
+bar by construction. Any figure that adds the two is the double count `src/lib/projection.ts` refuses
+at length.
 
 **A race can be known TWICE and the bib prints both accounts without reconciling
 them.** Any bib that is not booked carries a **ledger**, and a DNF carries one too —
@@ -226,7 +210,7 @@ block above it before giving either consumer the other's list.
     draws it only when nothing is booked, as the next event block's way into the
     wall; `/design` draws it in every build as its specimen
   - `text-link` — **a link inside a run of words**: a company or project name in the Work block, and
-    the year block's way to the spine
+    the year block's way to the training page
   - `chip-surface` — a hairline at a fraction of the ink, the bib's 2px corner, an
     opaque ground, NO plate. A base nothing wears directly
   - `chip` — that surface floored at 44px on both axes, holding a label set small
@@ -396,11 +380,10 @@ block above it before giving either consumer the other's list.
 - **`src/components/PageHeader.astro` is the site's chrome, and it is ONE component.**
   The layout renders it from a `header` prop: the way back, the
   markdown twin where the page has one, and the theme toggle, every item drawn as a
-  chip. `/design`, the three wall routes and the three spine routes carry it;
-  **`index.astro` and `404.astro`
-  do not**, and both are decisions — the home page keeps its chrome in the who block
-  (the theme toggle beside the name), and the 404's way back
-  IS its content. A new page gets the header by setting the prop; do not draw a way
+  chip. `/design`, the wall and the training pages carry it; **`index.astro` does not**, because
+  the home page keeps its chrome in the who block (the theme toggle beside the name), and the
+  404's holds the theme toggle alone, because its way back IS its content.
+  A new page gets the header by setting the prop; do not draw a way
   back by hand, or the pages drift apart on what their chrome holds, such as whether a
   reader can change theme.
   **The header is a sibling of `<main>` and never a descendant, because that is what
@@ -433,14 +416,13 @@ block above it before giving either consumer the other's list.
   with its destination's heading never reads it
 - **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND A PLATE ONLY WHEN NONE IS.**
   Each booked race is a card, soonest first. **`raceHref` in `src/lib/finishes.ts` is the one
-  place that knows where a race's card opens**: its year's training page once that year is in
-  `YEAR_PAGES`, its own bib on the wall until then (`#<anchor>`, the id `raceAnchor` in
-  `src/lib/race.ts` gives it). A year joins that list in the change that ships its page. Under
+  place that knows where a race's card opens**: its own box on its year's training page
+  (`#<anchor>`, the id `raceAnchor` in `src/lib/race.ts` gives it). Under
   it stands the same deck of finished races (`LatestFinish.astro`, sharing `Deck.astro` and
   `EventTitle.astro`), where a tour's legs are one card: `tour` on a race joins them. With nothing booked the block prints that and keeps the
   "My events" plate under it; that half is the orchestrator's presentation choice of
   20 December, since the mockup has no empty state. `tests/build-output.test.ts` holds each
-  card's fragment to an id the built wall really carries. **Neither is what keeps the wall
+  card's fragment to a race's box on the page it names. **Neither is what keeps the wall
   reachable**: the reachability walk follows no href carrying a fragment, so it goes `/` →
   `/design` (the footer's way in) → `/patches`, where the control specimens in
   `design.astro` are real links to the wall and its two sport pages. `/design` is therefore
@@ -463,34 +445,28 @@ block above it before giving either consumer the other's list.
   `RaceEvent.outcome`. It is immutable history rather than an answer the calendar
   keeps re-deriving, which is the test the rule is actually made of; read the note on
   the field before adding a second
-- `src/pages/training/[...sport].astro` — the spine. One rest-parameter route
-  prerenders three pages (`/training`, `/training/cycling`, `/training/running`), the
-  wall's own shape for the wall's own reasons. **The YEAR is not in the URL and that is
-  a limit rather than a design**: a spine is one calendar year, so the page takes the
-  year the build is in, and `src/data/weeks/` holds one year today. A second year of
-  weeks is what makes a year segment real, and adding one moves every URL below
-  `/training`. **Which weeks a year holds is decided by the week's MONDAY**
-  (`seasonWeekKeys` in `src/lib/season.ts`), never by the first four digits of the ISO
-  week key — those are a week-YEAR and answer a different question. The Mondays
-  partition the calendar, so every week belongs to exactly one year's spine.
-  **A RACE IS SCOPED BY ITS WEEK HERE AND BY `eventsInYear` ON A GOAL CARD**, and the
-  two disagree for at most three days a year: a goal is a calendar-year promise, and a
-  spine is a partition of weeks, so a race on 2 January sits on the week beginning in
-  December. Read the block above `seasonSpine` before giving either consumer the
-  other's rule.
-- **The spine reads FORWARDS — January at the top — where the wall reads next-race
-  first.** Both come from one principle and land in opposite places because the
-  populations differ: the wall's forward-pointing run is four races and burying the
-  next one is the defect, while the spine's is eighteen empty weeks, so future-first
-  would open the page on eighteen rows of nothing and reverse the series in the
-  bargain. A ramp, a taper and a gap are only legible in one direction.
-- **Each of `/training`'s three URLs has a markdown twin too, and it takes the same TWO
-  endpoint files.** `src/lib/training-doc.ts` renders the spine as markdown;
-  `src/pages/training.md.ts` answers `/training.md` and
-  `src/pages/training/[sport].md.ts` answers the two sport spines. The split is forced
-  for the wall's reason, and the same restatement rule binds: type a distance, a clock,
-  a count or a state word into `training-doc.ts` rather than deriving it and it is a
-  second home nothing will notice.
+- `src/pages/training/[...year].astro` — one page for each year, from the first event entered to the
+  last one booked. **THIS YEAR IS SERVED TWICE**, at `/training/` and at `/training/<year>/`, so a
+  race's address never moves when the year turns; the second names the first as its canonical
+  address, and `ownPages` in `tests/helpers/pages.ts` is the list without it. "This year" is
+  `GOAL_YEAR`, so this page and the home page turn over in one build.
+  **EVERY SUM IS BY A SESSION'S OWN DAY**, never by the week file it is stored in. An ISO week can
+  cross two months or two years; it is then drawn in both, each half holding its own days, so the
+  months add up to the year. That is also why This week on 1 January counts only from the 1st.
+  `src/lib/training-year.ts` is the model, pure, with the day and the data as arguments;
+  `TrainingYear.astro` lays it out. **On a phone one sport is drawn at a time**, its bars, its tags
+  and its events, chosen by a radio, and an address that names an event opens that event's sport.
+- **Each training page has a markdown twin, and it takes TWO endpoint files.**
+  `src/lib/training-doc.ts` writes it from the same model; `src/pages/training.md.ts` answers
+  `/training.md` and `src/pages/training/[year].md.ts` answers the rest. Type a distance, a clock or
+  a state word there rather than deriving it and it is a second home nothing will notice.
+- **`public/_redirects` is configuration Cloudflare Pages executes**, and a rule in it wins over a
+  file at the same address. It holds the addresses the site used to have. `tests/build-output.test.ts`
+  refuses one that would hide a page or lead nowhere.
+- **WHAT ONLY A BROWSER CAN SEE IS `scripts/gate/browser.mjs`, a row of `./gate`.** A bar with no
+  colour, a bar at half its width, a focus outline that is gone, sideways scroll on a phone and blocks
+  in the wrong order all pass every other test here, because the markup and the sheet are each right.
+  `--prove` breaks each one on purpose and fails unless the check catches it.
 - **Each of the wall's three URLs has a markdown twin, and it takes TWO endpoint files
   to serve them.** `src/lib/patch-doc.ts` renders the wall as markdown; the route
   filenames are the addresses. `src/pages/patches.md.ts` answers `/patches.md` and

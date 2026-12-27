@@ -222,6 +222,11 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         line-height: inherit;
     }
 
+    /* as signed: the box is a line of text wide, so its name fills the line before it wraps */
+    .up-next :global(.ev-name) {
+        text-wrap: wrap;
+    }
+
     .up-next-when {
         font-size: 0.72rem;
         font-weight: 600;
@@ -453,12 +458,15 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         }
 
         .training:has(#sport-ride:checked) .column:not([data-lane="ride"]),
+        .training:has(#sport-ride:checked) .tag:not([data-lane="ride"]),
         .training:has(#sport-ride:checked) :global(.cell:not([data-lane="ride"])),
         .training:has(#sport-ride:checked) :global([data-event]:not([data-event="ride"])),
         .training:has(#sport-run:checked) .column:not([data-lane="run"]),
+        .training:has(#sport-run:checked) .tag:not([data-lane="run"]),
         .training:has(#sport-run:checked) :global(.cell:not([data-lane="run"])),
         .training:has(#sport-run:checked) :global([data-event]:not([data-event="run"])),
         .training:has(#sport-swim:checked) .column:not([data-lane="swim"]),
+        .training:has(#sport-swim:checked) .tag:not([data-lane="swim"]),
         .training:has(#sport-swim:checked) :global(.cell:not([data-lane="swim"])),
         .training:has(#sport-swim:checked) :global([data-event]:not([data-event="swim"])) {
             display: none;

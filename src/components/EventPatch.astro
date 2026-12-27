@@ -117,6 +117,12 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
         line-height: 1.1;
     }
 
+    /* at the largest text on the smallest phone one long word is wider than the patch */
+    .title-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     .mark {
         flex: none;
         width: 12cqi;

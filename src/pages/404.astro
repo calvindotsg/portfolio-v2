@@ -1,7 +1,8 @@
 ---
 import Layout from "../layouts/BasicLayout.astro";
-import {PATCHES} from "../content/races";
+import {NEXT_EVENT} from "../content/home";
 import {METADATA, NOT_FOUND} from "../content/site";
+import {TRAINING} from "../content/training";
 import {iconClass} from "../lib/icons";
 
 /*
@@ -76,8 +77,8 @@ import {iconClass} from "../lib/icons";
 const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
 ---
 
-<Layout title={title} description={NOT_FOUND.description} noindex>
-    <main class="text-[var(--text)] m-auto p-2 grid gap-2 max-w-4xl w-full sm:p-4 md:gap-3 md:p-6 lg:gap-4">
+<Layout title={title} description={NOT_FOUND.description} noindex header="theme">
+    <main class="not-found">
         <div class="flex flex-col gap-6">
             {/* The number is read out before the heading, and that order is deliberate rather
                  than a side effect of putting the big thing first: "404", then "Page not
@@ -93,33 +94,23 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
                      sets the document's, and a word too long for 320px scrolls the whole page
                      sideways under text zoom rather than being absorbed by a card. */}
                 <h1 class="text-3xl font-bold m-0 break-anywhere">{NOT_FOUND.heading}</h1>
-                <p class="text-sm max-w-[60ch] m-0">{NOT_FOUND.lede}</p>
+                <p class="lede">{NOT_FOUND.lede}</p>
             </div>
 
-            {/* THE REST OF THE SITE, WHICH IS WHAT THE LEDE PROMISES. Two entries, because two
-                 is genuinely all there is — the wall's own filter row takes a reader on to the
-                 per-sport pages from there, and repeating those here would be a menu longer
-                 than the site.
-
-                 `text-link` on both: this codebase's idiom for a link that is a run of words,
-                 and what makes them perceptible as links rather than as the prose above them.
-                 A build-wide gate walks every `<a>` on every page for that.
-
-                 ONLY THE FIRST TAKES THE GLYPH. The home link is drawn exactly like the wall's
-                 way back — same arrow, same box — because they are the same object pointing
-                 the same way. The second is not a way back to anywhere, and an arrow-left
-                 beside it would say it was; `text-link` alone is what this site already uses
-                 for a link that is a run of words, as each role card's company name is.
-                 `min-h-6` on both is the 1.5rem floor this codebase set for a small link,
-                 font-relative so it grows with the reader's text. */}
-            <ul class="flex flex-col gap-2 list-none m-0 p-0">
+            {/* THE REST OF THE SITE, WHICH IS WHAT THE LEDE PROMISES, and two entries are all of it:
+                 every year and every event is one tap further on. Each arrow points the way its
+                 link goes, back to the start or on into the site. `min-h-6` is this codebase's
+                 1.5rem floor for a small link, so it grows with the reader's text. */}
+            <ul class="ways flex flex-col gap-2 list-none m-0 p-0">
                 <li>
-                    <a href="/" class="text-link inline-flex items-center gap-2 min-h-6 text-sm">
+                    <a href="/" class="text-link inline-flex items-center gap-2 min-h-6">
                         <span class={iconClass(NOT_FOUND.home_icon)} aria-hidden="true"></span>{NOT_FOUND.home_label}
                     </a>
                 </li>
                 <li>
-                    <a href="/patches/" class="text-link inline-flex items-center min-h-6 text-sm">{PATCHES.heading}</a>
+                    <a href="/training/" class="text-link inline-flex items-center gap-2 min-h-6">
+                        {TRAINING.heading}<span class={iconClass(NEXT_EVENT.go_icon)} aria-hidden="true"></span>
+                    </a>
                 </li>
             </ul>
         </div>
@@ -127,6 +118,30 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
 </Layout>
 
 <style>
+    /* the same column as a training page, from the top of the window */
+    .not-found {
+        width: 100%;
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        color: var(--text);
+    }
+
+    .lede {
+        max-width: 60ch;
+        margin: 0;
+    }
+
+    .lede, .ways a {
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    /* the two names line up: the second starts past the first one's arrow */
+    .ways li + li a {
+        margin-left: calc(1em + 0.5rem);
+    }
+
     /*
      * THE BIB, IN THE ONE TREATMENT THAT FITS: no face, hairline edge, normal-polarity ink —
      * `.bib--booked`'s shape in `Patch.astro`, reached by the same reasoning rather than by
@@ -165,8 +180,8 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
         /*
          * FOUR PIN HOLES, WHICH IS THE WHOLE REASON THIS READS AS A BIB AND NOT AS A BOX.
          * Drawn with the same technique as `Patch.astro` — radial gradients rather than
-         * pseudo-elements, one declaration for four dots, and the same 1.7px→1.8px
-         * antialiasing band, because a hard stop renders a stepped circle at this size. The
+         * pseudo-elements, one declaration for four dots, and the same kind
+         * of antialiasing band, because a hard stop renders a stepped circle at this size. The
          * INSET is 9px where the wall uses 7px, because this bib's padding is larger. They
          * have never matched, whatever the rest of the technique shares.
          *
@@ -183,10 +198,10 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
          * light and #111111 on #111111 dark, four invisible dots.
          */
         background-image:
-            radial-gradient(circle at 9px 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 1.7px, transparent 1.8px),
-            radial-gradient(circle at calc(100% - 9px) 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 1.7px, transparent 1.8px),
-            radial-gradient(circle at 9px calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 1.7px, transparent 1.8px),
-            radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 1.7px, transparent 1.8px);
+            radial-gradient(circle at 9px 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
+            radial-gradient(circle at calc(100% - 9px) 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
+            radial-gradient(circle at 9px calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
+            radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px);
     }
 
     /*
@@ -222,6 +237,8 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
         font-weight: 800;
         line-height: 0.82;
         letter-spacing: -0.045em;
+        /* the tracking after the last 4 pulls the number off centre */
+        transform: translateX(-0.026em);
     }
 
     /*
@@ -229,4 +246,20 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
      * in BasicLayout.astro. The words and `.text-link`'s underline both survive on their own;
      * what that rule restores is a signifier the link is meant to carry.
      */
+
+    @media (max-width: 40rem) {
+        .not-found {
+            padding: 1rem;
+        }
+
+        .lede, .ways a {
+            font-size: 1rem;
+            line-height: 1.5rem;
+        }
+
+        /* its frame ends where the theme button ends */
+        .dns-bib {
+            width: 100%;
+        }
+    }
 </style>
