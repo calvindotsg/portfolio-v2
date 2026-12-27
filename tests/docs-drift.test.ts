@@ -844,6 +844,27 @@ describe("documentation, against the code it describes", () => {
     });
 
     /**
+     * TWO PAGES GREW BY A RUN LOG EACH TIME A PLAN FINISHED, until one held 3,933 lines and
+     * the other 1,316, with about 330 of them in use. Each limit is the page's size after the
+     * cut of December 2026 plus about 5 %. Raising a number here is allowed and is meant to be
+     * seen in review; it is the last thing to try, not the first.
+     */
+    const LINE_LIMITS: Record<string, number> = {
+        "plans/README.md": 280,
+        "plans/done/README.md": 75,
+    };
+
+    it("keeps the plan pages free of run logs", () => {
+        const over = Object.entries(LINE_LIMITS)
+            .map(([file, limit]) => ({file, limit, lines: read(file).trimEnd().split("\n").length}))
+            .filter(({limit, lines}) => lines > limit)
+            .map(({file, limit, lines}) => `${file} has ${lines} lines, limit ${limit}`);
+        expect(over, "First cut text nobody uses, or move the story to its pull request: a finished "
+            + "plan adds one table row and a rejected idea two lines. Raise the limit only if every "
+            + "line left is a rule or a fact in use").toEqual([]);
+    });
+
+    /**
      * THE JOB TITLE IS ONE FACT WITH MANY SURFACES, AND A TYPED COPY OF IT HAS BEEN WRONG TWICE.
      * `CAREER[0].job_name` is the site's only record of the current job; the head of that module
      * lists the surfaces that DERIVE from it, and everything on that list moves when it does. The
