@@ -22,11 +22,7 @@ import type {RaceEvent} from "../lib/race"
 import type {ABOUT_ME, WELCOME} from "./home"
 import type {PATCHES} from "./races"
 
-import {GOAL_YEAR, goalsOf} from "../data/goals"
 import {CAREER, FULL_NAME} from "./home"
-
-/** The year's two targets, read rather than typed: they move when `GOAL_YEAR` does, in one pull request. */
-const {cycling, running} = goalsOf(GOAL_YEAR)
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -92,20 +88,22 @@ export const LINKS: {
     logo: string
     name: string
 }[] = [{
-    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile"
-}, {
-    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile"
-}, {
+    // THE ORDER IS THE SIGNED HOME PAGE'S: Instagram, Strava, GitHub, Last.fm, LinkedIn, Telegram,
+    // then the résumé. The row draws this list in order.
     link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram Profile"
 }, {
     link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava Profile"
 }, {
-    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile"
+    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile"
 }, {
     // The one entry that is neither work nor sport. The rest of this list says what
     // Calvin does; this says what he listens to, and it is a RECORD rather than a feed,
     // which is the same shape as everything else this site publishes.
     link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm Profile"
+}, {
+    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile"
+}, {
+    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile"
 }, {
     // "View", not "Download": the file opens in a tab rather than saving.
     link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)"
@@ -399,6 +397,11 @@ export const METADATA: {
      * table behind the gate is `tests/helpers/arial-20px.ts`.
      */
     title: string
+    /**
+     * His own line, word for word, for search results and link previews. It holds no figure, because a
+     * preview can be kept for months after the page has changed. It names his job, which
+     * `tests/content.test.ts` holds to `CAREER`.
+     */
     description: string
     site_url: string
     name: string
@@ -436,18 +439,16 @@ export const METADATA: {
      * shows and the sentence an answer engine reads are the same string.
      */
     professional_summary: string
-    image_url: string
     address_locality: string
     address_country: string
     email_obfuscated: string
 } = {
     title: `${FULL_NAME} — ${CAREER[0].job_name} | Road Cyclist`,
-    description: `Building things at a startup, probably cycling when you find me. Join my ${cycling.total_goal}km cycling and ${running.total_goal}km running goals this year.`,
+    description: "Calvin Loh, Singapore. Follow my journey here: Business Systems Analyst at HeyMax by day. Marathon training and road cycling by night.",
     site_url: "https://calvin.sg/",
     name: "Calvin",
     full_name: FULL_NAME,
     professional_summary: "I build the systems that keep operations running and improving: docs-as-code platforms, workflow automation, and tooling that helps teams work with less friction.",
-    image_url: "https://calvin.sg/preview.jpg",
     address_locality: "Singapore",
     address_country: "SG",
     email_obfuscated: "hello[at]calvin.sg"

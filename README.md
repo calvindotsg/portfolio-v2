@@ -16,7 +16,7 @@ wall of every race I have entered.
 
 | Page | What is on it |
 | --- | --- |
-| [`/`](https://calvin.sg) | Who I am, my next race and the countdown to it, my year so far in swimming, cycling and running with the last twelve weeks drawn beside it, and my work and what I am building |
+| [`/`](https://calvin.sg) | Who I am, my next race and the countdown to it, every race I have finished, my year so far in swimming, cycling and running with the last 52 weeks drawn under it, and my work and what I am building |
 | [`/patches`](https://calvin.sg/patches) | Every race I have entered, in any year, drawn as a race bib. A finished race carries a patch; an outline is one still booked, or one I started and did not finish. A prerendered page per sport |
 | [`/training`](https://calvin.sg/training) | My training year, one bar a week, drawn against the busiest week of the year. Every race sits on the week it happened in. A prerendered page per sport |
 | [`/design`](https://calvin.sg/design) | How this site is drawn. The colors, the text sizes, the controls and the marks, read live from the stylesheet the site ships |

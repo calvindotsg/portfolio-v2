@@ -101,6 +101,8 @@ export const SOURCE_OF_RECORD: Readonly<Record<string, SourceOfRecord>> = {
     end_date: "organiser",
     /** The race as the organiser calls it. An activity's title is explicitly not this. */
     name: "organiser",
+    /** The one event its legs belong to; the organiser ran both days of it under this name. */
+    tour: "organiser",
     /** Which goal the race joins. A property of the event, not of how it was recorded. */
     sport: "organiser",
     /** Where it was RIDDEN — see the note on the declaration; a virtual event's country is not its brand's. */

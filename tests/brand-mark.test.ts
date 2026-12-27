@@ -215,22 +215,27 @@ describe("the mark as the intro card wears it", () => {
      * sheet. The floor stays the measured 28px, at the smaller arm; 0.8em put the phone at
      * 25.6px, under it. Read from the BUILT page rather than the component source, because
      * what ships is what a reader sees.
+     *
+     * ONE ARM IS SMALLER, AND HE SIGNED IT: on a phone up to 25rem wide the signed home page draws the
+     * mark at 26px beside a 28px name, so the name keeps one line (record 5b44f831). It is held to
+     * exactly that size, so a further step down is still red.
      */
-    it("is drawn at least 28px high on the h1's own baseline, at every h1 size", () => {
+    it("is drawn at least 28px high on the h1's own baseline, at every h1 size but the signed phone one", () => {
         const html = home();
         const mark = html.slice(html.indexOf("<h1"), html.indexOf("</h1>"));
         expect(mark).toContain("<svg");
-        const em = Number(/font-size:\s*([\d.]+)em/.exec(mark)?.[1]);
+        const em = Number(/font-size:\s*var\(--mark-size,\s*([\d.]+)em\)/.exec(mark)?.[1]);
         expect(em, "the mark carries no em font-size at its call site").toBeGreaterThan(0);
 
         const sizes = [...pageCss().matchAll(/\.who-name(?:\[[^\]]+\])?\s+h1(?:\[[^\]]+\])?\{([^}]*)\}/g)]
-            .map((m) => /font-size:\s*([\d.]+)rem/.exec(m[1])?.[1])
-            .filter((v): v is string => v !== undefined)
-            .map((v) => Number(v) * 16);
+            .map((m) => ({h1: /font-size:\s*([\d.]+)rem/.exec(m[1])?.[1], own: /--mark-size:\s*([\d.]+)rem/.exec(m[1])?.[1]}))
+            .filter((v): v is {h1: string, own: string | undefined} => v.h1 !== undefined);
         expect(sizes.length, "no h1 size arm found in the shipped sheet").toBeGreaterThanOrEqual(2);
-        for (const px of sizes) {
-            expect(em * px, `the mark is ${em}em of a ${px}px h1`).toBeGreaterThanOrEqual(28);
+        for (const {h1, own} of sizes) {
+            if (own !== undefined) continue;
+            expect(em * Number(h1) * 16, `the mark is ${em}em of a ${h1}rem h1`).toBeGreaterThanOrEqual(28);
         }
+        expect(sizes.filter((s) => s.own !== undefined), "the one signed exception").toEqual([{h1: "1.75", own: "1.625"}]);
 
         /*
          * The box and the baseline nudge live in the component's own scoped rule rather than

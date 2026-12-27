@@ -1,3 +1,4 @@
+import {latestFinishes} from "../src/lib/finishes";
 import {describe, expect, it} from "vitest";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
@@ -241,7 +242,7 @@ describe("an inline icon is centred on its text's cap band", () => {
     // block; before that they are `display:none`, so a reader without the script is never
     // shown two buttons that do nothing. This file reads the cascade statically, so it reads
     // it in the state the buttons are seen in, or it would sort their glyphs as inline.
-    for (const deck of document.querySelectorAll(".next-event")) deck.setAttribute("data-live", "");
+    for (const deck of document.querySelectorAll(".deck")) deck.setAttribute("data-live", "");
 
     /** Every icon-bearing element in the built page, in document order. */
     type Icon = {el: Element, cls: string, where: string};
@@ -282,20 +283,21 @@ describe("an inline icon is centred on its text's cap band", () => {
      * NOT reach any of them.
      */
     const BOOKED = bookedEvents().length;
-    const DECK_BUTTONS = BOOKED > 1 ? 2 : 0;
+    const FINISHES = latestFinishes().length;
+    const DECK_BUTTONS = (BOOKED > 1 ? 2 : 0) + (FINISHES > 0 ? 2 : 0);
     const EVENTS_PLATE_CHEVRON = BOOKED === 0 ? 1 : 0;
     const YEAR_SO_FAR_ARROW = 1;
-    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + DECK_BUTTONS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW;
+    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + DECK_BUTTONS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW
+        + BOOKED + FINISHES;
     /**
-     * TWO ICONS PER NEXT EVENT CARD ARE LAID OUT INLINE: the race's sport mark, in the line of its
-     * name, and the arrow glued to the name's last word. The mark was a flex column of its own
-     * until that column split "Compression" mid-word at 200% text (Codex on #400); in the line,
-     * the cap-band correction is what sits both on the name's capitals. The job titles (`CAREER`
+     * ONE ICON PER DECK CARD IS LAID OUT INLINE: the arrow glued to the name's last letter, where the
+     * cap-band correction sits it on the name's capitals. The sport mark is a flex item beside the
+     * whole title, level with its middle (`EventTitle.astro`). The job titles (`CAREER`
      * icons) and the footer heart were the earlier inline-hosted members; C2 removed both. The
      * brand mark is an inline `<svg>`, not a `presetIcons` mask, so none of the rules this file
      * walks can reach it (`tests/brand-mark.test.ts` holds its baseline).
      */
-    const EXPECTED_INLINE_HOSTED = 2 * BOOKED;
+    const EXPECTED_INLINE_HOSTED = BOOKED + FINISHES;
     const EXPECTED_ICONS = EXPECTED_FLEX_HOSTED + EXPECTED_INLINE_HOSTED;
 
     /**
@@ -584,8 +586,8 @@ describe("an inline icon is centred on its text's cap band", () => {
                     [width, isFlexHostedAt(icon, width)]))}`).toBe(1);
         }
 
-        // One per social link, the two toggle glyphs, the deck's buttons or the plate's chevron
-        // and the Year so far arrow, against each card's mark and arrow laid out inline. Counted from the
+        // One per social link, the two toggle glyphs, the decks' buttons, the plate's chevron,
+        // the Year so far arrow and each card's mark, against each card's arrow laid out inline. Counted from the
         // data, because the interesting failure is an icon crossing from one group
         // to the other, which no per-element check would notice — and because a
         // content edit should not land in this file.

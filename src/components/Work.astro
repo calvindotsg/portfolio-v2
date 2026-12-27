@@ -94,6 +94,7 @@ const [now, ...before] = CAREER;
         flex-direction: column;
         gap: 0.25rem;
         font-size: 0.9375rem;
+        text-wrap: pretty;
     }
 
     .work-before {
@@ -147,6 +148,13 @@ const [now, ...before] = CAREER;
        joins them: it reads as a label, but it is a sentence of five words under the role. */
     @media (max-width: 30rem) {
         .work-sub, .work-points, .work-before, .work-projects {
+            font-size: 1rem;
+        }
+    }
+
+    /* a phone: every block heading on the page is one size */
+    @media (max-width: 40rem) {
+        .work-label {
             font-size: 1rem;
         }
     }
