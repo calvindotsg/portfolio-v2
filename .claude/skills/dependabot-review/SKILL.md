@@ -127,8 +127,8 @@ record type or a provider this zone does not use is inert, and saying which is t
 of the review.
 
 **Then run the DNS workflow by hand, as a dry run, before anyone merges a bump of the DNS tool.** The
-pull request's own checks prove the filters and never plan against the live zone. Give no checksum:
-that input is what lets the run write.
+pull request's own checks prove the filters, and they skip the plan against the live zone whenever
+Dependabot itself pushed the head. Give no checksum: that input is what lets the run write.
 
 ```bash
 gh pr view NUMBER --repo calvindotsg/portfolio-v2 --json headRefOid -q .headRefOid
