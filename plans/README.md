@@ -58,6 +58,8 @@ What follows is only what is **local**, and therefore cannot be derived from ups
   which is why no figure is written here.
 - **Do not audit the rejected findings again.** They are below.
 - **Measure every number in the run's prompt before you use it.** Each past run's prompt carried a stale one.
+  Every failure in one run came from a plan believing something about the repo that had stopped being true —
+  not from bad code.
 
 ## Execution order & status
 

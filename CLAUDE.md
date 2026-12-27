@@ -132,7 +132,7 @@ block above it before giving either consumer the other's list.
   stale one. **Which gate applies depends on what kind of document it is**, and
   that distinction is the design rather than a detail:
   - a **current-state** document (this file, `README.md`, `CONTRIBUTING.md`,
-    `scripts/README.md`, `plans/README.md`'s baseline table, every comment under
+    `scripts/README.md`, `plans/README.md`, every comment under
     `src/`) may state facts and is gated for
     accuracy — a path, a `pnpm` script or a configured name in backticks must
     exist; this file must name every shortcut
