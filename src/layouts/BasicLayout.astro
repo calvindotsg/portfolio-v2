@@ -362,6 +362,9 @@ const schema = {
      * that rather than trusting the injection order, which is Astro's to change.
      */
     html {
+        /* a reload restores the reader's place without creeping: Chrome's scroll anchoring moved
+           it 12px down each time */
+        overflow-anchor: none;
         -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
     }
 

@@ -1,3 +1,4 @@
+import {raceHref} from "../src/lib/finishes";
 import {readFileSync} from "node:fs";
 import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
@@ -298,7 +299,7 @@ describe("page content", () => {
      */
     it("gives each booked race a card to its bib, or the plate when none is, and the year block a link to the spine", () => {
         const booked = bookedEvents();
-        const cards = [...doc.querySelectorAll(".next-event .track > a")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         const plates = [...doc.querySelectorAll(".events-link")];
         if (booked.length === 0) {
             expect(cards, "no cards with nothing booked").toHaveLength(0);
@@ -306,11 +307,11 @@ describe("page content", () => {
             expect(plates[0].getAttribute("href")).toBe("/patches/");
             expect((plates[0].textContent ?? "").replace(/\s+/g, " ").trim()).toBe(PATCHES.heading);
             expect(plates[0].getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
-            expect(plates[0].closest(".next-event"), "the plate belongs to the next event block").toBeTruthy();
+            expect(plates[0].closest('[data-deck="next-event"]'), "the plate belongs to the next event block").toBeTruthy();
         } else {
             expect(plates, "with a race booked the cards are the links, and no plate is drawn").toHaveLength(0);
-            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its bib")
-                .toEqual(booked.map((r) => `/patches/#${raceAnchor(r.event)}`));
+            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its own race")
+                .toEqual(booked.map((r) => raceHref(r.event)));
             for (const card of cards) {
                 expect(card.getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
                 expect(card.querySelector(".go[aria-hidden='true']"), "a card carries its arrow").toBeTruthy();
@@ -332,11 +333,11 @@ describe("page content", () => {
      * name alone; the countdown belongs to each card.
      */
     it("prints each card's place, countdown and race under the block's own heading", () => {
-        const heading = doc.querySelector(".next-event h2");
+        const heading = doc.querySelector('[data-deck="next-event"] h2');
         expect(heading, "the next event block must have its heading").toBeTruthy();
         expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
         const booked = bookedEvents();
-        const cards = [...doc.querySelectorAll(".next-event .track > a")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         expect(cards).toHaveLength(booked.length);
         booked.forEach((r, i) => {
             const when = r.underWay ? NEXT_EVENT.under_way
@@ -849,7 +850,7 @@ describe("page content", () => {
         const arrow = doc.querySelector(`.year-link span[class~="${iconClass(NEXT_RACE.icon)}"]`);
         expect(arrow, "the year link's arrow").toBeTruthy();
         if (bookedEvents().length > 0) {
-            const mark = doc.querySelector(".next-event-mark");
+            const mark = doc.querySelector('[data-deck="next-event"] .ev-mark');
             expect(mark?.getAttribute("aria-hidden"), "the next event's sport mark is decorative beside its name").toBe("true");
         }
     });
@@ -1139,12 +1140,12 @@ describe("control semantics", () => {
     });
 
     it("keeps the theme toggle the page's only button, since it acts rather than navigates", () => {
-        // THE DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn the Next event deck one
-        // card at a time, drawn only with more than one race booked. They act on the deck and
+        // A DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn that deck one card at a
+        // time, and Next event draws them only with more than one race booked. They act on the deck and
         // navigate nowhere, so they are buttons, and nothing else on the page may be one.
-        const deck = [...doc.querySelectorAll(".next-event button")];
-        expect(deck.map((b) => b.getAttribute("aria-controls")), "the deck's buttons drive its track")
-            .toEqual(bookedEvents().length > 1 ? ["ntrack", "ntrack"] : []);
+        const deck = [...doc.querySelectorAll(".deck button")];
+        expect(deck.map((b) => b.getAttribute("aria-controls")), "each deck's buttons drive its own track")
+            .toEqual([...(bookedEvents().length > 1 ? ["next-event", "next-event"] : []), "latest-finish", "latest-finish"]);
         for (const b of deck) expect(b.getAttribute("type")).toBe("button");
         const buttons = [...doc.querySelectorAll("button")].filter((b) => !deck.includes(b));
         expect(buttons.map((b) => b.getAttribute("id")), "only the theme toggle and the deck perform an in-page action").toEqual(["theme-toggle"]);

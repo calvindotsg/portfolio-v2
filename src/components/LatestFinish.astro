@@ -13,7 +13,7 @@ import {eventCount, latestFinishes} from "../lib/finishes";
 
 const finishes = latestFinishes();
 ---
-{finishes.length > 0 && <Deck id="latest-finish" class="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
+{finishes.length > 0 && <Deck id="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
       prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1}>
     {finishes.map((f, i) => (
             <a class="finish" href={f.href} style={f.look && `--edge:${f.look.edge};--ev-mark:${f.look.mark}`}>
@@ -77,7 +77,7 @@ const finishes = latestFinishes();
     /* the flag line sits on the card's foot, so cards of one deck end together */
     .flag {
         display: flex;
-        height: 4px;
+        height: 0.25rem;
         margin-top: auto;
     }
 

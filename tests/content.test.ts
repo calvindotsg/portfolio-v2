@@ -546,7 +546,7 @@ describe("prose blocks", () => {
 });
 
 /**
- * `public/preview.jpg` IS A RENDER OF THE INTRO CARD, AND NOTHING BUILDS IT. It is used twice —
+ * `public/preview.jpg` SHOWS WHAT THE INTRO CARD SAYS, AND NOTHING BUILDS IT. It is used twice —
  * README.md's hero and the site's `og:image`/`twitter:image` through METADATA.image_url — so it is
  * the first thing both a GitHub visitor and a link unfurl see, and it is the one artefact here
  * that no build step produces and no other assertion reads. It has gone stale silently twice: once
@@ -559,55 +559,35 @@ describe("prose blocks", () => {
  * content that reaches that card, so changing any of it turns the suite red with the recipe in
  * hand rather than shipping a hero that disagrees with the page.
  *
- * WHAT IS IN THE FINGERPRINT is exactly what a screenshot would differ over: the h1 stack, the
- * brand mark's name beside it, the social glyphs IN ORDER, and the portrait's own bytes. Names and
- * URLs are deliberately out — an `sr-only` name and an `href` change no pixel, and a gate that
- * reddened on them would train the next reader to update the constant without looking at the image.
+ * WHAT IS IN THE FINGERPRINT is exactly what the picture shows in words and pictures: his lines, the
+ * brand mark's name and the portrait's own bytes. The social links are out, because the picture
+ * draws none of them.
  *
  * AND WHAT IS NOT, stated so nobody reads more into a green run: this watches the CONTENT, not the
- * drawing. A theme token, a font size, the block's padding, the control geometry — every one of
- * those restyles the hero without moving this fingerprint. The honest claim is that the commonest
- * cause of staleness, an edit to the copy, can no longer ship unnoticed.
+ * drawing. A theme token or a font size restyles the page without moving this fingerprint.
  *
- * THE HERO IS THE WHO BLOCK ALONE, and that is a rule rather than a crop. The C2 home page (16 Dec
- * 2026) replaced the bento intro card this recipe used to photograph. The top of the page also
- * holds the year's kilometres and the next race's countdown, and a hero showing them would be a
- * committed rendering of figures the nightly bot rewrites, stale by the next morning. The Who block
- * holds only what a person edits, plus the brand mark's bar, which the previous hero carried too.
+ * THE COMPOSITION IS SIGNED (27 December 2026) and is not a screenshot of the page: 1200x630, the light
+ * `--background`, the portrait on its accent plate at the left, the mark over his name at the right
+ * on two lines, and one line each under them for what he does. It holds no kilometres and no
+ * countdown, so nothing the nightly bot rewrites can make it stale; the mark's bar is frozen as
+ * drawn, as `public/favicon.ico`'s is. 1200x630 is the OG aspect ratio and is load-bearing. A change
+ * to any line needs a new picture, and a new picture needs his yes.
  *
- * THE RECIPE, the acceptance criteria of a RETAKE — a regeneration that cannot reproduce them is
- * recomposing the hero:
- *
- *   Build, serve `dist/`, and capture `/` in the LIGHT theme, the one the site serves by default,
- *   with a headless Chromium window of 560x630 at a device scale factor of 4, letting the entrance
- *   animation finish (a virtual-time budget of 3s). At 560 the page is one column, so the Who block
- *   is 528px wide with nothing beside it; at 1200 the 2:3 columns (#405) put the year in the frame.
- *   Crop the CSS box (0,0)-(560,240), which holds the Who block with the page's own margin, and
- *   DOWNSCALE it, never up, to 1083x464. Composite it at (82, 84) on a 1200x630 canvas filled with
- *   the light `--background`, #FAFAFA. 1200x630 is
- *   the OG aspect ratio and is load-bearing. Encode with `sharp` — already a devDependency — at
- *   `{quality: 82, chromaSubsampling: "4:4:4", mozjpeg: true}`, which lands near 40 KB. 4:4:4
- *   because the subject is UI text and icon edges.
- *
- *   THE TYPE IS A SYSTEM STACK, SO THE RENDERING MACHINE IS PART OF THE RECIPE. `BasicLayout.astro`
- *   asks for `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ...`, so a Mac renders this
- *   hero in SF and a bare Linux box falls through to Arial metrics, which set the same copy 4-5%
- *   wider. The current file was rendered in SF on a Mac; retake it there, or with Roboto resolved
- *   as authored, and diff against the committed file before trusting the new one.
+ * THE TYPE IS A SYSTEM STACK, SO THE RENDERING MACHINE IS PART OF THE PICTURE. It was drawn in SF on
+ * a Mac; a bare Linux box falls through to Arial metrics, 4-5% wider.
  */
 describe("public/preview.jpg", () => {
     it("still depicts the content the intro card renders", () => {
         const depicted = JSON.stringify({
             lines: WELCOME.description,
             mark: WELCOME.mark_label,
-            glyphs: LINKS.map(({logo}) => logo),
             portrait: createHash("sha256").update(readFileSync("src/assets/me.webp")).digest("hex"),
         });
         const fingerprint = createHash("sha256").update(depicted).digest("hex").slice(0, 16);
 
         expect(fingerprint, "the intro card's content has changed, so public/preview.jpg now "
-            + "disagrees with the page it is a render of. Regenerate it by the recipe above, then "
-            + `record the new fingerprint here: ${fingerprint}`).toBe("70cfca163472197b");
+            + "disagrees with the page. It needs a new signed picture, described above; then "
+            + `record the new fingerprint here: ${fingerprint}`).toBe("22b068c793b5b1d5");
     });
 });
 

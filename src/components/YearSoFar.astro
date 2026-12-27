@@ -3,8 +3,8 @@
  * THE YEAR COLUMN: "{year} so far", then the last 52 weeks, then the way to every year.
  *
  * THE HEADING'S YEAR IS `GOAL_YEAR`, NOT THE BUILD'S. The figures under it are that goal
- * year's, so on a build in early January before the goals roll over the heading still names
- * the year those kilometres belong to. His pick of 14 December 2026 (record 7217bc7c) is the
+ * year's, and it turns over at midnight in Singapore (`goalYearOn` in `src/data/goals.ts`), or
+ * stays on the old year when nobody has set goals for the new one. His pick of 14 December 2026 (record 7217bc7c) is the
  * heading and the link; the year is computed, never typed.
  *
  * ONE SHARED GREY CHANNEL (`--track`) FOR ALL THREE ROWS, and only here. The rows sit side
@@ -127,8 +127,7 @@ const rows = yearRows();
     }
 
     .so-far-at {
-        min-width: max-content;
-        max-width: 100%;
+        min-width: min(100%, 8rem);
         margin: 0.1rem 0 0;
         font-size: 0.875rem;
         font-variant-numeric: tabular-nums;

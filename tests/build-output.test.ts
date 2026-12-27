@@ -977,7 +977,7 @@ describe("dist/", () => {
      */
     it("lands each next event card on an id the wall really carries, and no page repeats an id", () => {
         const home = parseHTML(read("dist/index.html")).document;
-        const cards = [...home.querySelectorAll(".next-event .track a.ev")];
+        const cards = [...home.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         for (const card of cards) {
             const href = card.getAttribute("href") ?? "";
@@ -1651,8 +1651,12 @@ describe("every link on every page says that it is one", () => {
 
         const unsignified = links.filter((a) => {
             if (a.classList.contains("control-cta")) return false;
-            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".next-event .track")
+            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".deck .track")
                 && a.querySelector(".go")) return false;
+            // A FINISH CARD IS THE PATCH ITSELF, a black plate with the event's own edge, and it
+            // carries the same arrow; the deck's last card is an underlined line in a hairline box.
+            if (a.closest(".deck .track") && a.classList.contains("finish") && a.querySelector(".go")) return false;
+            if (a.closest(".deck .track") && a.classList.contains("all") && /→$/.test((a.textContent ?? "").trim())) return false;
             if (a.classList.contains("text-link")) return false;
             if (chipIsDrawn && a.classList.contains("chip")) return false;
             // An icon-only control: no visible words at all, and its name comes from an sr-only
@@ -3368,7 +3372,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
      */
     it("glues the arrow to the last character only, and the name still reads whole", () => {
         const doc = parseHTML(read("dist/index.html")).document;
-        const cards = [...doc.querySelectorAll(".next-event .track a.ev")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         const booked = bookedEvents();
         expect(cards.length, "the deck draws one card per booked race").toBe(booked.length);
         const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
@@ -3377,7 +3381,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
             expect(glue?.querySelector(".go"), `card ${i + 1}: the arrow is not in the glue`).toBeTruthy();
             expect([...graphemes.segment(glue!.textContent ?? "")].length, `card ${i + 1}: the glue holds "${glue!.textContent}", `
                 + "and a nowrap run can never break").toBe(1);
-            const name = card.querySelector(".next-event-name")?.textContent?.replace(/\s+/g, " ").trim();
+            const name = card.querySelector(".ev-name")?.textContent?.replace(/\s+/g, " ").trim();
             expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
         });
     });
@@ -3399,7 +3403,7 @@ describe("the deck's tab stop follows the card on show", () => {
      */
     it("leaves every card in the tab order without the script", () => {
         const {document} = parseHTML(read("dist/index.html"));
-        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
             .toBe(0);
@@ -3407,15 +3411,15 @@ describe("the deck's tab stop follows the card on show", () => {
 
     it("makes the card on show the one tab stop, from the moment a button is pressed", () => {
         const src = [...read("dist/index.html").matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
-            .map((m) => m[1]).find((s) => s.includes(".next-event"));
+            .map((m) => m[1]).find((s) => s.includes("aria-controls"));
         if (src === undefined) throw new Error("the deck's script is not inlined in dist/index.html");
-        const {document, window} = parseHTML(`<!doctype html><html><body><section class="next-event"><div class="nx-h">`
+        const {document, window} = parseHTML(`<!doctype html><html><body><section class="deck" data-deck="next-event"><div>`
             + `<button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack"></button>`
             + `<button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack"></button></div>`
             + `<div class="track" id="ntrack" tabindex="0"><a class="ev" href="#a">A</a><a class="ev" href="#b">B</a>`
             + `<a class="ev" href="#c">C</a></div></section></body></html>`);
-        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
-        const track = document.querySelector<HTMLElement>(".next-event .track")!;
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
+        const track = document.querySelector<HTMLElement>('[data-deck="next-event"] .track')!;
         const [CARD, GAP] = [300, 8];
         let scrollLeft = 0;
         Object.defineProperty(track, "scrollLeft", {get: () => scrollLeft, set: (v: number) => void (scrollLeft = v)});
@@ -3452,7 +3456,7 @@ describe("the deck's tab stop follows the card on show", () => {
         let active: Element | null = document.body;
         const scrolledBy: Element[] = [];
         Object.defineProperty(document, "activeElement", {get: () => active});
-        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>(".next-event .dk")]) {
+        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .dk')]) {
             el.focus = ((o?: {preventScroll?: boolean}) => {
                 active = el;
                 if (!o?.preventScroll) scrolledBy.push(el);
@@ -3474,8 +3478,8 @@ describe("the deck's tab stop follows the card on show", () => {
         const stops = () => cards.map((c) => c.getAttribute("tabindex"));
         const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
         expect(stops(), "on load, the first card is the deck's one tab stop").toEqual(only(0));
-        const next = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="1"]')!;
-        const back = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="-1"]')!;
+        const next = document.querySelector<HTMLButtonElement>('[data-deck="next-event"] .dk[data-dir="1"]')!;
+        const back = document.querySelector<HTMLButtonElement>('[data-deck="next-event"] .dk[data-dir="-1"]')!;
         const press = (b: HTMLButtonElement) => b.dispatchEvent(new DomEvent("click") as unknown as Event);
         // Codex on #406 at 7af7eee: Tab straight after Next, before the smooth scroll ends
         press(next);
@@ -3539,7 +3543,7 @@ describe("the deck's tab stop follows the card on show", () => {
          * unsettled, begun by the reader's own input, which is what ends a press's claim.
          */
         const drift = (to: number, input: string) => {
-            track.dispatchEvent(Object.assign(new DomEvent(input), {deltaX: 40}) as unknown as Event);
+            track.dispatchEvent(Object.assign(new DomEvent(input), {deltaX: 40, deltaY: 0}) as unknown as Event);
             pending = undefined;
             scrollLeft = to * (CARD + GAP);
             track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
@@ -3571,6 +3575,28 @@ describe("the deck's tab stop follows the card on show", () => {
         press(next);
         expect(pending, "a vertical wheel between two quick presses lost one of them").toBe(at(2));
         settle();
+        // a trackpad's scroll down the page drifts a few pixels sideways, and is still not a swipe
+        swipe(0);
+        press(next);
+        track.dispatchEvent(Object.assign(new DomEvent("wheel"), {deltaX: 3, deltaY: 60}) as unknown as Event);
+        press(next);
+        expect(pending, "a scroll down the page with a little sideways drift cancelled a press").toBe(at(2));
+        settle();
+
+        /*
+         * A SCROLL THE DECK DID NOT ASK FOR STAYS WHERE IT WAS PUT (cloud review of #435). With no
+         * swipe before the press there is no snap to fight, so a deck that ends elsewhere was moved
+         * by something else, such as `scrollIntoView` or find-in-page. A tap is not a swipe either.
+         */
+        for (const tap of [false, true]) {
+            swipe(0);
+            if (tap) track.dispatchEvent(new DomEvent("pointerdown") as unknown as Event);
+            press(next);
+            pending = undefined;
+            swipe(2);
+            expect(pending, `the deck undid a scroll it did not start${tap ? ", after a tap" : ""}`).toBeUndefined();
+            expect(stops(), "the tab stop is not the card that scroll brought into view").toEqual(only(2));
+        }
 
         /*
          * THE SWIPE'S OWN SNAP CAN WIN OVER THE PRESS. Chromium, after a real touch swipe, sometimes

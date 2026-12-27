@@ -12,15 +12,15 @@ import {formatDateline, UPDATED_AT} from "../lib/projection";
 /*
  * THE C2 HOME PAGE (design plan section 6.11; his pick of layout C2, record 826a80e8).
  *
- * TWO COLUMNS, THEN ONE BLOCK UNDER THEM. Who he is, then the next event, in the left column;
+ * TWO COLUMNS, THEN ONE BLOCK UNDER THEM. Who he is, then the next event and the latest finish, in the left column;
  * the year in the right; Work and Building below both. The three blocks are grid items placed by
  * area, as the signed mockup v12b draws them: "who year" over "ev year". The year spans both
  * rows, and the second row is `1fr`, so the who block is as tall as its own content and never
  * as tall as the year, which is how an earlier mock left 160px of empty page under its intro
  * (his miss of 28 November, about 10:52).
  *
- * THE HTML ORDER IS THE PHONE ORDER, everywhere: who, year, next event (the mockup's phone
- * order, his round 3). Desktop only places the three by area; it never moves markup, so a
+ * THE HTML ORDER IS THE PHONE ORDER, everywhere: who, year, next event and latest finish (the
+ * mockup's phone order, his round 3). Desktop only places the three by area; it never moves markup, so a
  * screen reader and a keyboard read the page in the order a phone shows it.
  *
  * NOTHING HERE HAS A HEIGHT. The old bento grid carried a measured height budget so it could
@@ -65,12 +65,6 @@ const dateline = formatDateline();
 </Layout>
 
 <style>
-    /* a reload restores the reader's place without creeping: Chrome's scroll anchoring moved it
-       12px down each time */
-    :global(html) {
-        overflow-anchor: none;
-    }
-
     .home {
         display: block;
         width: 100%;

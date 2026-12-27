@@ -15,7 +15,6 @@ import {iconClass} from "../lib/icons";
 type Props = {
     /** The track's id; the heading's is this with `-h`. */
     id: string
-    class: string
     heading: string
     trackLabel: string
     prevLabel: string
@@ -23,9 +22,9 @@ type Props = {
     /** How many cards the slot holds. One card needs no buttons, and none draws no track. */
     count: number
 }
-const {id, class: className, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
+const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
 ---
-<section class:list={["deck", className]} aria-labelledby={`${id}-h`}>
+<section class="deck" data-deck={id} aria-labelledby={`${id}-h`}>
     <div class="deck-head">
         <h2 class="deck-label" id={`${id}-h`}>{heading}</h2>
         {count > 1 && <>

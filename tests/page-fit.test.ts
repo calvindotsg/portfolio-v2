@@ -309,15 +309,15 @@ describe("the page may grow taller than the viewport", () => {
      * viewport at lg; C2 has neither, because the page scrolls by design and every
      * block is as tall as its content. What survives of those assertions is their
      * NEGATIVE half, now unconditional: `<main>`, the two column wrappers and the
-     * four blocks (.who, .next-event, .year, .work) declare no definite height or
+     * four blocks (.who, .deck, .year, .work) declare no definite height or
      * maximum at any width, and no fixed row template. Either would turn the
      * growth a reader's text spacing (SC 1.4.12) asks for into deleted ink.
      */
-    const blockSelector = "main .home, main .home-top, main .home-col, main .home-below, main .who, main .next-event, main .year, main .work";
+    const blockSelector = "main .home, main .home-top, main .home-col, main .home-below, main .who, main .deck, main .year, main .work";
     const homeBoxes = [main, ...document.querySelectorAll(blockSelector)];
 
     it("finds <main> and all four blocks, so the ceiling checks below are not vacuous", () => {
-        for (const cls of ["who", "next-event", "year", "work", "home-top", "home-col", "home-below"]) {
+        for (const cls of ["who", "deck", "year", "work", "home-top", "home-col", "home-below"]) {
             expect(document.querySelector(`main .${cls}`), `no .${cls} under <main>`).toBeTruthy();
         }
         for (const el of homeBoxes) {

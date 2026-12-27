@@ -39,7 +39,7 @@ const cards = booked.map((r, i) => {
     };
 });
 ---
-<Deck id="next-event" class="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}
+<Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}
       prevLabel={NEXT_EVENT.prev_label} nextLabel={NEXT_EVENT.next_label} count={cards.length}>
     {cards.map((c) => (
             <a class="ev" href={c.href}>
