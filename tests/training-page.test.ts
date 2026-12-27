@@ -136,13 +136,12 @@ describe("one year of training, from the sessions and the races", () => {
         expect(said(2026, 2027, "2027-06-01")).toBe("50.0 km less than in 2025");
     });
 
-    it("keeps every event on the month it began in, and a tour once", () => {
+    it("keeps every event on the page of the year its address names, and a tour once", () => {
         for (const year of TRAINING_YEARS) {
-            const boxes = trainingYear(year).months.flatMap((m) => m.events.map((e) => [m.id, e] as const));
+            const boxes = trainingYear(year).months.flatMap((m) => m.events);
             const wanted = entriesOf(EVENTS).filter((e) => e.legs[0].date.startsWith(`${year}-`));
-            expect(new Set(boxes.map(([, e]) => e.id)), `${year}`).toEqual(new Set(wanted.map((e) => raceAnchor(e.legs[0]))));
+            expect(new Set(boxes.map((e) => e.id)), `${year}`).toEqual(new Set(wanted.map((e) => raceAnchor(e.legs[0]))));
             expect(boxes).toHaveLength(wanted.length);
-            for (const [month, e] of boxes) expect(e.entry.legs[0].date.startsWith(month), e.id).toBe(true);
         }
     });
 
@@ -165,6 +164,7 @@ describe("one year of training, from the sessions and the races", () => {
 });
 
 const read = (p: string) => readFileSync(p, "utf8");
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const DAY = /<meta name="build-date" content="(\d{4}-\d{2}-\d{2})"/.exec(read("dist/training/index.html"))![1];
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const docOf = (page: string) => parseHTML(read(page)).document;
@@ -220,6 +220,28 @@ describe("the training pages as they ship", () => {
             if (state !== "finished" && state !== "dnf") continue;
             for (const a of accountsOf(entry)) expect(text(box.querySelector(".accounts"))).toContain(`${a.distance}${a.clock ?? ""}`);
         }
+    });
+
+    // Read off the page alone: the first leg may be cancelled, so its date says nothing about where the box stands.
+    it.each(TRAINING_YEARS.map((y) => [y]))("stands every event of %i under the month its own box prints", (year) => {
+        const doc = docOf(`dist/training/${year}/index.html`);
+        let month = "";
+        let boxes = 0;
+        for (const el of doc.querySelectorAll("details.month, [data-event]")) {
+            if (el.classList.contains("month")) {
+                month = el.id;
+                continue;
+            }
+            const printed = text(el.querySelector(".patch-date, .unearned-meta"));
+            const [, name] = /([A-Z]{3}) ?/i.exec(printed) ?? [];
+            const [, began] = /\b(\d{4})\b/.exec(printed) ?? [];
+            // a box whose first day is in a later year stays on the page its address names
+            const wanted = Number(began) === year
+                ? `${year}-${String(MONTHS.indexOf(name?.toLowerCase()) + 1).padStart(2, "0")}` : el.id.slice(0, 7);
+            expect(month, `${el.id} prints "${printed}"`).toBe(wanted);
+            boxes++;
+        }
+        expect(boxes, `${year} draws no event`).toBeGreaterThan(0);
     });
 
     it("works with no script: each month opens by itself, and one sport is chosen on a phone", () => {
