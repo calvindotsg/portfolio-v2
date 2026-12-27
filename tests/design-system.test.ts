@@ -10,6 +10,7 @@ import {
 import {
     guardrails, renderAgentBrief, renderDesignDoc, renderDesignTokens, renderLintSettings,
 } from "../src/lib/design-doc";
+import {nextEvents} from "../src/lib/finishes";
 import {ICON_IDS, MARKS, iconClass} from "../src/lib/icons";
 import {PALETTE} from "../src/lib/palette";
 import {decl, pageCss, parseRules} from "./helpers/css";
@@ -449,12 +450,14 @@ describe("the design system this site publishes", () => {
         }
     });
 
-    /** An authored line the page does not show is a rule nobody reads. */
+    /** An authored line the page does not show is a rule nobody reads. The booked sample needs a booked race. */
     it("shows every authored line on the page", () => {
         const page = designPageText();
+        const {booked, ...samples} = SAMPLES;
+        expect(page.includes(booked), "the booked sample stands exactly when a race is booked").toBe(nextEvents().length > 0);
         const lines = [
             DESIGN_PAGE.lede, CARD_SPECIMEN_CAPTION, ...Object.values(SECTIONS).flatMap(sectionLines),
-            ...Object.values(SAMPLES), ...Object.values(PAIRS).flatMap((pair) => Object.values(pair)),
+            ...Object.values(samples), ...Object.values(PAIRS).flatMap((pair) => Object.values(pair)),
             ...VOICE.rows.flatMap(({before, now, why}) => [before, ...now, why]), ...FOR_AGENTS.map(({says}) => says),
         ].flatMap(pieces);
         expect(lines.length).toBeGreaterThan(50);
@@ -492,7 +495,9 @@ describe("the design system this site publishes", () => {
         expect(lead.querySelector(".accounts")).toBeTruthy();
         const states = [...document.querySelectorAll("#design-patch .state")].map((state) => state.textContent!);
         expect(states.some((words) => words.includes("DNF"))).toBe(true);
-        for (const bib of document.querySelectorAll("#design-patch .bib .patch-date")) expect(bib.textContent).toMatch(/· Booked$/);
+        const bibs = [...document.querySelectorAll("#design-patch .bib .patch-date")].map((date) => date.textContent!);
+        expect(bibs.length, "one booked race, when there is one").toBe(nextEvents().length > 0 ? 1 : 0);
+        for (const words of bibs) expect(words).toMatch(/· Booked$/);
         const samples = [...document.querySelectorAll("#design-dos .specimen")];
         expect(samples.length).toBe(Object.keys(PAIRS).length * 2);
         expect(samples.map((sample) => sample.getAttribute("aria-hidden"))).toEqual(samples.map((_, i) => i % 2 ? "true" : null));

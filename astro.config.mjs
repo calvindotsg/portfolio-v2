@@ -2,6 +2,7 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import UnoCSS from "@unocss/astro";
 import { GOAL_YEAR } from "./src/data/goals.ts";
+import { shortLinks } from "./src/lib/short-links.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -45,6 +46,7 @@ export default defineConfig({
     // This year's training page has two addresses and one canonical, `/training/`. Only that one is listed.
     sitemap({ filter: (page) => page !== `https://calvin.sg/training/${GOAL_YEAR}/` }),
     UnoCSS({ injectReset: true }),
+    shortLinks(),
   ],
   output: "static",
 });
