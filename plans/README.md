@@ -151,7 +151,6 @@ Do not raise these again without new evidence. The full arguments, with their me
 
 ### The training series (2026-08-27)
 
-- **Weeks as bibs in the `/patches` grid** — a grid cannot show a ramp, a taper or a gap.
 - **Each race as a chapter of its build** — training that leads to no race would have no home.
 - **Two separate pages, cross-linked** — no figure could span both datasets without a second home for one.
 - **A countdown on the goal card** — it is empty after the last race of the year.
@@ -172,13 +171,11 @@ Do not raise these again without new evidence. The full arguments, with their me
 
 ### The control-vocabulary review (2026-08-26)
 
-- **A plated header row** — the plate marks a primary action, and a dozen of them dilutes it.
 - **A `Copy page` split button with a menu** — the largest client code here, with third-party links in it.
 - **Copying as a prompt for a coding agent** — it copies what the markdown link already is.
 - **A skip link in the header** — three items and ARIA landmarks already satisfy WCAG 2.4.1.
 - **A breadcrumb** — the site is two levels deep.
 - **Labels on the six intro-card destinations** — three lines in a 339px column.
-- **A neutral border on the plate** — a card's one action and a social link would look the same.
 - **A visible label on the theme toggle** — SC 2.5.3 wants it inside the accessible name, which is
   deliberately the theme its pressed state means.
 
@@ -189,16 +186,11 @@ A residual's reason expires: derive it again before quoting it. Known, open and 
 - **`main()` in `scripts/fetch-strava-progress.mjs` has no test**, so swapping ride and run passes. The
   swapped figures would show on the home page the next morning. Fix it with the next change to that file.
 - **The pre-paint theme script calls `localStorage.getItem` unguarded** — a throw leaves the light theme.
-- **The entrance-stagger test pins only the last rung** — by design; that is the one that regressed.
 - **The Pages project also serves the site on its `pages.dev` address** — the canonical tag covers it. A
   redirect is the maintainer's decision.
 
 ### The ponytail-audit panel (2026-08-07)
 
-- **An element-only rule escapes the grid-template collector in `tests/patch-wall.test.ts`** — no such
-  rule ships, and the obvious repair reopens the hole it closes.
-- **The same collector can fail a correct build** — nothing triggers it, and a false green once shipped
-  an invisible mark.
 - **The icon-only forced-colours gate accepts a rule that does not opt out** — refuted; another gate holds
   that pairing.
 - **Wrong figures in commit messages** — nobody can review those afterwards. Do not chase them.
@@ -206,19 +198,14 @@ A residual's reason expires: derive it again before quoting it. Known, open and 
 ### Two review panels over PR #122 (2026-08-03)
 
 - **Non-text contrast "was never measured"** — false; the suite gates four surfaces.
-- **The bib's perforation is below 3:1** — it is decorative, so SC 1.4.11 exempts it.
-- **A year axis on the patch wall** — 47 % more page height, and it breaks one cell per race.
 - **A "new tab" notice on the six intro links** — refuted: G201 itself warns against too many notices.
 
 ### Run 4 (2026-07-29)
 
-- **Extracting the contrast maths from three test files** — three input types, so it saves nothing.
-- **`formatPatchDate` as dead code** — it is the named witness that `patchDateSegments` has not drifted.
-- **A third shortcut for the Now card's corner link** — a third vocabulary for one use.
 - **Splitting the shared stylesheet by route** — a large change for about 2 KB.
 - **Pinning by major tag, the bot's commit-message interpolation, ignoring Strava's rotated token** — each
   is deliberate, with its reason beside the code.
-- **A lifetime patch count on the wall** — settled in `src/lib/projection.ts`.
+- **A lifetime patch count** — settled in `src/lib/projection.ts`.
 - **An override for an advisory** — build it and run it first. One `brace-expansion` override broke
   `minimatch` at run time.
 
@@ -245,19 +232,13 @@ A residual's reason expires: derive it again before quoting it. Known, open and 
 
 None of these is an agent's call.
 
-- **A booked or DNF bib's outline is below the SC 1.4.11 floor.** Measured
-  2026-08-03 on the shipped build: **2.13:1 in light, 2.84:1 in dark**, against 3:1.
-  The border is the row's own ink at 32% alpha, composited over the wall's card.
-  **It is the maintainer's call because the only remedy is a palette change**, and
-  the palette is a settled decision — raising the alpha or picking a second token
-  changes how every outline bib reads against every earned one beside it.
-  There is a real argument that it is not a failure at all: SC 1.4.11 covers visual
-  information *required* to identify a state, and neither state depends on the
-  border — a booked bib prints the word `Booked` in its meta row and a DNF prints
-  `DNF` where the distance would be, which is the distinction `CLAUDE.md` says is
-  load-bearing. What the outline carries alone is the bib's EXTENT, not its state.
-  Do not change a token to close this without asking; do not delete this entry
-  because the argument above is persuasive, either. It is measured and open.
+- **The outline of a race not earned is below the SC 1.4.11 floor.** `--patch-booked` on the page's
+  ground is **2.15:1 in light, 2.82:1 in dark**, against 3:1 (worked out on 28 December 2026).
+  The only remedy is a palette change, so it is the maintainer's call. There is a real argument that it
+  is not a failure: SC 1.4.11 covers what a reader *needs* to identify a state, and each box prints its
+  word, `Booked`, `Cancelled` or `DNF`. The outline alone carries the box's extent, not its state.
+  Do not change a token to close this without asking, and do not delete this entry because the
+  argument is persuasive.
 - **DIRECT-04, resolved 2026-09-10** — the About card's challenge line stayed because it was the owner's
   own voice, and went when the owner asked. A line's age is never evidence that it has expired.
 

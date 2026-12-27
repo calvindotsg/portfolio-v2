@@ -411,11 +411,6 @@ describe("documentation, against the code it describes", () => {
 
     const NAMED_AS_ABSENT: readonly Excuse[] = [
         {
-            name: "tests/patch-wall.test.ts",
-            where: ["plans/README.md"],
-            why: "the suite of the wall of bibs, which went with the wall; the plans index names it in dated audit findings",
-        },
-        {
             name: "public/llms.txt",
             where: ["src/content/home.ts", "src/pages/llms.txt.ts", "tests/build-output.test.ts"],
             why: "replaced by the generated endpoint src/pages/llms.txt.ts in PR #108; named in several places precisely to record that the hand-written file is gone",
@@ -852,7 +847,7 @@ describe("documentation, against the code it describes", () => {
      * seen in review; it is the last thing to try, not the first.
      */
     const LINE_LIMITS: Record<string, number> = {
-        "plans/README.md": 280,
+        "plans/README.md": 260,
         "plans/done/README.md": 75,
     };
 
