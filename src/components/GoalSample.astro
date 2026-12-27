@@ -1,0 +1,109 @@
+---
+/**
+ * ONE SPORT'S YEAR AGAINST ITS GOAL, as `/design` draws it: once in each theme, once right and once wrong.
+ * The figures are the page's to give. With no `at` the bar has no goal to mark: a dashed outline when the
+ * sport has no goal, and the drawn mistake when `fill` is there.
+ */
+type Props = {name: string, figure: string, sport?: string, fill?: string, at?: string, line?: string};
+const {name, figure, sport, fill, at, line} = Astro.props;
+---
+<div class="goal">
+    <p class="goal-head"><b>{name}</b><span>{figure}</span></p>
+    <div class:list={["goal-bar", {none: !fill}]} aria-hidden="true">
+        {fill && at && <span class="goal-room" style={`width:${at}%`}></span>}
+        {fill && <span class="goal-fill" data-sport={sport} style={`width:${fill}%`}></span>}
+        {at && <span class="goal-tick" style={`left:${at}%`}></span>}
+    </div>
+    {line && <p class="goal-line" style={`width:${at}%`}>{line}</p>}
+</div>
+
+<style>
+    .goal {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        width: 100%;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .goal p {
+        margin: 0;
+    }
+
+    .goal-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 0.75rem;
+    }
+
+    .goal-bar {
+        position: relative;
+        height: 0.75rem;
+    }
+
+    .none {
+        border: 1px dashed var(--muted);
+        border-radius: 1px;
+    }
+
+    .goal-room, .goal-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 1px;
+    }
+
+    .goal-room {
+        background-color: var(--track);
+    }
+
+    .goal-fill {
+        background-color: var(--chart-ride);
+    }
+
+    .goal-fill[data-sport="running"] {
+        background-color: var(--chart-run);
+    }
+
+    .goal-fill[data-sport="swimming"] {
+        background-color: var(--chart-swim);
+    }
+
+    .goal-tick {
+        position: absolute;
+        top: -0.3rem;
+        bottom: -0.3rem;
+        width: 2px;
+        margin-left: -1px;
+        background-color: var(--text);
+        box-shadow: 0 0 0 1px var(--background);
+    }
+
+    .goal-line {
+        padding-top: 0.1rem;
+        text-align: right;
+    }
+
+    @media (max-width: 40rem) {
+        .goal {
+            font-size: 1rem;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .goal-bar {
+            border: 1px solid CanvasText;
+        }
+
+        .goal-fill[data-sport] {
+            forced-color-adjust: none;
+            background-color: Highlight;
+        }
+
+        .goal-tick {
+            forced-color-adjust: none;
+            background-color: CanvasText;
+        }
+    }
+</style>

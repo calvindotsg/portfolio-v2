@@ -64,7 +64,7 @@ interface Props {
 const {markdown, wide = false, themeOnly = false} = Astro.props;
 ---
 
-<header class:list={["page-head", {"theme-only": themeOnly}, "w-full", wide ? "wide" : "max-w-4xl px-2 pt-2 sm:px-4 sm:pt-4 md:px-6 md:pt-6"]}>
+<header class:list={["page-head", {"theme-only": themeOnly}, {wide}]}>
     {/* EVERY LABEL IS WRAPPED, AND EventsLink.astro RECORDS AT LENGTH WHY. A bare text node in
          a flex container is an ANONYMOUS flex item: its automatic minimum width is a whole
          word, and no selector can reach it to say otherwise. So the chip could not narrow past
@@ -112,19 +112,23 @@ const {markdown, wide = false, themeOnly = false} = Astro.props;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 0.5rem 1rem;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 56rem;
+        padding: 1.5rem 1.5rem 0;
     }
 
     /*
      * The two trailing items pack together rather than spreading, because they are one group —
-     * things you do WITH this page — while the way back is somewhere else entirely. The gap is
-     * tighter than the row's for the same reason.
+     * things you do WITH this page — while the way back is somewhere else entirely. The gap keeps
+     * 16px clear round the theme toggle.
      */
     .page-head-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.5rem;
+        gap: 1rem;
     }
 
     .theme-only {
@@ -132,17 +136,11 @@ const {markdown, wide = false, themeOnly = false} = Astro.props;
     }
 
     .wide {
-        row-gap: 0.5rem;
         max-width: 60rem;
-        padding: 1.5rem 1.5rem 0;
-    }
-
-    .wide .page-head-actions {
-        gap: 1rem;
     }
 
     @media (max-width: 40rem) {
-        .wide {
+        .page-head {
             padding: 1rem 1rem 0;
         }
     }

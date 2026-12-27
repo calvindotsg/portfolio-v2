@@ -1,951 +1,460 @@
 ---
+/**
+ * HOW THIS SITE IS DRAWN, drawn by the code that draws it, as the signed mockup lays it out.
+ *
+ * NO VALUE IS WRITTEN HERE. The words are `src/content/design.ts`, the colours are read out of the layout
+ * by `src/lib/palette.ts`, the marks are the census in `src/lib/icons.ts`, and each race, bar and dot is
+ * the component another page uses. A colour that shows one theme on purpose is written as its value,
+ * because the token would follow the reader's own theme.
+ *
+ * THE ONE MOVING MOMENT is the lead patch's bars, which rise once when half the strip is on screen. The
+ * still bars are the default, so no script and reduced motion both show them in place.
+ */
 import Layout from "../layouts/BasicLayout.astro";
-import Card from "../components/Card/index.astro";
 import BrandMark from "../components/BrandMark.astro";
+import EventPatch from "../components/EventPatch.astro";
+import GoalSample from "../components/GoalSample.astro";
 import Pulse from "../components/Pulse.astro";
-import EventsLink from "../components/EventsLink.astro";
-import {CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, MARK_READING, MARK_REGIONS, MARK_SIZE_LABEL, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design";
-import {NOW} from "../content/home";
+import {
+    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, MARK_READING, MARK_REGIONS, MARK_SIZE_LABEL, PAIRS,
+    SAMPLES, SECTIONS, THEMING, TOKEN_ROLES, VOICE, type Section,
+} from "../content/design";
+import {YEAR_SO_FAR} from "../content/home";
 import {NEXT_RACE} from "../content/races";
 import {PAGE_HEADER} from "../content/site";
 import {TRAINING} from "../content/training";
 import {SPECIMEN} from "../data/bft/specimen";
-import {GOALS} from "../lib/goal";
+import {GOAL_YEAR, goalsOf} from "../data/goals";
+import {EVENTS} from "../data/races";
+import {nextEvents} from "../lib/finishes";
+import {goalForSport} from "../lib/goal";
 import {SIZE_LADDER, markFill, markSvg} from "../lib/brand-mark";
-import {ICON_IDS, iconClass} from "../lib/icons";
-import {PALETTE, valueIn} from "../lib/palette";
+import {MARKS, iconClass} from "../lib/icons";
+import {PALETTE, token, valueIn} from "../lib/palette";
+import {formatDateline} from "../lib/projection";
+import {entriesOf, raceAnchor} from "../lib/race";
 import {CARD_PX, cardHtml} from "../lib/share-card";
+import {eventBox, trainingYear} from "../lib/training-year";
+import {yearRows} from "../lib/year-so-far";
 
-/*
- * THE SITE, DESCRIBING ITSELF WITH ITSELF. Every specimen on this page is the real thing:
- * the ramp wears the utility classes the rest of the site wears, the four controls are four
- * working links to four real pages, and every colour on it was read out of the two theme
- * blocks at build time. Nothing here is a picture of the design system.
- *
- * WHY THAT IS THE WHOLE POINT RATHER THAN A FLOURISH. The thing this replaces was four
- * generated HTML reference cards, and before them a hand-written markdown table of hexes.
- * Both are the same shape as `public/preview.jpg`, which has gone stale silently twice: a
- * copy of a value, with nothing to notice when the original moves. A page that RESTATES no
- * value cannot go out of date, and that is a property of the drawing rather than of anyone's
- * diligence. So the rule for anyone editing this file is one line long: if you are about to
- * type a hex, a rem or a class name that the build already knows, stop.
- *
- * THE MEANING IS NOT HERE EITHER. What each token is for, and the guidance under each
- * heading, is authored in `src/content/design.ts` and rendered below. That module is also
- * what `.design-sync/conventions.md` is generated from, which is what stops this page and
- * the document handed to the design agent from disagreeing.
- *
- * THIS PAGE MUST BE SWITCHABLE, and that is now a requirement it states rather than a piece
- * of furniture it owns. Half of what it has to show is that several tokens SWAP rather than
- * darken — the two `-on-ink` pairs, the progress bar's polarity — and the colour sheet below
- * shows both accounts side by side so a reader gets that without pressing anything. The
- * toggle still has to be reachable, because everything AROUND the sheet re-tones and that is
- * the second half of the same demonstration.
- *
- * WHAT CHANGED IS WHO DRAWS IT. The toggle used to be this page's own, in a two-item row
- * beside a hand-built way back, and the argument here read that it was "the one piece of
- * furniture that is not on `/patches`". That is false now: `PageHeader.astro` puts the same
- * three items on this page and on all three wall routes, which is what closed the real gap —
- * a reader arriving on the wall from a search result could not change theme at all without
- * navigating away first. This page contributes the `header` prop and nothing else.
- *
- * MODELLED ON the old wall of bibs RATHER THAN ON THE HOME PAGE: a heading, a
- * lede, a row of chips, then cards, under the shared header. The bento budget on `index.astro`
- * is a contract that page owns and this one has no business inheriting.
- */
+/** The race the signed page leads with: a finish with its splits and two accounts. */
+const LEAD = "2026-12-06-byd-singapore-international-marathon";
+const boxes = entriesOf(EVENTS).map((entry) => eventBox(entry));
+const lead = boxes.find((box) => box.id === LEAD);
+if (!lead) throw new Error(`/design leads with the race ${LEAD}, and src/data/races has none at that address.`);
+const soonest = nextEvents()[0];
+const booked = soonest && boxes.find((box) => box.id === raceAnchor(soonest.event));
+const dnf = boxes.filter((box) => box.state === "dnf").at(-1);
 
-/*
- * THE RAMP HAS TO BE WRITTEN OUT, and that is a fact about the extractor rather than a
- * choice. UnoCSS only emits a rule for a class name it can see LITERALLY in a file it
- * scans, and it scans `.astro` and not `.ts` — which is why every icon on this site has to
- * be safelisted. So a ramp read out of a content module would render five sizes with no
- * rules behind them: text at the inherited size, on a page whose entire subject is that it
- * restates nothing.
- *
- * A LIST WRITTEN OUT IS A CENSUS, AND A CENSUS NEEDS A GATE. `tests/design-system.test.ts`
- * holds this against the `font-size` rules the built stylesheet actually ships, so a step
- * added anywhere on the site and forgotten here is red. Order is largest first and carries
- * no meaning the test looks at.
- */
+/** The steps of the type ramp, written out because UnoCSS makes a rule only for a class it can read here. */
 const RAMP = ["text-3xl", "text-xl", "text-base", "text-sm", "text-xs"];
 
-/*
- * The mark's live fill, as a whole-number percentage, for the one sentence on this page that
- * prints it. Rounded HERE and nowhere else: the drawing takes the unrounded fraction, so the
- * bar is never quantised to whatever the prose happens to say.
- */
-const MARK_PERCENT = Math.round(markFill() * 100);
+const PALETTE_ROWS = TOKEN_ROLES.map(({token: name, role}) => ({name, role, values: token(name)}));
+/* A ground, a plate on it and that plate's edge look alike as three swatches, so they are drawn as one. */
+const NEUTRALS = ["--background", "--card-background", "--card-border"];
+const [ground, ...plate] = PALETTE_ROWS.filter((row) => NEUTRALS.includes(row.name));
+const ledger = PALETTE_ROWS.filter((row) => !NEUTRALS.includes(row.name));
+const panelStyle = (theme: string) => PALETTE.map((values) => `${values.token}:${valueIn(values, theme)}`).join(";");
 
-/*
- * THE UNIT, TAKEN OFF THE CAPTION RATHER THAN TYPED. `MARK_SIZE_LABEL` explains why the word
- * may not appear literally in this file; the inline `font-size` on each rung needs the same
- * unit, so it is read from the one string that already carries it instead of being the second
- * place it is written — which would also be the second place the extractor could see it.
- */
-const UNIT = MARK_SIZE_LABEL.replace("{size}", "");
-
-/*
- * The census deduplicated, because `ICON_IDS` is deliberately not: two constants naming the
- * same mark each earn their entry there (see `src/lib/icons.ts`), and a reader looking at
- * the set wants the set.
- */
-const MARKS = [...new Set(ICON_IDS.map(iconClass))].sort();
-
-const SECTION_KEYS = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
-
-/*
- * THE SHARE CARD SPECIMEN, DRAWN BY THE SAME FUNCTION THAT DRAWS THE POSTED ONES.
- *
- * It is the artifact rather than a picture of it: real markup, real tokens, at its true 1080px,
- * scaled by the frame below. `src/data/bft/specimen.ts` is invented in full and says so in its
- * first sentence; `CARD_SPECIMEN_CAPTION` is what tells a reader, since this page opens by
- * claiming everything on it is real and this is the one exception.
- *
- * THE LIGHT THEME, NOT THE READER'S. Every other specimen here re-tones with the page because
- * every other specimen is drawn by the live stylesheet. A card is a raster artifact posted to
- * somebody else's platform: one is made, it is the light one, and it stays that colour wherever
- * it is looked at. Drawing a dark twin would advertise a card nobody renders — and would put a
- * second copy of a 55 KB drawing on the page to do it.
- */
-const CARD_SPECIMEN = cardHtml(SPECIMEN, {theme: "light"});
-
-/*
- * A SECTION'S ADDRESS IS DERIVED FROM ITS KEY, NEVER FROM ITS HEADING. A key is the module's
- * stable identifier; a heading is prose somebody may reword tomorrow, and a reworded heading
- * that moved a URL would break every bookmark pointing at it. There is no redirect layer on
- * this site, so renaming a key in `src/content/design.ts` is a breaking change to a public
- * address — say so in the pull request that does it.
- */
-const anchor = (key: keyof typeof SECTIONS) => `design-${key}`;
-
-/*
- * EVERY TOKEN, ITS ROLE AND WHAT IT ACTUALLY RESOLVES TO IN EACH THEME — joined here so the
- * markup below stays a loop over one list.
- *
- * THE VALUES ARE READ, NOT TYPED, which is the only reason this page may print them at all.
- * `src/lib/palette.ts` parses the two theme blocks out of `src/layouts/BasicLayout.astro`, so
- * the rule at the top of this file is untouched: nothing here restates a value the build does
- * not already know, and the hex beside a swatch is the same fact the swatch itself is, said in
- * the form somebody can copy.
- *
- * THE JOIN THROWS RATHER THAN RENDERING A GAP. `TOKEN_ROLES` and the palette are held to each
- * other by `tests/palette.test.ts` in both directions, so a mismatch here is already a red
- * suite — but a missing entry would otherwise reach the page as an empty cell in a build that
- * succeeded, and this page's whole claim is that it cannot be out of date.
- */
-const PALETTE_ROWS = TOKEN_ROLES.map(({token, role}) => {
-    const values = PALETTE.find((t) => t.token === token);
-    if (!values) {
-        throw new Error(
-            `src/content/design.ts gives ${token} a role and src/lib/palette.ts read no value for `
-            + "it, so /design would draw a swatch with nothing to copy beside it.",
-        );
-    }
-    return {token, role, values};
-});
-
-/*
- * THE INK EACH THEME IS WRITTEN IN, needed as a literal rather than as `var(--text)` for the
- * same reason every other cell of the sheet is a literal — see the swatch note below.
- */
-const INK = PALETTE.find((t) => t.token === "--text");
-if (!INK) {
-    throw new Error(
-        "src/lib/palette.ts read no value for --text, so the sheet has no ink to flood the "
-        + "-on-ink specimens with and half of every pair would render as a mistake.",
-    );
-}
-
-/*
- * THE THREE NEUTRALS COME OUT OF THE SHEET, and that is a measurement rather than a taste.
- * Each of `--background`, `--card-background` and `--card-border` is within one step of the
- * plate it would be drawn on, in BOTH themes — `#FAFAFA` on `#F5F5F5` in light, `#111111` on
- * `#171717` in dark — so a row of three swatches publishes three rectangles a reader cannot
- * tell apart. Drawn as what they ARE, a ground holding a plate holding an edge, the same three
- * values are legible, because the specimen is the RELATIONSHIP and not the colour.
- *
- * NAMED RATHER THAN SLICED, AND THE LOOKUP THROWS. Taking the first three of `TOKEN_ROLES`
- * would make this specimen a function of that list's ORDER, which is the arity defect the
- * controls section below has just had removed. A token renamed in the layout is a failed build
- * here rather than a neutral that quietly rejoins the sheet it cannot be read in.
- */
-const NESTED = ["--background", "--card-background", "--card-border"];
-
-const NESTED_ROWS = NESTED.map((token) => {
-    const row = PALETTE_ROWS.find((r) => r.token === token);
-    if (!row) {
-        throw new Error(
-            `/design draws ${token} as part of its nested neutral specimen and src/content/design.ts `
-            + "no longer gives it a role, so the specimen would render a box nothing names.",
-        );
-    }
-    return row;
-});
-
-const LEDGER_ROWS = PALETTE_ROWS.filter((row) => !NESTED.includes(row.token));
-
-/*
- * THE MARK'S OFF-THEME SPECIMEN IS DRAWN IN LITERALS, FOR THE REASON THE SWATCHES ARE.
- *
- * The obvious mechanism is wrong and was BUILT before it was rejected: putting `data-theme` on
- * the list item and letting the mark inside pick up `var(--brand-ink)`. Every token on this
- * site is declared under `:root[data-theme]`, and `:root` matches the document element and
- * nothing else — so a nested attribute redefines nothing, both specimens resolve the LIVE
- * theme's values, and the page renders the same mark twice under two different words. It looks
- * right in whichever theme you happen to be reading in, which is what makes it worth writing
- * down rather than merely fixing.
- *
- * So the two grounds are drawn the way the colour sheet draws its cells: values read out of
- * the parsed blocks by `valueIn` and written as literals. Nothing here is typed, and the rule
- * at the top of this file is untouched — this is the same DERIVE-and-print mechanism, applied
- * to a drawing instead of to a rectangle.
- */
-const markToken = (name: string) => {
-    const row = PALETTE.find((t) => t.token === name);
-    if (!row) {
-        throw new Error(
-            `/design draws the brand mark from ${name} and src/lib/palette.ts read no value for `
-            + "it, so the specimen would render with an invalid fill and show nothing at all.",
-        );
-    }
-    return row;
+const year = String(GOAL_YEAR);
+const goals = yearRows().map(({sport, name, goal}) => goal
+    ? {sport, name, figure: `${goal.done} / ${goal.target} ${goal.unit}`, fill: goal.fill, at: goal.at}
+    : {sport, name, figure: YEAR_SO_FAR.swim_none.replace("{year}", year)});
+/* The rule about a goal needs a year that went past one, and 2026 is: its running, as `/training/2026/` has it. */
+const PAST = 2026;
+const past = trainingYear(PAST).totals.find((total) => total.lane === "run");
+if (!past?.km || !past.bar) throw new Error(`/design draws the running goal of ${PAST}, and that year has none.`);
+const pastDone = past.km.replace(` ${TRAINING.unit}`, "");
+const pastGoal = goalsOf(PAST).running.total_goal.toLocaleString("en-US");
+const pastRow = {
+    sport: "running", name: goalForSport("running").goal_name, fill: past.bar.fill,
+    figure: `${pastDone} / ${pastGoal} ${TRAINING.unit}`,
 };
 
-const MARK_INK = markToken("--brand-ink");
-const MARK_TRACK = markToken("--progress-track");
-const GROUND = markToken("--background");
-
-/*
- * EVERY CONTROL SPECIMEN GOES SOMEWHERE REAL, and the alternative was measured against the
- * suite rather than argued about. An inert specimen would have to be a `span`, and a
- * build-wide gate in `tests/build-output.test.ts` fails any hover rule that reaches an
- * element which cannot be interacted with — which every one of these carries. Working links
- * are the shape that survives it, and it is the better page anyway: each specimen is named
- * with the very words the page it opens is headed with, which is the pairing rule the site
- * already holds its goal cards to.
- *
- * THE TWO SPORT WALLS ARE THE CHIPS' DESTINATIONS, and they are chosen because nothing else
- * on this page uses them: the plate goes to the whole wall and the run of words goes to the
- * first goal's sport. So the census of specimens is also a small census of the site, with no
- * destination drawn twice in two different idioms — which is the very confusion this page
- * exists to prevent.
- */
-const firstGoal = GOALS[0];
-
-/*
- * ONE SPECIMEN PER KIND, LOOKED UP BY NAME, AND A MISSING ONE IS A FAILED BUILD.
- *
- * What this replaces is an array destructure of `CONTROLS` into one binding per kind, in that
- * list's order, followed by that many hand-written rows. Publishing a kind of control meant
- * editing the module AND two places in this file, and plan 039 had just paid that cost from
- * the other direction: retiring the plated icon control had to touch the destructure, the
- * specimen list and the module to remove one entry. The defect is unchanged by an entry going
- * away; the next kind added pays it again.
- *
- * SO THE LOOP IS OVER `CONTROLS` AND THIS MAP IS ONLY THE DRAWING. A name the map does not
- * answer for throws, which is the loud failure a blank cell is not: `tests/design-system.test.ts`
- * already asserts that every name in `CONTROLS` reaches the page as TEXT, and a name printed in
- * a list with no specimen beside it satisfies exactly that and nothing else.
- *
- * `form` IS WHAT THE SPECIMEN IS SHAPED LIKE, not what it is called. The two are the same today
- * and deliberately not joined: `chip-icon` draws a mark where `chip` draws a label, and reading
- * the kind's own name to decide would make this map an alias rather than a drawing.
- */
-type Specimen =
-    | {form: "cta", href: string, label: string, icon: string}
-    | {form: "words", href: string, label: string}
-    | {form: "chip", href: string, label: string}
-    | {form: "mark", href: string, label: string, icon: string}
-
-const SPECIMENS: Record<string, Specimen> = {
-    "control-cta": {form: "cta", href: "/training/", label: TRAINING.heading, icon: NEXT_RACE.icon},
-    "text-link": {form: "words", href: "/training/", label: TRAINING.heading},
-    "chip": {form: "chip", href: "/", label: PAGE_HEADER.home_label},
-    "chip-icon": {form: "mark", href: "/training/", label: TRAINING.heading, icon: firstGoal.goal_logo},
+/** Each kind of control, wearing its own class and going somewhere a reader can go. */
+const CONTROL_SAMPLES: Record<string, {href: string, label: string, icon?: string}> = {
+    "text-link": {href: "/training/", label: TRAINING.heading},
+    "chip": {href: "/", label: PAGE_HEADER.home_label},
+    "chip-icon": {href: "/training/", label: TRAINING.heading, icon: goalForSport("running").goal_logo},
 };
 
-const CONTROL_ROWS = CONTROLS.map(({name, role}) => {
-    const specimen = SPECIMENS[name];
-    if (!specimen) {
-        throw new Error(
-            `src/content/design.ts publishes the control kind "${name}" and src/pages/design.astro `
-            + "draws no specimen for it, so the site's own styleguide would print the name of a "
-            + "control with nothing beside it. Add an entry to SPECIMENS keyed on that name.",
-        );
-    }
-    return {name, role, specimen};
-});
-
-/*
- * THE MARKDOWN TWIN'S ADDRESS, WRITTEN ONCE ON THIS PAGE AND NOWHERE ELSE.
- *
- * It is the route's own name, which is where a route's address is decided here, so this is not
- * a configured value looking for a home: it restates the endpoint's filename and nothing else.
- * A build in which the two disagreed would ship a link to a URL the site does not serve.
- *
- * IT IS PASSED TO THE LAYOUT ONCE AND USED TWICE FROM THERE. The layout announces it in the
- * head with `rel="alternate"` AND hands the same value to the header, whose markdown chip is
- * the reader's way to it — so there is exactly one address on this page and the announcement
- * and the link cannot disagree, because they are one value passed once.
- */
-const MARKDOWN = "/design.md";
+const sections = Object.entries(SECTIONS) as [keyof typeof SECTIONS, Section][];
+const arrow = `${iconClass(NEXT_RACE.icon)} arrow shrink-0`;
+const chevron = "i-ri-arrow-right-s-line chevron shrink-0";
+const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARKS.length));
 ---
-
-<Layout title={DESIGN_PAGE.title} description={DESIGN_PAGE.description} markdown={MARKDOWN} header>
-    <main class="text-[var(--text)] m-auto p-2 grid gap-2 max-w-4xl w-full sm:p-4 md:gap-3 md:p-6 lg:gap-4">
-        {/* `md:col-span-2` IS LOAD-BEARING AND IT IS NOT ABOUT THIS BLOCK'S TEXT. `main` here
-             declares no column template, so its columns are implicit — and `Card` defaults to
-             `md:col-span-2`, which is what creates a SECOND one from the medium breakpoint up.
-             Without a matching span this header is an item in column one, half the page wide,
-             and the toggle it pushes to its trailing edge lands in the middle of the screen
-             rather than above the card's corner. Measured at 1280 before the fix: the header
-             row resolved to 447px against the cards' 848. */}
-        <div class="flex flex-col gap-4 md:col-span-2">
-            <div class="flex flex-col gap-2">
-                {/* `break-anywhere` for the reason the wall's heading carries it: this is an
-                     un-clipped text column, so its minimum intrinsic width sets the
-                     document's, and a word too long for 320px scrolls the whole page
-                     sideways under text zoom rather than being absorbed by a card. */}
-                <h1 class="text-3xl font-bold m-0 break-anywhere">{DESIGN_PAGE.heading}</h1>
-                <p class="text-sm max-w-[60ch] m-0">{DESIGN_PAGE.lede}</p>
-            </div>
-            {/* THE PAGE'S OWN INDEX, DERIVED FROM `SECTIONS` RATHER THAN WRITTEN OUT — one
-                 destination per key, in the module's own order, so a section published here is
-                 reachable the moment it exists.
-
-                 IT IS A ROW OF CHIPS BECAUSE THE SITE ALREADY HAS ONE. The wall's filter row is
-                 the same shape doing the same job, so this page gains a way to be entered at a
-                 section without gaining a kind of furniture. A sticky rail was the alternative
-                 and lost on this repository's own argument: furniture recedes so the page's own
-                 subject stays the loudest thing on it, and a rail costs a quarter of the measure
-                 and does nothing below the large breakpoint.
-
-                 NO `aria-current` HERE, AND THAT IS THE DIFFERENCE FROM THE WALL. There the
-                 attribute is a fact about the URL you are on; here every chip points into the
-                 page you are already reading, so a static one would be wrong in every case but
-                 the one it named. Keeping it honest would take a scroll spy — client state on a
-                 site that ships almost none, for a row short enough to read whole. */}
-            {/* THE LABEL IS WRAPPED, AND `break-anywhere` IS WHY. Bare text inside a flex
-                 container is an ANONYMOUS flex item whose automatic minimum width is a whole
-                 word, and no selector can reach it to say otherwise — `PageHeader.astro` carries
-                 the same span for the same reason and records the same measurement. These labels
-                 are section headings, so the longest word grew the day they took the industry's
-                 terms: at 320px with a 40px root the column was pushed to 317px against 280px of
-                 content width and the document scrolled sideways by 17px, where the build before
-                 it measured zero. `overflow-wrap: anywhere` rather than the familiar one, because
-                 only that form lowers the INTRINSIC minimum, which is the whole of what is
-                 wrong. */}
-            <nav class="design-index" aria-label={DESIGN_PAGE.index_label}>
-                {SECTION_KEYS.map((key) => (
-                        <a href={`#${anchor(key)}`} class="chip"><span
-                                class="break-anywhere">{SECTIONS[key].heading}</span></a>
-                ))}
-            </nav>
+<Layout title={DESIGN_PAGE.title} description={DESIGN_PAGE.description} markdown="/design.md" header>
+    <main class="design">
+        <div class="intro">
+            <h1 class="text-3xl font-bold m-0 break-anywhere">{DESIGN_PAGE.heading}</h1>
+            <p class="lede text-sm m-0">{DESIGN_PAGE.lede}</p>
         </div>
+        {sections.map(([key, section]) => (<>
+            <section id={`design-${key}`} class:list={["part", {ruled: key !== "patch"}]} aria-labelledby={`design-${key}-h`}>
+                <h2 id={`design-${key}-h`} class="text-xl font-bold mt-0 mb-4">{section.heading}</h2>
+                <p class="lede text-sm mt-0 mb-4">{ledeOf(section)}</p>
 
-        {/* THE SECTION IS THE ANCHOR, NOT THE HEADING INSIDE IT. Landing on the heading would put
-             the reader's viewport inside the card's own padding with the card's top edge already
-             gone; landing on the section puts the whole card on screen. It is named with the same
-             words its heading carries, which is what makes it a region a screen reader can be
-             sent to rather than an unnamed group.
+                {key === "patch" && (<>
+                    <div class="lead"><EventPatch box={lead}/></div>
+                    <h3 class="sub">{SAMPLES.not_earned}</h3>
+                    <div class="two">
+                        {booked && <figure class="state">
+                            <EventPatch box={booked} form="bib"/>
+                            <figcaption class="text-sm">{SAMPLES.booked}</figcaption>
+                        </figure>}
+                        {dnf && <figure class="state">
+                            <EventPatch box={dnf}/>
+                            <figcaption class="text-sm">{SAMPLES.dnf}</figcaption>
+                        </figure>}
+                    </div>
+                    {section.rules?.map((rule) => <p class="rule text-sm">{rule}</p>)}
+                </>)}
 
-             `md:col-span-2` MOVES HERE WITH IT. The section is the grid item now, so it carries
-             the span that used to reach `main` from `Card`'s own default — see the note above the
-             page header, which is the same mechanism read from the other end.
+                {key === "mark" && (
+                    <div class="mark-parts">
+                        <ul class="ladder">
+                            {SIZE_LADDER.map((size) => (
+                                    <li class="step">
+                                        <span class="mark-box" style={`font-size:${size}px`}><BrandMark/></span>
+                                        <span class="design-name small">{MARK_SIZE_LABEL.replace("{size}", String(size))}</span>
+                                    </li>
+                            ))}
+                        </ul>
+                        <ul class="grounds">
+                            {THEMING.themes.map((theme) => (
+                                    <li class="ground" style={`background:${valueIn(token("--background"), theme)};color:${valueIn(token("--text"), theme)}`}>
+                                        <span class="mark-box large" set:html={markSvg({
+                                            ink: valueIn(token("--brand-ink"), theme), track: valueIn(token("--progress-track"), theme), fill: markFill(),
+                                        })}></span>
+                                        <span class="design-eyebrow">{theme}</span>
+                                    </li>
+                            ))}
+                        </ul>
+                        <dl class="legend">
+                            {MARK_REGIONS.map((region) => (
+                                    <div class="region">
+                                        <dt class="region-key"><span class="design-swatch" style={`background:var(${region.token})`}></span><span
+                                                class="design-name">{region.token}</span></dt>
+                                        <dd class="m-0 text-sm">{region.says}</dd>
+                                    </div>
+                            ))}
+                        </dl>
+                        <p class="lede text-sm m-0">{MARK_READING.replace("{percent}", String(Math.round(markFill() * 100)))}</p>
+                    </div>
+                )}
 
-             AND SO DOES `min-w-0`, WHICH IS NOT COSMETIC AND IS THE WHOLE COST OF THIS WRAPPER.
-             A grid item's automatic minimum size is its content's min-content width, EXCEPT that
-             a scroll container's is zero — and `Card` is a scroll container, because it clips. So
-             for as long as the card was the grid item, `main`'s track could shrink to the viewport
-             and the card absorbed whatever did not fit. Wrapping it puts a box that does NOT clip
-             between the two, the exemption stops applying, and the track grows to the widest
-             unbreakable word on the page. Measured on this branch at a 320px viewport and a 40px
-             root, which is the 200% WCAG asks for: 43px of horizontal document overflow from the
-             guidance columns alone, on a page that had none. This declaration hands the exemption
-             back to the card that earns it. */}
-        {SECTION_KEYS.map((key) => (
-                <section id={anchor(key)} class="md:col-span-2 min-w-0" aria-label={SECTIONS[key].heading}>
-                    <Card title={SECTIONS[key].heading}>
-                        <p class="text-sm max-w-[60ch] mt-0 mb-4">{SECTIONS[key].lede}</p>
-
-                        {key === "palette" && (
-                                <div class="design-theming">
-                                    <h3 class="design-guide-heading">{THEMING.heading}</h3>
-                                    <p class="text-sm max-w-[60ch] m-0">{THEMING.lede}</p>
-                                    {/* THE PAGE SHOWING ITS OWN ATTRIBUTE RATHER THAN DESCRIBING ONE.
-                                         Both lines are in the markup and the stylesheet reveals whichever
-                                         matches the live `data-theme`, which is the mechanism the theme
-                                         toggle's own sun and moon already use. Press the toggle and this
-                                         changes with everything else: the block stops asserting that the
-                                         attribute is what styles the page and starts demonstrating it. */}
-                                    <p class="m-0 text-sm">
-                                        {THEMING.themes.map((theme) => (
-                                                <span class="design-name design-theme-example" data-theme-example={theme}
-                                                >{THEMING.example.replace("{theme}", theme)}</span>
-                                        ))}
-                                    </p>
+                {key === "palette" && (
+                    <div class="two">
+                        {THEMING.themes.map((theme) => (
+                                <div class="worn" data-worn={theme} style={panelStyle(theme)}>
+                                    <p class="tag">{theme}</p>
+                                    <div class="wears"><p>{SAMPLES.ground}</p><span class="design-name">{SAMPLES.wears_text}</span></div>
+                                    <div class="wears">
+                                        <div class="card"><p>{SAMPLES.updated.replace("{date}", formatDateline() ?? year)}</p></div>
+                                        <span class="design-name">{SAMPLES.wears_card}</span>
+                                    </div>
+                                    <div class="wears">
+                                        <div class="goals">{goals.map((goal) => <GoalSample {...goal}/>)}</div>
+                                        <span class="design-name">{SAMPLES.wears_chart}</span>
+                                    </div>
+                                    <div class="wears wears-row">
+                                        <span class="mark-box large"><BrandMark/></span>
+                                        <p class="live">{TRAINING.week_link}<Pulse still/></p>
+                                    </div>
+                                    <span class="design-name">{SAMPLES.wears_mark}</span>
                                 </div>
-                        )}
+                        ))}
+                    </div>
+                )}
 
-                        {key === "palette" && (
-                                <Fragment>
-                                    {/* THE THREE NEUTRALS, DRAWN AS THE RELATIONSHIP THEY ARE.
+                {key === "type" && (
+                    <ul class="ramp">
+                        {RAMP.map((step) => (
+                                <li><span class="design-name small">{step}</span><p class={`${step} ramp-words`}>{SAMPLES.ramp}</p></li>
+                        ))}
+                    </ul>
+                )}
 
-                                         This one specimen resolves `var()` and re-tones with the reader,
-                                         where the sheet below prints literals in both themes at once, and
-                                         the asymmetry is the argument rather than an inconsistency. The
-                                         sheet has two columns because several tokens TRADE PLACES between
-                                         the themes and a single live swatch can only ever show one side of
-                                         that. These three trade nothing: a ground, a plate one step off it
-                                         and that plate's edge, in the same order, in both themes. What
-                                         there is to see is the spacing between them, it is the same
-                                         spacing either way, and drawing it live means the reader is
-                                         looking at their OWN page's neutrals with both values printed
-                                         beside them.
+                {key === "controls" && (<>
+                    <ul class="control-rows">
+                        {CONTROLS.map(({name, role}) => {
+                            const sample = CONTROL_SAMPLES[name];
+                            if (!sample) throw new Error(`/design has no sample for the control "${name}". Add one to CONTROL_SAMPLES.`);
+                            return (
+                                    <li class="design-row">
+                                        <a href={sample.href} class:list={[name, {"text-sm": name === "text-link"}]}>{sample.icon
+                                            ? <><span class={`${iconClass(sample.icon)} shrink-0`} aria-hidden="true"></span><span class="sr-only">{sample.label}</span></>
+                                            : name === "chip" ? <span class="break-anywhere">{sample.label}</span> : sample.label}</a>
+                                        <span class="design-name">{name}</span>
+                                        <span class="text-sm">{role}</span>
+                                    </li>
+                            );
+                        })}
+                    </ul>
+                    <h3 class="sub">{SAMPLES.answers}</h3>
+                </>)}
 
-                                         THE EDGE IS THE PLATE'S OWN BORDER, which is why the third label
-                                         sits inside the second box and not beside a swatch of its own. A
-                                         hairline that is one step off its plate is invisible as a
-                                         rectangle and obvious as an edge. */}
-                                    <div class="design-stack">
-                                        <div class="design-stack-ground">
+                {key === "icons" && (
+                    <ul class="marks">
+                        {MARKS.map((mark) => <li><span class={`${mark} glyph`} aria-hidden="true"></span><span class="design-name">{mark}</span></li>)}
+                    </ul>
+                )}
+
+                {key === "status" && <p class="live live-lead">{TRAINING.week_link}<Pulse/></p>}
+
+                {key === "dos" && (
+                    <ul class="pairs">
+                        {Object.entries(PAIRS).map(([pair, words]) => (
+                                <li>
+                                    <h3 class="sub">{words.heading}</h3>
+                                    <div class="two">
+                                        {[false, true].map((wrong) => (
+                                                <figure class:list={["sample", {wrong}]}>
+                                                    <p class="tag">{wrong ? DESIGN_PAGE.dont_label : DESIGN_PAGE.do_label}</p>
+                                                    <div class="specimen" aria-hidden={wrong ? "true" : undefined}>
+                                                        {pair === "ground" && <EventPatch box={lead} form="face" wrong={wrong}/>}
+                                                        {pair === "outline" && <EventPatch box={booked ?? {...lead, state: "booked"}} form="bib" wrong={wrong}/>}
+                                                        {pair === "goal" && <GoalSample {...pastRow} at={wrong ? undefined : past.bar!.at}
+                                                                                        line={wrong ? undefined : past.bar!.line}/>}
+                                                        {pair === "link" && <p class="text-sm m-0">{SAMPLES.link_lead} {wrong ? YEAR_SO_FAR.link
+                                                            : <a class="text-link" href="/training/">{YEAR_SO_FAR.link}<span class={arrow} aria-hidden="true"></span></a>}</p>}
+                                                        {pair === "live" && !wrong && <p class="live">{TRAINING.week_link}<Pulse still/></p>}
+                                                        {pair === "live" && wrong && <p class="live"><Pulse still/>{TRAINING.week_link}<Pulse still/>{SAMPLES.live_wrong}</p>}
+                                                    </div>
+                                                    <figcaption class="text-sm">{(wrong ? words.wrong : words.right)
+                                                        .replace("{goal}", pastGoal).replace("{done}", pastDone)}</figcaption>
+                                                </figure>
+                                        ))}
+                                    </div>
+                                </li>
+                        ))}
+                    </ul>
+                )}
+
+                {key === "words" && (
+                    <ul class="voice">
+                        {VOICE.rows.map(({before, now, why}) => (
+                                <li>
+                                    <p class="was text-sm"><span class="key">{VOICE.before_label}</span><span>{before}</span></p>
+                                    <p class="is"><span class="key">{VOICE.now_label}</span><span>{now.map((line) => <span class="line">{line}</span>)}</span></p>
+                                    <p class="why text-sm">{why}</p>
+                                </li>
+                        ))}
+                    </ul>
+                )}
+
+                {key === "agents" && (<>
+                    <ul class="files">
+                        {FOR_AGENTS.map(({href, says}) => (
+                                <li><a class="text-link" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span class="text-sm">{says}</span></li>
+                        ))}
+                    </ul>
+                    <details>
+                        <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.card}</summary>
+                        {/* A viewBox scales the card, which is drawn at the size a feed takes. WebKit paints a layer inside a
+                             foreignObject outside that scale, so `src/lib/share-card.ts` uses no opacity and says why. */}
+                        <figure class="share">
+                            <div class="share-frame">
+                                <svg viewBox={`0 0 ${CARD_PX} ${CARD_PX}`} xmlns="http://www.w3.org/2000/svg">
+                                    <foreignObject width={CARD_PX} height={CARD_PX} set:html={cardHtml(SPECIMEN, {theme: "light"})}></foreignObject>
+                                </svg>
+                            </div>
+                            <figcaption class="lede text-sm">{CARD_SPECIMEN_CAPTION}</figcaption>
+                        </figure>
+                    </details>
+                </>)}
+
+                {key === "type" && section.rules?.map((rule) => <p class="rule text-sm">{rule}</p>)}
+                {key !== "type" && key !== "patch" && section.rules && (
+                    <ul class="rules text-sm">{section.rules.map((rule) => <li>{rule}</li>)}</ul>
+                )}
+
+                {key === "palette" && (
+                    <details>
+                        <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.all_tokens
+                            .replace("{count}", String(PALETTE.length * THEMING.themes.length))}</summary>
+                        <div class="stack">
+                            {[[ground], plate].map((rows, i) => (
+                                    <div class={i === 0 ? undefined : "stack-plate"}>{rows.map(({name, role, values}) => (
                                             <p class="design-stack-line">
-                                                <span class="design-name">{NESTED_ROWS[0].token}</span>
-                                                {THEMING.themes.map((theme) => (
-                                                        <span class="design-pair">
-                                                            <span class="design-eyebrow">{theme}</span>
-                                                            <span class="design-name design-hex">{valueIn(NESTED_ROWS[0].values, theme)}</span>
-                                                        </span>
-                                                ))}
-                                                <span class="design-stack-role text-sm">{NESTED_ROWS[0].role}</span>
-                                            </p>
-                                            <div class="design-stack-plate">
-                                                {NESTED_ROWS.slice(1).map(({token, role, values}) => (
-                                                        <p class="design-stack-line">
-                                                            <span class="design-name">{token}</span>
-                                                            {THEMING.themes.map((theme) => (
-                                                                    <span class="design-pair">
-                                                                        <span class="design-eyebrow">{theme}</span>
-                                                                        <span class="design-name design-hex">{valueIn(values, theme)}</span>
-                                                                    </span>
-                                                            ))}
-                                                            <span class="design-stack-role text-sm">{role}</span>
-                                                        </p>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* THE SHEET. One token per row, both of its values side by side, in
-                                         either theme.
-
-                                         THE DEVICE IS THE WALL'S, AND IT IS BORROWED ON PURPOSE. A bib
-                                         carries a ledger when a race has two accounts that must not be
-                                         reconciled — an official distance beside a recorded one, each
-                                         keeping its own clock — and the rule the whole thing rests on is
-                                         that nothing a reader can divide crosses two sources. A token with
-                                         two theme values is that shape exactly. Flattening them into one
-                                         is the specific error `OMISSIONS` in the content module refuses to
-                                         commit, and pressing a toggle to see the other half loses your
-                                         place and still only ever shows you one.
-
-                                         SO EVERY SWATCH HERE IS A LITERAL, NOT `var(--token)`. This is the
-                                         one place on the page where reading the custom property would be
-                                         the WRONG answer: `var(--card-border)` in the light column would
-                                         paint whatever the reader's live theme resolves it to, so a reader
-                                         in dark mode would be shown the dark value under a heading that
-                                         says light. The literals come out of `src/lib/palette.ts`, which
-                                         parses them from the two theme blocks at build time — the same
-                                         provenance as the hex beside them, so no value is authored here
-                                         and both columns stay put while the page re-tones around them.
-
-                                         SUBGRID RATHER THAN `display: contents`, which is where this parts
-                                         company with the bib. A row has to be able to carry the hairline
-                                         that separates it from the last one, and a row that generates no
-                                         box has no edge to draw. */}
-                                    <div class="design-ledger">
-                                        {/* ONLY THE TWO COLUMNS THAT NEED NAMING GET A HEAD, which is
-                                             the bib's own head row exactly: it labels its distance and
-                                             its clock and leaves an empty cell over the source's name.
-                                             A column of token names and a column of sentences say what
-                                             they are by being what they are, and a head over each would
-                                             be two strings this page had to invent to restate the
-                                             obvious. Which theme a value belongs to is the one fact the
-                                             cells genuinely cannot carry, so that is the one the heads
-                                             carry. */}
-                                        <div class="design-ledger-head">
-                                            {THEMING.themes.map((theme) => (
-                                                    <span class="design-eyebrow">{theme}</span>
-                                            ))}
-                                        </div>
-                                        {LEDGER_ROWS.map(({token, role, values}) => (
-                                                <div class="design-ledger-row">
-                                                    {/* THE THEME NAMES COME OFF THE GATED LIST, not off this
-                                                         markup: `THEMING.themes` is held against the
-                                                         stylesheet's own `:root[data-theme=…]` blocks in both
-                                                         directions, and `valueIn` throws on a name it cannot
-                                                         read. So a third theme is a failed build rather than
-                                                         a sheet that quietly shows two of three columns. */}
-                                                    {THEMING.themes.map((theme) => (
-                                                            <span class="design-ledger-value">
-                                                                {token.endsWith("-on-ink") ? (
-                                                                        <span class="design-ink" style={`background: ${valueIn(INK, theme)}`}>
-                                                                            <span class="design-swatch" style={`background: ${valueIn(values, theme)}`}></span>
-                                                                        </span>
-                                                                ) : (
-                                                                        <span class="design-swatch" style={`background: ${valueIn(values, theme)}`}></span>
-                                                                )}
-                                                                <span class="design-eyebrow design-ledger-theme">{theme}</span>
-                                                                <span class="design-name design-hex">{valueIn(values, theme)}</span>
-                                                            </span>
-                                                    ))}
-                                                    <span class="design-name design-ledger-token">{token}</span>
-                                                    <span class="design-ledger-role text-sm">{role}</span>
-                                                </div>
-                                        ))}
-                                    </div>
-                                </Fragment>
-                        )}
-
-                        {key === "type" && (
-                                <ul class="design-ramp">
-                                    {RAMP.map((step) => (
-                                            <li class="design-ramp-step">
-                                                <span class="design-name design-ramp-name">{step}</span>
-                                                {/* THE SPECIMEN IS THE PAGE'S OWN SENTENCE, SET AT THE STEP.
-                                                     A class name set in the size it names tells you the size
-                                                     and nothing about the face; a run of real words tells you
-                                                     the colour, the rhythm and where the step stops being
-                                                     readable. These are the words of the `h1` at the top of
-                                                     this page, read from the same module it is — so the
-                                                     largest step below IS the heading, drawn again, and
-                                                     nothing is authored to make the specimen exist. */}
-                                                <p class={`${step} design-ramp-prose`}>{DESIGN_PAGE.heading}</p>
-                                            </li>
-                                    ))}
-                                </ul>
-                        )}
-
-                        {key === "mark" && (
-                                <div class="design-brand">
-                                    {/*
-                                        THE LADDER, ON BOTH GROUNDS, AND THE BAR NAMED. Three things
-                                        rather than one specimen, and each answers something a single
-                                        drawing cannot.
-
-                                        THE LADDER, because there is one drawing at every size and the
-                                        cost of that decision is only visible as a sequence: the rays
-                                        thin, close against the dome, and at the last step are gone. A
-                                        reader who sees the largest step alone has been told the mark
-                                        is fine at every size, which is not what this system decided.
-
-                                        BOTH GROUNDS, for the reason the Colors section already gives
-                                        about the `-on-ink` pairs: drawing only on the page's own
-                                        ground renders the pale half of every pair as a mistake. The
-                                        mark's ink swaps polarity between the themes, so a specimen in
-                                        one theme is a specimen of half the mark.
-
-                                        THE BAR NAMED, and this is the part that is not decoration.
-                                        The Data Visualization section requires that a bar say what it
-                                        is measured against, in words the reader meets before the bar.
-                                        This mark stands outside that rule BECAUSE a favicon has no
-                                        room for words — an argument that would be hollow if the one
-                                        place with room declined to say it too. So the two regions are
-                                        named and the live figure is printed beside them, which is the
-                                        same "print the number as well" the section asks for.
-                                    */}
-                                    <ul class="design-brand-ladder">
-                                        {SIZE_LADDER.map((size) => (
-                                                <li class="design-brand-step">
-                                                    <span class="design-brand-box" style={`font-size:${size}${UNIT}`}>
-                                                        <BrandMark/>
-                                                    </span>
-                                                    <span class="design-name design-brand-size">{MARK_SIZE_LABEL.replace("{size}", String(size))}</span>
-                                                </li>
-                                        ))}
-                                    </ul>
-
-                                    <ul class="design-brand-grounds">
-                                        {THEMING.themes.map((theme) => (
-                                                <li class="design-brand-ground"
-                                                    style={`background:${valueIn(GROUND, theme)};color:${valueIn(INK, theme)}`}>
-                                                    <span class="design-brand-box design-brand-large"
-                                                          set:html={markSvg({
-                                                              ink: valueIn(MARK_INK, theme),
-                                                              track: valueIn(MARK_TRACK, theme),
-                                                              fill: markFill(),
-                                                          })}/>
-                                                    <span class="design-eyebrow">{theme}</span>
-                                                </li>
-                                        ))}
-                                    </ul>
-
-                                    <dl class="design-brand-legend">
-                                        {MARK_REGIONS.map(({token, says}) => (
-                                                <div class="design-brand-region">
-                                                    <dt class="design-brand-key">
-                                                        <span class="design-swatch" style={`background: var(${token})`}></span>
-                                                        <span class="design-name">{token}</span>
-                                                    </dt>
-                                                    <dd class="m-0 text-sm">{says}</dd>
-                                                </div>
-                                        ))}
-                                    </dl>
-                                    <p class="text-sm max-w-[60ch] m-0">{MARK_READING.replace("{percent}", String(MARK_PERCENT))}</p>
-                                </div>
-                        )}
-
-                        {key === "controls" && (
-                                <ul class="design-rows">
-                                    {CONTROL_ROWS.map(({name, role, specimen}) => (
-                                            <li class="design-row">
-                                                {specimen.form === "cta" && (
-                                                        /* THE SPECIMEN IS THE COMPONENT, not a copy of its
-                                                             markup: the home page draws this plate only while
-                                                             nothing is booked, so this is where EventsLink is
-                                                             built on every deploy and where its gates read it. */
-                                                        <div class="design-cta">
-                                                            <EventsLink href={specimen.href} label={specimen.label}/>
-                                                        </div>
-                                                )}
-                                                {specimen.form === "words" && (
-                                                        <a href={specimen.href} class="text-link text-sm">{specimen.label}</a>
-                                                )}
-                                                {specimen.form === "chip" && (
-                                                        /* The label is a bare text node here and that is right
-                                                             rather than an oversight: this kind's whole point is
-                                                             that it names itself in ONE word, so there is nothing
-                                                             for a wrapper to let break. The call to action above
-                                                             needs one because its label is a phrase from data. */
-                                                        <a href={specimen.href} class="chip"><span class="break-anywhere">{specimen.label}</span></a>
-                                                )}
-                                                {specimen.form === "mark" && (
-                                                        /* Icon-only, so the mark IS the control and the name has
-                                                             to be carried somewhere a reader who cannot see it
-                                                             will get it — the same device the plated specimen
-                                                             above uses. */
-                                                        <a href={specimen.href} class="chip-icon">
-                                                            <span class={`${iconClass(specimen.icon)} shrink-0`} aria-hidden="true"></span>
-                                                            <span class="sr-only">{specimen.label}</span>
-                                                        </a>
-                                                )}
                                                 <span class="design-name">{name}</span>
-                                                <span class="design-role text-sm">{role}</span>
-                                            </li>
-                                    ))}
-                                </ul>
-                        )}
-
-                        {/* THE SPECIMEN IS SCALED BY AN SVG viewBox RATHER THAN BY A TRANSFORM,
-                             and the choice was measured rather than assumed. The card is 1080px
-                             square by construction — that is what the platform receives — so the
-                             page has to shrink it without pinning a length of its own. Two ways
-                             work in a modern browser and only one fails safely: a container query
-                             plus `scale(calc(100cqw / 1080px))` needs length-by-length division in
-                             `calc()`, and where that is unsupported the declaration is dropped and
-                             the card renders at full size inside a clipping frame — a reader sees
-                             its top-left corner and nothing says why. A viewBox has scaled its
-                             contents in every engine for a decade, gives the frame its aspect
-                             ratio for free, and degrades to a correctly-sized empty box. Both were
-                             driven in a real browser before this was written.
-
-                             🔴 WHAT THE viewBox COSTS, AND IT IS PAID INSIDE THE CARD: WebKit
-                             paints an HTML child of a `foreignObject` that makes a RenderLayer
-                             OUTSIDE this transform, so it lands unscaled and nowhere near the
-                             frame. That is why `src/lib/share-card.ts` reaches a quieter shade
-                             with `dim()` rather than `opacity` — the argument, the measurement
-                             and the gate all live there, beside the markup that has to obey it.
-                             Anything else ever put in this `foreignObject` obeys it too.
-
-                             THE svg CARRIES NO `role` AND NO LABEL ON PURPOSE. Naming it as an
-                             image would collapse everything inside it to that one string, and the
-                             card's own words — the quote, its attribution, the legend, the code —
-                             are text a reader should be able to reach. The body map inside is
-                             already `aria-hidden`, because a drawing of a body is not readable. */}
-                        {key === "card" && (
-                                <figure class="design-card">
-                                    <div class="design-card-frame">
-                                        <svg viewBox={`0 0 ${CARD_PX} ${CARD_PX}`} xmlns="http://www.w3.org/2000/svg">
-                                            <foreignObject width={CARD_PX} height={CARD_PX} set:html={CARD_SPECIMEN}></foreignObject>
-                                        </svg>
-                                    </div>
-                                    <figcaption class="design-card-caption text-sm">{CARD_SPECIMEN_CAPTION}</figcaption>
-                                </figure>
-                        )}
-
-                        {/* THE INDICATOR AS THE HOME PAGE WEARS IT: the Now card's heading with the
-                             dot after it, which is the section's first instruction drawn rather than
-                             described. It is the real `Pulse` and the card's real heading string, so
-                             the specimen re-tones with the theme, stops with a motion preference and
-                             opts into Highlight under forced colours exactly as the card's does — and
-                             a change to either reaches here without anybody remembering to make it.
-                             A `p` rather than a heading, because it is a specimen of a heading and
-                             not one; a real `h3` would put "Now" into this page's outline. */}
-                        {key === "status" && (
-                                <p class="design-status">
-                                    <span class="design-name">{NOW.heading}</span>
-                                    <Pulse/>
-                                </p>
-                        )}
-
-                        {key === "icons" && (
-                                <ul class="design-marks">
-                                    {MARKS.map((mark) => (
-                                            <li class="design-mark">
-                                                <span class={`${mark} design-glyph`} aria-hidden="true"></span>
-                                                <span class="design-name">{mark}</span>
-                                            </li>
-                                    ))}
-                                </ul>
-                        )}
-
-                        {/* DO AND DON'T ARE DRAWN AS OPPOSITES, IN TWO CHANNELS, AND NEITHER IS A
-                             COLOUR. They used to differ by one word: same heading treatment, same
-                             marker, same ink, in the two columns whose whole subject is that they
-                             are opposites. A colour would have been the obvious repair and it is
-                             the wrong instrument twice over — `--accent` means "you can interact
-                             with this" and a column of sentences cannot, and forced-colours mode
-                             discards an author's ink outright, so a distinction carried by colour
-                             alone is a distinction some readers never receive.
-
-                             So the two channels are WEIGHT and SHAPE, on a mark drawn the same way
-                             in the heading and in front of every line beneath it: Do is a solid
-                             square, Don't is a hairline one turned on its corner. Both are
-                             geometry — a border width and a rotation — and geometry survives a
-                             palette a reader has replaced, where a fill would not. See the rule
-                             for why the solid one is not painted. */}
-                        <div class="design-guide">
-                            <div>
-                                <h3 class="design-guide-heading design-guide-do">{DESIGN_PAGE.does_label}</h3>
-                                <ul class="design-list design-do text-sm">
-                                    {SECTIONS[key].does.map((line) => <li>{line}</li>)}
-                                </ul>
-                            </div>
-                            <div>
-                                <h3 class="design-guide-heading design-guide-dont">{DESIGN_PAGE.donts_label}</h3>
-                                <ul class="design-list design-dont text-sm">
-                                    {SECTIONS[key].donts.map((line) => <li>{line}</li>)}
-                                </ul>
-                            </div>
+                                                {THEMING.themes.map((theme) => (
+                                                        <span class="stack-pair"><span class="design-eyebrow">{theme}</span><span
+                                                                class="design-name hex">{valueIn(values, theme)}</span></span>
+                                                ))}
+                                                <span class="stack-role text-sm">{role}</span>
+                                            </p>
+                                    ))}</div>
+                            ))}
                         </div>
-                    </Card>
-                </section>
-        ))}
+                        <div class="ledger">
+                            <div class="ledger-head">{THEMING.themes.map((theme) => <span class="design-eyebrow">{theme}</span>)}</div>
+                            {ledger.map(({name, role, values}) => (
+                                    <div class="design-ledger-row">
+                                        {THEMING.themes.map((theme) => (
+                                                <span class="ledger-value">
+                                                    <span class:list={[{ink: name.endsWith("-on-ink")}]}
+                                                          style={name.endsWith("-on-ink") ? `background:${valueIn(token("--text"), theme)}` : undefined}><span
+                                                            class="design-swatch" style={`background:${valueIn(values, theme)}`}></span></span>
+                                                    <span class="design-eyebrow ledger-theme">{theme}</span>
+                                                    <span class="design-name hex">{valueIn(values, theme)}</span>
+                                                </span>
+                                        ))}
+                                        <span class="design-name ledger-token">{name}</span>
+                                        <span class="ledger-role text-sm">{role}</span>
+                                    </div>
+                            ))}
+                        </div>
+                    </details>
+                )}
+            </section>
+            {key === "patch" && (
+                <nav class="index" aria-label={DESIGN_PAGE.index_label}>
+                    {sections.map(([to, {heading}]) => <a href={`#design-${to}`} class="chip"><span class="break-anywhere">{heading}</span></a>)}
+                </nav>
+            )}
+        </>))}
     </main>
 </Layout>
 
 <style>
-    /*
-     * EVERY LENGTH BELOW IS FONT-RELATIVE EXCEPT TWO RADII, and that is this repository's
-     * standing rule rather than a preference for this page: a box pinned in device pixels
-     * stops growing when the reader enlarges the type, and a card that clips turns that into
-     * deleted ink. The two exceptions are the 2px corner, which is the radius a bib is drawn
-     * with and is a mark rather than a measurement.
-     */
-
-    /*
-     * THE ROW OF SECTION ANCHORS. Everything a chip is — the box, the 44px floor on both axes,
-     * the hairline, the type and all three pointer states — is `chip` in uno.config.ts, so
-     * this rule is only the row it sits in. It wraps, which is what keeps its minimum content
-     * width at one chip however large the reader's text is.
-     */
-    .design-index {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-
-    /*
-     * THE MARK'S THREE SPECIMENS, AND THE ONE CONSTRAINT THEY SHARE: NO ABSOLUTE HEIGHT. Every
-     * box below is sized by `font-size`, which is how the mark is sized everywhere on this
-     * site, so the whole block grows with the reader's text instead of clipping it. The ladder
-     * IS a set of pixel sizes, and that is the one place it belongs — it is the specimen's
-     * subject rather than a layout decision, and each figure comes off `SIZE_LADDER` rather
-     * than out of this stylesheet.
-     *
-     * `design-brand-` RATHER THAN `design-mark-`, WHICH IS NOT A PREFERENCE. `.design-mark` is
-     * ALREADY the Iconography section's per-glyph cell, and it carries `text-align: center`.
-     * Reusing the name silently centred this whole block and cost nothing visible until the
-     * specimen was looked at. A mark in this system's vocabulary is a GLYPH; the brand mark is
-     * the other thing, and the class names have to keep that distinction the prose does.
-     */
-    .design-brand {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-        margin-bottom: 1.5rem;
-    }
-
-    /*
-     * Bottom-aligned, so the ladder reads as a ladder: the marks sit on one line and the eye
-     * runs along the tops rather than through four centres at four heights.
-     */
-    .design-brand-ladder {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: 1.25rem;
-    }
-
-    .design-brand-step,
-    .design-brand-ground {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    /*
-     * The box a specimen is sized by. It sets nothing but the drawing's own colour context —
-     * the mark inside is a `1em` square, so every rung of the ladder is one `font-size` and
-     * this rule is only what makes the box shrink-wrap the mark rather than take a line's
-     * worth of leading with it.
-     */
-    .design-brand-box {
-        display: inline-flex;
-        line-height: 0;
-    }
-
-    /*
-     * `:global` BECAUSE ONE OF THE TWO SPECIMENS IS RAW MARKUP. The ladder's marks come from
-     * `BrandMark.astro`, which brings its own scoped rule; the two grounds are `set:html` from
-     * `markSvg` and carry no scope id at all, so a scoped `svg` selector would compile to one
-     * they can never match — and an SVG with no intrinsic size and no rule lays out at zero by
-     * zero. Both specimens rendered as nothing, in a build with no error and a green suite.
-     */
-    .design-brand-ground :global(svg) {
-        width: 1em;
-        height: 1em;
-    }
-
-    .design-brand-size {
-        font-size: 0.75rem;
-    }
-
-    /*
-     * The two grounds sit side by side so the pair reads as one comparison. What each one is
-     * PAINTED with is decided in the frontmatter, not here — see `markToken` for why a nested
-     * `data-theme` cannot do this job.
-     */
-    .design-brand-grounds {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    /* Ground and ink come from the element's own `style`; only the box is here. */
-    .design-brand-ground {
-        border: 1px solid var(--card-border);
-        border-radius: 2px;
-        padding: 1rem 1.5rem;
-    }
-
-    .design-brand-large {
-        font-size: 3rem;
-    }
-
-    .design-brand-legend {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        margin: 0;
-    }
-
-    /*
-     * The swatch, the token's name and what the region MEANS, on one row — the same three-part
-     * shape the colour sheet uses, for the same reason: a swatch that is not named is a colour
-     * nobody can reach for, and a name with no sentence is a colour nobody knows when to use.
-     */
-    .design-brand-region {
+    .design {
         display: grid;
-        grid-template-columns: auto 1fr;
-        align-items: baseline;
-        gap: 0.5rem;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 56rem;
+        margin: auto;
+        padding: 1.5rem;
+        color: var(--text);
     }
 
-    /*
-     * THE SWATCH SITS INSIDE THE `dt`, because a `div` in a `dl` may hold only `dt` and `dd`, and a
-     * bare swatch beside them failed axe's definition-list rule. The flex row keeps the old three
-     * columns' look: swatch, name, then the sentence in the grid's second column.
-     */
-    .design-brand-key {
-        display: flex;
-        align-items: baseline;
-        gap: 0.5rem;
+    .design :is(p, li, figcaption) {
+        text-wrap: pretty;
     }
 
-    .design-rows,
-    .design-ramp,
-    .design-brand-ladder,
-    .design-brand-grounds,
-    .design-marks,
-    .design-list {
+    .design ul {
         list-style: none;
         margin: 0;
         padding: 0;
     }
 
-    .design-rows {
+    .design ul.rules {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.35rem;
+        max-width: 60ch;
+        margin-top: 1rem;
+        padding-left: 1.1rem;
+        list-style: disc;
     }
 
-    /*
-     * The precondition, set apart from the section's own lede because it is a different kind
-     * of sentence: everything else under this heading is advice, and this one is the thing
-     * that produces an unstyled page rather than a wrong-looking one if it is missed.
-     */
-    .design-theming {
+    .design figure {
+        margin: 0;
+    }
+
+    .intro {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
         gap: 0.5rem;
-        margin-bottom: 1.5rem;
     }
 
-    /*
-     * A CONTROL ROW WRAPS RATHER THAN BEING A GRID, and this is the one list on the page that
-     * still works that way. Three columns held by a template shatter a long name into single
-     * letters at the 200% WCAG asks for, and repairing that costs container queries — which
-     * the sheet below pays, because a sheet is what a token with two values wants. A row
-     * holding one specimen, one name and one sentence wants none of it: the role has a
-     * generous basis and drops to its own line the moment the specimen and the name have taken
-     * the width, at any zoom, in any card width.
-     */
-    .design-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem 0.75rem;
+    .part {
+        min-width: 0;
+        padding-top: 0.25rem;
     }
 
-    /*
-     * THE MEASURE IS THE PAGE'S OWN, and this is the one block that was missing it. Every
-     * other run of prose here is capped at `max-w-[60ch]` — the h1's lede, all four section
-     * ledes, the theming note — and they render about 73 characters to the line. This one is a
-     * flex item with a basis and no ceiling, so it grew to whatever the card had left: measured
-     * off the built page at 1280, the Controls card's first role set a 101-character line and
-     * its third set 92, directly beneath a lede the page had deliberately narrowed. The defect
-     * hid in the Colour card, where every role is one clause, and bit in the Controls card,
-     * where the reading is heaviest.
-     *
-     * `flex: 1 1 16rem` STAYS, and the two do different jobs: the basis is what makes the role
-     * drop to its own line on a narrow card, and the cap is what stops it running long on a
-     * wide one. Do not read the cap as an alignment device — the four roles in the Controls
-     * card already end at the same right edge, and this changes where the LINE breaks, not
-     * where the column ends.
-     */
-    .design-role {
-        flex: 1 1 16rem;
+    .ruled {
+        padding-top: 1.75rem;
+        border-top: 1px solid var(--card-border);
+    }
+
+    .lede, .rule {
         max-width: 60ch;
     }
 
-    /*
-     * A SWATCH IS A VALUE, DRAWN. The hairline is what keeps a swatch visible at all where its
-     * colour is close to the plate it sits on — which, with the three neutrals moved out to
-     * the stack above, is now no worse than one step for anything left in the sheet.
-     */
+    .rule {
+        margin: 1rem 0 0;
+    }
+
+    .sub {
+        margin: 1.25rem 0 0.75rem;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .lead > :global(.patch) {
+        margin: 0;
+    }
+
+    .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    @media (min-width: 40rem) {
+        .two {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .state {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .state > :global(article) {
+        box-sizing: border-box;
+        flex: 1;
+        margin: 0;
+        padding: 1rem;
+    }
+
+    .state > :global(.unearned) {
+        justify-content: space-between;
+    }
+
+    .index {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    @media (min-width: 56rem) {
+        .index {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 17rem) {
+        .index {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .design-name {
+        padding: 0.1em 0.35em;
+        border: 1px solid var(--card-border);
+        border-radius: 2px;
+        overflow-wrap: anywhere;
+    }
+
+    .small {
+        font-size: 0.75rem;
+    }
+
+    .design-eyebrow {
+        margin: 0;
+        font-size: 0.625rem;
+        font-weight: 700;
+        line-height: 1rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
     .design-swatch {
         display: block;
         width: 3rem;
@@ -954,146 +463,209 @@ const MARKDOWN = "/design.md";
         border-radius: 2px;
     }
 
-    /*
-     * AN `-on-ink` MARK IS DRAWN ON INK, in each column on THAT column's ink. Showing it
-     * against the card is not a neutral choice — it renders the pale half of every pair as a
-     * mistake, which is the exact opposite of what the polarity rule in BasicLayout.astro
-     * says. The plate is the theme's own `--text`, because that is what "ink-flooded" means
-     * here: a finished bib's face. It arrives as an inline literal for the same reason the
-     * swatch beside it does, so the light column keeps light ink under a dark reader.
-     *
-     * IT TAKES THE SWATCH'S OWN HAIRLINE, and that is a defect the two columns created. A
-     * single live plate was `var(--text)` and therefore always the opposite of the card behind
-     * it; a sheet drawing BOTH themes has one plate per row that is the same end of the range
-     * as the card — dark-theme ink on a light card, and light-theme ink on a dark one — so
-     * without an edge that half of every pair renders as a swatch floating on the plate with no
-     * ink under it at all. Seen at 1280 in both themes before this line went in: exactly the
-     * failure the paragraph above says the plate exists to prevent, arriving from the other
-     * side.
-     */
-    .design-ink {
-        display: inline-block;
-        padding: 0.375rem;
-        border: 1px solid var(--card-border);
-        border-radius: 0.5rem;
-    }
-
-    /*
-     * THE ONE TREATMENT THIS PAGE INVENTS, and it is invented from the site's own material
-     * rather than from a code editor's. A token name, a class name and a mark's name are all
-     * literal strings a reader is meant to copy, and this site has no monospace face to set
-     * them in — adding one would be a typeface introduced by the page that documents the
-     * typeface. So a name wears the hairline box the bib is drawn with instead: `--card-border`,
-     * the 2px corner, and padding in `em` so the box tracks whatever size it is set at.
-     */
-    .design-name {
-        border: 1px solid var(--card-border);
-        border-radius: 2px;
-        padding: 0.1em 0.35em;
-        overflow-wrap: anywhere;
-    }
-
-    /*
-     * A VALUE IS A LITERAL, SO IT WEARS THE BOX EVERY OTHER LITERAL ON THIS PAGE WEARS. The
-     * treatment above is this page's answer to having no monospace face, and a hex is the
-     * clearest case of the thing it was invented for: a string a reader is meant to copy. So
-     * there is no second treatment here — only a size and two behaviours the box does not have.
-     *
-     * `user-select: all` IS THE POINT OF PRINTING IT AT ALL. One click takes the whole value,
-     * which is what a copy button would have bought at the cost of script on a site that ships
-     * almost none. `tabular-nums` keeps the digits on a common width so a column of these reads
-     * as a column rather than as thirty ragged strings.
-     */
-    .design-hex {
-        font-size: 0.875rem;
-        font-variant-numeric: tabular-nums;
-        user-select: all;
-    }
-
-    /*
-     * THE SECOND OF THE PAGE'S TWO LABEL REGISTERS, AND BOTH BELONG TO THE SITE ALREADY.
-     *
-     * This is the bib's meta row — 0.625rem, 700, 0.14em — and it dresses what labels a
-     * SPECIMEN: the sheet's column heads, and the theme name beside a value wherever a column
-     * head is not there to say it. The other register is `.design-guide-heading` below, which
-     * is the chip's, and it dresses what labels a BLOCK.
-     *
-     * There used to be a third, invented here: the chip's size at a tracking of its own, on the
-     * page whose subject is that the site has a fixed vocabulary. Two of the site's own, used
-     * for the two different jobs there are, is the whole rule now — and the value is not named
-     * anywhere in this file, because a retired number written down is a number somebody restores.
-     */
-    .design-eyebrow {
-        font-size: 0.625rem;
-        line-height: 1rem;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        margin: 0;
-    }
-
-    /*
-     * ONLY THE LINE THAT IS TRUE RIGHT NOW IS ON SCREEN, and the selection is made in CSS so
-     * it costs no script on a site that ships almost none. Same device as the theme toggle's
-     * sun and moon in ThemeSwitcher.astro: both children are in the markup and the live
-     * `data-theme` reveals one.
-     *
-     * `display: none` IS THE RIGHT HIDE HERE, not opacity or a clip — the twin must be absent
-     * from the accessibility tree and from what a reader's selection copies, because the whole
-     * value of this line is that it can be copied. Two lines in the clipboard, one of them
-     * false, would be worse than the static line this replaced.
-     *
-     * THE DEFAULT ARM IS THE FIRST THEME, AND IT IS WRITTEN AS THE ABSENCE OF A RULE ON
-     * PURPOSE. This one hides the second line unconditionally; the block at the foot of this
-     * file swaps them when the live theme is the second. With no `data-theme` at all — no
-     * script, or the very case the paragraph above describes — nothing swaps and the first
-     * line shows. Keying the first arm on its own theme name instead would leave that page
-     * with NO line at all, which is the one state this block must not render.
-     */
-    .design-theme-example[data-theme-example="dark"] {
-        display: none;
-    }
-
-    /*
-     * THE NESTED NEUTRAL SPECIMEN: a ground, a plate one step off it, and that plate's own
-     * edge. See the note beside the markup for why these three are drawn as a relationship
-     * rather than as three rows of the sheet, and why this is the one specimen on the page
-     * that still resolves `var()` and re-tones with the reader.
-     *
-     * NO EDGE ON THE GROUND, because the ground has none on the real site either. Its boundary
-     * is the step between it and the card it sits on — which is exactly the step a reader is
-     * here to judge, so drawing a border around it would supply the very cue the specimen is
-     * meant to test.
-     */
-    .design-stack {
+    .mark-parts {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
         margin-bottom: 1.5rem;
     }
 
-    .design-stack-ground {
-        background: var(--background);
-        border-radius: 0.5rem;
-        padding: 0.75rem;
+    .ladder, .grounds {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .ladder {
+        align-items: flex-end;
+        gap: 1.25rem;
+    }
+
+    .step, .ground {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .ground {
+        padding: 1rem 1.5rem;
+        border: 1px solid var(--card-border);
+        border-radius: 2px;
+    }
+
+    .mark-box {
+        display: inline-flex;
+        line-height: 0;
+    }
+
+    .mark-box :global(svg) {
+        width: 1em;
+        height: 1em;
+    }
+
+    .large {
+        font-size: 3rem;
+    }
+
+    .legend {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
+        margin: 0;
     }
 
-    .design-stack-plate {
-        background: var(--card-background);
+    .region {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .region-key {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    @media (min-width: 40rem) {
+        .region {
+            grid-template-columns: 12.5rem minmax(0, 1fr);
+            align-items: center;
+        }
+
+        .region-key .design-name, .design-row .design-name {
+            font-size: 0.8rem;
+        }
+    }
+
+    /* one theme, whichever the reader has: every token is set again to that theme's own value */
+    .worn {
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+        padding: 1rem 1rem 2rem;
         border: 1px solid var(--card-border);
         border-radius: 0.5rem;
-        padding: 0.75rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
+        background: var(--background);
+        color: var(--text);
     }
 
-    /*
-     * A LABEL LINE WRAPS, for the reason the control row above does: this line holds a token
-     * name, two theme-and-value pairs and a sentence, and a template that held them in columns
-     * would shatter the name at the zoom this repository tests to. A wrapping row's minimum is
-     * one of its items at every text size.
-     */
+    .worn p {
+        margin: 0;
+    }
+
+    .worn .tag {
+        font-size: 0.8rem;
+    }
+
+    .worn .design-name {
+        padding: 0;
+        border: 0;
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+
+    .tag {
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .wears {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .wears-row {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .card {
+        padding: 0.75rem;
+        border: 1px solid var(--card-border);
+        border-radius: 0.5rem;
+        background: var(--card-background);
+        font-size: 0.875rem;
+        color: var(--muted);
+    }
+
+    .goals {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .live {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        font-weight: 700;
+    }
+
+    .live :global(.still) {
+        width: 0.75em;
+        height: 0.75em;
+        margin: 0;
+    }
+
+    .live-lead {
+        display: flex;
+        gap: 0.75em;
+        margin-bottom: 1.5rem;
+    }
+
+    .design details {
+        margin-top: 1rem;
+    }
+
+    .design summary {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 2.75rem;
+        font-weight: 700;
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .design summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .design summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .chevron {
+        font-size: 1.25rem;
+    }
+
+    .design details[open] .chevron {
+        transform: rotate(90deg);
+    }
+
+    .stack {
+        margin-bottom: 1.5rem;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        background: var(--background);
+    }
+
+    .stack-plate {
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        border: 1px solid var(--card-border);
+        border-radius: 0.5rem;
+        background: var(--card-background);
+    }
+
     .design-stack-line {
         display: flex;
         flex-wrap: wrap;
@@ -1102,59 +674,45 @@ const MARKDOWN = "/design.md";
         margin: 0;
     }
 
-    /*
-     * A THEME NAME AND ITS VALUE, AND THE PAIR WRAPS. Neither half of it can break — the word
-     * is one word and the hex is a literal — so the pair's own minimum is the wider of the two
-     * rather than their sum, and that is the difference between this page fitting a 320px
-     * phone at a 40px root and scrolling it sideways. Measured with the wrap off: 98px of
-     * horizontal document overflow at exactly that configuration, all of it this element's.
-     */
-    .design-pair {
+    .design-stack-line + .design-stack-line {
+        margin-top: 0.75rem;
+    }
+
+    .stack-pair {
         display: inline-flex;
         flex-wrap: wrap;
         align-items: baseline;
         gap: 0.375rem;
     }
 
-    .design-stack-role {
+    .stack-role {
         flex: 1 1 12rem;
         max-width: 60ch;
     }
 
-    /*
-     * THE SHEET.
-     *
-     * SUBGRID IS WHAT MAKES A ROW A THING, and it is the difference between this and the bib's
-     * ledger, which uses `display: contents`. A row here has to carry the hairline separating
-     * it from the one before, and an element that generates no box has no edge to draw. The
-     * head's rule under it is the first row's own top border rather than a second declaration,
-     * so there is one line in this file deciding how a row is divided from the next.
-     *
-     * `container-type: inline-size` IS ON THE SHEET AND THE ARMS BELOW ASK ABOUT THE SHEET.
-     * A viewport query would be the wrong question: the same sheet width arrives from a phone
-     * at the default text size and from a wide screen at 200%, and the arms have to catch
-     * both. `em` in the condition is the reader's own text size, which is the whole point,
-     * since the failure being avoided is what happens when they enlarge it.
-     */
-    .design-ledger {
+    .hex {
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        user-select: all;
+    }
+
+    .ledger {
         container-type: inline-size;
         display: grid;
         grid-template-columns: auto auto minmax(0, max-content) minmax(0, 1fr);
         column-gap: 1rem;
-        row-gap: 0;
     }
 
-    .design-ledger-head,
-    .design-ledger-row {
+    .ledger-head, .design-ledger-row {
         display: grid;
         grid-column: 1 / -1;
         grid-template-columns: subgrid;
-        align-items: baseline;
+        align-items: center;
         row-gap: 0.35rem;
         padding: 0.6rem 0;
     }
 
-    .design-ledger-head {
+    .ledger-head {
         padding-top: 0;
     }
 
@@ -1162,400 +720,332 @@ const MARKDOWN = "/design.md";
         border-top: 1px solid var(--card-border);
     }
 
-    /*
-     * A VALUE CELL IS ITS SWATCH AND ITS HEX, and the swatch sits ON the baseline the hex is
-     * set on: a box with no text in it has no baseline of its own, so a browser synthesises
-     * one at its bottom edge, and aligning to that is what puts the two on a common line
-     * rather than one floating against the other's cap height.
-     */
-    .design-ledger-value {
+    .ledger-value {
         display: inline-flex;
         flex-wrap: wrap;
-        align-items: baseline;
+        align-items: center;
         gap: 0.375rem;
     }
 
-    /*
-     * THE THEME NAME IS OFF SCREEN WHILE THE COLUMN HEAD IS SAYING IT, and comes back in the
-     * narrowest arm below, where the heads are gone and the two values are stacked. It is the
-     * same device `.bib-ledger-unit` uses on the wall for the same reason: a figure that has
-     * lost the heading above it has to carry what it is.
-     */
-    .design-ledger-theme {
+    .ledger-theme {
         display: none;
     }
 
-    .design-ledger-role {
+    /* a mark for an ink ground is drawn on one, or its pale half reads as a mistake */
+    .ink {
+        padding: 0.375rem;
+        border: 1px solid var(--card-border);
+        border-radius: 0.5rem;
+    }
+
+    .ledger-role {
         max-width: 60ch;
     }
 
-    /*
-     * THE ROLE TAKES A LINE OF ITS OWN FIRST, because it is the only cell here that is a
-     * sentence and therefore the only one whose column can be squeezed to a word. Everything
-     * above this width keeps four columns; below it the three short cells stay in a row and
-     * the sentence gets the full measure under them.
-     */
     @container (max-width: 46em) {
-        .design-ledger-role {
+        .ledger-role {
             grid-column: 1 / -1;
         }
     }
 
-    /*
-     * NEXT THE TOKEN NAME, which is the longest unbreakable string in the sheet — the widest
-     * is `--sport-ride-on-ink` — so it is what starts shattering once the two value cells have
-     * taken what they need. It moves rather than breaking: a name a reader is meant to copy is
-     * worth a whole line.
-     */
     @container (max-width: 30em) {
-        .design-ledger-token {
+        .ledger-token {
             grid-column: 1 / -1;
-            /* The hairline box is the mark for "this is a literal you copy", so it has to
-               stop where the literal does. In the four-column form it fills a track that is
-               the widest name's width and a column of equal boxes reads as the sheet it is;
-               spanning every column, the same box is a rule across the row with a word at
-               one end of it. */
             justify-self: start;
         }
     }
 
-    /*
-     * AND LAST THE TWO VALUES STACK, which is the arm that gives up the thing the sheet exists
-     * for — so it is the last one, and it hands the reader the theme name back in the same
-     * move. Two value cells are a swatch, a gap and seven characters each; past this width
-     * there is no arrangement that fits them on one line, in the same way the bib's clock
-     * eventually takes a line of its own rather than wrap into a different time.
-     *
-     * THE HEAD ROW GOES WITH THEM, because by here it heads nothing: with every cell of a row
-     * on its own line there are no columns for four column heads to sit over, and a reader
-     * following `DARK` down from the head would arrive at a token name.
-     */
     @container (max-width: 18em) {
-        .design-ledger-value {
+        .ledger-value {
             grid-column: 1 / -1;
             justify-self: start;
         }
 
-        .design-ledger-head {
+        .ledger-head {
             display: none;
         }
 
-        .design-ledger-theme {
+        .ledger-theme {
             display: revert;
         }
     }
 
-    /*
-     * THE RAMP IS SET IN REAL WORDS AT EVERY STEP, with the class name above it in the box
-     * every other literal on this page wears. The name is NOT set at the step: it is a string
-     * to copy rather than a specimen, and at the largest step it would out-shout the sentence
-     * it labels.
-     */
-    .design-ramp {
+    .ramp {
         display: flex;
         flex-direction: column;
         gap: 1.25rem;
     }
 
-    .design-ramp-step {
+    .ramp li {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 0.3rem;
     }
 
-    .design-ramp-name {
-        font-size: 0.75rem;
-    }
-
-    .design-ramp-prose {
+    .ramp-words {
         margin: 0;
         overflow-wrap: anywhere;
     }
 
-    /*
-     * `min(9rem, 100%)` RATHER THAN `9rem`, AND IT IS THE WHOLE REASON THIS GRID SURVIVES TEXT
-     * ZOOM. A bare `minmax(9rem, 1fr)` gives a track a floor that cannot yield, so once the
-     * reader's root font-size makes 9rem wider than the card, the single remaining column is
-     * wider than what contains it and the card's own clipping eats the difference. The
-     * container is measured and the track is arithmetic, which is the honest way round: this
-     * grid's content box is 324px on a 390px viewport (read off the built page in a browser),
-     * and 9rem at the 40px root this repository tests to is 360px — so the one remaining track
-     * overhangs its card by 36px and the mark names on the right are cut off. There is no
-     * browser in the suite and no text-zoom lever in the tooling here, so the second figure is
-     * NOT a measurement and must not be quoted as one. The `min()` lets the floor collapse to the
-     * container instead, which is what an intrinsic minimum should have been all along — and
-     * every other length on this page is font-relative for the same reason, so a grid that
-     * cannot yield would be the one thing here that stops growing with its reader.
-     */
-    .design-marks {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
-        gap: 1rem 0.75rem;
-    }
-
-    .design-mark {
+    .control-rows {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 0.4rem;
-        text-align: center;
+        gap: 0.75rem;
     }
 
-    /* A mark is a mask sized by its own type size, so this is how a specimen is enlarged. */
-    .design-glyph {
+    .design-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+    }
+
+    .design-row > .text-link {
+        align-self: center;
+    }
+
+    .design-row > .text-sm:last-child {
+        flex: 1 1 16rem;
+        max-width: 60ch;
+    }
+
+    /* a sample, its name and its words each start at one edge */
+    @media (min-width: 40rem) {
+        .design-row {
+            display: grid;
+            grid-template-columns: 8.5rem 6.5rem minmax(0, 1fr);
+            gap: 0.75rem 1rem;
+        }
+
+        .design-row > * {
+            justify-self: start;
+        }
+    }
+
+    .marks {
+        display: grid;
+        gap: 0.6rem;
+    }
+
+    .marks li {
+        display: grid;
+        grid-template-columns: 1.9rem minmax(0, 1fr);
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .marks .design-name {
+        justify-self: start;
+    }
+
+    .glyph {
+        justify-self: center;
         font-size: 1.5rem;
     }
 
-    /*
-     * THE STATUS SPECIMEN IS A ROW, name then dot, at the size the Now card wears it — the
-     * page's base type, since the indicator is sized in `em` and this is the one place its size
-     * is a fact about the card rather than about this page. The gap is the card's own step
-     * between its corner marks, in `em` so it tracks the type.
-     */
-    .design-status {
+    @media (min-width: 40rem) {
+        .marks {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 56rem) {
+        .marks {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .marks li {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .marks .design-name {
+            font-size: 0.8rem;
+        }
+    }
+
+    .pairs {
         display: flex;
+        flex-direction: column;
+        gap: 1.75rem;
+    }
+
+    .pairs .sub {
+        margin: 0 0 0.6rem;
+    }
+
+    .sample {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 0;
+        padding: 0.9rem 0.9rem 2rem;
+        border: 1px solid var(--card-border);
+        border-radius: 0.5rem;
+    }
+
+    .wrong {
+        border-style: dashed;
+    }
+
+    .specimen {
+        display: flex;
+        align-items: flex-start;
+    }
+
+    .specimen > :global(.bib) {
+        box-sizing: border-box;
+    }
+
+    .arrow {
+        margin-left: 0.3em;
+    }
+
+    .voice {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .voice li {
+        display: grid;
+        gap: 0.3rem;
+    }
+
+    .voice p {
+        margin: 0;
+    }
+
+    .was, .is {
+        display: grid;
+        grid-template-columns: 4.6rem minmax(0, 1fr);
+        align-items: baseline;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .was, .key {
+        color: var(--muted);
+    }
+
+    .is {
+        font-weight: 700;
+    }
+
+    .key {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .line {
+        display: block;
+    }
+
+    .why {
+        padding-left: 4.6rem;
+    }
+
+    @media (max-width: 22rem) {
+        .was, .is {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .why {
+            padding-left: 0;
+        }
+    }
+
+    .files {
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+    }
+
+    .files li {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .files a {
+        display: inline-flex;
         align-items: center;
-        gap: 0.75em;
-        margin: 0 0 1.5rem;
+        min-height: 1.5rem;
     }
 
-    /*
-     * THE SHARE CARD SPECIMEN. Three declarations and not one of them is a length, which is the
-     * whole requirement: the card inside is 1080px square because that is what it IS, and the
-     * page must not add a second opinion about how tall it should be. The `svg` takes its
-     * aspect ratio from its own viewBox, so `height: auto` is the frame's whole height rule and
-     * the box grows and shrinks with the card it sits in.
-     *
-     * IT IS CAPPED IN THE READER'S OWN UNITS RATHER THAN IN PIXELS, for the reason every box on
-     * this site is: at a wide viewport an uncapped square would be the tallest thing on the page
-     * by a long way, and a cap in rem grows with the reader's text the way the section's prose
-     * beside it does. `min()` keeps it the card's full width on a narrow one, where a cap would
-     * be the thing making the specimen small.
-     */
-    .design-card {
-        margin: 0 0 1.5rem;
+    .share {
+        margin-top: 0.5rem;
     }
 
-    .design-card-frame {
+    .share-frame {
         width: min(100%, 28rem);
     }
 
-    .design-card-frame svg {
+    .share-frame svg {
         display: block;
         width: 100%;
         height: auto;
     }
 
-    /*
-     * THE CAPTION IS THE PAGE KEEPING ITS OWN PROMISE, so it is drawn as the page's own voice
-     * rather than as part of the specimen: quieter than the guidance, hard against the card it
-     * qualifies, and never on the card, which is an artifact and does not carry notes about
-     * itself.
-     */
-    .design-card-caption {
-        max-width: 60ch;
+    .share figcaption {
         margin-top: 0.75rem;
-        opacity: 0.75;
     }
 
-    /* The specimen's width: the plate fills what holds it, so this box is its card. */
-    .design-cta {
-        max-width: 20rem;
-    }
+    /* running text on a phone is 16px; the ramp keeps its own steps */
+    @media (max-width: 40rem) {
+        .design {
+            gap: 0.5rem;
+            padding: 1rem;
+        }
 
-    /*
-     * DO AND DON'T SIT SIDE BY SIDE FROM `sm` UP, in a query written in `rem` like every
-     * other bound in this repository — a `rem` media query asks how much TEXT fits across
-     * the viewport, which is the question this layout actually has. The value is the `sm`
-     * breakpoint from uno.config.ts, and the two have to be kept in step by hand; that is
-     * the trap the config's own note names, and it is taken here because a card's two
-     * columns are not a utility variant this markup can wear.
-     */
-    .design-guide {
-        display: grid;
-        gap: 1rem;
-        margin-top: 1.5rem;
-    }
+        .design .text-sm:not(.ramp-words), .design .tag, .design .card, .worn .design-name {
+            font-size: 1rem;
+        }
 
-    @media (min-width: 40rem) {
-        .design-guide {
-            grid-template-columns: 1fr 1fr;
-            gap: 1.5rem;
+        .ladder {
+            gap: 0.75rem;
         }
     }
 
-    /*
-     * A LABEL, NOT A LEVEL — and that is the rule this class encodes. It dresses nine headings
-     * in the shipped page: two per section, plus the precondition above the neutral specimen.
-     * Every `h3` here names what sits under it rather than advancing the argument the `h2`
-     * above it opened, and small caps with tracking is how a label says so without spending a
-     * rule or a colour on it. They are markup peers under one `h2` and are drawn alike, which
-     * is the drawing agreeing with the outline.
-     *
-     * THE REGISTER IS THE CHIP'S, and this page now invents none. `uno.config.ts` already
-     * emits 0.75rem at 700 with 0.1em of tracking for every chip on the site, including the
-     * ones in the row of section anchors at the top of this page, so a label over a block and
-     * a control that names itself in a word are set alike — which they should be, since the
-     * site had exactly two of these registers before this page arrived and there was no third
-     * job for a third one to do. What labels a SPECIMEN takes the other one; see
-     * `.design-eyebrow`.
-     *
-     * `--accent` was a candidate for the treatment and is spent elsewhere on purpose: it means
-     * "you can interact with this", and nothing about a column of sentences does.
-     */
-    .design-guide-heading {
-        font-size: 0.75rem;
-        line-height: 1rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        margin: 0 0 0.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
+    @media (prefers-reduced-motion: no-preference) {
+        .lead:global([data-draw="wait"]) :global(.bar) {
+            transform: scaleY(0);
+        }
+
+        .lead:global([data-draw="go"]) :global(.bar) {
+            transform-origin: bottom;
+            animation: bars-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
     }
 
-    .design-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
+    @keyframes bars-rise {
+        from {
+            transform: scaleY(0);
+        }
     }
 
-    /*
-     * A LIST ITEM CARRIES ITS OWN MARK, because the list markers are turned off above and a
-     * column of sentences with nothing in front of them reads as a paragraph that has lost its
-     * punctuation.
-     *
-     * IT IS DRAWN IN `--text`, NOT IN THE PLATE EDGE THE NAME BOXES USE, and the difference is
-     * deliberate rather than an oversight — an earlier draft of this comment claimed they were
-     * the same material and a review panel caught it. A name box is a container around words
-     * that are themselves at full ink, so a quiet edge is enough to say "this is a literal". A
-     * marker has no words inside it: it IS the ink, at 0.4em, and `--card-border` is a token
-     * chosen to be about one step off its own plate. A marker at that ratio is a marker a
-     * reader cannot find, which is the whole reason this rule exists.
-     */
-    .design-list li {
-        display: flex;
-        gap: 0.5rem;
-    }
-
-    .design-list li::before {
-        content: "";
-        flex: 0 0 auto;
-        width: 0.4em;
-        height: 0.4em;
-        margin-top: 0.55em;
-        border: 1px solid var(--text);
-        border-radius: 1px;
-    }
-
-    /*
-     * THE TWO CHANNELS THAT TELL THE COLUMNS APART, and the reason there are two of them is
-     * the mode a reader can turn on: forced colours replaces every author ink with a system
-     * one, so anything carried by colour alone is carried for some readers and not others.
-     * FILL and SHAPE are geometry, and geometry survives the substitution intact.
-     *
-     * THE HEADING'S MARK IS THE LIST'S MARK, ENLARGED. Drawing the column's own marker in
-     * front of its heading is what ties the two together — a reader who has scrolled past the
-     * heading still has the answer in front of every line.
-     */
-    .design-guide-do::before,
-    .design-guide-dont::before {
-        content: "";
-        flex: 0 0 auto;
-        width: 0.6em;
-        height: 0.6em;
-        border: 1px solid var(--text);
-        border-radius: 1px;
-    }
-
-    /*
-     * DO IS SOLID, AND IT IS SOLID IN GEOMETRY RATHER THAN IN PAINT. `background: var(--text)`
-     * was the obvious way to fill it and is the wrong one: forced colours replaces every
-     * author BACKGROUND with the system ground, so under the mode the filled square becomes an
-     * empty one and the only thing left telling the columns apart is the rotation below —
-     * one channel, on the page that publishes the rule about not carrying meaning in colour
-     * alone. A border half the width of its own box meets itself in the middle, so these draw
-     * the same solid mark in both modes and nothing about them is a colour.
-     */
-    .design-guide-do::before {
-        border-width: 0.3em;
-    }
-
-    .design-do li::before {
-        border-width: 0.2em;
-    }
-
-    /*
-     * TURNED ON ITS CORNER RATHER THAN STRUCK THROUGH. A strike wants a second element and
-     * reads as "deleted", which is not what a don't is: these are things to avoid doing, not
-     * things that were once true. A square standing on its point is the same mark refusing to
-     * sit down.
-     */
-    .design-guide-dont::before,
-    .design-dont li::before {
-        transform: rotate(45deg);
-    }
-
-    /*
-     * THE ONE PLACE ON THIS SITE WHERE A COLOUR IS THE CONTENT, AND THEREFORE THE ONE PLACE
-     * THAT MAY OPT OUT OF FORCED COLOURS.
-     *
-     * The mode replaces every author colour with a system one, which everywhere else on this
-     * site is right: a card's plate, a control's border and a bib's face are all chrome, and a
-     * reader who has asked for their own palette should get it. A swatch is not chrome. Its
-     * entire information is the value it is painted, so under the mode's substitution every
-     * one of them becomes one Canvas rectangle and the sheet says nothing at all — the same
-     * failure a colour picker has, which is the example the CSS Color Adjustment module itself
-     * gives for this property.
-     *
-     * THE NESTED SPECIMEN IS THE SAME CASE ONE STEP FURTHER, and it is the one element here
-     * that carries WORDS inside an opted-out box. That is deliberate and it is not a hole in
-     * the paired-foreground gate next door: the three tokens it draws ARE its whole content,
-     * and the ink those labels inherit is `--text` on this site's own ground and plate — the
-     * pair every other page is set in, and the one whose contrast the repository already
-     * measures. Opting the labels back in would give them a system foreground on an author
-     * background, which is the unpaired combination that gate exists to catch.
-     *
-     * SCOPED AS TIGHTLY AS THE SHARED RULE IN BasicLayout.astro IS, and by that block's own
-     * criterion: `forced-color-adjust: none` lets ALL author colour through on the element it
-     * names, so the level actually needed is "an element whose ink IS a background-color".
-     *
-     * THE NON-COLOUR CUE SURVIVES INTACT, which is the condition every source attaches to
-     * doing this: every swatch is named, in the hairline box beside it, in text the mode
-     * keeps. A reader who cannot use the colour still gets the whole list of tokens, both of
-     * each one's values, and their roles.
-     */
+    /* these show a colour, which is the one thing forced colours replace */
     @media (forced-colors: active) {
-        .design-swatch,
-        .design-ink,
-        .design-stack-ground,
-        .design-stack-plate {
+        .design-swatch, .ink, .ground, .worn, .stack, .stack-plate {
             forced-color-adjust: none;
         }
     }
 </style>
 
-<style is:global>
-    /*
-     * THE HALF THAT HAS TO BE GLOBAL, AND ONLY THAT HALF.
-     *
-     * The subject of these two selectors is `:root`, which is the layout's element rather than
-     * this component's, so Astro's scoping would attach this file's cid attribute to `<html>`
-     * and neither rule would ever match. ThemeSwitcher.astro carries the same note for the
-     * same reason, and it is the reason its sun-and-moon rules are global too.
-     *
-     * NOTHING ELSE ON THE SITE CAN BE REACHED BY THESE. `data-theme-example` is an attribute
-     * this page invents and no other element anywhere sets, so "global" here means the
-     * selector may start at the root, not that the rule has a wide blast radius. That is the
-     * narrowest form of the escape the layout's own forced-colours block argues for.
-     */
-    :root[data-theme="dark"] .design-theme-example[data-theme-example="light"] {
-        display: none;
+<script>
+    const lead = document.querySelector<HTMLElement>(".lead");
+    const bars = lead?.querySelector(".bars");
+    if (lead && bars && "IntersectionObserver" in window && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        lead.dataset.draw = "wait";
+        const seen = new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            lead.dataset.draw = "go";
+            seen.disconnect();
+        }, {threshold: 0.5});
+        seen.observe(bars);
     }
-
-    :root[data-theme="dark"] .design-theme-example[data-theme-example="dark"] {
-        display: inline-block;
-    }
-</style>
+</script>

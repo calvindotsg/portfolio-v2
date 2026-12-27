@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {describe, expect, it} from "vitest";
 
 import {NOT_WORN_YET, TOKEN_ROLES} from "../src/content/design";
-import {renderDesignDoc} from "../src/lib/design-doc";
+import {renderAgentBrief, renderDesignDoc} from "../src/lib/design-doc";
 import {PALETTE} from "../src/lib/palette";
 import {contrast, expandHex} from "./helpers/contrast";
 import {pageCss} from "./helpers/css";
@@ -147,14 +147,14 @@ describe("the palette read out of the block that declares it", () => {
      */
     it("reaches the full spec with every value, and the agent's document with none", () => {
         expect(PALETTE.length, "PALETTE is empty — this gate would assert nothing").toBeGreaterThan(10);
-        const full = renderDesignDoc("full");
+        const full = renderDesignDoc();
         expect(PALETTE.flatMap(({token, light, dark}) => [light, dark].map((v) => `${token} ${v}`))
             .filter((pair) => !full.includes(pair.split(" ")[1]!)),
             "the full rendering does not print these values, so DESIGN.md and /design.md describe "
             + "a palette a reader still cannot get a colour out of")
             .toEqual([]);
 
-        const agent = renderDesignDoc("agent");
+        const agent = renderAgentBrief();
         expect(PALETTE.flatMap(({light, dark}) => [light, dark]).filter((v) => agent.includes(v)),
             "the agent's document prints these values. It is inlined into a design agent's system "
             + "prompt with no room for them, and the stylesheet it is handed already carries both "

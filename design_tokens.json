@@ -25,6 +25,9 @@
     "light-track": "#E5E5E5",
     "light-run-track": "#C9D6EC",
     "light-swim-track": "#BDDCE1",
+    "light-patch-ground": "#0A0A0A",
+    "light-patch-ink": "#FFFFFF",
+    "light-patch-booked": "#0B0B0B52",
     "dark-background": "#111111",
     "dark-card-background": "#171717",
     "dark-card-border": "#2C2C2C",
@@ -47,9 +50,23 @@
     "dark-chart-swim": "#87F3F4",
     "dark-track": "#2C2C2C",
     "dark-run-track": "#26344A",
-    "dark-swim-track": "#133B3B"
+    "dark-swim-track": "#133B3B",
+    "dark-patch-ground": "#0A0A0A",
+    "dark-patch-ink": "#FFFFFF",
+    "dark-patch-booked": "#FAFAFA52"
   },
   "components": {
+    "finisher-patch": {
+      "backgroundColor": "{colors.light-patch-ground}",
+      "textColor": "{colors.light-patch-ink}",
+      "rounded": "3px",
+      "padding": "1rem"
+    },
+    "bib-booked": {
+      "textColor": "{colors.light-text}",
+      "backgroundColor": "{colors.light-background}",
+      "rounded": "2px"
+    },
     "control-cta": {
       "backgroundColor": "{colors.light-background}",
       "textColor": "{colors.light-text}",
@@ -134,7 +151,7 @@
     },
     {
       "section": "rounded",
-      "reason": "One radius, worn by the controls, and one two-pixel corner that is a bib's mark rather than a measurement. Neither is a scale."
+      "reason": "One radius, worn by the cards, and one two-pixel corner that is a bib's mark rather than a measurement. Neither is a scale."
     }
   ]
 }

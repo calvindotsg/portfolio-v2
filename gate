@@ -168,7 +168,7 @@ fi
 A11Y_ONLY="axe,keyboard,alt,title,h1,main"
 # slop_lint's contract: exit 0 and its own summary line with 0 block, so a lint that exits 0 early does not pass.
 design_lint() { local out rc
-  out="$("$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md dist 2>&1)"; rc=$?
+  out="$("$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md design-lint.md dist 2>&1)"; rc=$?
   echo "$out" | grep -Ev '^(S(07|19|20) warn|waived) '
   echo "$out" | awk '$2 == "warn" && $1 ~ /^S[0-9]+$/ { w[$1]++ } $1 == "waived" { v[$2]++ }
     END { for (k in w) ws = ws (ws ? ", " : "") k " x" w[k]; for (k in v) vs = vs (vs ? ", " : "") k " x" v[k]

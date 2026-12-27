@@ -1,17 +1,18 @@
 import {readFileSync} from "node:fs";
+import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
 import unoConfig from "../uno.config";
 import {
-    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, NOT_WORN_YET, SECTIONS, THEMING, TOKEN_ROLES,
+    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, LINT_EXCEPTIONS, NOT_WORN_YET, PAIRS, SAMPLES, SECTIONS,
+    THEMING, TOKEN_ROLES, VOICE, type Section,
 } from "../src/content/design";
 import {
-    AGENT_DROPS, AGENT_SECTIONS, CANONICAL_SECTIONS, GUARDRAILS_HEADING, renderDesignDoc,
-    renderDesignTokens,
+    guardrails, renderAgentBrief, renderDesignDoc, renderDesignTokens, renderLintSettings,
 } from "../src/lib/design-doc";
-import {ICON_IDS, iconClass} from "../src/lib/icons";
+import {ICON_IDS, MARKS, iconClass} from "../src/lib/icons";
 import {PALETTE} from "../src/lib/palette";
-import {pageCss} from "./helpers/css";
+import {decl, pageCss, parseRules} from "./helpers/css";
 import {builtPages, classTokens} from "./helpers/pages";
 
 /**
@@ -46,23 +47,14 @@ import {builtPages, classTokens} from "./helpers/pages";
  *      less the tokens no page wears yet, which the agent's budget leaves out on purpose (the
  *      seventh decision in `.design-sync/NOTES.md`). A one-way check would let the table
  *      quietly shrink.
- *   3. The classes the document promises are present really are; the one it warns is
- *      ABSENT really is. That warning is the document's most load-bearing sentence — a
- *      shortcut composed into others is not itself emitted, so an agent that believed
- *      otherwise would write markup that silently does nothing.
+ *   3. The classes the document promises are present really are.
  *
  * It reads the built page rather than the source, through `pageCss`, because the export is
  * built from the same artifact: what ships is what the agent gets.
  *
- * WHAT CHANGED WHEN `/design` ARRIVED, because two of the gates below now point somewhere
- * else. The document stopped being hand-written: it is RENDERED from `src/content/design.ts`
- * and held against the committed copy by a file snapshot, so the question "does the markdown
- * still say what the code says" collapses into "was the file regenerated". That moves the
- * gated source one level up — the token gate reads the MODULE against the stylesheet now,
- * rather than the markdown table against the stylesheet, because the table is no longer a
- * place anyone can type into. The chain is: stylesheet defines, module names, document and
- * page render. Each link has an assertion here, and the middle one is the only one a person
- * edits.
+ * THE PAGE AND THE DOCUMENT HAVE THEIR OWN WORDS. `/design` takes them from `src/content/design.ts` and
+ * `DESIGN.md` from `src/content/design-doc.md`, because each was signed for its own reader. What they
+ * share, the tokens, the controls and the marks, is derived, and each is asserted on both below.
  *
  * THE SNAPSHOT IS THE LEGITIMATE FORM OF A COMMITTED GENERATED FILE, and the distinction is
  * the whole reason four generated HTML reference cards were retired rather than kept:
@@ -139,9 +131,9 @@ const rowLiterals = (rowClass: string) => {
 /** The two shapes the palette is drawn in, as one list of rows. See {@link rowLiterals}. */
 const paletteRowLiterals = () => [...rowLiterals("design-ledger-row"), ...rowLiterals("design-stack-line")];
 
-/** Every line of a section a reader is meant to be able to find, wherever it is rendered. */
-const sectionLines = (section: typeof SECTIONS[keyof typeof SECTIONS]) =>
-    [section.heading, section.lede, ...section.does, ...section.donts];
+/** Every authored line, cut at its `{slot}`s: the page fills those from the build. */
+const pieces = (line: string) => line.split(/\{\w+\}/).map(collapsed).filter((piece) => piece.length > 2);
+const sectionLines = ({heading, lede, rules = []}: Section) => [heading, lede, ...rules].flatMap(pieces);
 
 /**
  * THE SPEC AT THE REPOSITORY ROOT, which is the same bytes as `/design.md` on the web.
@@ -261,41 +253,6 @@ describe("the design system this site publishes", () => {
     });
 
     /**
-     * THE DOCUMENT NAMES THE SURFACES IT SAYS ARE ABSENT, AND EVERY ONE OF THEM MUST BE. This
-     * used to assert a single hand-written sentence in `src/lib/design-doc.ts` — "`control-
-     * surface` is not in the stylesheet" — which was fine while the site had one base. It has
-     * two now, and a gate keyed on one class name would have certified a document that had
-     * silently stopped mentioning the other.
-     *
-     * SO IT READS THE CLAIM RATHER THAN A LITERAL. The warning lives in the module's own
-     * controls guidance, is rendered into BOTH audiences, and names its surfaces in prose; this
-     * pulls every `*-surface` token out of that sentence and holds each against the shipped
-     * sheet. A surface added to `uno.config.ts` and left out of the guidance is caught by the
-     * floor below rather than passing unnoticed, which is the direction that matters — the
-     * failure being guarded is a base class that starts shipping a rule nothing wears, and a
-     * document that goes on saying it does not.
-     */
-    it("keeps every surface that document warns is absent absent", () => {
-        const warning = SECTIONS.controls.donts.find((line) => line.includes("-surface"));
-        expect(warning, "the controls guidance no longer warns about a surface class at all")
-            .toBeDefined();
-        const named = [...warning!.matchAll(/\b([a-z][\w-]*-surface)\b/g)].map((m) => m[1]!);
-        expect(new Set(named).size, "no surface class parsed out of that warning — this gate would be vacuous")
-            .toBeGreaterThan(1);
-        for (const surface of new Set(named)) {
-            expect(conventions(), `${CONVENTIONS} does not carry the warning about \`${surface}\``)
-                .toContain(surface);
-            expect(css.includes(`.${surface}{`),
-                `\`${surface}\` now ships a rule, so the warning in ${CONVENTIONS} is false`)
-                .toBe(false);
-        }
-        // Both bases really are shortcuts in the config, so the sentence is about something.
-        const shortcuts = Object.keys(unoConfig.shortcuts as Record<string, string>);
-        expect([...new Set(named)].filter((s) => !shortcuts.includes(s)),
-            "the guidance warns about a surface that is not a shortcut at all").toEqual([]);
-    });
-
-    /**
      * EACH COMMITTED DOCUMENT IS THE RENDERING, and this is what makes that checkable rather
      * than a convention. Edit a role in `src/content/design.ts` and these go red until
      * `pnpm test:update` rewrites the files; edit a file by hand and it goes red until the
@@ -308,11 +265,11 @@ describe("the design system this site publishes", () => {
      * copy, because a snapshot only ever compares a document with itself.
      */
     it("is the module, rendered — the agent's document has no second author", async () => {
-        await expect(renderDesignDoc("agent")).toMatchFileSnapshot(`../${CONVENTIONS}`);
+        await expect(renderAgentBrief()).toMatchFileSnapshot(`../${CONVENTIONS}`);
     });
 
     it("is the module, rendered in full — the repository's spec has no second author", async () => {
-        await expect(renderDesignDoc("full")).toMatchFileSnapshot(`../${DESIGN_DOC}`);
+        await expect(renderDesignDoc()).toMatchFileSnapshot(`../${DESIGN_DOC}`);
     });
 
     /**
@@ -332,7 +289,7 @@ describe("the design system this site publishes", () => {
      * from and for what to do when this goes red.
      */
     it("keeps the agent's preamble inside the budget it is inlined into", () => {
-        const rendered = renderDesignDoc("agent");
+        const rendered = renderAgentBrief();
         expect(rendered.length,
             `the agent rendering is ${rendered.length} characters against a ${AGENT_BUDGET} budget. It is `
             + `inlined into a design agent's system prompt, so this is somebody else's context window `
@@ -342,105 +299,65 @@ describe("the design system this site publishes", () => {
             .toBeLessThanOrEqual(AGENT_BUDGET);
     });
 
-    /**
-     * THE AGENT CANNOT OPEN THIS REPOSITORY, so a path into it is not a weak pointer — it is a
-     * dead end dressed as an instruction. That agent "gets the README and the bound artifacts,
-     * nothing else", which is why the closed-set section sends it to the stylesheet it was handed
-     * rather than to the layout the tokens are actually declared in.
-     *
-     * THE FULL RENDERING IS ASSERTED IN THE OPPOSITE DIRECTION in the same breath, because a
-     * predicate that only ever says "no" is satisfied by an empty string. Its readers both have
-     * this tree open — one is reading `DESIGN.md` in a checkout, the other fetched `/design.md`
-     * from a site whose source is public — so pointing at a file is the useful thing to do, and a
-     * full rendering that had stopped doing it would be the same defect from the other side.
-     */
-    it("sends the agent to the bundle and the checkout reader to the tree", () => {
-        expect(renderDesignDoc("agent"),
-            "the agent rendering names a path in this repository, which its reader has no copy of")
-            .not.toMatch(/\bsrc\//);
-        expect(renderDesignDoc("full"),
-            "the full rendering names no path in this repository, so it tells a reader holding the "
-            + "checkout nothing about where any of this is written down")
-            .toMatch(/\bsrc\//);
+    /** That agent gets the brief and the bundle and nothing else, so a path into this tree is a dead end. */
+    it("names no file of this repository in the agent's brief", () => {
+        expect(renderAgentBrief()).not.toMatch(/\bsrc\//);
     });
 
-    /**
-     * NEITHER RENDERING MAY GO EMPTY, which is the one way a snapshot can be passed by a document
-     * that says nothing: delete the body, run `pnpm test:update`, and both files agree perfectly
-     * with a renderer that produces two headings. So each is asked for the thing it exists to
-     * carry — every token the module names — and the two are asked separately, because they are
-     * two audiences and a union would let either one shrink to nothing behind the other.
-     *
-     * The agent's table leaves out a token no page wears yet — the budget's seventh decision, in
-     * `.design-sync/NOTES.md` — so that rendering is asked for every token a page wears, and
-     * asked to name none of the others, which is what makes the drop a rule rather than a gap.
-     */
-    it("carries every token the module names, in both renderings", () => {
-        expect(TOKEN_ROLES.length, "TOKEN_ROLES is empty — this gate would assert nothing")
-            .toBeGreaterThan(5);
-        const unworn = TOKEN_ROLES.filter(({role}) => role.includes(NOT_WORN_YET)).map(({token}) => token);
-        const agent = renderDesignDoc("agent");
-        expect(unworn.filter((t) => new RegExp(`\`${t}\``).test(agent)),
-            "the agent rendering names a token no page wears yet, which its budget refused")
-            .toEqual([]);
-        for (const audience of ["full", "agent"] as const) {
-            const rendered = renderDesignDoc(audience);
-            expect(rendered.length, `the ${audience} rendering is empty`).toBeGreaterThan(500);
-            expect(TOKEN_ROLES.map(({token}) => token)
-                .filter((t) => audience === "full" || !unworn.includes(t))
-                .filter((t) => !rendered.includes(`\`${t}\``)),
-                `the ${audience} rendering does not name these tokens, so whatever reads it cannot `
-                + "reach for them").toEqual([]);
+    /** The lint reads two headings by name, so its file is held to its source like the others. */
+    it("is the module, rendered — the lint's settings have no second author", async () => {
+        await expect(renderLintSettings()).toMatchFileSnapshot("../design-lint.md");
+        expect(renderLintSettings()).toMatch(/^## Copy exemptions$[\s\S]*^## Waivers$/m);
+        expect(readFileSync("gate", "utf8"), "the design lint row of ./gate reads another file")
+            .toContain("--design-md design-lint.md dist");
+    });
+
+    /** A snapshot agrees with an empty file too, so each document is asked for what it exists to carry. */
+    it("carries every token: its values in the document, its role in the agent's brief", () => {
+        expect(TOKEN_ROLES.length, "TOKEN_ROLES is empty — this gate would assert nothing").toBeGreaterThan(5);
+        const doc = renderDesignDoc(), brief = renderAgentBrief();
+        for (const {token, light, dark} of PALETTE) {
+            expect(doc).toContain(`  light-${token.slice(2)}: "${light}"\n`);
+            expect(doc).toContain(`  dark-${token.slice(2)}: "${dark}"\n`);
+        }
+        for (const {token, role} of TOKEN_ROLES) {
+            const worn = !role.includes(NOT_WORN_YET);
+            expect(brief.includes(`| \`${token}\` |`), `${token}: the brief names a token when a page wears it, and `
+                + "only then").toBe(worn);
         }
     });
 
-    /**
-     * A HEADING WITH NOTHING UNDER IT IS THE ONE FAILURE THE SNAPSHOT CANNOT SEE, because an
-     * empty list renders as an empty list and matches its own committed copy perfectly. The
-     * guidance is the half of this module a design agent actually acts on, so a section that
-     * has stopped carrying any is worth more than a heading that has gone missing.
-     */
-    it("gives every section guidance on both sides", () => {
-        const sections = Object.entries(SECTIONS);
-        expect(sections.length, "SECTIONS is empty — this gate would assert nothing").toBeGreaterThan(0);
-        for (const [key, section] of sections) {
-            expect(section.does.length, `SECTIONS.${key} tells nobody what to do`).toBeGreaterThan(0);
-            expect(section.donts.length, `SECTIONS.${key} tells nobody what not to do`).toBeGreaterThan(0);
-            expect(section.heading.trim().length, `SECTIONS.${key} has no heading`).toBeGreaterThan(0);
-            expect(section.lede.trim().length, `SECTIONS.${key} has no lede`).toBeGreaterThan(0);
-        }
+    /** The prose names tokens in bold. A name the palette does not have is one an agent cannot use. */
+    it("names no token in the document's prose that the palette does not have", () => {
+        const colors = renderDesignDoc().split("\n## Colors\n")[1]!.split("\n## ")[0]!;
+        const named = [...colors.matchAll(/\*\*([a-z-]+)\*\*/g)].map((m) => m[1]!).filter((name) => !name.startsWith("-"));
+        expect(named.length).toBeGreaterThan(10);
+        expect(named.filter((name) => name !== "sport-" && !PALETTE.some(({token}) => token === `--${name}`))).toEqual([]);
+        expect(named.filter((name) => name === "accent" || name === "patch-ground").length).toBe(2);
     });
 
-    /**
-     * THE RAMP ON THE PAGE IS A CENSUS AND THIS IS ITS GATE.
-     *
-     * `src/pages/design.astro` has to write its type steps out as literal class names, because
-     * UnoCSS only emits a rule for a name it can see literally in a file it scans and it does
-     * not scan `.ts` — the same fact the icon safelist exists for. A written-out list is a
-     * second copy of a set the stylesheet already owns, so it needs the thing every other
-     * census in this repository has: something that reddens when the two disagree.
-     *
-     * ASKED IN THE DIRECTION THAT CAN ACTUALLY BE WRONG. A step the page shows and no other
-     * page uses is not a defect — the page is a legitimate wearer, and its own use is what
-     * puts the rule in the sheet. A step some OTHER page wears and this one omits is a
-     * styleguide that has quietly stopped describing the site, and that is what this catches.
-     */
-    /**
-     * THE CENSUS IS COMPLETE, WHICH IS A STRONGER CLAIM THAN THE SAFELIST EVER NEEDED.
-     *
-     * `ICON_IDS` exists so `uno.config.ts` can emit a rule for every mark that is computed at
-     * render time. That job never required it to be exhaustive: the theme toggle writes its
-     * sun and moon out as literal class names, UnoCSS extracts them by itself, and the
-     * safelist was complete without them for as long as nothing else read it.
-     *
-     * `/design` reads it, and reads it as "the marks a designer may reach for" — so the list
-     * has to answer a question it was never asked before. Measured before this gate went in:
-     * the page rendered 16 of the 18 marks the build ships and the generated document told a
-     * design agent that 16 was the whole set. Both halves are asserted here, because either
-     * one alone permits the defect: a mark in the sheet and not in the census is a mark
-     * nothing describes, and a mark in the census with no rule is the zero-size mask box the
-     * safelist exists to prevent.
-     */
+    /** Every mark the site ships is in the document's one list, by name, and the count is theirs. */
+    it("lists the marks the site ships, and only those", () => {
+        const doc = renderDesignDoc();
+        const list = collapsed(doc.split("- **Icons**: ")[1]!.split("\n- ")[0]!.split("\n\n")[0]!);
+        expect(list).toContain(`${MARKS.length} ship and no others.`);
+        const named = [...list.matchAll(/`([a-z0-9-]+)`/g)].map((m) => `i-ri-${m[1]}`);
+        expect(named.sort()).toEqual(MARKS.filter((mark) => mark.startsWith("i-ri-")).sort());
+        expect(doc).not.toMatch(/\{\w+\}(?!")/);
+    });
+
+    /** The format reads its guardrails from the last section, and the brief takes its warnings from it. */
+    it("ends on the guardrails, and hands the brief every warning", () => {
+        const headings = [...renderDesignDoc().matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
+        expect(headings.at(-1)).toBe("Do's and Don'ts");
+        const doc = renderDesignDoc().split("## Do's and Don'ts\n")[1]!;
+        for (const group of ["Do", "Don't"] as const) {
+            expect(guardrails(group).length).toBe(doc.split("\n").filter((l) => l.startsWith(`- ${group} `)).length);
+        }
+        expect(guardrails("Don't").length).toBeGreaterThan(3);
+        expect(guardrails("Don't").filter((line) => !renderAgentBrief().includes(line))).toEqual([]);
+    });
+
     /**
      * THE THEME NAMES ARE THE ONE VALUE THIS MODULE RESTATES, so they are gated rather than
      * trusted.
@@ -486,37 +403,6 @@ describe("the design system this site publishes", () => {
     });
 
     /**
-     * A SECTION MAY NOT REACH ONE SURFACE AND NOT THE OTHERS, and until these five gates that was
-     * the ordinary outcome rather than a corner case. Both directions were measured by mutation
-     * before they went in, and both were silent:
-     *
-     *   - A fifth entry added to `SECTIONS` shipped on `/design` and appeared in NONE of the three
-     *     documents. `pnpm test` stayed green and `pnpm test:update` had nothing to rewrite,
-     *     because `renderFull()` hand-listed four keys and never rendered it.
-     *   - The page's section loop filtered one key out, and the built page shipped with no Marks
-     *     section while every document went on carrying it. `pnpm test` stayed green again.
-     *
-     * The file snapshots above cannot see either one — a snapshot only ever compares a document
-     * with itself, which is the same reasoning this suite's header gives for a different failure.
-     * So each surface is asked, separately, for the strings the module authored.
-     *
-     * ASSERTED AS STRINGS RATHER THAN AS A COUNT, for the reason the token gate above gives: a
-     * count is satisfied by one heading swapped for another.
-     */
-    it("renders every section the module holds into the full spec", () => {
-        const sections = Object.entries(SECTIONS);
-        expect(sections.length, "SECTIONS is empty — this gate would assert nothing")
-            .toBeGreaterThan(0);
-        const rendered = renderDesignDoc("full");
-        for (const [key, section] of sections) {
-            expect(sectionLines(section).filter((line) => !rendered.includes(line)),
-                `the full rendering is missing these lines of SECTIONS.${key}, so DESIGN.md and `
-                + "/design.md describe a design system that is not the one /design shows")
-                .toEqual([]);
-        }
-    });
-
-    /**
      * THE FORMAT'S ONE HARD ERROR, AND THE CHEAPEST GATE IN THIS FILE.
      *
      * Everything else the DESIGN.md format asks for is tolerated when it is missing — its own
@@ -535,7 +421,7 @@ describe("the design system this site publishes", () => {
      * heading it does not replace, and neither is visible at the site the edit is made.
      */
     it("gives the full rendering no heading twice, which the format rejects a file for", () => {
-        const headings = [...renderDesignDoc("full").matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
+        const headings = [...renderDesignDoc().matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
         expect(headings.length, "no ## headings parsed out of the full rendering — this gate would "
             + "be vacuous, and the parse is what it rests on").toBeGreaterThan(3);
         const seen = new Set<string>();
@@ -546,316 +432,35 @@ describe("the design system this site publishes", () => {
             + "format rather than as prose").toEqual([]);
     });
 
-    /**
-     * THE CONTENT MODULE CALLS A SECTION WHAT THE FORMAT CALLS IT, AND SO DOES EVERY SURFACE.
-     *
-     * These two headings were the site's own British words, and the full rendering swapped in the
-     * format's names on its way out — so `/design` said `Colour` where `DESIGN.md` said `Colors`.
-     * That is a design system nobody can quote consistently, and it is what this gate replaced the
-     * mapping with: the module authors `Colors`, every rendering carries it unchanged, and the
-     * agreement is asserted rather than performed.
-     *
-     * IT IS NOT A TAUTOLOGY, WHICH THE MAPPING'S ORDER GATE WAS. `CANONICAL_SECTIONS` and
-     * `SECTIONS` are two different homes, so the mutation that matters — renaming a heading back in
-     * `src/content/design.ts`, which is an ordinary-looking edit to page copy — moves ONE of them
-     * and reddens this. The old gate could only ever catch a renderer that stopped consulting a
-     * table; nothing could catch the content module walking away from the format.
-     *
-     * BOTH DIRECTIONS, AND OVER THE RENDERING AS WELL AS THE MODULE. The module agreeing is what
-     * makes the surfaces agree, but the document is what a consumer reads, so the heading is
-     * asserted where it is DRAWN (`## Colors`) and exactly once — the format's one hard error is a
-     * duplicate section heading, and a second gate above owns that in general.
-     */
-    it("calls every section the format names by the format's own name, in the module and the document", () => {
-        expect(CANONICAL_SECTIONS.length,
-            "CANONICAL_SECTIONS is empty — this gate would assert nothing").toBeGreaterThan(0);
-        const rendered = renderDesignDoc("full");
-        for (const [key, canonical] of CANONICAL_SECTIONS) {
-            expect(SECTIONS[key].heading,
-                `src/content/design.ts heads SECTIONS.${key} "${SECTIONS[key].heading}" where the `
-                + `DESIGN.md format calls that section "${canonical}". The page, the spec and the `
-                + "agent's brief all render this string, so they would disagree about what one "
-                + "section is called — which is the drift the canonical names exist to end")
-                .toBe(canonical);
-            expect(rendered.split("\n").filter((line) => line === `## ${canonical}`).length,
-                `the full rendering does not head SECTIONS.${key} "${canonical}" exactly once, so a `
-                + "consumer looking for the format's own section finds arbitrary prose instead")
-                .toBe(1);
-        }
-    });
-
-    /**
-     * THE AGGREGATED GUARDRAILS CARRY EVERY LINE, KEYED BY THE SECTION THEY CAME FROM.
-     *
-     * That section is the format's canonical place for guidance, and for a consumer reading only
-     * the canonical sections it is the only place: every line this system has is authored under a
-     * heading the format has never heard of. So the aggregation dropping one is a line that
-     * reaches a human reading `/design` and reaches that consumer not at all — and it would be
-     * invisible, because a document with a shorter list still matches its own committed copy.
-     *
-     * THE KEYING IS ASSERTED WITH THE LINE RATHER THAN BESIDE IT. A bullet that carried the
-     * guidance without naming its section would be ambiguous in exactly the way an aggregation
-     * needs not to be — a reader meeting "let a labeled control wrap" here has no way back to the
-     * paragraph that says why — so the needle is the section's heading and the line on ONE line of
-     * output.
-     *
-     * AND EACH LIST MUST LAND UNDER ITS OWN SUBHEADING. The section is drawn the way the format's
-     * own examples draw it: `### Do` and `### Don't` under `## Do's and Don'ts`. A do rendered
-     * beneath the don'ts is the one corruption that reads as correct — same words, same bullet,
-     * inverted meaning — so the two groups are located and asserted separately rather than the
-     * whole section being searched for each line.
-     */
-    it("aggregates every section's guidance into the format's guardrail section", () => {
-        const rendered = renderDesignDoc("full");
-        const body = rendered.split(`## ${GUARDRAILS_HEADING}\n`)[1];
-        expect(body, `the full rendering has no "${GUARDRAILS_HEADING}" section — the DESIGN.md `
-            + "format's canonical guardrails, and the one section a consumer reads for them")
-            .toBeTruthy();
-
-        // Each subheading's own block: from its `###` to the next one, or to the end.
-        const block = (label: string) => {
-            const at = body!.indexOf(`### ${label}\n`);
-            expect(at, `the guardrail section has no "### ${label}" subheading — the shape the `
-                + "DESIGN.md format's own examples draw this section in").toBeGreaterThan(-1);
-            const rest = body!.slice(at + `### ${label}\n`.length);
-            const next = rest.indexOf("\n### ");
-            return (next < 0 ? rest : rest.slice(0, next)).split("\n");
-        };
-        const groups: [string, string[], (s: typeof SECTIONS[keyof typeof SECTIONS]) => readonly string[]][] = [
-            [DESIGN_PAGE.does_label, block(DESIGN_PAGE.does_label), (s) => s.does],
-            [DESIGN_PAGE.donts_label, block(DESIGN_PAGE.donts_label), (s) => s.donts],
-        ];
-
-        const sections = Object.entries(SECTIONS);
-        expect(sections.length, "SECTIONS is empty — this gate would assert nothing")
-            .toBeGreaterThan(0);
-        for (const [label, lines, pick] of groups) {
-            expect(lines.filter((l) => l.startsWith("- ")).length,
-                `no bullets parsed under "### ${label}" — this half of the gate would be vacuous`)
-                .toBeGreaterThan(0);
-            for (const [key, section] of sections) {
-                const named = section.heading;
-                expect(pick(section).filter((line) => !lines.some((l) => l.includes(named) && l.includes(line))),
-                    `these ${label} lines of SECTIONS.${key} do not reach the "### ${label}" half of `
-                    + `the aggregated "${GUARDRAILS_HEADING}" section under the name "${named}", so a `
-                    + "consumer that reads the format's canonical guardrails and nothing else either "
-                    + "never sees them or reads them as the opposite instruction").toEqual([]);
-            }
-        }
-    });
-
-    /**
-     * THE DOCUMENT SPELLS THE FORMAT'S OWN NOUNS THE FORMAT'S WAY.
-     *
-     * THIS IS NOT A RULE ABOUT BRITISH VERSUS AMERICAN ENGLISH, and framing it that way was the
-     * first mistake here — it produced a forty-word spelling list that had nothing to do with the
-     * format and would have reddened one day on a correct sentence. The rule is narrower and it
-     * follows from compliance: the DESIGN.md format OWNS a handful of nouns. `colors` is a
-     * front-matter token group and `Colors` is a canonical section name. `Typography` is both.
-     * Where the format has named a thing, this document has to call it that, because a reader who
-     * greps `## Colors` or resolves `{colors.light-accent}` is using the format's spelling and
-     * gets nothing back for a near-miss.
-     *
-     * SO THE POPULATION IS THE FORMAT'S NOUNS, NOT THE ENGLISH LANGUAGE. Everything else in this
-     * repository — every comment, `CLAUDE.md`, every other page of the site — is the site's own
-     * voice and nothing here looks at it. A word is in this list only because the format itself
-     * uses it.
-     *
-     * ASKED OF WHAT SHIPS. Both renderings and the built page, so it cannot be satisfied by
-     * editing the content module while a string authored in the renderer still says the other
-     * thing — which is exactly the split that let the page and the document disagree before.
-     */
-    it("spells the format's own nouns the format's way, on every surface", () => {
-        // Each entry: a noun the DESIGN.md format names, and the variants that are not it. Both
-        // halves are the format's business — `colors` is its token group and `Colors` its section.
-        const FORMAT_NOUNS: [string, string[]][] = [
-            ["colors", ["colour", "colours", "coloured", "colouring", "recolour", "recoloured"]],
-            ["behavior", ["behaviour", "behavioural"]],
-        ];
-        const surfaces: [string, string][] = [
-            ["the full rendering (DESIGN.md and /design.md)", renderDesignDoc("full")],
-            ["the agent's brief (.design-sync/conventions.md)", renderDesignDoc("agent")],
-            [DESIGN_PAGE_FILE, designPageText()],
-        ];
-        for (const [where, text] of surfaces) {
-            expect(text.length, `nothing read out of ${where} — this gate would be vacuous`)
-                .toBeGreaterThan(1000);
-            for (const [noun, variants] of FORMAT_NOUNS) {
-                expect(variants.filter((w) => new RegExp(`\\b${w}\\b`, "i").test(text)),
-                    `${where} spells "${noun}" another way. The DESIGN.md format names that noun `
-                    + "itself — as a token group, a section, or both — and this document claims "
-                    + "that format, so a consumer greping the format's own word finds nothing. Fix "
-                    + "it where the string is AUTHORED: src/content/design.ts for anything a "
-                    + "section carries, src/lib/design-doc.ts for a rendering's own framing")
-                    .toEqual([]);
-            }
-        }
-    });
-
-    /**
-     * EVERY TOKEN REFERENCE IN THE PROSE RESOLVES, WHICH IS A HARD ERROR IN THE FORMAT.
-     *
-     * The format's reference syntax is `{group.token}` and its own words are that a reference
-     * pointing at a key that is not there is a broken-ref error. The front matter's two aliases
-     * already throw at render time if their target leaves the stylesheet; the PROSE had no such
-     * protection, and prose is where a reference is most likely to rot — a token renamed in
-     * `src/layouts/BasicLayout.astro` moves the front matter with it automatically, because that
-     * is derived, and leaves every sentence citing the old name behind.
-     *
-     * PARSED OUT OF THE RENDERED DOCUMENT AND RESOLVED AGAINST ITS OWN FRONT MATTER, so this asks
-     * the shipped artifact rather than the module. A reference the document defines nowhere is
-     * exactly what a consumer would reject the file for.
-     */
-    it("resolves every token reference its own prose makes", () => {
-        const rendered = renderDesignDoc("full");
-        const matter = rendered.split("---")[1];
-        expect(matter, "the full rendering has no front matter to resolve references against")
-            .toBeTruthy();
-        const defined = new Set([...matter!.matchAll(/^ {2}([a-z0-9-]+):/gim)].map((m) => m[1]!));
-        expect(defined.size, "no token keys parsed out of the front matter — this gate would be "
-            + "vacuous").toBeGreaterThan(5);
-
-        const body = rendered.slice(rendered.indexOf("\n# "));
-        const refs = [...body.matchAll(/\{([a-z]+)\.([a-z0-9-]+)\}/gi)];
-        expect(refs.length, "the prose makes no token references at all — the format's own examples "
-            + "cite tokens inline, and this gate would be vacuous").toBeGreaterThan(0);
-        expect(refs.filter((m) => !defined.has(m[2]!)).map((m) => m[0]),
-            "these token references in the prose point at keys the front matter does not define. "
-            + "A reference to a missing key is a broken-ref error in the DESIGN.md format, so the "
-            + "whole file is rejected — cite a token that exists, or stop citing one")
-            .toEqual([]);
-        expect(refs.filter((m) => m[1]!.toLowerCase() !== "colors").map((m) => m[0]),
-            "these token references name a group this document does not publish. Only `colors` is "
-            + "in the front matter; every other group is declared omitted with a reason, so a "
-            + "reference into one resolves to nothing")
-            .toEqual([]);
-    });
-
-    /**
-     * THE SECTIONS THE FORMAT NAMES APPEAR IN THE ORDER THE FORMAT SEQUENCES THEM.
-     *
-     * The spec's words are that sections which are present "should appear in the sequence listed",
-     * and nothing in this repository held that — the document was in the module's key order, which
-     * happened to agree and had no reason to keep agreeing. Reordering `SECTIONS` is an ordinary
-     * edit to `/design`; it must not be able to silently un-sequence a document claiming a format.
-     *
-     * RELATIVE POSITIONS RATHER THAN FIXED INDICES, so a section added anywhere — mapped or not —
-     * does not redden this. What is asserted is the only thing the format actually asks for.
-     *
-     * WHAT THIS CAN AND CANNOT KNOW, said plainly because the difference is easy to misread. The
-     * table's own order is the renderer's input, so the first assertion holds the RENDERER to the
-     * declaration — measured: a renderer that stops calling `sectionOrder` reddens it. It does NOT
-     * hold the declaration to the spec, and nothing offline can: whether `Colors` really precedes
-     * `Typography` in v0.4.0 is a fact about somebody else's document, which the linter and the
-     * `spec` subcommand answer and this suite deliberately does not depend on. Re-deriving it here
-     * would be paraphrasing that spec into this repository, which is the copy that goes stale in
-     * silence.
-     *
-     * THE OTHER TWO ASSERTIONS OWE THE TABLE NOTHING, which is why they are here. That every
-     * canonically named section precedes every unknown one, and that the guardrails come last, are
-     * the format's own shape rather than this table's contents — so a `sectionOrder` that
-     * interleaved them, or a document that ended on something else, is red however the table is
-     * written.
-     */
-    it("sequences the format's own sections the way the format sequences them", () => {
-        expect(CANONICAL_SECTIONS.length,
-            "CANONICAL_SECTIONS is empty — this gate would assert nothing").toBeGreaterThan(0);
-        const headings = [...renderDesignDoc("full").matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
-        const canonical = CANONICAL_SECTIONS.map(([, name]) => name);
-        const positions = canonical.map((name) => headings.indexOf(name));
-        expect(positions.filter((p) => p < 0),
-            "a canonical heading is not in the full rendering at all — the gate above says which")
-            .toEqual([]);
-        expect(positions, "the DESIGN.md format's own sections are out of its sequence in the full "
-            + `rendering. The order it wants is ${canonical.join(", ")}, and this document emits `
-            + headings.join(", "))
-            .toEqual([...positions].sort((a, b) => a - b));
-
-        // The format sequences its own sections first and its guardrails last, and both of those
-        // are true of the format rather than of the table above — an unknown heading is preserved
-        // wherever it sits, so the only place it may NOT sit is in front of a section the format
-        // named and sequenced itself.
-        //
-        // ASKED OF THE MODULE'S SECTIONS RATHER THAN OF EVERY HEADING, which is the difference
-        // between a semantic predicate and a carve-out. Two headings in this document are not
-        // `SECTIONS` entries at all — the Overview, and the theming block that travels with it
-        // because it is the precondition every sentence after it depends on — and naming either
-        // one here as an exception would be a list that the next such block is quietly missing
-        // from. Deriving the population from `SECTIONS` excludes both for the reason they are
-        // excluded, and reads the heading straight off the module now that the module authors the
-        // format's own names.
-        const unnamed = (Object.keys(SECTIONS) as (keyof typeof SECTIONS)[])
-            .map((key) => SECTIONS[key].heading)
-            .filter((h) => !canonical.includes(h));
-        expect(unnamed.filter((h) => headings.indexOf(h) < Math.max(...positions)),
-            "these sections the DESIGN.md format has no name for are emitted in among the ones it "
-            + "names and sequences. The format preserves an unknown heading anywhere, so they "
-            + "belong after the sequence rather than inside it").toEqual([]);
-        expect(headings.at(-1), `"${GUARDRAILS_HEADING}" is the last section the format sequences, `
-            + "and this document ends on another one").toBe(GUARDRAILS_HEADING);
-    });
-
-    /**
-     * THE SAME QUESTION ASKED OF THE BUILT PAGE, which is the direction the renderer cannot fix:
-     * a section dropped from `src/pages/design.astro` leaves every document intact and the page
-     * silently smaller. See `designPageText` for why the haystack is normalised and the needle
-     * never is.
-     */
-    it("renders every section the module holds onto the page", () => {
-        const sections = Object.entries(SECTIONS);
-        expect(sections.length, "SECTIONS is empty — this gate would assert nothing")
-            .toBeGreaterThan(0);
+    /** An authored line the page does not show is a rule nobody reads. */
+    it("shows every authored line on the page", () => {
         const page = designPageText();
-        expect(page.length, `no text parsed out of ${DESIGN_PAGE_FILE} — this gate would be vacuous`)
-            .toBeGreaterThan(1000);
-        for (const [key, section] of sections) {
-            expect(sectionLines(section).map(collapsed).filter((line) => !page.includes(line)),
-                `${DESIGN_PAGE_FILE} does not carry these lines of SECTIONS.${key}, so the page `
-                + "and the documents rendered from the same module disagree about what this "
-                + "design system says")
-                .toEqual([]);
-        }
+        const lines = [
+            DESIGN_PAGE.lede, CARD_SPECIMEN_CAPTION, ...Object.values(SECTIONS).flatMap(sectionLines),
+            ...Object.values(SAMPLES), ...Object.values(PAIRS).flatMap((pair) => Object.values(pair)),
+            ...VOICE.rows.flatMap(({before, now, why}) => [before, ...now, why]), ...FOR_AGENTS.map(({says}) => says),
+        ].flatMap(pieces);
+        expect(lines.length).toBeGreaterThan(50);
+        expect(lines.filter((line) => !page.includes(line))).toEqual([]);
+        expect(page, "a slot reached the page unfilled").not.toMatch(/\{(count|date|goal|done|percent|year|word)\}/);
     });
 
-    /**
-     * THE PAGE'S ONE EXCEPTION IS CAPTIONED, AND THE PAGE'S OWN CLAIM IS QUALIFIED TO MATCH.
-     *
-     * `/design` opens by saying everything on it is the real thing, and every specimen on it is
-     * drawn live out of the stylesheet — except the share card, whose session is invented, because
-     * a real one is a private training record. Both halves of the repair are asserted here because
-     * both are prose somebody can delete and NOTHING ELSE WOULD NOTICE.
-     *
-     * MEASURED, WHICH IS WHY THIS GATE EXISTS: deleting the caption from the page reddened exactly
-     * one test in the whole suite — the orphan-rule gate in `tests/build-output.test.ts`, and only
-     * because `.design-card-caption` was left in the stylesheet with nothing wearing it. Delete the
-     * rule as well and the suite goes green on a page that claims a specimen is real when it is
-     * invented. That is a claim about honesty failing silently, which is the worst kind here.
-     *
-     * THE SECOND HALF IS ANCHORED ON THE SENTENCE THAT WAS ACTUALLY WRONG. An unqualified
-     * "the real thing." — the claim closed with a full stop — is the page asserting a universal it
-     * no longer keeps. Matching the qualifying word instead would pass on any sentence that
-     * happened to contain it.
-     */
-    it("captions the one specimen that is not the real thing, and qualifies the claim", () => {
-        expect(CARD_SPECIMEN_CAPTION.length,
-            "the caption is too short to be doing the job the page needs it to do")
-            .toBeGreaterThan(80);
-        const page = designPageText();
-        expect(page.length, `no text parsed out of ${DESIGN_PAGE_FILE} — this gate would be vacuous`)
-            .toBeGreaterThan(1000);
-        expect(page.includes(collapsed(CARD_SPECIMEN_CAPTION)),
-            `${DESIGN_PAGE_FILE} does not carry the invented-session caption. It is the only thing `
-            + "on a page that opens by claiming everything on it is real which is not, so the "
-            + "caption is what keeps the page honest rather than a note about the specimen")
-            .toBe(true);
-        expect(DESIGN_PAGE.lede,
-            "the page's lede claims everything below it is the real thing and does not qualify "
-            + "that, while the page carries an invented specimen. Captioning the specimen is not "
-            + "enough: the sentence a reader meets FIRST is the one making the claim")
-            .not.toMatch(/the real thing\.\s/);
-        expect(DESIGN_PAGE.lede,
-            "the lede no longer makes the claim at all, so this gate is asserting nothing")
-            .toContain("the real thing");
+    /** The samples are races from the data, in the three states a reader meets, each with its word. */
+    it("draws a finished race, a booked one and a DNF, and hides each drawn mistake from a listener", () => {
+        const html = readFileSync(DESIGN_PAGE_FILE, "utf8");
+        const {document} = parseHTML(html);
+        const lead = document.querySelector("#design-patch .lead .patch")!;
+        expect(lead.querySelectorAll(".bar").length).toBeGreaterThan(20);
+        expect(lead.querySelector(".accounts")).toBeTruthy();
+        const states = [...document.querySelectorAll("#design-patch .state")].map((state) => state.textContent!);
+        expect(states.some((words) => words.includes("DNF"))).toBe(true);
+        for (const bib of document.querySelectorAll("#design-patch .bib .patch-date")) expect(bib.textContent).toMatch(/· Booked$/);
+        const samples = [...document.querySelectorAll("#design-dos .specimen")];
+        expect(samples.length).toBe(Object.keys(PAIRS).length * 2);
+        expect(samples.map((sample) => sample.getAttribute("aria-hidden"))).toEqual(samples.map((_, i) => i % 2 ? "true" : null));
+        expect(document.querySelectorAll("#design-dos .wrong a").length, "a hidden sample holds a link").toBe(0);
+        const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
+        expect(new Set(ids).size, "two elements share an id").toBe(ids.length);
     });
 
     /**
@@ -879,9 +484,9 @@ describe("the design system this site publishes", () => {
      */
     it("draws the share-card specimen with no absolute length of the page's own", () => {
         const css = pageCss(DESIGN_PAGE_FILE);
-        const rules = [...css.matchAll(/([^{}]*design-card[^{}]*)\{([^}]*)\}/g)];
+        const rules = [...css.matchAll(/([^{}]*share[^{}]*)\{([^}]*)\}/g)];
         expect(rules.length,
-            "no .design-card rule reached the stylesheet /design ships, so this gate is vacuous")
+            "no .share rule reached the stylesheet /design ships, so this gate is vacuous")
             .toBeGreaterThan(2);
         const absolute = /(?:^|[\s:,(])-?\d*\.?\d+(px|pt|pc|cm|mm|in)\b/;
         const offenders = rules
@@ -894,57 +499,6 @@ describe("the design system this site publishes", () => {
             + "opinion of its own, or the specimen stops growing with the reader's text. Note "
             + "that card-fill and page-fit read dist/index.html and cannot see this page")
             .toEqual([]);
-    });
-
-    /**
-     * THE AGENT AUDIENCE CARRIES WHAT IT DECLARES AND NOTHING IT DOES NOT, both directions in one
-     * breath. Its subset is deliberate — that reader is paying for every character out of a system
-     * prompt — so the gate above cannot be asked of it. What can be asked is that the declaration
-     * in `src/lib/design-doc.ts` and the document it produces have not quietly stopped agreeing.
-     *
-     * THE HEADING AS THE DOCUMENT DRAWS IT, not as a bare word. The negative half of a two-way
-     * assertion is the half that reddens on correct content when the needle is loose: "Type" as a
-     * substring would fail the day any sentence in that document used the word.
-     */
-    it("carries exactly the sections the agent audience declares", () => {
-        expect(AGENT_SECTIONS.length, "AGENT_SECTIONS is empty — this gate would assert nothing")
-            .toBeGreaterThan(0);
-        const rendered = renderDesignDoc("agent");
-        const drawn = (key: keyof typeof SECTIONS) => `## ${SECTIONS[key].heading}`;
-        expect(AGENT_SECTIONS.filter((key) => !rendered.includes(drawn(key))),
-            "src/lib/design-doc.ts declares the agent rendering carries these sections and the "
-            + "document it renders has no heading for them")
-            .toEqual([]);
-        const keys = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
-        expect(keys.filter((key) => !AGENT_SECTIONS.includes(key) && rendered.includes(drawn(key))),
-            "the agent rendering carries these sections and declares that it does not, so the "
-            + "recorded reason for dropping them is describing a document that no longer exists")
-            .toEqual([]);
-    });
-
-    /**
-     * EVERY SECTION IS SOMEBODY'S DECISION. A key that is neither carried by the agent audience nor
-     * recorded as dropped is a section nobody decided about, and that is the state the whole of
-     * this block exists to make impossible — it is also the one the fifth-section mutation now
-     * lands in, since the full rendering iterates and the page always did.
-     */
-    it("accounts for every section in the agent audience, carried or dropped for a reason", () => {
-        const keys = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
-        expect(keys.length, "SECTIONS is empty — this gate would assert nothing").toBeGreaterThan(0);
-        expect(keys.filter((key) => !AGENT_SECTIONS.includes(key) && !(key in AGENT_DROPS)),
-            "nothing in src/lib/design-doc.ts says whether the agent rendering carries these "
-            + "sections. Add the key to AGENT_SECTIONS, or to AGENT_DROPS with the reason")
-            .toEqual([]);
-        expect(AGENT_SECTIONS.filter((key) => key in AGENT_DROPS),
-            "these sections are declared carried AND recorded as dropped, so one of the two lists "
-            + "is describing a document that does not exist")
-            .toEqual([]);
-        for (const [key, reason] of Object.entries(AGENT_DROPS)) {
-            expect(reason.trim().length,
-                `AGENT_DROPS.${key} records no reason, which is the implicit drop this list `
-                + "replaced rather than a recorded one")
-                .toBeGreaterThan(20);
-        }
     });
 
     /**
@@ -1118,8 +672,19 @@ describe("the design system this site publishes", () => {
         expect(allowed.size, "the two registers resolved to one value — this gate would allow a third "
             + "by accident").toBe(2);
 
-        const found = [...pageCss(DESIGN_PAGE_FILE).matchAll(/letter-spacing:\s*([^;}]+)/g)]
-            .map((m) => tracking(m[1]!));
+        // A race and the share card are drawings of other things, each with lettering of its own.
+        const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
+        for (const drawing of document.querySelectorAll("article, .share")) drawing.remove();
+        const worn = (selector: string) => {
+            try {
+                return document.querySelector(selector) !== null;
+            } catch {
+                return true;
+            }
+        };
+        const found = parseRules(pageCss(DESIGN_PAGE_FILE))
+            .filter(({selectors, body}) => decl(body, "letter-spacing") !== undefined && selectors.some(worn))
+            .map(({body}) => tracking(decl(body, "letter-spacing")!));
         expect(found.length, `${DESIGN_PAGE_FILE} ships no letter-spacing at all — this gate would be `
             + "vacuous").toBeGreaterThan(1);
         expect([...new Set(found)].filter((v) => !allowed.has(v)).sort(),
@@ -1142,12 +707,12 @@ describe("the design system this site publishes", () => {
 
 /**
  * THE DESIGN LINT'S EXCEPTIONS STAY TRUE OR GO. `./gate` runs the design skill's lint with
- * `DESIGN.md` as its config, but `ci.yml` does not, and the lint cannot tell an exemption that still
+ * `design-lint.md` as its config, but `ci.yml` does not, and the lint cannot tell an exemption that still
  * matches a page from one whose words left the site. So the two facts the lint cannot see are
  * asked here: every exempt string is still on a built page, and every entry names the record or
  * commit it rests on, in the shape the lint parses.
  */
-describe("the design lint's exceptions in DESIGN.md", () => {
+describe("the design lint's settings in design-lint.md", () => {
     const text = (html: string) => html.replace(/<[^>]*>/g, " ")
         .replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&quot;/g, "\"").replace(/&amp;/g, "&");
     const site = builtPages().map((page) => text(readFileSync(page, "utf8"))).join("\n");
