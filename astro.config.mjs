@@ -1,6 +1,7 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import UnoCSS from "@unocss/astro";
+import { GOAL_YEAR } from "./src/data/goals.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -40,7 +41,9 @@ export default defineConfig({
     // forever. Whatever comes next, do not reach for `BUILD_DATE`: a nightly rebuild
     // stamping today on four unchanged pages is the exact pattern that gets a feed's
     // `lastmod` discounted wholesale.
-    sitemap(),
+    //
+    // This year's training page has two addresses and one canonical, `/training/`. Only that one is listed.
+    sitemap({ filter: (page) => page !== `https://calvin.sg/training/${GOAL_YEAR}/` }),
     UnoCSS({ injectReset: true }),
   ],
   output: "static",

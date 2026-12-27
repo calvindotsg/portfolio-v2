@@ -399,7 +399,7 @@ export const LATEST_FINISH: {
     track_label: "Finishes, latest first",
     prev_label: "Previous finish",
     next_label: "Next finish",
-    all: "All {n} events",
+    all: "All {n} events, on Training →",
 }
 
 /**

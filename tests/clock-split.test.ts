@@ -21,7 +21,7 @@ import type {RaceEvent} from "../src/lib/race";
  * including the days the owner rides.
  *
  * WHY A SEPARATE FILE. `vi.mock` is file-scoped, and this mock is exactly the kind that
- * must not leak: projection.test.ts and patch-wall.test.ts compare recomputed values
+ * must not leak: projection.test.ts and race-state.test.ts compare recomputed values
  * against pages in `dist/`, which were built with the REAL stamp. Mocking there reddens
  * two of those assertions on correct code (measured: 2 failed). One file, one mock, no
  * reach.
@@ -53,7 +53,7 @@ const {UPDATED_AT, daysRemaining, goalStatus, nextRace, patchState, patchWall, p
 const {BUILD_DATE} = await import("../src/lib/today");
 
 // Booked by default; an override carrying `recordings` makes it recorded. See the same
-// builder in patch-wall.test.ts for why the cast is here.
+// builder in race-state.test.ts for why the cast is here.
 const ev = (over: Partial<RaceEvent> = {}): RaceEvent =>
     ({date: BUILD, name: "Fixture", advertised_km: 10, sport: "running", country: "Nowhere", ...over}) as RaceEvent;
 

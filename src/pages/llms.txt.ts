@@ -1,8 +1,9 @@
 import type {APIRoute} from "astro"
 import {DESIGN_PAGE} from "../content/design"
 import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
-import {NEXT_RACE, PATCHES} from "../content/races"
+import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
+import {TRAINING_YEARS} from "../lib/training-year"
 import {LINKS, METADATA, PAGE_HEADER} from "../content/site"
 import {GOAL_YEAR} from "../data/goals"
 import {GOALS} from "../lib/goal"
@@ -101,7 +102,7 @@ export const GET: APIRoute = ({site}) => {
         // NO ROW IN `EVENTS` IS THAT SHAPE TODAY. The guard is here because the TYPE reaches it:
         // `outcome` is legal on the booked shape, so this is one data edit away rather than a
         // defect that shipped, and on the calendar's longest advertised race it would publish
-        // four figures of distance he did not ride. The condition is `Patch.astro`'s own, so
+        // four figures of distance he did not ride. The condition is the old wall's bib's own, so
         // the two cannot drift.
         //
         // TWO DECIMALS, because the wall prints two and this file is quoted beside it. `raceKm`
@@ -186,7 +187,7 @@ export const GET: APIRoute = ({site}) => {
         // over the unfiltered list marries one consumer's scope to the other's label, and
         // it reads true only for as long as every race happens to fall in one year. The
         // wall's own title carried "My events · 2026" and dropped it for this reason; the
-        // note is in `[...sport].astro`. The dates carry the year, one race at a time.
+        // note is in the old wall. The dates carry the year, one race at a time.
         "Races and challenges, completed:",
         "",
         ...(done.length ? done.map(run) : ["- none yet"]),
@@ -219,43 +220,20 @@ export const GET: APIRoute = ({site}) => {
             : []),
         "## Pages",
         "",
-        // EACH PAGE IS CALLED WHAT THE SITE CALLS IT. These labels were hand-written as
-        // "Patches" and "Running patches" — names no reader can see anywhere, because the
-        // wall is headed "My events" and each sport page answers to the very string the
-        // goal card's control wears. See the note above `heading` in `[...sport].astro`,
-        // which fixed that break once already. An answer engine citing "the Patches page"
-        // would be naming something that exists under no such name.
+        // EACH PAGE IS CALLED WHAT THE SITE CALLS IT, from the content module that heads it: an answer
+        // engine that cites a page by a name typed here would name something no reader can find.
         `- [${PAGE_HEADER.home_label}](${abs("/")}): the goals, the day job, and where to find me`,
-        `- [${PATCHES.heading}](${abs("/patches/")}): every race and challenge, finished or not`,
-        // THE TWIN GOES DIRECTLY UNDER THE PAGE IT TWINS, so an agent reading the list top to
-        // bottom meets the cheaper rendering of a page immediately after the page itself. The
-        // wall's twin carries what the race lines above deliberately do not: where a race is
-        // known TWICE — a certified course and a GPS trace — each account keeps its own
-        // distance beside its own clock, instead of one summary line choosing between them.
-        `- [The whole wall as markdown](${abs("/patches.md")}): the same events as markdown, `
-        + "each race carrying every source that has an account of it",
-        ...GOALS.flatMap((goal) => [
-            `- [${NEXT_RACE.control.replace("{sport}", goal.goal_name.toLowerCase())}]`
-            + `(${abs(`/patches/${goal.sport}/`)}): ${goal.goal_name.toLowerCase()} events only`,
-            `- [${goal.goal_name} events as markdown](${abs(`/patches/${goal.sport}.md`)}): `
-            + `the ${goal.goal_name.toLowerCase()} wall as markdown`,
-        ]),
-        // THE SPINE ANSWERS THE QUESTION THE RACE LINES ABOVE CANNOT. Those are one line per race
-        // and say nothing about the weeks between them, which is where a training year actually
-        // is: this is every week of it, one bar each, with the races on the weeks they were
-        // ridden in. An agent asked "what has his training been doing" has nothing else to read.
-        //
-        // NO FIGURE IN THE NOTE. The kilometres move every night, and this file has already had
-        // to delete one count for exactly that reason.
-        `- [${TRAINING.heading}](${abs("/training/")}): every week of this year's training, `
-        + "with the races on the weeks they were ridden in",
-        `- [The whole year as markdown](${abs("/training.md")}): the same weeks as markdown, each `
-        + "carrying its own distance, session count and moving time",
-        ...GOALS.flatMap((goal) => [
-            `- [${TRAINING.control.replace("{sport}", goal.goal_name.toLowerCase())}]`
-            + `(${abs(`/training/${goal.sport}/`)}): ${goal.goal_name.toLowerCase()} weeks only`,
-            `- [${goal.goal_name} training as markdown](${abs(`/training/${goal.sport}.md`)}): `
-            + `the ${goal.goal_name.toLowerCase()} year as markdown`,
+        // A TWIN GOES DIRECTLY UNDER THE PAGE IT TWINS, so an agent reading the list top to bottom meets the
+        // cheaper rendering of a page straight after the page. A year's twin carries what the race lines above
+        // do not: where a race is known twice, each account keeps its own distance beside its own clock.
+        // THE YEARS ANSWER WHAT THE RACE LINES ABOVE CANNOT: what the training between two races was. No
+        // figure in the note, because the kilometres move every night.
+        `- [${TRAINING.heading}](${abs("/training/")}): this year's training by month and week, `
+        + "with its events and its goals",
+        `- [This year as markdown](${abs("/training.md")}): the same months, weeks and events as markdown`,
+        ...TRAINING_YEARS.filter((year) => year !== GOAL_YEAR).flatMap((year) => [
+            `- [${TRAINING.heading}, ${year}](${abs(`/training/${year}/`)}): the same page for ${year}`,
+            `- [${year} as markdown](${abs(`/training/${year}.md`)}): ${year} as markdown`,
         ]),
         `- [${DESIGN_PAGE.heading}](${abs("/design/")}): the site's own design system — every color token, `
         + "type step, control and icon it is built from, drawn live",

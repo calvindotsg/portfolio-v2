@@ -285,7 +285,7 @@ describe("booked race distance", () => {
      * `bookedAhead` used to skip a race by asking `hasRecording`, which is complete only
      * while the wall has two states. A DNF that was RECORDED is skipped by that question
      * as a side effect; a DNF that was NOT is booked in full. Every DNF on the calendar
-     * today carries a recording, so the cross-consumer sweep in patch-wall.test.ts — which
+     * today carries a recording, so the cross-consumer sweep in race-state.test.ts — which
      * reads the live `EVENTS` — is GREEN on the defect and on the fix alike. That is why
      * this assertion pins its own fixture instead of leaning on the sweep.
      *
@@ -965,7 +965,7 @@ describe("the rendered page", () => {
 /**
  * THE ORGANISER'S ACCOUNT IS ONE OBJECT, AND THAT IS THE WHOLE CONTRACT.
  *
- * `Patch.astro` used to derive the figure and the clock's name as two adjacent `const`s, under
+ * The old wall's bib used to derive the figure and the clock's name as two adjacent `const`s, under
  * a comment arguing they must be read together: reading the time in one place and the word in
  * another is how a bib announces a gun time as a net one. That held while the bib was the only
  * consumer. The wall's markdown twin then derived the same pair for itself — one rule in two

@@ -235,7 +235,7 @@
  * THE FOUR STATE RULES ON THE WALL STAY WHERE THEY ARE, retargeted and not moved. Their
  * ORDER relative to `[aria-current="page"]` is measured, is argued in place, and is what
  * keeps the current chip's label readable under a held press — see
- * `src/pages/patches/[...sport].astro`. They out-specify everything this shortcut emits,
+ * the old wall of bibs. They out-specify everything this shortcut emits,
  * so the cascade they were written against is unchanged; the duplication that creates is
  * expected rather than a tidy-up waiting to happen.
  *
@@ -268,7 +268,7 @@
  * a label that comes from data and grows with the reader's text, so any length would be a
  * guess that clips. Full width is a declared box all the same — the card's content width is
  * definite — and it buys the thing a content-width button cannot: the whole box is visibly
- * the anchor, which is the bib's own idiom (see Patch.astro), rather than a sliver of dead
+ * the anchor, which is the bib's own idiom (see the old wall's bib), rather than a sliver of dead
  * card beside a content-width button. (That sliver was first quoted as "29px beside a 153px
  * button" from the chevron revision; built as `w-fit` and measured on the current one it is
  * 33px beside 148.95, and the running and cycling cards disagree by 3px. Use the measured

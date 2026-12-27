@@ -215,7 +215,7 @@ describe("the tokens no page wears yet, and the roles that say so", () => {
  * (SC 1.4.11), in both themes, never rounded — 4.499 fails. The values are read from the sheet
  * the site ships rather than typed here, so a re-tone that drops a pair under its floor is red
  * without anyone remembering this list. The pairs the existing tokens are drawn in are gated
- * where they are drawn (`tests/patch-wall.test.ts`, `tests/build-output.test.ts`). The ride
+ * where they are drawn (`tests/build-output.test.ts`). The ride
  * goal-track row is here beside the new run and swim ones, so the three goal bars are
  * measured as one set.
  */
@@ -225,6 +225,11 @@ describe("the contrast of every pair the new tokens are drawn in", () => {
     const PAIRS: readonly [string, string, number][] = [
         ["--muted", "--background", TEXT],
         ["--muted", "--card-background", TEXT],
+        // a race's sport mark stands beside its name, so it takes the text floor
+        ["--sport-ride", "--background", TEXT],
+        ["--sport-ride", "--card-background", TEXT],
+        ["--sport-run", "--background", TEXT],
+        ["--sport-run", "--card-background", TEXT],
         ["--sport-swim", "--background", TEXT],
         ["--sport-swim", "--card-background", TEXT],
         ["--sport-swim", "--swim-track", MARK],

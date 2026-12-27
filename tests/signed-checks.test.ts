@@ -28,19 +28,26 @@ const linksOf = (event: RaceEvent): string[] =>
     [event.official?.url, ...recordingsOf(event).map((r) => STRAVA + r.id)].filter((x): x is string => x !== undefined);
 
 function linkFaults(doc: Doc, events: readonly RaceEvent[]): string[] {
+    const legsOf = (event: RaceEvent) => event.tour === undefined ? [event] : events.filter((e) => e.tour === event.tour);
     return events.flatMap((event) => {
-        const card = doc.getElementById(raceAnchor(event));
-        if (!card) return [];
+        const own = doc.getElementById(raceAnchor(event));
+        if (!own) return [];
+        // on a training page a tour is one box, which holds every leg's links
+        const box = own.closest("[data-event]");
+        const card = box ?? own;
         const drawn = [...card.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")).filter((h) => /^https?:/.test(h ?? ""));
-        const held = linksOf(event);
+        const held = box ? legsOf(event).flatMap(linksOf) : linksOf(event);
         return JSON.stringify(drawn) === JSON.stringify(held) ? [] : [`${raceAnchor(event)}: draws ${drawn.join(" ")}, its record holds ${held.join(" ")}`];
     });
 }
 
-/** The list of links or parts inside each race's card, as the classes that lay it out. */
+/**
+ * The list of links or parts inside each race's card, as the classes that lay it out. `inner` marks a
+ * part of one day of a tour, a row under its day, so it is a place in the list and not a second layout.
+ */
 const listForms = (doc: Doc): string[] => [...new Set(EVENTS.flatMap((e) => [...doc.getElementById(raceAnchor(e))?.querySelectorAll("ul, ol") ?? []])
     .filter((l) => l.querySelector(`a[href^="${STRAVA}"]`))
-    .map((l) => `${l.tagName}.${[...l.classList].sort().join(".")} > ${[...new Set([...l.children].map((c) => `${c.tagName}.${[...c.classList].sort().join(".")}`))].join(" + ")}`))];
+    .map((l) => `${l.tagName}.${[...l.classList].sort().join(".")} > ${[...new Set([...l.children].map((c) => `${c.tagName}.${[...c.classList].filter((k) => k !== "inner").sort().join(".")}`))].join(" + ")}`))];
 
 /** An activity mark beside a title sits in the one shared title, whose rule centres the two. */
 function markFaults(doc: Doc, css: string): string[] {
@@ -80,17 +87,18 @@ const target = (file: string): Doc => {
     return parsed.get(file)!;
 };
 
-const WALL = "dist/patches/index.html";
+const two = EVENTS.find((e) => e.official?.url !== undefined && recordingsOf(e).length > 0)!;
+/** The page that draws a race with both kinds of link. */
+const PAGE = `dist/training/${two.date.slice(0, 4)}/index.html`;
 
 describe("a race's card carries the links its record holds, results first", () => {
     it("fails a card that lost one, or has them in the other order", () => {
-        const two = EVENTS.find((e) => e.official?.url !== undefined && recordingsOf(e).length > 0)!;
         const [first, second] = linksOf(two);
-        const lost = docOf(read(WALL));
+        const lost = docOf(read(PAGE));
         lost.querySelector(`a[href="${second}"]`)!.remove();
         expect(linkFaults(lost, EVENTS)).toHaveLength(1);
-        const turned = docOf(read(WALL));
-        const list = turned.querySelector(`a[href="${first}"]`)!.closest("ul")!;
+        const turned = docOf(read(PAGE));
+        const list = turned.querySelector(`a[href="${first}"]`)!.parentElement!;
         list.append(list.firstElementChild!);
         expect(linkFaults(turned, EVENTS)).toHaveLength(1);
     });
@@ -104,8 +112,9 @@ describe("a race's card carries the links its record holds, results first", () =
 
 describe("one kind of list has one layout", () => {
     it("fails a page that lays one race's list out another way", () => {
-        const doc = docOf(read(WALL));
-        doc.querySelector(`a[href^="${STRAVA}"]`)!.closest("ul")!.classList.add("two-columns");
+        const page = pages.find((p) => listForms(target(p)).length > 0 && target(p).querySelectorAll(`ul:has(a[href^="${STRAVA}"])`).length > 1)!;
+        const doc = docOf(read(page));
+        doc.querySelector(`ul:has(a[href^="${STRAVA}"])`)!.classList.add("two-columns");
         expect(listForms(doc).length).toBeGreaterThan(1);
     });
 
@@ -136,8 +145,8 @@ describe("an activity mark is level with the middle of its title", () => {
 
 describe("no page links to an address the site does not serve", () => {
     it("fails a link to a page that was not built, and one to an id that is not there", () => {
-        const doc = docOf('<html><body><a href="/training/1999/#a-race">x</a><a href="/patches/#no-such-race">y</a><a href="/patches/">z</a></body></html>');
-        expect(deadLinks("dist/made-up.html", doc)).toEqual(["/training/1999/#a-race", "/patches/#no-such-race"]);
+        const doc = docOf('<html><body><a href="/training/1999/#a-race">x</a><a href="/training/#no-such-race">y</a><a href="/training/">z</a></body></html>');
+        expect(deadLinks("dist/made-up.html", doc)).toEqual(["/training/1999/#a-race", "/training/#no-such-race"]);
     });
 
     it("holds on every page", () => {

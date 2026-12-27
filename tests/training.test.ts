@@ -11,6 +11,7 @@ import {
     toSession,
     weekKeysOfYear,
     weeksYear,
+    weeksYears,
     yearWindow,
 } from "../scripts/fetch-strava-weeks.mjs";
 import {YEAR_GOALS} from "../src/data/goals";
@@ -324,6 +325,21 @@ describe("the writer's allow-list, asked of the writer rather than of the data",
         expect(() => weeksYear("2026", "2027-01-01")).toThrow(/current week-year 2026/);
         expect(weeksYear("2026", "2027-01-04")).toBe(2026);
     });
+
+    it("still reads last week-year for seven days after it ends, so its last Sunday is not lost", () => {
+        const covers = (today: string, day: string) =>
+            weeksYears("", today).some((year) => weekKeysOfYear(year).includes(isoWeekKey(day)));
+        expect(covers("2027-01-04", "2027-01-03"), "Sunday's evening ride, on Monday morning").toBe(true);
+        expect(covers("2027-01-10", "2027-01-03"), "and after six mornings that failed").toBe(true);
+        expect(weeksYears("", "2027-01-11"), "then the closed year is left alone").toEqual([2027]);
+        expect(weeksYears("", "2027-01-03")).toEqual([2026]);
+        expect(weeksYears("2025", "2027-01-04"), "a backfill names one year and gets one").toEqual([2025]);
+        // Every day of four years: yesterday is always inside what this morning's run reads.
+        for (let at = Date.parse("2025-01-01"); at < Date.parse("2029-01-15"); at += 86_400_000) {
+            const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+            expect(covers(iso(at), iso(at - 86_400_000)), iso(at)).toBe(true);
+        }
+    });
 });
 
 describe("the sessions, against the year total they are published beside", () => {
@@ -472,8 +488,8 @@ describe("no ordinary session's id reaches a published page", () => {
      * The obvious assertion is "no id from `src/data/weeks/` appears in `dist/`", and it is
      * false the day it is written: a race IS a Strava activity, so its `recordings[].id` is a
      * session id AND is already published as an href — `stravaActivityUrl` in
-     * `src/lib/race.ts` builds it, `src/components/Patch.astro` renders it on the stub, and
-     * `src/lib/patch-doc.ts` emits it into the markdown twins. Those links are required to
+     * `src/lib/race.ts` builds it, `src/components/EventRecord.astro` renders it in the race's box, and
+     * `src/lib/training-doc.ts` emits it into the markdown twins. Those links are required to
      * read "View on Strava" and they stay.
      *
      * SO THE INVARIANT IS THE SUBTRACTION: every id the weeks hold, minus every id a race
@@ -513,11 +529,12 @@ describe("no ordinary session's id reaches a published page", () => {
     });
 
     it("still publishes the race ids, so the subtraction is not hiding a regression", () => {
-        // The control. If the wall stopped linking its recordings, the gate above would go on
+        // The control. If the pages stopped linking their recordings, the gate above would go on
         // passing and would mean nothing — the exemption would be exempting nobody.
-        const wall = readFileSync("dist/patches.md", "utf8");
-        const published = [...raceIds].filter((id) => wall.includes(id));
-        expect(published.length, "no race id is published on the wall's markdown twin, so the "
+        // every year's, since this year has no finished race on 1 January
+        const twin = readdirSync("dist/training").filter((f) => f.endsWith(".md")).map((f) => readFileSync(`dist/training/${f}`, "utf8")).join("\n");
+        const published = [...raceIds].filter((id) => twin.includes(id));
+        expect(published.length, "no race id is published on any year's markdown twin, so the "
             + "exemption this gate is built around no longer describes the site").toBeGreaterThan(0);
     });
 });

@@ -16,20 +16,14 @@ import Deck from "./Deck.astro";
 import EventsLink from "./EventsLink.astro";
 import EventTitle from "./EventTitle.astro";
 import {NEXT_EVENT} from "../content/home";
-import {PATCHES} from "../content/races";
-import {nextEvents, raceHref} from "../lib/finishes";
-import type {NextRace} from "../lib/projection";
+import {TRAINING} from "../content/training";
+import {countdown, nextEvents, raceHref} from "../lib/finishes";
 
 const booked = nextEvents();
-const whenOf = (r: NextRace): string =>
-        r.underWay ? NEXT_EVENT.under_way
-                : r.daysAway === 0 ? NEXT_EVENT.today
-                        : r.daysAway === 1 ? NEXT_EVENT.tomorrow
-                                : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
 const cards = booked.map((r, i) => ({
     href: raceHref(r.event),
     position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
-    when: whenOf(r),
+    when: countdown(r),
     name: r.name,
     sport: r.event.sport,
     meta: [r.date, r.event.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
@@ -46,7 +40,7 @@ const cards = booked.map((r, i) => ({
     ))}
     <Fragment slot="empty">
         <p class="next-event-none">{NEXT_EVENT.none}</p>
-        <EventsLink href="/patches/" label={PATCHES.heading}/>
+        <EventsLink href="/training/" label={TRAINING.heading}/>
     </Fragment>
 </Deck>
 

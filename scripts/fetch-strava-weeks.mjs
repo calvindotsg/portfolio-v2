@@ -268,6 +268,26 @@ export function weeksYear(raw, today = singaporeDate()) {
     return year;
 }
 
+/** How long after a week-year ends the nightly still reads it. A week covers a failed or late run. */
+const CLOSING_DAYS = 7;
+
+/**
+ * EVERY WEEK-YEAR THIS RUN REWRITES: {@link weeksYear}'s, and for a new week-year's first seven
+ * days the one before it as well.
+ *
+ * THE LAST SUNDAY WAS NEVER READ AGAIN. The nightly runs in the morning, so what he does later on
+ * Sunday 3 January 2027 is not in that day's fetch, and from Monday the fetch asked for 2027
+ * alone. That ride sits in 2026-W53. It would have been missing from its week, while the year's
+ * total counted it, and the check that holds the two together would have stopped the update.
+ */
+export function weeksYears(raw, today = singaporeDate()) {
+    const year = weeksYear(raw, today);
+    if (raw !== undefined && raw !== "") return [year];
+    const begun = Date.parse(isoWeekMonday(weekKeysOfYear(year)[0]));
+    const days = (Date.parse(today) - begun) / 86_400_000;
+    return days < CLOSING_DAYS ? [year - 1, year] : [year];
+}
+
 /** Six full pages is a year of a thousand activities and the empty page that ends it. */
 const MAX_PAGES = 6;
 
@@ -311,15 +331,10 @@ async function main() {
     // configuration, it is something to go stale. The workflow still supplies it to the step, so
     // the two scripts share one env block.
 
-    const year = weeksYear(process.env.STRAVA_WEEKS_YEAR);
+    const years = weeksYears(process.env.STRAVA_WEEKS_YEAR);
 
     const access_token = await accessToken(process.env);
     const headers = { Authorization: `Bearer ${access_token}` };
-    const activities = await fetchActivities(year, headers);
-
-    const covered = weekKeysOfYear(year);
-    const weeks = bucketByWeek(activities.filter(mayPublish).map(toSession), covered);
-
     const dir = new URL("../src/data/weeks/", import.meta.url);
     mkdirSync(dir, { recursive: true });
 
@@ -329,31 +344,40 @@ async function main() {
     // activity leave this repository. Scoped to `covered` rather than to a `<year>-W*` glob:
     // the two agree today only because `yearWindow` is derived from the same list.
     //
-    // BOTH REFUSALS RUN BEFORE ANYTHING IS WRITTEN. "Strava says the year is empty" and "Strava
+    // BOTH REFUSALS RUN BEFORE ANYTHING IS WRITTEN, for every year this run holds. "Strava says the year is empty" and "Strava
     // did not say" are the same reply, and only one of them should cost a week module.
-    const emptied = covered.filter((key) => onDisk.has(`${key}.ts`) && !weeks.has(key));
-    if (activities.length === 0 && emptied.length > 0) {
-        throw new Error(`Strava returned no activities for ${year}, and ${emptied.length} week(s) are on file. Nothing was written.`);
-    }
-    if (emptied.length > MAX_REMOVED) {
-        throw new Error(`This run would remove ${emptied.length} weeks of ${year}, and more than ${MAX_REMOVED} reads as a cut-off reply. `
-            + "Nothing was written. If they really are gone from Strava, delete their modules by hand and run again.");
+    const plans = [];
+    for (const year of years) {
+        const activities = await fetchActivities(year, headers);
+        const covered = weekKeysOfYear(year);
+        const weeks = bucketByWeek(activities.filter(mayPublish).map(toSession), covered);
+        const emptied = covered.filter((key) => onDisk.has(`${key}.ts`) && !weeks.has(key));
+        if (activities.length === 0 && emptied.length > 0) {
+            throw new Error(`Strava returned no activities for ${year}, and ${emptied.length} week(s) are on file. Nothing was written.`);
+        }
+        if (emptied.length > MAX_REMOVED) {
+            throw new Error(`This run would remove ${emptied.length} weeks of ${year}, and more than ${MAX_REMOVED} reads as a cut-off reply. `
+                + "Nothing was written. If they really are gone from Strava, delete their modules by hand and run again.");
+        }
+        plans.push({ year, covered, weeks, emptied });
     }
 
-    let written = 0;
-    for (const key of covered) {
-        const file = new URL(`./${key}.ts`, dir);
-        const sessions = weeks.get(key);
-        if (!sessions) continue;
-        const next = renderWeek(sessions);
-        let current = "";
-        try { current = readFileSync(file, "utf8"); } catch { /* new week */ }
-        if (current !== next) { writeFileSync(file, next); written++; }
-    }
-    for (const key of emptied) unlinkSync(new URL(`./${key}.ts`, dir));
+    for (const { year, covered, weeks, emptied } of plans) {
+        let written = 0;
+        for (const key of covered) {
+            const file = new URL(`./${key}.ts`, dir);
+            const sessions = weeks.get(key);
+            if (!sessions) continue;
+            const next = renderWeek(sessions);
+            let current = "";
+            try { current = readFileSync(file, "utf8"); } catch { /* new week */ }
+            if (current !== next) { writeFileSync(file, next); written++; }
+        }
+        for (const key of emptied) unlinkSync(new URL(`./${key}.ts`, dir));
 
-    const sessions = [...weeks.values()].reduce((total, list) => total + list.length, 0);
-    console.log(`${year}: ${sessions} sessions across ${weeks.size} weeks — ${written} module(s) written, ${emptied.length} removed`);
+        const sessions = [...weeks.values()].reduce((total, list) => total + list.length, 0);
+        console.log(`${year}: ${sessions} sessions across ${weeks.size} weeks — ${written} module(s) written, ${emptied.length} removed`);
+    }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
