@@ -21,17 +21,18 @@ Every token is defined only under the two theme blocks, with no bare :root fallb
 | `--accent` | the interactive affordance: control border, hover ink |
 | `--text` | body ink |
 | `--progress-fill` | the marked region of a progress bar |
-| `--progress-track` | the unmarked remainder of that bar |
+| `--progress-track` | the rest of that bar |
 | `--status-live` | the live indicator's dot |
-| `--status-halo` | that dot's decorative pulsing halo |
-| `--brand-ink` | a brand-colored glyph standing in for a word in prose |
+| `--status-halo` | that dot's pulsing halo |
+| `--brand-ink` | a brand-colored glyph in place of a word |
 | `--sport-ride` | the cycling mark where it sits on a card |
 | `--sport-ride-on-ink` | the same mark on an ink-colored surface |
 | `--sport-run` | the running mark on a card |
 | `--sport-run-on-ink` | the same mark on ink |
 | `--muted` | secondary text: dates, captions, legends |
-| `--chart-ride` | a ride bar or dot in a chart |
-| `--chart-run` | a run bar or dot in a chart |
+| `--chart-ride` | a chart's ride bar or dot |
+| `--chart-run` | a chart's run bar or dot |
+| `--chart-swim` | a chart's swim bar or dot |
 | `--track` | the empty channel a chart bar is drawn in |
 
 Don't:

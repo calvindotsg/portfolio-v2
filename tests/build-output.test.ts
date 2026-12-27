@@ -1,9 +1,10 @@
+import {createHash} from "node:crypto";
 import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {Event as DomEvent, parseHTML} from "linkedom";
 import sharp from "sharp";
 import {describe, expect, it} from "vitest";
 
-import {CAREER, PROJECTS} from "../src/content/home";
+import {CAREER, FULL_NAME, PROJECTS, WELCOME} from "../src/content/home";
 import {PATCHES} from "../src/content/races";
 import {LINKS, METADATA, SECURITY} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
@@ -977,7 +978,7 @@ describe("dist/", () => {
      */
     it("lands each next event card on an id the wall really carries, and no page repeats an id", () => {
         const home = parseHTML(read("dist/index.html")).document;
-        const cards = [...home.querySelectorAll(".next-event .track a.ev")];
+        const cards = [...home.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         for (const card of cards) {
             const href = card.getAttribute("href") ?? "";
@@ -1302,8 +1303,8 @@ describe("dist/", () => {
         const wearers = builtPages().filter((page) =>
             parseHTML(read(page)).document.querySelector('[class*="status-live"]') !== null);
         expect(wearers, "/design must render the published live indicator").toContain("dist/design/index.html");
-        expect(wearers.length, "the spine and /design wear the indicator too — a shrinking set is a lost surface")
-            .toBeGreaterThan(1);
+        // No count of the others: on 1 to 3 January the spine holds no current week and rightly draws
+        // no dot. `tests/training-page.test.ts` holds the spine's dot to the page's own date.
 
         for (const page of wearers) {
             const doc = parseHTML(read(page)).document;
@@ -1350,7 +1351,7 @@ describe("dist/", () => {
     it("emits the live indicator's pulse only under prefers-reduced-motion: no-preference", () => {
         const wearers = builtPages().filter((page) =>
             parseHTML(read(page)).document.querySelector('[class*="status-halo"]') !== null);
-        expect(wearers.length, "no page draws the halo, so there is nothing to gate").toBeGreaterThan(1);
+        expect(wearers, "/design must render the published halo, on any date").toContain("dist/design/index.html");
         // A class token as the shipped sheet spells it: every character outside the identifier
         // set is backslash-escaped, which is how `a:b` becomes the selector `.a\:b`.
         const asSelector = (token: string) => `.${token.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)}`;
@@ -1651,8 +1652,12 @@ describe("every link on every page says that it is one", () => {
 
         const unsignified = links.filter((a) => {
             if (a.classList.contains("control-cta")) return false;
-            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".next-event .track")
+            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".deck .track")
                 && a.querySelector(".go")) return false;
+            // A FINISH CARD IS THE PATCH ITSELF, a black plate with the event's own edge, and it
+            // carries the same arrow; the deck's last card is an underlined line in a hairline box.
+            if (a.closest(".deck .track") && a.classList.contains("finish") && a.querySelector(".go")) return false;
+            if (a.closest(".deck .track") && a.classList.contains("all") && /→$/.test((a.textContent ?? "").trim())) return false;
             if (a.classList.contains("text-link")) return false;
             if (chipIsDrawn && a.classList.contains("chip")) return false;
             // An icon-only control: no visible words at all, and its name comes from an sr-only
@@ -2307,11 +2312,23 @@ describe("dist/index.html is prerendered", () => {
         expect(light.after, "a click must move the theme and the reported state together").toEqual({theme: "dark", pressed: "true"});
     });
 
-    it("emits the social-preview tags unfurls depend on", () => {
+    it("emits the social-preview tags unfurls depend on", async () => {
         const meta = (sel: string) => doc().querySelector(sel)?.getAttribute("content");
         expect(meta('meta[property="og:title"]')).toBe(METADATA.title);
         expect(meta('meta[property="og:description"]')).toBe(METADATA.description);
-        expect(meta('meta[property="og:image"]')).toBe(METADATA.image_url);
+        const image = meta('meta[property="og:image"]')!;
+        const file = readFileSync(`dist${new URL(image).pathname}`);
+        expect(file.equals(readFileSync("public/preview.jpg")), "the card must serve the signed picture").toBe(true);
+        expect(image, "a new picture needs a new address, or apps go on showing the old one")
+            .toContain(createHash("sha256").update(file).digest("hex").slice(0, 16));
+        const {width, height} = await sharp(file).metadata();
+        expect([meta('meta[property="og:image:width"]'), meta('meta[property="og:image:height"]')])
+            .toEqual([String(width), String(height)]);
+        expect(meta('meta[property="og:image:alt"]')).toBe(`${FULL_NAME}. ${WELCOME.description.join(" ")}`);
+        expect(meta('meta[name="twitter:image:alt"]')).toBe(meta('meta[property="og:image:alt"]'));
+        const person = JSON.parse(doc().querySelector('script[type="application/ld+json"]')!.textContent!);
+        expect(person.image, "a person's image is the face, not the share card").not.toBe(image);
+        expect(existsSync(`dist${new URL(person.image).pathname}`), person.image).toBe(true);
         expect(meta('meta[name="twitter:image"]')).toBe(meta('meta[property="og:image"]'));
         expect(meta('meta[name="twitter:card"]')).toBe("summary_large_image");
         // og:url NAMES THE PAGE, and must agree with the canonical. It was origin-only
@@ -3368,7 +3385,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
      */
     it("glues the arrow to the last character only, and the name still reads whole", () => {
         const doc = parseHTML(read("dist/index.html")).document;
-        const cards = [...doc.querySelectorAll(".next-event .track a.ev")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         const booked = bookedEvents();
         expect(cards.length, "the deck draws one card per booked race").toBe(booked.length);
         const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
@@ -3377,7 +3394,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
             expect(glue?.querySelector(".go"), `card ${i + 1}: the arrow is not in the glue`).toBeTruthy();
             expect([...graphemes.segment(glue!.textContent ?? "")].length, `card ${i + 1}: the glue holds "${glue!.textContent}", `
                 + "and a nowrap run can never break").toBe(1);
-            const name = card.querySelector(".next-event-name")?.textContent?.replace(/\s+/g, " ").trim();
+            const name = card.querySelector(".ev-name")?.textContent?.replace(/\s+/g, " ").trim();
             expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
         });
     });
@@ -3399,7 +3416,7 @@ describe("the deck's tab stop follows the card on show", () => {
      */
     it("leaves every card in the tab order without the script", () => {
         const {document} = parseHTML(read("dist/index.html"));
-        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
             .toBe(0);
@@ -3407,15 +3424,15 @@ describe("the deck's tab stop follows the card on show", () => {
 
     it("makes the card on show the one tab stop, from the moment a button is pressed", () => {
         const src = [...read("dist/index.html").matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
-            .map((m) => m[1]).find((s) => s.includes(".next-event"));
+            .map((m) => m[1]).find((s) => s.includes("aria-controls"));
         if (src === undefined) throw new Error("the deck's script is not inlined in dist/index.html");
-        const {document, window} = parseHTML(`<!doctype html><html><body><section class="next-event"><div class="nx-h">`
+        const {document, window} = parseHTML(`<!doctype html><html><body><section class="deck" data-deck="next-event"><div>`
             + `<button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack"></button>`
             + `<button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack"></button></div>`
             + `<div class="track" id="ntrack" tabindex="0"><a class="ev" href="#a">A</a><a class="ev" href="#b">B</a>`
             + `<a class="ev" href="#c">C</a></div></section></body></html>`);
-        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
-        const track = document.querySelector<HTMLElement>(".next-event .track")!;
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
+        const track = document.querySelector<HTMLElement>('[data-deck="next-event"] .track')!;
         const [CARD, GAP] = [300, 8];
         let scrollLeft = 0;
         Object.defineProperty(track, "scrollLeft", {get: () => scrollLeft, set: (v: number) => void (scrollLeft = v)});
@@ -3452,7 +3469,7 @@ describe("the deck's tab stop follows the card on show", () => {
         let active: Element | null = document.body;
         const scrolledBy: Element[] = [];
         Object.defineProperty(document, "activeElement", {get: () => active});
-        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>(".next-event .dk")]) {
+        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .dk')]) {
             el.focus = ((o?: {preventScroll?: boolean}) => {
                 active = el;
                 if (!o?.preventScroll) scrolledBy.push(el);
@@ -3474,8 +3491,8 @@ describe("the deck's tab stop follows the card on show", () => {
         const stops = () => cards.map((c) => c.getAttribute("tabindex"));
         const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
         expect(stops(), "on load, the first card is the deck's one tab stop").toEqual(only(0));
-        const next = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="1"]')!;
-        const back = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="-1"]')!;
+        const next = document.querySelector<HTMLButtonElement>('[data-deck="next-event"] .dk[data-dir="1"]')!;
+        const back = document.querySelector<HTMLButtonElement>('[data-deck="next-event"] .dk[data-dir="-1"]')!;
         const press = (b: HTMLButtonElement) => b.dispatchEvent(new DomEvent("click") as unknown as Event);
         // Codex on #406 at 7af7eee: Tab straight after Next, before the smooth scroll ends
         press(next);
@@ -3531,5 +3548,89 @@ describe("the deck's tab stop follows the card on show", () => {
         next.dispatchEvent(new DomEvent("click") as unknown as Event);
         expect(focused(), "focus on Next moved off the button").toBe("next");
         expect(stops(), "after Next, the card on show is the tab stop").toEqual(only(1));
+
+        /*
+         * A PRESS JUST AFTER A SWIPE COUNTS FROM THE CARD IN VIEW (#417, Codex on #406 at 8e41829).
+         * The stop moves only when a scroll settles, so a press before then counted from the card
+         * the swipe had left: Next could land on the card already in view. `drift` is a swipe still
+         * unsettled, begun by the reader's own input, which is what ends a press's claim.
+         */
+        const drift = (to: number, input: string) => {
+            track.dispatchEvent(Object.assign(new DomEvent(input), {deltaX: 40, deltaY: 0}) as unknown as Event);
+            pending = undefined;
+            scrollLeft = to * (CARD + GAP);
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        };
+        const at = (k: number) => k * (CARD + GAP);
+        settle();
+        for (const input of ["pointerdown", "wheel", "keydown"]) {
+            swipe(0);
+            drift(1, input);
+            press(next);
+            expect(pending, `Next just after a swipe (${input}) to card 2 did not go to card 3`).toBe(at(2));
+            expect(stops(), "the tab stop is not the card Next is going to").toEqual(only(2));
+            settle();
+            drift(1, input);
+            press(back);
+            expect(pending, `Back just after a swipe (${input}) to card 2 did not go to card 1`).toBe(at(0));
+            settle();
+            // a press, then a swipe before that press has settled: the swipe wins
+            press(next);
+            drift(2, input);
+            press(back);
+            expect(pending, `Back after a swipe (${input}) that overtook Next did not count from card 3`).toBe(at(1));
+            settle();
+        }
+        // scrolling the PAGE with the pointer over the deck is not a swipe of the deck
+        swipe(0);
+        press(next);
+        track.dispatchEvent(Object.assign(new DomEvent("wheel"), {deltaX: 0}) as unknown as Event);
+        press(next);
+        expect(pending, "a vertical wheel between two quick presses lost one of them").toBe(at(2));
+        settle();
+        // a trackpad's scroll down the page drifts a few pixels sideways, and is still not a swipe
+        swipe(0);
+        press(next);
+        track.dispatchEvent(Object.assign(new DomEvent("wheel"), {deltaX: 3, deltaY: 60}) as unknown as Event);
+        press(next);
+        expect(pending, "a scroll down the page with a little sideways drift cancelled a press").toBe(at(2));
+        settle();
+
+        /*
+         * A SCROLL THE DECK DID NOT ASK FOR STAYS WHERE IT WAS PUT (cloud review of #435). With no
+         * swipe before the press there is no snap to fight, so a deck that ends elsewhere was moved
+         * by something else, such as `scrollIntoView` or find-in-page. A tap is not a swipe either.
+         */
+        for (const tap of [false, true]) {
+            swipe(0);
+            if (tap) track.dispatchEvent(new DomEvent("pointerdown") as unknown as Event);
+            press(next);
+            pending = undefined;
+            swipe(2);
+            expect(pending, `the deck undid a scroll it did not start${tap ? ", after a tap" : ""}`).toBeUndefined();
+            expect(stops(), "the tab stop is not the card that scroll brought into view").toEqual(only(2));
+        }
+
+        /*
+         * THE SWIPE'S OWN SNAP CAN WIN OVER THE PRESS. Chromium, after a real touch swipe, sometimes
+         * ran the snap to card 2 over the scroll Next had just asked for, and the deck stopped there.
+         * So a scroll that ends short of the card is asked for again, twice at most.
+         */
+        swipe(0);
+        drift(1, "pointerdown");
+        press(next);
+        const overrun = () => {
+            pending = undefined;
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
+        for (let ask = 0; ask < 2; ask++) {
+            overrun();
+            expect(pending, "the swipe's snap ran over Next and the deck stopped short of card 3").toBe(at(2));
+            expect(stops(), "the tab stop left the card Next is going to").toEqual(only(2));
+        }
+        overrun();
+        expect(pending, "the deck asks for the same scroll again and again").toBeUndefined();
+        expect(stops(), "once the deck gives up, the stop is not the card in view").toEqual(only(1));
     });
 });

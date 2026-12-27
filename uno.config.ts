@@ -60,7 +60,7 @@ export default defineConfig({
      * component lost its corner slot, their last wearer; both survive only in comments. A future element that wants one reddens the
      * gate that asks every class token for a rule, which is the safety net for this list.
      */
-    blocklist: ["block", "contents", "flex-wrap", "h1", "justify-between", "px", "shadow", "static", "tabular-nums", "underline"],
+    blocklist: ["block", "contents", "flex-wrap", "h1", "justify-between", "px", "shadow", "static", "tabular-nums", "text-wrap", "underline"],
     /**
      * EVERY BREAKPOINT IS TEXT-RELATIVE, and these five values are presetWind3's
      * own defaults restated in `rem`: 640/768/1024/1280/1536 CSS pixels are

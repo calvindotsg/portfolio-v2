@@ -119,8 +119,43 @@ export const raceKm = (event: RaceEvent): number => {
  * wears it as its cell's `id`, and the home page's Next event cards link to it. The date
  * comes first so two editions of one race never share an address.
  */
-export const raceAnchor = (event: RaceEvent): string =>
+export const raceAnchor = (event: {date: string, name: string}): string =>
     `${event.date}-${event.name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+
+/** One event as a reader counts them: a race, or a tour with every leg of it, in date order. */
+export type Entry = {name: string, legs: readonly [RaceEvent, ...RaceEvent[]]}
+
+/**
+ * THE RACES GROUPED INTO EVENTS, in the order their first leg appears in `events`. A race with no
+ * {@link RaceEvent.tour} is an event of its own. Two editions of one race share a name and never
+ * an entry, because only `tour` joins legs.
+ */
+export function entriesOf(events: readonly RaceEvent[]): Entry[] {
+    const tours = new Map<string, RaceEvent[]>()
+    const groups: RaceEvent[][] = []
+    for (const event of events) {
+        const open = event.tour === undefined ? undefined : tours.get(event.tour)
+        if (open) {
+            open.push(event)
+            continue
+        }
+        const group = [event]
+        if (event.tour !== undefined) tours.set(event.tour, group)
+        groups.push(group)
+    }
+    return groups.map((group) => {
+        const legs = [...group].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        return {name: legs[0].tour ?? legs[0].name, legs: legs as [RaceEvent, ...RaceEvent[]]}
+    })
+}
+
+/** An event's distance: its legs' metres summed and converted once, as {@link raceKm} does for one race. */
+export const entryKm = ({legs}: Entry): number => {
+    if (legs.length === 1) return raceKm(legs[0])
+    if (legs.some((leg) => recordingsOf(leg).length === 0)) return legs.reduce((km, leg) => km + raceKm(leg), 0)
+    const metres = legs.flatMap(recordingsOf).reduce((sum, r) => sum + r.metres, 0)
+    return kmFromMetres(Math.round(metres * 1e6) / 1e6)
+}
 
 /**
  * A race the site owner has entered — completed ones are in the past, booked ones
@@ -285,6 +320,12 @@ type RaceEventCommon = {
     /** ISO `YYYY-MM-DD`, the last day — multi-day events only. */
     end_date?: string
     name: string
+    /**
+     * THE ONE EVENT TWO OR MORE RACES ARE LEGS OF, as a reader calls it. Each leg keeps its own
+     * module, clock and address; the signed pages count and draw the tour once ({@link entriesOf}).
+     * Told, because two rides a day apart look the same in the data whether or not they were one trip.
+     */
+    tour?: string
     sport: Sport
     /**
      * Where the race is, as a country name a reader would say out loud.

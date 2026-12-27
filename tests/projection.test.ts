@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
-import {GOAL_YEAR, goalsOf, YEAR_GOALS} from "../src/data/goals";
+import {GOAL_YEAR, goalsOf, goalYearOn, YEAR_GOALS} from "../src/data/goals";
 import {type Goal, GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
@@ -98,7 +98,7 @@ describe("date handling", () => {
     });
 
     /**
-     * THE YEAR FOLLOWS THE BOT'S STAMP, AND A YEAR NOBODY SET TARGETS FOR IS REFUSED.
+     * THE YEAR FOLLOWS THE DATE AND THE BOT'S STAMP, AND A YEAR NOBODY SET TARGETS FOR IS REFUSED.
      *
      * This was a tripwire on a pinned constant, and it could not be cleared: the bot's January
      * pull request was red until the constant moved, and moving the constant was red until the
@@ -106,8 +106,8 @@ describe("date handling", () => {
      * expensive failure the tripwire was for, a fresh year's near-zero kilometres drawn against
      * last year's target, is refused where the target is looked up instead.
      */
-    it("takes the goal year from the stamp, and names the step when a year has no targets", () => {
-        expect(GOAL_YEAR).toBe(Number(UPDATED_AT.slice(0, 4)));
+    it("takes the goal year from the two clocks, and names the step when a year has no targets", () => {
+        expect(GOAL_YEAR).toBe(goalYearOn(BUILD_DATE, UPDATED_AT));
         const only2026 = {2026: YEAR_GOALS[2026]};
         expect(goalsOf(2026, only2026)).toBe(YEAR_GOALS[2026]);
         expect(() => goalsOf(2027, only2026)).toThrow(/add a 2027 entry to YEAR_GOALS in src\/data\/goals\.ts/);
@@ -242,11 +242,10 @@ describe("booked race distance", () => {
         // a 2024 race is out by YEAR and would be out even with no recording at all.
         //
         // RE-PINNED as the November tour and then the December marathon were recorded: both are
-        // out by the first mechanism like the rest. The September Kiprun is out the same way,
-        // though 27 July is before it. The Festive 500 (500.00, 24 to 31 December) is the one
-        // event still booked on this calendar, so it is the whole of the cycling figure.
+        // out by the first mechanism like the rest, and neither sport has anything booked left
+        // on this calendar. The September Kiprun is out the same way, though 27 July is before it.
         const events = eventsInYear(REFERENCE_YEAR);
-        expect(bookedAhead("cycling", "2026-07-27", events)).toBe(500);
+        expect(bookedAhead("cycling", "2026-07-27", events)).toBe(0);
         expect(bookedAhead("running", "2026-07-27", events)).toBe(0);
     });
 
