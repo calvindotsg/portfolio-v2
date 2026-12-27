@@ -295,13 +295,13 @@ export const YEAR_SO_FAR: {
  * patch itself says so, and a lane mark is only 8px.
  *
  * `{n}` is the ISO week number and `{dates}` its Monday to Sunday; `{max}` is the busiest
- * week drawn, so the legend states the scale each bar is read against (the Data
- * Visualization rule that a bar names its scale in words the reader meets first).
+ * week drawn, printed on that week's own bar, which is the bar that sets the scale (his pick
+ * 1198fa51, and the Data Visualization rule in `design.ts`).
  */
 export const YEAR_SCRUB: {
     heading: string
-    legend_ride: string
-    legend_run: string
+    peak_ride: string
+    peak_run: string
     legend_finished: string
     legend_not_earned: string
     week: string
@@ -323,8 +323,8 @@ export const YEAR_SCRUB: {
     later_race: string
 } = {
     heading: "The last 52 weeks",
-    legend_ride: "ride, up to {max} km a week",
-    legend_run: "run, up to {max} km",
+    peak_ride: "Ride up to {max}\u00a0km",
+    peak_run: "Run up to {max}\u00a0km",
     legend_finished: "race finished",
     legend_not_earned: "race not finished, cancelled or booked",
     week: "W{n}, {dates}",
