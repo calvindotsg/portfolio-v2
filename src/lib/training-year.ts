@@ -224,7 +224,8 @@ const entryLane = ({legs}: Entry): Lane => (legs[0].sport === "cycling" ? "ride"
 /** One entry as a box to draw. */
 export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox => {
     const state = entryState(entry, iso)
-    return {entry, drawn: state === "booked" ? stillOn(entry) : entry, state, lane: entryLane(entry), id: raceAnchor(entry.legs[0])}
+    const drawn = state === "booked" ? stillOn(entry) : entry
+    return {entry, drawn, state, lane: entryLane(drawn), id: raceAnchor(entry.legs[0])}
 }
 
 const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "label" | "dates"> => {
@@ -386,7 +387,7 @@ export function trainingYear(year: number, {
 
     const trained = LANES.filter((lane) => biggest(lane) > 0)
     const nextUp = boxes.find((b) => b.state === "booked")
-        ?? entriesOf(events).map((entry) => ({state: entryState(entry, iso), lane: entryLane(entry), entry}))
+        ?? entriesOf(events).map((entry) => eventBox(entry, iso))
             .filter((b) => b.state === "booked")
             .sort((a, b) => (a.entry.legs[0].date < b.entry.legs[0].date ? -1 : 1))[0]
     return {

@@ -59,12 +59,13 @@ describe("the addresses a tour's box answers to", () => {
     it("are where the home card leads when the first leg is cancelled, in the year before the next", async () => {
         const leg = (date: string, name: string, over: Partial<RaceEvent> = {}) =>
             ({date, name, tour: "Tour", sport: "cycling", country: "Thailand", advertised_km: 90, ...over}) as RaceEvent;
-        const events = [leg("2026-12-30", "Tour - 1", {outcome: "cancelled"}), leg("2027-01-02", "Tour - 2"), leg("2027-01-03", "Tour - 3")];
+        const events = [leg("2026-12-30", "Tour - 1", {outcome: "cancelled", sport: "running", country: "Malaysia"}), leg("2027-01-02", "Tour - 2"), leg("2027-01-03", "Tour - 3")];
         const [card] = nextEvents("2026-12-20", events);
         const [page, id] = raceHref(card.event).split("#");
         const box = trainingYear(Number(page.split("/")[2]), {iso: "2026-12-20", current: 2026, years: [2026, 2027], events})
             .months.flatMap((m) => m.events).find((b) => b.id === id);
         expect(box?.state, `${page}#${id}`).toBe("booked");
+        expect([box?.lane, card.sport, card.country], "the box and the card tell the sport of a leg still on").toEqual(["ride", "cycling", "Thailand"]);
         const {document} = parseHTML(`<html><body>${await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}})}</body></html>`);
         const said = (document.querySelector(`[id="${id}"]`)?.textContent ?? "").replace(/\s+/g, " ");
         expect(said, "the box and the card tell the same two legs").toContain("2 to 3 Jan 2027 · Thailand · 180.00 km");

@@ -51,8 +51,11 @@ const endOf = ({legs}: Entry): string => {
 const datesOf = (entry: Entry): string | null =>
     formatPatchDate(entry.legs.length === 1 ? entry.legs[0] : {...entry.legs[0], end_date: endOf(entry)} as RaceEvent)
 
-/** `event` is the first leg, whose box on the training page is the whole event's; `entry` is what is still on. */
-export type NextEvent = NextRace & {entry: Entry, name: string, date: string | null, km: number}
+/**
+ * `event` is the first leg, whose box on the training page is the whole event's: IT IS FOR THE ADDRESS ONLY,
+ * because it may be cancelled. `entry` is what is still on, and every word a card prints comes from there.
+ */
+export type NextEvent = NextRace & {entry: Entry, name: string, sport: Sport, country: string, date: string | null, km: number}
 
 /**
  * EVERY EVENT WITH A LEG STILL BOOKED, SOONEST FIRST, a tour as one card that counts down to its first leg.
@@ -64,8 +67,9 @@ export type NextEvent = NextRace & {entry: Entry, name: string, date: string | n
 export function nextEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): NextEvent[] {
     return entriesOf(events).filter(({legs}) => legs.some((leg) => patchState(leg, iso) === "booked")).flatMap((whole) => {
         const entry = stillOn(whole)
+        const [{sport, country}] = entry.legs
         const start = countFrom(entry.legs[0], iso)
-        return start ? [{...start, event: whole.legs[0], entry, name: entry.name, date: datesOf(entry), km: entryKm(entry)}] : []
+        return start ? [{...start, event: whole.legs[0], entry, name: entry.name, sport, country, date: datesOf(entry), km: entryKm(entry)}] : []
     }).sort((a, b) => a.daysAway - b.daysAway || (a.name < b.name ? -1 : 1))
 }
 

@@ -70,6 +70,17 @@ describe("the finishes, from the race records", () => {
         expect(nextEvents("2026-06-13", tour), "over").toEqual([]);
     });
 
+    it("says the country and sport of the first leg still on, and opens the box of the first one", () => {
+        const leg = (date: string, name: string, over: Partial<RaceEvent>) =>
+            ({date, name, tour: "Tour", advertised_km: 100, ...over}) as RaceEvent;
+        const [card] = nextEvents("2026-06-01", [
+            leg("2026-06-10", "Tour - one", {sport: "running", country: "Thailand", outcome: "cancelled"}),
+            leg("2026-06-12", "Tour - two", {sport: "cycling", country: "Malaysia"}),
+        ]);
+        expect([card.sport, card.country, card.date]).toEqual(["cycling", "Malaysia", "12 JUN 2026"]);
+        expect(raceHref(card.event)).toContain("#2026-06-10-tour-one");
+    });
+
     it("puts the event that ended last first, whenever it began", () => {
         const long = race({date: "2026-05-01", end_date: "2026-05-10", name: "Long"} as Partial<RaceEvent>);
         expect(latestFinishes("2026-06-01", [race({date: "2026-05-05", name: "Short"}), long]).map((c) => c.name)).toEqual(["Long", "Short"]);
