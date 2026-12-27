@@ -26,7 +26,10 @@ import {GOAL_YEAR, goalsOf} from "../data/goals"
 import {CAREER, FULL_NAME} from "./home"
 
 /** The year's two targets, read rather than typed: they move when `GOAL_YEAR` does, in one pull request. */
-const {cycling, running} = goalsOf(GOAL_YEAR)
+const {cycling, running, swimming} = goalsOf(GOAL_YEAR)
+const goalWords = swimming === undefined
+    ? `${cycling.total_goal}km cycling and ${running.total_goal}km running`
+    : `${cycling.total_goal}km cycling, ${running.total_goal}km running and ${swimming.total_goal}km swimming`
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -92,20 +95,22 @@ export const LINKS: {
     logo: string
     name: string
 }[] = [{
-    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile"
-}, {
-    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile"
-}, {
+    // THE ORDER IS THE SIGNED HOME PAGE'S: Instagram, Strava, GitHub, Last.fm, LinkedIn, Telegram,
+    // then the résumé. The row draws this list in order.
     link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram Profile"
 }, {
     link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava Profile"
 }, {
-    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile"
+    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile"
 }, {
     // The one entry that is neither work nor sport. The rest of this list says what
     // Calvin does; this says what he listens to, and it is a RECORD rather than a feed,
     // which is the same shape as everything else this site publishes.
     link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm Profile"
+}, {
+    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile"
+}, {
+    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile"
 }, {
     // "View", not "Download": the file opens in a tab rather than saving.
     link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)"
@@ -442,7 +447,7 @@ export const METADATA: {
     email_obfuscated: string
 } = {
     title: `${FULL_NAME} — ${CAREER[0].job_name} | Road Cyclist`,
-    description: `Building things at a startup, probably cycling when you find me. Join my ${cycling.total_goal}km cycling and ${running.total_goal}km running goals this year.`,
+    description: `Building things at a startup, probably cycling when you find me. Join my ${goalWords} goals this year.`,
     site_url: "https://calvin.sg/",
     name: "Calvin",
     full_name: FULL_NAME,

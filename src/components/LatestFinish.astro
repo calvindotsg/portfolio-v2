@@ -1,0 +1,144 @@
+---
+/**
+ * THE LATEST FINISH DECK: every finished event as its Finisher Patch, latest first, then one card to
+ * all of them. The patch is an object, so its ground and ink are the same in both themes; its edge,
+ * its mark and its flag line are the event's own (`src/data/patch-looks.ts`).
+ *
+ * It is turned by hand. The chart's draw-in is this page's one moving moment.
+ */
+import Deck from "./Deck.astro";
+import EventTitle from "./EventTitle.astro";
+import {LATEST_FINISH, NEXT_EVENT} from "../content/home";
+import {eventCount, latestFinishes} from "../lib/finishes";
+
+const finishes = latestFinishes();
+---
+{finishes.length > 0 && <Deck id="latest-finish" class="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
+      prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1}>
+    {finishes.map((f, i) => (
+            <a class="finish" href={f.href} style={f.look && `--edge:${f.look.edge};--ev-mark:${f.look.mark}`}>
+                <p class="finish-place num">{NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</p>
+                <EventTitle name={f.name} sport={f.sport}/>
+                <p class="finish-meta num">{f.meta}</p>
+                {f.flag && <span class:list={["flag", {apart: f.flag.apart}]} aria-hidden="true">{f.flag.bands.map((b) => (
+                        <i class:list={{edged: b.edged}} style={`background:${b.colour};flex:${b.share}`}></i>
+                ))}</span>}
+            </a>
+    ))}
+    <a class="all" href="/patches/">{LATEST_FINISH.all.replace("{n}", String(eventCount()))} →</a>
+</Deck>}
+
+<style>
+    .finish {
+        --patch-ground: #0A0A0A;
+        --patch-ink: #FFFFFF;
+        --patch-meta: #D4D4D4;
+        container-type: inline-size;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.75rem calc(1rem + 1px) 0.875rem;
+        border-radius: 2px;
+        background: var(--patch-ground);
+        color: var(--patch-ink);
+        text-decoration: none;
+        /* the edge is drawn inside the card, so both decks share one column edge */
+        box-shadow: inset 0 0 0 2px var(--edge, var(--patch-meta));
+    }
+
+    /* on the dark page a hairline keeps the patch's edge off a ground nearly its own colour, and the
+       ink is the page's own off-white */
+    :global(:root[data-theme="dark"]) .finish {
+        --patch-ink: #FAFAFA;
+        box-shadow: inset 0 0 0 1px #4A4A4A, inset 0 0 0 3px var(--edge, var(--patch-meta));
+    }
+
+    /* a race with no colours of its own yet: the mark takes the patch's ink */
+    .finish:not([style]) {
+        --ev-mark: var(--patch-ink);
+    }
+
+    .finish-place {
+        margin: 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--patch-meta);
+    }
+
+    .finish-meta {
+        margin: 0 0 0.5rem;
+        color: var(--patch-meta);
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* the flag line sits on the card's foot, so cards of one deck end together */
+    .flag {
+        display: flex;
+        height: 4px;
+        margin-top: auto;
+    }
+
+    .flag.apart {
+        column-gap: max(2px, 0.6cqi);
+    }
+
+    .flag .edged {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    /* the end card is one link line, not a race: it keeps its own height */
+    .all {
+        align-self: flex-start;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.8rem 1rem;
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border-radius: 2px;
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    @media (hover: hover) {
+        .finish:hover :global(.ev-name) {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .all:hover {
+            border-color: var(--text);
+        }
+    }
+
+    .finish:focus-visible, .all:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -6px;
+    }
+
+    @media (max-width: 40rem) {
+        .finish-place {
+            font-size: 1rem;
+        }
+    }
+
+    /* forced colours drop the ground and the inner edge, so the patch takes a border; the flag keeps
+       its own colours, which are the fact it states */
+    @media (forced-colors: active) {
+        .finish {
+            border: 2px solid CanvasText;
+        }
+
+        .flag {
+            forced-color-adjust: none;
+        }
+
+        .all {
+            border-color: CanvasText;
+        }
+    }
+</style>

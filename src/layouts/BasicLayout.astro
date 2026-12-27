@@ -550,6 +550,17 @@ const schema = {
      * ground ease their colours over 300ms on a theme switch and on hover; under reduced motion
      * they change at once, as the signed home mockup v12b draws it (design check "motion").
      */
+    /*
+     * A PRINTED PAGE KEEPS ITS COLOURS. Browsers drop every background by default, and here the bars,
+     * the marks and a patch's ground are all backgrounds, so a printed page lost its charts and set
+     * pale text on white. The property is inherited, so one line covers the page.
+     */
+    @media print {
+        :root {
+            print-color-adjust: exact;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         body, .chip, .chip-icon, .theme-toggle, .control-cta, .text-link {
             transition: none;

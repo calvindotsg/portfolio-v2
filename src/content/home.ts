@@ -128,6 +128,7 @@ export const PROJECTS: Project[] = [{
     name: "LLM wiki",
     description: "My AI agents keep it on the Karpathy LLM-wiki pattern: training first, now much more"
 }, {
+    name: "Claude Code orchestrator",
     description: "My private Claude Code setup: skills, hooks and an orchestrator that runs my coding sessions and asks me only what needs me"
 }, {
     name: "mac-upkeep",
@@ -239,7 +240,7 @@ export const WELCOME: {
         + "cycling and running goals",
     portrait_alt: "Calvin laughing as he finishes the Singapore marathon, in a blue race T-shirt, "
         + "red stadium seats behind him",
-    description: [FULL_NAME, "Marathon Runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
+    description: [FULL_NAME, "Marathon runner.", "Road cyclist.", `${CAREER[0].job_name}.`]
 }
 
 /**
@@ -268,11 +269,16 @@ export const YEAR_SO_FAR: {
     heading: string
     swim_name: string
     swim_none: string
+    /** Under a bar: what is left, or how far past. The bar's own end is the goal it names. */
+    to_goal: string
+    past_goal: string
     link: string
 } = {
     heading: "{year} so far",
     swim_name: "Swimming",
     swim_none: "no goal in {year}",
+    to_goal: "{km} {unit} to the {goal} {unit} goal",
+    past_goal: "{km} {unit} past the {goal} {unit} goal",
     link: "Every year, week by week",
 }
 
@@ -306,7 +312,7 @@ export const YEAR_SCRUB: {
     finished: string
     rest_week: string
     nothing_yet: string
-    axis_end: string
+    under_way: string
     hint: string
     hint_icon: string
     earlier_week: string
@@ -329,7 +335,7 @@ export const YEAR_SCRUB: {
     finished: "Finished",
     rest_week: "Rest week",
     nothing_yet: "Nothing yet this week",
-    axis_end: "this week",
+    under_way: "Under way",
     hint: "Slide to read each week",
     hint_icon: "ri:arrow-left-right-line",
     earlier_week: "‹ Earlier week",
@@ -374,6 +380,24 @@ export const NEXT_EVENT: {
     prev_icon: "ri:arrow-left-s-line",
     next_icon: "ri:arrow-right-s-line",
     go_icon: "ri:arrow-right-line",
+}
+
+/**
+ * THE LATEST FINISH DECK: every finished event on record, latest first, one card each. The end
+ * card counts every event entered, a tour once.
+ */
+export const LATEST_FINISH: {
+    heading: string
+    track_label: string
+    prev_label: string
+    next_label: string
+    all: string
+} = {
+    heading: "Latest finish",
+    track_label: "Finishes, latest first",
+    prev_label: "Previous finish",
+    next_label: "Next finish",
+    all: "All {n} events",
 }
 
 /**

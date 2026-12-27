@@ -1,0 +1,67 @@
+/**
+ * THE HOME PAGE'S TWO DECKS, AND WHERE EACH CARD OPENS.
+ *
+ * ONE FUNCTION KNOWS A RACE'S ADDRESS ({@link raceHref}). The signed pages open a race on its own
+ * year's training page; a year joins {@link YEAR_PAGES} in the change that ships its page, and every
+ * link to its races moves then. Until then a race opens its bib on the wall, which wears the same id.
+ */
+import {EVENTS} from "../data/races"
+import {FLAGS, PATCH_LOOKS, type Flag, type PatchLook} from "../data/patch-looks"
+import {formatPatchDate, officialAccount, patchState} from "./projection"
+import {entriesOf, entryKm, raceAnchor, type Entry, type RaceEvent} from "./race"
+import {BUILD_DATE} from "./today"
+import type {Sport} from "./goal"
+
+/** The years `/training/<year>/` is built for. */
+export const YEAR_PAGES: readonly number[] = []
+
+export const raceHref = (event: RaceEvent, years: readonly number[] = YEAR_PAGES): string => {
+    const year = Number(event.date.slice(0, 4))
+    return `${years.includes(year) ? `/training/${year}/` : "/patches/"}#${raceAnchor(event)}`
+}
+
+export type FinishCard = {
+    href: string
+    name: string
+    sport: Sport
+    /** "6 DEC 2026 · 42.20 km · 4:54:52". */
+    meta: string
+    look?: PatchLook
+    flag?: Flag
+}
+
+/** An event is finished when every leg of it is. */
+const finished = ({legs}: Entry, iso: string): boolean => legs.every((leg) => patchState(leg, iso) === "finished")
+
+/**
+ * EVERY FINISHED EVENT, LATEST FIRST, a tour as one card.
+ *
+ * THE DISTANCE IS THE ORGANISER'S WHERE THEY PUBLISHED ONE, and the recorded distance otherwise, as
+ * the signed page prints it. THE TIME IS ONLY EVER THE ORGANISER'S, so a time never stands beside a
+ * distance from another source (`OfficialResult` in `./race.ts`). The race's own patch has both
+ * accounts: the 2026 tour of Taiwan reads 1022.00 km here and its recorded 937.31 km there.
+ */
+export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): FinishCard[] {
+    return entriesOf(events)
+        .filter((entry) => finished(entry, iso))
+        .sort((a, b) => (a.legs[0].date < b.legs[0].date ? 1 : a.legs[0].date > b.legs[0].date ? -1 : a.name < b.name ? -1 : 1))
+        .map((entry) => {
+            const [first] = entry.legs
+            const last = entry.legs[entry.legs.length - 1]
+            const span = entry.legs.length === 1 ? first : {...first, end_date: last.end_date ?? last.date}
+            const alone = entry.legs.length === 1
+            const official = alone ? officialAccount(first) : undefined
+            const km = (alone ? first.advertised_km : undefined) ?? entryKm(entry)
+            return {
+                href: raceHref(first),
+                name: entry.name,
+                sport: first.sport,
+                meta: [formatPatchDate(span as RaceEvent), `${km.toFixed(2)} km`, official?.time].filter(Boolean).join(" · "),
+                look: PATCH_LOOKS[raceAnchor(first)],
+                flag: FLAGS[first.country],
+            }
+        })
+}
+
+/** Every event ever entered, whatever became of it, a tour once. */
+export const eventCount = (events: readonly RaceEvent[] = EVENTS): number => entriesOf(events).length

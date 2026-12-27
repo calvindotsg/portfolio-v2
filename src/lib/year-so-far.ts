@@ -1,0 +1,89 @@
+/**
+ * "{YEAR} SO FAR", AS ROWS TO DRAW: swimming, cycling, running, each against its goal.
+ *
+ * Pure, so a test can ask for either side of midnight on 1 January: the year, the goals and the
+ * kilometres are arguments, and only the defaults read this build.
+ *
+ * ALL THE BARS SHARE ONE SCALE, the share of the year's goal, and it stretches only when a sport is
+ * past its goal. The furthest sport then ends at the right edge, and every goal's tick stands at the
+ * same place inside it. In a year with nothing past its goal the tick is the right edge.
+ */
+import {YEAR_SO_FAR} from "../content/home"
+import {GOAL_YEAR, goalsOf} from "../data/goals"
+import {WEEKS} from "../data/weeks"
+import {goalForSport} from "./goal"
+import type {TrainingWeek} from "./training"
+
+export type YearRow = {
+    sport: "swimming" | "cycling" | "running"
+    name: string
+    /** Absent in a year with no goal for this sport. */
+    goal?: {
+        done: string
+        target: string
+        unit: string
+        /** The bar's filled share of the row, in percent to one place. */
+        fill: string
+        /** Where the goal stands on the row, in percent to one place. */
+        at: string
+        /** What is left, or how far past, in words. */
+        line: string
+    }
+}
+
+const tenthsOf = (km: number): number => Math.floor(km * 10 + 1e-9)
+const fixed = (tenths: number): string =>
+    (tenths / 10).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1})
+/** A whole number of kilometres prints with no decimal: "2,500 km to the 2,500 km goal". */
+const short = (tenths: number): string => tenths % 10 === 0 ? (tenths / 10).toLocaleString("en-US") : fixed(tenths)
+
+/** What was swum in a calendar year, from the stored sessions: Strava's `Swim`, by its local day. */
+export function swumKm(year: number, weeks: ReadonlyMap<string, TrainingWeek> = WEEKS): number {
+    let metres = 0
+    for (const week of weeks.values()) {
+        for (const s of week.sessions) {
+            if (s.sport_type === "Swim" && s.start_local.startsWith(`${year}-`)) metres += s.metres
+        }
+    }
+    return metres / 1000
+}
+
+export type YearFigures = {
+    year: number
+    goals: {cycling: number, running: number, swimming?: number}
+    km: {cycling: number, running: number, swimming: number}
+}
+
+const thisYear = (): YearFigures => {
+    const {cycling, running, swimming} = goalsOf(GOAL_YEAR)
+    return {
+        year: GOAL_YEAR,
+        goals: {cycling: cycling.total_goal, running: running.total_goal, swimming: swimming?.total_goal},
+        km: {cycling: goalForSport("cycling").raw_progress, running: goalForSport("running").raw_progress, swimming: swumKm(GOAL_YEAR)},
+    }
+}
+
+export function yearRows({goals, km}: YearFigures = thisYear()): YearRow[] {
+    const sports = [
+        {sport: "swimming", name: YEAR_SO_FAR.swim_name, unit: "km", goal: goals.swimming, km: km.swimming},
+        ...(["cycling", "running"] as const).map((sport) => ({
+            sport, name: goalForSport(sport).goal_name, unit: goalForSport(sport).measurable_unit, goal: goals[sport], km: km[sport],
+        })),
+    ] as const
+    const scale = Math.max(1, ...sports.map((s) => s.goal === undefined ? 0 : s.km / s.goal))
+    return sports.map(({sport, name, unit, goal, km: done}) => {
+        if (goal === undefined) return {sport, name}
+        const target = goal.toLocaleString("en-US")
+        const left = tenthsOf(goal) - tenthsOf(done)
+        const words = left < 0 ? YEAR_SO_FAR.past_goal : YEAR_SO_FAR.to_goal
+        return {
+            sport, name,
+            goal: {
+                done: fixed(tenthsOf(done)), target, unit,
+                fill: (done / goal / scale * 100).toFixed(1),
+                at: (100 / scale).toFixed(1),
+                line: words.replace("{km}", short(Math.abs(left))).replace("{goal}", target).replaceAll("{unit}", unit),
+            },
+        }
+    })
+}

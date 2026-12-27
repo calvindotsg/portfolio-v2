@@ -73,6 +73,8 @@ the checklist, and `tests/data-contract.test.ts` holds it against that file in b
 - `date` — **required.** ISO `YYYY-MM-DD`, the day the event starts. Must equal the filename's
   prefix.
 - `name` — **required.** The race as the organiser calls it.
+- `tour` — optional. The one event this race is a leg of, spelled the same on every leg. Each leg
+  keeps its own module; the home page counts and draws the tour once.
 - `sport` — **required.** Joins the race to its goal.
 - `country` — **required.** A country name a reader would say out loud, never a code or a flag.
   For a virtual event this is where it was RIDDEN, not where the event is branded.

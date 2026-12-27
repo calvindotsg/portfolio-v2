@@ -42,7 +42,7 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         />
         <div class="who-name">
             <div class="who-title">
-                <h1><BrandMark size="0.875em" label={markLabel}/> {name}</h1>
+                <h1><BrandMark size="var(--mark-size, 0.875em)" label={markLabel}/> {name}</h1>
                 <ThemeSwitcher/>
             </div>
             <p class="who-roles">{roles.slice(0, -1).join(" ")} <span class="who-job">{roles.at(-1)}</span></p>
@@ -75,7 +75,7 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         --photo-reach: calc(var(--photo-shadow) + var(--photo-gap));
         display: grid;
         grid-template-columns: 7rem minmax(0, 1fr);
-        column-gap: calc(1rem + var(--photo-reach));
+        column-gap: calc(1.25rem + var(--photo-reach));
         align-items: start;
         margin-bottom: calc(0.5rem + var(--photo-reach));
     }
@@ -109,13 +109,12 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         overflow-wrap: break-word;
     }
 
-    /* 8px under the name, the design plan's rounding of a measured 6.7 to 8.3 (its v2.4 notes, 30 Nov). */
     .who-roles {
-        margin: 0.5rem 0 0;
+        margin: 0.9rem 0 0;
         font-size: 1.0625rem;
     }
 
-    /* THE JOB TAKES ITS OWN LINE, so the stack reads "Marathon Runner. Road cyclist." over the job
+    /* THE JOB TAKES ITS OWN LINE, so the stack reads "Marathon runner. Road cyclist." over the job
      * (record 2aaf027a) at every width rather than wherever the column happens to break. */
     .who-job {
         display: block;
@@ -151,6 +150,12 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         font-size: 0.875em;
     }
 
+    @media (max-width: 56.25rem) {
+        .who-head {
+            column-gap: calc(1rem + var(--photo-reach));
+        }
+    }
+
     @media (max-width: 30rem) {
         .who-head {
             grid-template-columns: 5.5rem minmax(0, 1fr);
@@ -159,6 +164,29 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         .who-name h1 {
             margin-top: 0.2rem;
             font-size: 2rem;
+        }
+    }
+
+    /* PHONES UP TO 400PX: his name stays on one line. Under 390 the photo gives the room, and the
+       mark is drawn a little over its share of the smaller name, so its rays stay apart. */
+    @media (max-width: 25rem) {
+        .who-name h1 {
+            --mark-size: 1.625rem;
+            font-size: 1.75rem;
+        }
+    }
+
+    @media (22rem < width < 24.375rem) {
+        .who-head {
+            grid-template-columns: 4.5rem minmax(0, 1fr);
+        }
+
+        .who-title {
+            gap: 0.5rem;
+        }
+
+        .who-name h1 {
+            white-space: nowrap;
         }
     }
 
