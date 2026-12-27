@@ -121,8 +121,9 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         grid-template-columns: 1fr auto 2.75rem;
         gap: 0.6rem;
         align-items: center;
-        min-height: 28px;
-        margin-bottom: 0.2rem;
+        min-height: calc(28px + 0.2rem);
+        /* the gap is the row's own: a margin at a column's break moves the next column down in WebKit */
+        padding-bottom: 0.2rem;
         font-size: 0.72rem;
         break-inside: avoid;
     }
@@ -150,6 +151,8 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         .parts ul {
             columns: 2;
             column-gap: 1.4rem;
+            /* the last row's own gap ends the list, and is not room under it */
+            margin-bottom: -0.2rem;
         }
     }
 
@@ -173,7 +176,8 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         .parts li {
             grid-template-columns: 1fr auto;
             row-gap: 0;
-            margin-bottom: 0;
+            min-height: 28px;
+            padding-bottom: 0;
             line-height: 1.35;
         }
 
@@ -212,6 +216,19 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
             flex-wrap: wrap;
             align-items: baseline;
             column-gap: 0.45rem;
+        }
+    }
+
+    /* larger still: a day's link goes under its figure, for the two do not fit beside each other */
+    @container (max-width: 10rem) {
+        .parts li {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .parts .record-link {
+            grid-column: 1;
+            grid-row: 3;
+            justify-content: flex-start;
         }
     }
 </style>

@@ -25,9 +25,7 @@ Every token is defined only under the two theme blocks, with no bare :root fallb
 | `--status-halo` | that dot's pulsing halo |
 | `--brand-ink` | a brand-colored glyph in place of a word |
 | `--sport-ride` | the cycling mark where it sits on a card |
-| `--sport-ride-on-ink` | the same mark on an ink-colored surface |
 | `--sport-run` | the running mark on a card |
-| `--sport-run-on-ink` | the same mark on ink |
 | `--muted` | secondary text: dates, captions, legends |
 | `--chart-ride` | a chart's ride bar or dot |
 | `--chart-run` | a chart's run bar or dot |
@@ -51,9 +49,9 @@ Guaranteed present: `control-cta`, `text-link`, `chip`, `chip-icon`, `sr-only`,
 
 ## Controls
 
-- **`control-cta`** — The plated surface at the width of whatever contains it, holding a label and its mark centered together as one legend. It is the mark for a card's ONE action and is spent nowhere else. Its label comes from data and must be allowed to wrap, so its height is floored rather than pinned. The next event's way to the wall.
+- **`control-cta`** — The plated surface at the width of whatever contains it, holding a label and its mark centered together as one legend. It is the mark for a card's ONE action and is spent nowhere else. Its label comes from data and must be allowed to wrap, so its height is floored rather than pinned. The next event's way to the training page.
 - **`text-link`** — A link that is a run of words inside a sentence or a column of figures. A company name under Work.
-- **`chip`** — The quiet surface, holding a label that names it in a word. For getting somewhere and for setting a preference — chrome rather than a page's one action, so it wears no plate. Its label comes from data, so its box is floored rather than pinned. The patch wall's filter row, and every item in a page header.
+- **`chip`** — The quiet surface, holding a label that names it in a word. For getting somewhere and for setting a preference — chrome rather than a page's one action, so it wears no plate. Its label comes from data, so its box is floored rather than pinned. Every item in a page header.
 - **`chip-icon`** — That same quiet surface holding one mark, for a member of a set where the marks are the vocabulary, and for a preference. Its content is a glyph the design picked the size of, so its box is pinned. The links under the name, and the theme toggle.
 
 Don't:
@@ -64,6 +62,6 @@ Don't:
 
 ## Iconography
 
-20 marks ship and no others, each a `.i-` class sized with `font-size`.
+19 marks ship and no others, each a `.i-` class sized with `font-size`.
 
 The brand mark is a file: fetch `/brand/mark.svg`, never redraw it.

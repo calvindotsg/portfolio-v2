@@ -554,7 +554,15 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
 <script>
     // an address that names an event opens that event's sport, now and when the address changes
     const open = () => {
-        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest<HTMLElement>("[data-event]");
+        const named = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        // an old link to a race comes here from the wall that is gone, and its #part begins with its year
+        const year = named ? undefined : /^#(\d{4})-\d\d-\d\d-/.exec(location.hash)?.[1];
+        const home = year && document.querySelector<HTMLAnchorElement>(`.year-item[href="/training/${year}/"]:not([aria-current])`);
+        if (home) {
+            location.replace(home.pathname + location.hash);
+            return;
+        }
+        const target = named?.closest<HTMLElement>("[data-event]");
         const sport = target && document.querySelector<HTMLInputElement>(`#sport-${target.dataset.event}`);
         if (!sport || sport.checked) return;
         sport.checked = true;

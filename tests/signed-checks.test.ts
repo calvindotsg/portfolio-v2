@@ -87,17 +87,18 @@ const target = (file: string): Doc => {
     return parsed.get(file)!;
 };
 
-const WALL = "dist/patches/index.html";
+const two = EVENTS.find((e) => e.official?.url !== undefined && recordingsOf(e).length > 0)!;
+/** The page that draws a race with both kinds of link. */
+const PAGE = `dist/training/${two.date.slice(0, 4)}/index.html`;
 
 describe("a race's card carries the links its record holds, results first", () => {
     it("fails a card that lost one, or has them in the other order", () => {
-        const two = EVENTS.find((e) => e.official?.url !== undefined && recordingsOf(e).length > 0)!;
         const [first, second] = linksOf(two);
-        const lost = docOf(read(WALL));
+        const lost = docOf(read(PAGE));
         lost.querySelector(`a[href="${second}"]`)!.remove();
         expect(linkFaults(lost, EVENTS)).toHaveLength(1);
-        const turned = docOf(read(WALL));
-        const list = turned.querySelector(`a[href="${first}"]`)!.closest("ul")!;
+        const turned = docOf(read(PAGE));
+        const list = turned.querySelector(`a[href="${first}"]`)!.parentElement!;
         list.append(list.firstElementChild!);
         expect(linkFaults(turned, EVENTS)).toHaveLength(1);
     });
@@ -111,17 +112,15 @@ describe("a race's card carries the links its record holds, results first", () =
 
 describe("one kind of list has one layout", () => {
     it("fails a page that lays one race's list out another way", () => {
-        const doc = docOf(read(WALL));
-        doc.querySelector(`a[href^="${STRAVA}"]`)!.closest("ul")!.classList.add("two-columns");
+        const page = pages.find((p) => listForms(target(p)).length > 0 && target(p).querySelectorAll(`ul:has(a[href^="${STRAVA}"])`).length > 1)!;
+        const doc = docOf(read(page));
+        doc.querySelector(`ul:has(a[href^="${STRAVA}"])`)!.classList.add("two-columns");
         expect(listForms(doc).length).toBeGreaterThan(1);
     });
 
     it("holds across the whole site", () => {
-        // the wall's bibs are the older drawing of the same races, and go when the wall does
-        for (const kind of [(p: string) => p.startsWith("dist/training/"), (p: string) => p.startsWith("dist/patches/")]) {
-            const forms = new Set(pages.filter(kind).flatMap((p) => listForms(target(p))));
-            expect([...forms], "a race's list is laid out in more than one way").toHaveLength(1);
-        }
+        const forms = new Set(pages.flatMap((p) => listForms(target(p))));
+        expect([...forms], "a race's list is laid out in more than one way").toHaveLength(1);
     });
 });
 
@@ -146,8 +145,8 @@ describe("an activity mark is level with the middle of its title", () => {
 
 describe("no page links to an address the site does not serve", () => {
     it("fails a link to a page that was not built, and one to an id that is not there", () => {
-        const doc = docOf('<html><body><a href="/training/1999/#a-race">x</a><a href="/patches/#no-such-race">y</a><a href="/patches/">z</a></body></html>');
-        expect(deadLinks("dist/made-up.html", doc)).toEqual(["/training/1999/#a-race", "/patches/#no-such-race"]);
+        const doc = docOf('<html><body><a href="/training/1999/#a-race">x</a><a href="/training/#no-such-race">y</a><a href="/training/">z</a></body></html>');
+        expect(deadLinks("dist/made-up.html", doc)).toEqual(["/training/1999/#a-race", "/training/#no-such-race"]);
     });
 
     it("holds on every page", () => {

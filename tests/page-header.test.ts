@@ -131,7 +131,7 @@ describe("the page header is one component, on every page but the home page", ()
      * finds.
      */
     it("puts the toggle in the header's own icon box, whatever that box is called", () => {
-        const rules = parseRules(pageCss("dist/patches/index.html"));
+        const rules = parseRules(pageCss("dist/training/index.html"));
         const glyphBox = rules.filter((r) =>
             !r.nested
             && /border-color:\s*color-mix\([^)]*var\(--text\)/.test(r.body)
@@ -191,7 +191,7 @@ describe("the page header is one component, on every page but the home page", ()
     it("declares no box on anything inside the header", () => {
         const FORBIDDEN = ["width", "height", "min-width", "min-height", "max-width", "max-height",
             "padding", "border"];
-        const rules = parseRules(pageCss("dist/patches/index.html"));
+        const rules = parseRules(pageCss("dist/training/index.html"));
         const local = rules.filter((r) => r.selectors.some((s) => /\.page-head(-actions)?\b/.test(s)));
         expect(local.length, "no rule reaches .page-head at all — this component's styles are not "
             + "in the sheet, so the assertion below is vacuous").toBeGreaterThan(0);

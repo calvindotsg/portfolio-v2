@@ -488,8 +488,8 @@ describe("no ordinary session's id reaches a published page", () => {
      * The obvious assertion is "no id from `src/data/weeks/` appears in `dist/`", and it is
      * false the day it is written: a race IS a Strava activity, so its `recordings[].id` is a
      * session id AND is already published as an href — `stravaActivityUrl` in
-     * `src/lib/race.ts` builds it, `src/components/Patch.astro` renders it on the stub, and
-     * `src/lib/patch-doc.ts` emits it into the markdown twins. Those links are required to
+     * `src/lib/race.ts` builds it, `src/components/EventRecord.astro` renders it in the race's box, and
+     * `src/lib/training-doc.ts` emits it into the markdown twins. Those links are required to
      * read "View on Strava" and they stay.
      *
      * SO THE INVARIANT IS THE SUBTRACTION: every id the weeks hold, minus every id a race
@@ -529,11 +529,12 @@ describe("no ordinary session's id reaches a published page", () => {
     });
 
     it("still publishes the race ids, so the subtraction is not hiding a regression", () => {
-        // The control. If the wall stopped linking its recordings, the gate above would go on
+        // The control. If the pages stopped linking their recordings, the gate above would go on
         // passing and would mean nothing — the exemption would be exempting nobody.
-        const wall = readFileSync("dist/patches.md", "utf8");
-        const published = [...raceIds].filter((id) => wall.includes(id));
-        expect(published.length, "no race id is published on the wall's markdown twin, so the "
+        // every year's, since this year has no finished race on 1 January
+        const twin = readdirSync("dist/training").filter((f) => f.endsWith(".md")).map((f) => readFileSync(`dist/training/${f}`, "utf8")).join("\n");
+        const published = [...raceIds].filter((id) => twin.includes(id));
+        expect(published.length, "no race id is published on any year's markdown twin, so the "
             + "exemption this gate is built around no longer describes the site").toBeGreaterThan(0);
     });
 });

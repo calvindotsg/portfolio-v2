@@ -9,7 +9,7 @@ import {PATCHES} from "../src/content/races";
 import {LINKS, METADATA, SECURITY} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
-import {raceKm, recordingsOf} from "../src/lib/race";
+import {raceAnchor, raceKm, recordingsOf} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
 import {bookedEvents, patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
@@ -245,7 +245,7 @@ describe("dist/", () => {
         // one year gives several events the same `name`, so `.find()` on it returns the
         // FIRST edition for all of them and every assertion below compares one year's row
         // against another year's facts — green when the endpoint is wrong, red when it is
-        // right. This is the same defect tests/patch-wall.test.ts records fixing in its own
+        // right. This is the same defect the old wall's suite records fixing in its own
         // `.find()`; it survived here because THIS file keyed on the name too, and nothing
         // caught it until one race appeared twice. Key on whatever combination
         // is unique for the row, never on a display string alone.
@@ -1014,7 +1014,7 @@ describe("dist/", () => {
      * THIS ASSERTION USED TO SAY `css.length === 1` and the docstring called that "a
      * claim about how much a visitor downloads". It was really a claim about a BYTE
      * COUNT: Astro's `inlineStylesheets: "auto"` inlines a component's scoped CSS up to
-     * ~4kB and emits a chunk past it, so "one chunk" held only while `Patch.astro`'s
+     * ~4kB and emits a chunk past it, so "one chunk" held only while the old wall's bib's
      * block stayed under the threshold. Adding one 15px line to the bib crossed it, and
      * the count went to two with nothing wrong.
      *
@@ -1466,7 +1466,7 @@ describe("forced colours never paint a system colour on top of itself", () => {
      * floor counting ALL of them is satisfied everywhere by three rules no page owns, and the
      * patch wall's own rules go back to being reachable by nothing. Measured: with the shared
      * block in place, every forced-colours rule the wall owns (`.bib`'s border-width pair —
-     * which `Patch.astro` argues is the ONLY channel separating an earned bib from an outline in
+     * which the old wall's bib argued is the ONLY channel separating an earned bib from an outline in
      * this mode — `.bib-stub-link`'s LinkText, `.bib-stub`'s perforation, the focus ring, and the
      * sport chip's Highlight pin) can be deleted and the suite stays green at 475. Against the
      * revision before the consolidation the same deletion is RED on all three wall pages.
@@ -2081,7 +2081,7 @@ describe("the stylesheet ships no rule nobody wears", () => {
      *
      * WHY NOT WEAKEN THE GATE: it exists to catch a rule emitted by an ordinary English
      * word, and it still does. What is excused here is narrow and named, and the class
-     * is not left uncovered — `tests/patch-wall.test.ts` renders `Patch` directly in
+     * is not left uncovered — `tests/training-page.test.ts` holds a race's box in
      * every state, so an actually-dead state class fails there, on a page and not on a
      * date.
      */
@@ -3057,25 +3057,23 @@ describe("hashed assets are cached forever, and are hashed", () => {
          * as one undifferentiated set difference.
          */
         const ALLOWED_FILES = [
-            // `design.md` and `patches.md` are routes, not public assets: each serves the
+            // `design.md` and `training.md` are routes, not public assets: each serves the
             // markdown twin of a page at the URL the convention asks for, which is the page's
             // own plus the extension. They land here rather than under a directory for the same
             // reason `llms.txt` does — a file at the root is what the URL says, and no such name
             // is one Cloudflare Pages reads as configuration.
             //
-            // THE PER-SPORT TWINS ARE NOT HERE, and that asymmetry is the routing rather than an
-            // omission: `/patches/cycling.md` and `/training/running.md` sit inside the `patches`
-            // and `training` directories below. `/patches.md` and `/training.md` cannot, because a
-            // rest parameter matches zero segments only where it is a whole path segment — which
-            // is why each of those two route families needs two endpoint files where `/design`
-            // needed one.
+            // THE TWIN OF EACH YEAR IS NOT HERE, and that asymmetry is the routing rather than an
+            // omission: `/training/2025.md` sits inside the `training` directory below.
+            // `/training.md` cannot, because a rest parameter matches zero segments only where it is
+            // a whole path segment, so that family needs two endpoint files where `/design` needed one.
             // `design_tokens.json` IS THE NAME THE DESIGN.md FORMAT'S OWN EXAMPLES USE beside a
             // DESIGN.md, which is what makes it findable by a tool that globs for it — the same
             // reason `llms.txt` and `robots.txt` sit here under names nobody chose either.
             // `_redirects` IS CONFIGURATION, AND DELIBERATE: it sends an address the site used to have to
             // the page that holds the same thing now. The test after this one holds what is in it.
             "_headers", "_redirects", "404.html", "design.md", "design_tokens.json", "favicon.ico", "index.html",
-            "llms.txt", "patches.md", "preview.jpg", "resume.pdf", "robots.txt", "sitemap-0.xml",
+            "llms.txt", "preview.jpg", "resume.pdf", "robots.txt", "sitemap-0.xml",
             "sitemap-index.xml", "training.md",
         ];
         /*
@@ -3083,7 +3081,7 @@ describe("hashed assets are cached forever, and are hashed", () => {
          * so that a consumer can be told one place to look. All three are prerendered SVG, and
          * one of them — `mark.svg` — is what every page's `<link rel="icon">` points at.
          */
-        const ALLOWED_DIRECTORIES = [".well-known", "_astro", "brand", "design", "patches", "training"];
+        const ALLOWED_DIRECTORIES = [".well-known", "_astro", "brand", "design", "training"];
 
         const entries = readdirSync("dist", {withFileTypes: true});
         expect(entries.length, "dist/ is empty — this assertion is vacuous").toBeGreaterThan(0);
@@ -3116,6 +3114,28 @@ describe("hashed assets are cached forever, and are hashed", () => {
             expect(from, "one address at a time, never a pattern").not.toMatch(/[*:]/);
             expect(built(from), `${from} is a page, and the redirect would hide it`).toBe(false);
             expect(built(to), `${from} leads to ${to}, which is not there`).toBe(true);
+        }
+    });
+
+    /**
+     * EVERY ADDRESS THE WALL OF BIBS HAD STILL ANSWERS, AND EVERY RACE ON IT IS STILL THERE. A link to one
+     * race was `/patches/#<date and name>`. The host keeps the part after `#`, and the script in
+     * `TrainingYear.astro` takes it from `/training/` to the race's year; `scripts/gate/browser.mjs`
+     * follows one in a browser.
+     */
+    it("keeps every old address of the wall, and each race's own part of it", () => {
+        const rules = read("dist/_redirects").split("\n").filter((l) => l.startsWith("/")).map((l) => l.trim().split(/\s+/));
+        const to = new Map(rules.map(([from, target]) => [from, target]));
+        for (const sport of ["", "/cycling", "/running"]) {
+            expect(to.get(`/patches${sport}`), `/patches${sport}`).toBe("/training/");
+            expect(to.get(`/patches${sport}/`), `/patches${sport}/`).toBe("/training/");
+            expect(to.get(`/patches${sport}.md`), `/patches${sport}.md`).toBe("/training.md");
+        }
+        const {document} = parseHTML(read("dist/training/index.html"));
+        for (const race of EVENTS) {
+            const id = raceAnchor(race), year = id.slice(0, 4);
+            expect(parseHTML(read(`dist/training/${year}/index.html`)).document.getElementById(id), id).toBeTruthy();
+            expect(document.querySelector(`.year-item[href="/training/${year}/"]`) ?? document.getElementById(id), `/training/ knows no way to ${id}`).toBeTruthy();
         }
     });
 });
