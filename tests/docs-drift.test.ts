@@ -847,6 +847,7 @@ describe("documentation, against the code it describes", () => {
      * seen in review; it is the last thing to try, not the first.
      */
     const LINE_LIMITS: Record<string, number> = {
+        "CLAUDE.md": 458,
         "plans/README.md": 280,
         "plans/done/README.md": 75,
     };

@@ -10,12 +10,9 @@ is building below both;
 with a prerendered page per sport; `/training` is the same dataset drawn by year —
 the year's totals against its goals, a bar for every month and week, and each event's own
 box on the month it happened in. A **Finisher Patch** is a race completed and
-earned, which is why the wall's headings say "events" and only the earned bibs are
-patches. **An outline is a bib with no patch on it, and that is THREE different
-facts**: a race still to come, one that was started and not finished, or one the
-organiser cancelled. They share a treatment because the treatment means "not earned";
-what tells them apart is the word each one prints — `Booked` or `Cancelled` in the meta
-row, or `DNF` in the hero slot. See `patchState` in `projection.ts` and `.bib--dnf` in
+earned, which is why the wall's headings say "events". **An outline is a bib with no patch on it,
+and that is THREE different facts**, told apart by the word each prints: `Booked` or `Cancelled` in
+the meta row, or `DNF` in the hero slot. See `patchState` in `projection.ts` and `.bib--dnf` in
 `Patch.astro`.
 
 **THAT OUTLINE IS ONE TREATMENT, AND THE TRAINING PAGE WEARS IT TOO.** A race that is not a patch
@@ -25,34 +22,24 @@ a rest week in March and a week in November are not one picture. See `TrainingCe
 `EventPatch.astro`.
 
 **THE LIVE INDICATOR IS ONE COMPONENT.** `Pulse.astro` is a dot whose halo pulses three times when it
-first comes into view and then stops, which is his choice. The training page's This week link wears it,
-because it means "this one is live"; that week's own row further down wears the `still` form, and
-`/design` publishes it as Status Indicators. The row also carries `aria-current="date"`, the markup's
-own word for it. The halo moves only under `prefers-reduced-motion: no-preference`, and
-`tests/build-output.test.ts` refuses an unconditional rule. The home page's Now line does not wear it:
-that page's one moving moment is the 52-week chart's draw-in, and its label prints "to today".
+first comes into view and then stops, which is his choice. The training page's This week link wears it;
+that week's own row further down wears the `still` form, with `aria-current="date"`, and `/design`
+publishes it as Status Indicators. The halo moves only under `prefers-reduced-motion: no-preference`,
+and `tests/build-output.test.ts` refuses an unconditional rule. The home page's Now line does not wear
+it: that page's one moving moment is the 52-week chart's draw-in.
 
-**THE RACES AND THE TRAINING ARE ONE DATASET.** A race stores `recordings: [{id, metres,
-elapsed_time}]`, one entry per Strava activity, and a `TrainingWeek` stores the same activities as
-sessions, so a race's kilometres are ALREADY INSIDE its week. The training page therefore stripes the
-part of a bar that was an event and never adds it: `src/lib/training-year.ts` takes the event's share
-from the sessions whose Strava id is one of a finished race's recording ids, so it is a subset of the
-bar by construction. Any figure that adds the two is the double count `src/lib/projection.ts` refuses
-at length.
+**THE RACES AND THE TRAINING ARE ONE DATASET.** A race's `recordings` and a `TrainingWeek`'s sessions
+are the same Strava activities, so a race's kilometres are ALREADY INSIDE its week. The training page
+stripes the part of a bar that was an event and never adds it (`src/lib/training-year.ts`, by Strava
+id). Any figure that adds the two is the double count `src/lib/projection.ts` refuses at length.
 
-**A race can be known TWICE and the bib prints both accounts without reconciling
-them.** Any bib that is not booked carries a **ledger**, and a DNF carries one too —
-which is the point rather than an edge case, since an abandoned race is exactly
-where the two accounts are most worth reading side by side. Each row is one source,
-holding that source's own distance beside that source's own clock —
-`OFFICIAL 21.10 3:30:59` over `RECORDED 22.45 3:44:25`. The rule the whole device
-rests on is that **nothing a reader can divide crosses two sources**, which is
-strictly stronger than the `Elapsed` label it replaced. A certified course and a GPS
-trace disagree by design, and so do a chip time and a watch; publishing the
-disagreement is the point. `OfficialResult` in `src/lib/race.ts` has the argument, and
-`.bib-ledger` in `Patch.astro` has the drawing — **including the two container arms
-that restack it as the reader enlarges the text**, without which the three-column
-form shatters a row's name into single letters at the 200% WCAG requires.
+**A race can be known TWICE and the bib prints both accounts without reconciling them.** Any bib that
+is not booked carries a **ledger**, a DNF included. Each row is one source, that source's own distance
+beside its own clock: `OFFICIAL 21.10 3:30:59` over `RECORDED 22.45 3:44:25`. The rule is that
+**nothing a reader can divide crosses two sources**: a certified course and a GPS trace disagree by
+design, and publishing that is the point. `OfficialResult` in `src/lib/race.ts` has the argument, and
+`.bib-ledger` in `Patch.astro` the drawing, **including the two container arms that restack it as the
+reader enlarges the text** to the 200% WCAG requires.
 
 **The one scope rule**: the wall is the whole calendar; a goal card is `GOAL_YEAR`
 alone. `EVENTS` feeds both, and `eventsInYear` in `projection.ts` is what keeps a
@@ -63,124 +50,70 @@ block above it before giving either consumer the other's list.
 
 - **`pnpm-workspace.yaml` is pnpm's settings file and this is NOT a workspace** — read
   it before adding, removing or bumping a dependency. It turns peer auto-install off,
-  so a package needing a required peer no longer gets one silently; the argument, and
-  what was measured to reject every narrower lever, are in the file. It also holds the
+  so a package needing a required peer no longer gets one silently. It also holds the
   security `overrides`, each with its advisories and when to remove it. Settings do not go
-  in `package.json` — pnpm ignores that field and says so in a warning that reads like a
-  setting having no effect
+  in `package.json`: pnpm ignores that field
 - `pnpm test` — the change gate the sections below refer to. It runs `pnpm build`
   first (`globalSetup` in `vitest.config.ts` points at `tests/setup/build.ts`), so
   the `dist/` assertions have real artifacts; that setup honours `SKIP_BUILD=1` to
   reuse an existing `dist/` while iterating
 - `pnpm eslint` and `pnpm check` — not `lint`, not `typecheck`; neither of those
-  script names exists. The `build` job in `.github/workflows/ci.yml` runs all
-  three (`check`, `eslint`, `test`), and both deploy jobs sit behind
-  `needs: build`, so a red run of any of them blocks the deploy; separately, `build and
-  test` is a required status check on `main`, so a red run also blocks the merge. Those
-  are two different guarantees. **The required check lives in repository
-  settings rather than in this tree**, so nothing here can assert it and no gate will
-  notice if it is removed
-  `eslint` globs `src/**/*.{js,astro}` and `scripts/**/*.mjs`, so a clean run
-  still says nothing about the `.ts` files — those are gated by `pnpm check`
-  (tsconfig includes `**/*`) and by the suite. The scripts arm needs its own
-  block in `eslint.config.js` carrying its own globals; widening the glob alone
-  matches no config and reports zero problems, which reads exactly like a pass
+  script names exists. The `build` job in `.github/workflows/ci.yml` runs all three (`check`,
+  `eslint`, `test`), and both deploy jobs sit behind `needs: build`, so a red run of any blocks the
+  deploy; separately, `build and test` is a required status check on `main`, so it also blocks the
+  merge. **The required check lives in repository settings**, so no gate will notice if it is removed.
+  `eslint` globs `src/**/*.{js,astro}` and `scripts/**/*.mjs`, so a clean run says nothing about the
+  `.ts` files: `pnpm check` and the suite gate those. The scripts arm needs its own block in
+  `eslint.config.js` with its own globals; widening the glob alone matches no config and reads as a pass
 - `./gate` runs every check a pull request runs (the `build` job's steps, plus `dns.yml`'s
   `filter semantics`) and ends with one line, `GATE <passed>/<total> failed=<n> notrun=<n>
   needs-calvin=<reason|none>`; it exits 0 only when that line has nothing failed or not run.
-  **It also runs two rows that `ci.yml` does not**: the design skill's lint and its accessibility
-  check, over `dist/`, from a copy pinned under `vendor/` (its `SOURCE` names the commit). So a
-  green `build and test` says nothing about either; the `gate / linux` check does, because
-  `.github/workflows/gate.yml` runs the whole of `./gate` through the shared workflow in
-  `calvindotsg/.github`, with `scripts/gate/hosted.sh` putting Node, pnpm, uv and a headless
-  Chromium on the runner first. **That check is not required and does not gate the deploy.**
-  `.github/mac-paths` lists the paths whose change still needs the gate on Calvin's Mac; it is
-  empty, because every row runs on Linux. The lint reads its exceptions out of `DESIGN.md`, which is generated: author them as
-  `LINT_EXCEPTIONS` in `src/content/design.ts`, never in the document. A waiver turns a rule off
-  site-wide, so its reason must name every place the rule fires
-- `pnpm preview` serves the built `dist/` directory locally on
-  http://localhost:4321 — the site is a static build with no adapter, and the
-  deploy jobs upload the very `dist/` the suite asserted against rather than
-  rebuilding. **What that buys is a property of CI, not of your machine**: it is
-  the artifact the suite gated that ships, so nothing is rebuilt between the
-  green check and the deploy. A LOCAL preview is not those bytes. Two inputs are
-  read at build time and neither is yours: `UMAMI_ID` comes from a repository
-  variable, so the analytics tag in `BasicLayout.astro` renders without its id
-  and the whole attribute is dropped; and `src/lib/today.ts` stamps the day the
-  build ran, so a page built today differs from one built yesterday by
-  construction. Use the preview to check what you changed, and a preview deploy
-  to check what will ship
+  **It also runs rows that `ci.yml` does not**: the design skill's lint and its accessibility
+  check over `dist/`, from a copy pinned under `vendor/` (its `SOURCE` names the commit). The
+  `gate / linux` check runs the whole of `./gate` (`.github/workflows/gate.yml`, through the shared
+  workflow in `calvindotsg/.github`; `scripts/gate/hosted.sh` sets up the runner).
+  **That check is not required and does not gate the deploy.** `.github/mac-paths` lists the paths
+  whose change still needs the gate on Calvin's Mac; it is empty. The lint reads its exceptions out of
+  `DESIGN.md`, which is generated: author them as `LINT_EXCEPTIONS` in `src/content/design.ts`, never
+  in the document. A waiver turns a rule off site-wide, so its reason must name every place the rule fires
+- `pnpm preview` serves the built `dist/` directory locally on http://localhost:4321. The site is a
+  static build with no adapter, and the deploy jobs upload the very `dist/` the suite asserted against.
+  **A local preview is not those bytes**: `UMAMI_ID` comes from a repository variable, so the analytics
+  tag renders without its id, and `src/lib/today.ts` stamps the day the build ran. Use the preview to
+  check what you changed, and a preview deploy to check what will ship
 - **`pnpm test` gates the prose too, and it is the only thing that does.**
-  `tests/docs-drift.test.ts` **discovers** its subjects rather than listing them —
-  `liveDocs` walks the tree, so a document added today is gated the moment it
-  lands, and a new file that no gate reaches is treated as the same defect as a
-  stale one. **Which gate applies depends on what kind of document it is**, and
-  that distinction is the design rather than a detail:
+  `tests/docs-drift.test.ts` **discovers** its subjects (`liveDocs` walks the tree), so a document
+  added today is gated the moment it lands. **Which gate applies depends on what kind of document it is**:
   - a **current-state** document (this file, `README.md`, `CONTRIBUTING.md`,
-    `scripts/README.md`, `plans/README.md`'s baseline table, every comment under
-    `src/`) may state facts and is gated for
-    accuracy — a path, a `pnpm` script or a configured name in backticks must
-    exist; this file must name every shortcut
-    and how many there are, by **canonical phrase**: the number is derived from
-    `uno.config.ts` and the sentence must contain it spelled out, followed by the
-    word `shortcuts`, so reword around it freely and never edit the number by hand
-  - `.devin/wiki.json` is a **standing instruction** for a wiki generator, read on
-    every future run against code that has moved. It is gated for durability, not
-    accuracy: **no counts, no component filenames, no exported constant names**,
-    and every page it specifies must say where to derive those at generation
-    time. Do not "helpfully" add a fact to it — the right fix for a fact that
-    could go stale is to delete the claim and name its source. That file once
-    said the site's client JS was two inline scripts when the build shipped three.
-    **It is the only member of this class, and widening it is the tempting wrong
-    move**: two of the four durability predicates are wiki-specific by their own
-    rationale — a generator can look up whatever a thing is called today, and a
-    contributor setting a secret cannot. Run against the Markdown, they read a
-    CLI flag as a CSS custom property and a repository variable as an exported
-    constant. Measured by running those four predicates — they are in
-    `tests/docs-drift.test.ts` — over the three documents: `CONTRIBUTING.md` 2
-    findings, `README.md` 10, `scripts/README.md` 20, and every one of the 32 is
-    prose the document exists to carry. **Re-derive rather than trust: nothing
-    gates these four figures**, so an edit to any of the three moves them
-    silently
-  - a numbered plan under `plans/` is a **proposal** — it describes a repository
-    that does not exist yet, so it is exempt from the three gates that check a name
-    against the tree that does, and gated for everything else. `plans/README.md` is
-    the living index rather than a proposal and is gated in full. The argument sits
-    beside `isProposal` in `tests/docs-drift.test.ts`
+    `scripts/README.md`, every comment under `src/`) may state facts and is gated for
+    accuracy: a path, a `pnpm` script or a configured name in backticks must exist, and this file must
+    name every shortcut and how many there are, by **canonical phrase**: the number spelled out,
+    followed by the word `shortcuts`, derived from `uno.config.ts`. Never edit that number by hand
+  - `.devin/wiki.json` is a **standing instruction** for a wiki generator, read on every future run
+    against code that has moved. It is gated for durability, not accuracy: **no counts, no component
+    filenames, no exported constant names**, and every page it specifies must say where to derive those
+    at generation time. Do not "helpfully" add a fact to it: delete the claim and name its source.
+    **It is the only member of this class. Do not widen it**: run against the Markdown, its predicates
+    flag prose those documents exist to carry
+  - a numbered plan under `plans/` is a **proposal**: it is exempt from the three gates that check a
+    name against the tree, and gated for everything else. `plans/README.md` is the living index and is
+    gated in full. The argument sits beside `isProposal` in `tests/docs-drift.test.ts`
   - measurement and rationale are ungated everywhere; `plans/done/` is exempt as
     an archive. When one of these goes red, the document is what is wrong
-- **`.claude/skills/` IS EXECUTABLE CONTENT, AND IS GATED AS SUCH.** A skill is
-  tracked, so it is on disk for anyone who checks out a branch, and it can run shell
-  at load time before the agent reads the policy in it.
-  `tests/skill-guards.test.ts` holds what any skill may declare and what a
-  merge-capable one must say; its header states which of its assertions are
-  structural and which are shape checks over prose that cannot read meaning. **The
-  trap that is not discoverable from the code: a rule against a phrase is enforced by
-  matching that phrase, so the document may not QUOTE the exception it refuses** —
-  state the rule instead. That is measured rather than hypothetical, and reddened on
-  correct prose the first time
-- **A DOCUMENT THAT RESTATES A LIST THE CODE OWNS IS HELD TO THAT LIST.** Naming a
-  real `pnpm` script is not the same as naming the right SET of them, so
-  `CONTRIBUTING.md`'s change-gate block is asserted against the steps in
-  `.github/workflows/ci.yml`'s `build` job, in order. Add a check to CI and that
-  document reddens until it learns about it — which is the point, since it is the
-  one list a contributor copies verbatim
-- **A SUITE SAYS WHAT IT IS FOR, ABOVE ITS OWN FIRST `describe(`.** No document
-  lists the suites — an enumeration of `tests/` in prose is the exact failure the rest
-  of `docs-drift` exists to catch — so a reader asking what one is for opens it, and a
-  suite added without a reason is red rather than merely unmentioned. The floor is measured rather than chosen;
-  the argument and the measurement sit beside the gate in
-  `tests/docs-drift.test.ts`
-- **`pnpm test` does not cover the DNS zone.** What a plan would actually do to
-  `calvin.sg` — that Email Routing's `MX` records, the `read_only` DKIM key and
-  `_dmarc` all survive the reject lists, and that `pagerules` stays off so the
-  `www` redirect is invisible rather than deleted — is proved by
-  `dns/test_filters.py`, which needs Python plus octoDNS and runs only in
-  `.github/workflows/dns.yml`. `tests/dns-config.test.ts` *is* in the suite, and it
-  guards that workflow's `if:` gates, reads the shipped `dns/config.yaml` and
-  executes `dns/drift.sh` against fixtures of every output shape octodns can print
-  — but it says nothing about the resulting plan. A green `pnpm test` is therefore
-  not evidence that a DNS change is safe — read the `plan` job's output for that
+- **`.claude/skills/` IS EXECUTABLE CONTENT, AND IS GATED AS SUCH**: a skill can run shell at load time,
+  before the agent reads the policy in it. `tests/skill-guards.test.ts` holds what any skill may declare
+  and what a merge-capable one must say. **A rule against a phrase is enforced by matching that phrase,
+  so the document may not QUOTE the exception it refuses** — state the rule instead
+- **A DOCUMENT THAT RESTATES A LIST THE CODE OWNS IS HELD TO THAT LIST.** `CONTRIBUTING.md`'s
+  change-gate block is asserted against the steps in `.github/workflows/ci.yml`'s `build` job, in order,
+  so a check added to CI reddens that document until it learns about it
+- **A SUITE SAYS WHAT IT IS FOR, ABOVE ITS OWN FIRST `describe(`**, and one added without a reason is
+  red. No document lists the suites, because that list would go stale
+- **`pnpm test` does not cover the DNS zone**, so a green run is not evidence that a DNS change is safe:
+  read the `plan` job's output for that. What a plan would do to `calvin.sg` is proved by
+  `dns/test_filters.py`, which needs Python plus octoDNS and runs in `.github/workflows/dns.yml`
+  and in `./gate`. `tests/dns-config.test.ts` guards that workflow's `if:` gates, `dns/config.yaml`
+  and `dns/drift.sh`, and says nothing about the resulting plan
 
 ## Key Architecture Points
 
@@ -188,22 +121,15 @@ block above it before giving either consumer the other's list.
 - **Animation**: CSS animations only
 
 ### Styling System
-- **UnoCSS**: Atomic CSS. `uno.config.ts` holds the icon safelist, the
-  `blocklist`, the presets, and a `theme` key holding **only** the five
-  breakpoints. Those are presetWind3's own defaults restated in `rem`, which is
-  load-bearing rather than cosmetic — see the note there. No colour or shadow
-  token lives in `theme`; those are CSS custom properties in `BasicLayout.astro`.
-  **The **six shortcuts** live in `src/lib/shortcuts.ts`**, with the prose that
-  says what each one is for, because that object stopped having one reader: the
-  engine composes them and `src/lib/component-tokens.ts` publishes what each one
-  resolves to. That is the `ICON_IDS` rule applied to the other census this
-  repository keeps — one home, two consumers
-- **The shortcuts are the site's kinds of control, and they come in TWO WORLDS
-  divided by loudness rather than by page.** THE RULE IS ONE SENTENCE: **the plate
-  is spent on a card's SINGLE ACTION and on nothing else**; everything that is
-  chrome — getting somewhere, and setting a preference — is a chip. Draw a plate in
-  a page header, or on a member of a set, and you have spent the strongest mark
-  this palette has on furniture. Each kind has one sentence:
+- **UnoCSS**: Atomic CSS. `uno.config.ts` holds the icon safelist, the `blocklist`, the presets, and a
+  `theme` key holding **only** the five breakpoints, restated in `rem`, which is load-bearing (see the
+  note there). No colour or shadow token lives in `theme`; those are CSS custom properties in
+  `BasicLayout.astro`.
+  **The **six shortcuts** live in `src/lib/shortcuts.ts`**, with the prose that says what each one is
+  for: the engine composes them and `src/lib/component-tokens.ts` publishes what each resolves to
+- **The shortcuts are the site's kinds of control, in TWO WORLDS divided by loudness rather than by
+  page: the plate is spent on a card's SINGLE ACTION and on nothing else**; everything that is chrome —
+  getting somewhere, and setting a preference — is a chip. Each kind has one sentence:
   - `control-surface` — the plate, accent border, hover and press. No box, and
     nothing wears it directly
   - `control-cta` — that surface at the width of what contains it, holding a label
@@ -219,120 +145,66 @@ block above it before giving either consumer the other's list.
     and every item in a page header
   - `chip-icon` — the same surface pinned at 44x44 for one mark: **one of a set, or
     a preference**. The who block's row of social links, and the theme toggle
-    everywhere it appears — including the last cell of that block, where nothing
-    marks it out but its own stroked mark, its `button` element and its position
+    everywhere it appears
 
-  There is deliberately **no plated box for a mark alone**: an action names
-  itself in words, so a control that is only a glyph is a member of a set or a
-  preference, which is the quiet kind.
-  **A control PINS its box or FLOORS it, and which one is decided by whether its
-  content comes from data**; `tests/control-geometry.test.ts` discovers every
-  control from ITS OWN surface's signature in the shipped sheet — one route per
-  world, deliberately not collapsed, because a plate and a chip have different
-  contracts, plus a third for the who block's row of quiet controls, which is the
-  one place a row of them has to fit a column — and holds that line, so a further
-  variant is caught rather than skipped. **That block groups its cells a fixed number
-  to a row and this is a GROUPING, not a column count**: nothing reads a width, each
-  row is still an ordinary wrapping row whose minimum is one box, and the preference
-  takes the last cell whatever `LINKS` holds. The count that is forbidden is the one
-  a media query grants. Every link must carry a
-  signifier a reader can perceive, and a build-wide gate in
-  `tests/build-output.test.ts` walks every `<a>` on every page to enforce it — its
-  absence let five links ship drawn exactly like the prose beside them. A bib's stub
-  is the one exception the gate names: a `.bib-stub-link` on a `.bib-stub` carries its
-  signifier in the bib's own idiom — a mark, an imperative label at the bib's emphatic
-  weight, and the perforation the stub is drawn with — rather than as a text link
-- **THE SITE HAS A BRAND MARK AND IT IS NOT AN ICON.** A sunrise over a two-tone
-  bar, authored as geometry in `src/lib/brand-mark.ts` — the only module in `src/`
-  that writes a number of its own — and drawn from tokens `src/lib/palette.ts`
-  reads out of the layout. Between the two, nothing about the mark is written down
-  twice, and `markSvg` NEVER CHOOSES A COLOUR: its caller supplies `ink` and
-  `track`, which is what lets one drawing serve the inline form that re-tones with
-  the theme and the three files under `/brand/` that cannot. **Its bar is LIVE**,
-  filled to the average of the two goals' own fractions — not the sum of kilometres
-  over the sum of targets, which is the cycling goal with a rounding error attached.
-  It goes in FOUR places and each is a different job: the Who block's `<h1>`, at
-  `0.875em` of a 2rem-plus name, because under 28px drawn the rays close against the
-  dome (`tests/brand-mark.test.ts` holds that floor at every h1 size but one: he signed 26px
-  on phones up to 25rem, so his name keeps one line); the favicon; the share picture; and
-  `/design`'s specimen.
-  It does NOT go in the page header, the 404 or the footer — the first two draw
-  their control's own signifier and the third is an attribution, so putting identity
-  there adds a thing to press that does nothing
-- **The mark's bar is the one drawing that stands OUTSIDE the Data Visualization
-  rules, and the design system says so rather than quietly contradicting itself.**
-  Those rules require that a bar name its scale in words the reader meets first;
-  a browser tab has room for none. So the Brand Mark section names the exception,
-  the Data Visualization section carries one sentence pointing at it, and neither
-  restates the other. The argument only holds because every placement WITH room
-  takes the caption: the Who block's mark prints the figure and its scale in its
-  accessible name, and the specimen names both regions. `public/favicon.ico` is the
-  one placement whose fill cannot move — an `.ico` is a raster and this build has no
-  rasteriser — so it is frozen at the designed proportion and documented as frozen
-- **THE FILL IS DRAWN EVERYWHERE AND PUBLISHED NOWHERE, and that rule is the price of
-  `design_tokens.json` being committed.** That file and the route it renders from are asserted
-  byte-identical, so anything in it that moves when the nightly bot rewrites
-  `src/data/strava-progress.json` goes stale in a pull request holding no toolchain to
-  regenerate it — the bot's job installs nothing. It shipped carrying the fill and the first
-  goals update after the mark landed went red on two suites with nothing in its diff a reviewer
-  could fix, which would have blocked every nightly behind it. The token document therefore
-  carries `MARK_GEOMETRY` and the size ladder and no reading at all; the fraction reaches a
-  reader through the three `/brand/` files, the Who block's accessible name and `/design`'s
-  specimen, each redrawn by the build that serves it.
-  `tests/design-tokens-carry-no-reading.test.ts` holds the line by mocking the bot's JSON, which
-  is the only way to ask — on most days the committed snapshot is current and a fresh dependence
-  on that data is invisible. **The rule generalises past the mark**: a committed rendering may
-  only derive from source a person edits in the same change
-- **The `components` token group is PUBLISHED.** "The source is Astro, nothing mounts"
-  is a fact about the EXPORTED BUNDLE, not about this group, and keeps its home in
-  `src/lib/design-doc.ts`. The DESIGN.md
-  format's group has no notion of mounting: it is a map of style tokens, and
-  `src/lib/component-tokens.ts` derives it by asking UnoCSS what each kind of
-  control resolves to. **Which kinds get published is derived too** — a shortcut
-  whose name another shortcut composes is a BASE, reaches no element and no
-  stylesheet, and is refused. `typography`, `spacing` and `rounded` stay omitted,
-  because those are scales this site genuinely does not have
-- **THE SHARE CARD IS ONE FUNCTION, AND EVERY CONSTRAINT ON IT BELONGS TO SOMEBODY
-  ELSE'S FEED.** `cardHtml` in `src/lib/share-card.ts` returns an HTML string and
-  `/design` embeds it as a specimen. An Astro component plus a template would be two
-  homes for one drawing, and the page would then show a picture of the card rather
-  than the card. **This repository owns the card's DESIGN only** (ruled 2026-09-27):
-  real sessions are drawn by the training wiki, `hermes-training-wiki`, whose
-  `tools/bft_card.py` ports this layout and reads the published tokens and mark. So
-  nothing here renders a PNG, reads the private protected-name list, or carries the
-  studio's real observed labels — do not add them back. **The module may not contain
-  a hex** — it was ported from a Python module that typed eleven of this site's
-  tokens in as literals, and that port is the entire reason the card moved here. Four rules carry their reasons in
-  place and are not taste:
-  - **The brand chip goes TOP-RIGHT.** Strava overlays its own attribution chip on the
-    top-left of every activity photo — the slot that reads "Rouvy", "Runna", "Hevy" —
-    and it covered the wordmark completely. Top-left belongs to Strava
-  - **The type floor is 20px at 1080**, because the card renders about 350pt wide in a
-    feed, so a step arrives at roughly a third of its drawn size. The design note said
-    `~22px`; the card keeps 20 and `src/lib/share-card.ts` says why rather than
-    reconciling them quietly
-  - **THE CARD AND ITS DESCRIPTION ARE DISJOINT.** One dataset, two surfaces, and no
-    fact may appear on both: they share the session code (a join key) and the
-    publisher's name (a citation), and nothing else. `tests/share-card.test.ts` runs
-    both real renderers and asserts the intersection — never a fixture, which is what
-    let the original pass while the shipping renderer drifted. Its word-overlap proxy
-    **excludes the quote, and that limit is documented rather than silent**
-  - **The `/design` specimen is INVENTED and the page says so.** It is the only thing
-    on a page whose lede claims everything is real, so the lede is qualified and the
-    specimen is captioned. It is shaded from its class type on purpose: a session with
-    its movements published lights nearly every group, and the two fills stop being
-    distinguishable
-- **`src/lib/anatome/` is vendored MIT data, and which upstream it came from is the
-  decision.** The muscle paths are taken from
-  `HichamELBSI/react-native-body-highlighter`, not from `Rippy1911/anatome`, which
-  redistributes the same paths under Apache-2.0 with a `NOTICE` a redistributor must
-  reproduce that carries a separate commercial product's advertising. Anatome's own
-  terms record that the paths are not its work. So the original sheds the obligation
-  for identical pixels — **no Apache text may appear under that directory and
-  `tests/body-map.test.ts` asserts it by name**, which is why the vendored README
-  states the rule and the argument for it lives in `README.md`. Anatome's exercise
-  photography must never be vendored: its origin is unverified and it is not cleared
-  for redistribution
+  There is deliberately **no plated box for a mark alone**: an action names itself in words.
+  **A control PINS its box or FLOORS it, and which one is decided by whether its content comes from
+  data**; `tests/control-geometry.test.ts` discovers every control from its own surface's signature in
+  the shipped sheet and holds that line. The who block's row of controls groups its cells a fixed number
+  to a row, and **this is a GROUPING, not a column count**: nothing reads a width. The count that is
+  forbidden is the one a media query grants. Every link must carry a signifier a reader can perceive,
+  and a gate in `tests/build-output.test.ts` walks every `<a>` on every page. A bib's stub is the one
+  exception the gate names: a `.bib-stub-link` on a `.bib-stub` carries its signifier in the bib's own
+  idiom — a mark, an imperative label and the perforation — rather than as a text link
+- **THE SITE HAS A BRAND MARK AND IT IS NOT AN ICON.** A sunrise over a two-tone bar, authored as
+  geometry in `src/lib/brand-mark.ts` — the only module in `src/` that writes a number of its own — and
+  drawn from tokens `src/lib/palette.ts` reads out of the layout. `markSvg` NEVER CHOOSES A COLOUR: its
+  caller supplies `ink` and `track`. **Its bar is LIVE**, filled to the average of the two goals' own
+  fractions, not the sum of kilometres over the sum of targets, which is the cycling goal with a
+  rounding error. It goes in FOUR places: the Who block's `<h1>`, at `0.875em`, because under 28px
+  drawn the rays close against the dome (`tests/brand-mark.test.ts` holds that floor at every h1 size
+  but one: he signed 26px on phones up to 25rem, so his name keeps one line); the favicon; the share
+  picture; and `/design`'s specimen. It does NOT go in the page header, the 404 or the footer
+- **The mark's bar is the one drawing that stands OUTSIDE the Data Visualization rules**, which require
+  that a bar name its scale in words first: a browser tab has room for none. The Brand Mark section
+  names the exception and the Data Visualization section points at it. Every placement WITH room takes
+  the caption: the Who block's mark prints the figure and its scale in its accessible name.
+  `public/favicon.ico` is a raster this build cannot redraw, so its fill is frozen at the designed
+  proportion and documented as frozen
+- **THE FILL IS DRAWN EVERYWHERE AND PUBLISHED NOWHERE**, because `design_tokens.json` is committed and
+  asserted byte-identical to the route it renders from. Anything in it that moves when the nightly bot
+  rewrites `src/data/strava-progress.json` goes stale in a pull request with no toolchain to regenerate
+  it, and blocks every nightly behind it. So it carries `MARK_GEOMETRY` and the size ladder and no
+  reading. `tests/design-tokens-carry-no-reading.test.ts` holds the line by mocking the bot's JSON.
+  **The rule generalises past the mark**: a committed rendering may only derive from source a person
+  edits in the same change
+- **The `components` token group is PUBLISHED.** "The source is Astro, nothing mounts" is a fact about
+  the EXPORTED BUNDLE, kept in `src/lib/design-doc.ts`, not about this group: it is a map of style
+  tokens, which `src/lib/component-tokens.ts` derives by asking UnoCSS what each kind of control
+  resolves to. A shortcut whose name another shortcut composes is a BASE and is refused. `typography`,
+  `spacing` and `rounded` stay omitted, because this site has no such scales
+- **THE SHARE CARD IS ONE FUNCTION, AND EVERY CONSTRAINT ON IT BELONGS TO SOMEBODY ELSE'S FEED.**
+  `cardHtml` in `src/lib/share-card.ts` returns an HTML string and `/design` embeds it as a specimen.
+  **This repository owns the card's DESIGN only** (ruled 2026-09-27): real sessions are drawn by the
+  training wiki, `hermes-training-wiki`, whose `tools/bft_card.py` ports this layout and reads the
+  published tokens and mark. So nothing here renders a PNG, reads the private protected-name list, or
+  carries the studio's real observed labels — do not add them back. **The module may not contain a hex**:
+  colours come from this site's tokens. Four rules are not taste:
+  - **The brand chip goes TOP-RIGHT.** Strava overlays its own attribution chip on the top-left of every
+    activity photo, so top-left belongs to Strava
+  - **The type floor is 20px at 1080**, because the card renders about 350pt wide in a feed, so a step
+    arrives at roughly a third of its drawn size
+  - **THE CARD AND ITS DESCRIPTION ARE DISJOINT.** No fact may appear on both but the session code (a join
+    key) and the publisher's name (a citation). `tests/share-card.test.ts` runs both real renderers,
+    never a fixture, and asserts the intersection. Its word-overlap proxy **excludes the quote**
+  - **The `/design` specimen is INVENTED and the page says so**, because the page's lede claims everything
+    is real. It is shaded from its class type on purpose: a session with its movements published lights
+    nearly every group, and the two fills stop being distinguishable
+- **`src/lib/anatome/` is vendored MIT data, taken from `HichamELBSI/react-native-body-highlighter`**, not
+  from `Rippy1911/anatome`, which redistributes the same paths under Apache-2.0 with a `NOTICE` that must
+  be reproduced. **No Apache text may appear under that directory and `tests/body-map.test.ts` asserts
+  it by name**; the argument lives in `README.md`. Anatome's exercise photography must never be
+  vendored: its origin is unverified and it is not cleared for redistribution
 - **A hover style must need a pointer to produce it.** A touch browser applies
   `:hover` on tap and holds it until the reader taps elsewhere, so every `hover:`
   utility is emitted inside `@media (hover: hover)` by the `hover-needs-a-pointer`
@@ -342,28 +214,20 @@ block above it before giving either consumer the other's list.
   from any `:focus-visible` it shares a selector list with, because that one is a
   keyboard indicator every device needs. `tests/build-output.test.ts` enforces this
   as a universal with no carve-outs
-- **A press must be drawn, and must outlive the finger** — two gates in
-  `tests/build-output.test.ts` fail the DEPLOY, not just the suite, so read this before
-  adding a control. Any `:active` that paints ink must also carry `transition-none`
-  (both shortcuts transition `color` over 300ms, so a bare press ink ramps and a ~100ms
-  tap shows a third of it), and any press on a link the inline script would hold needs a
-  `[data-leaving]` twin touching at least one of the same properties. **`data-leaving` is
-  an ATTRIBUTE, never a class**: the orphan gate reads a selector's leading class token
-  and its state-class excuse needs a scoped selector, which UnoCSS output never is, so
-  `.is-leaving` would redden a correct build. The twin may differ from the press where
-  holding it would be wrong — the current sport chip is the one case, and says why in
-  place. Held-eligibility is derived from the script's own refusals (`target="_blank"` is
-  what excludes every link on a bib), so it follows the markup rather than a list
-- **Text-relative sizing**: every breakpoint and the control box are
-  font-relative, and no block on the home page has a height, so the page grows with
-  the reader's text instead of clipping it. The home layout suites forbid an
-  absolute length in a breakpoint and an absolute *height* inside a block, the
-  control box included; only `tests/control-geometry.test.ts` gates that box's
-  width. **A box is not enough on its own**: the events control also has to let its
-  label break, or the reader's own text size pushes the words into a clipping card —
-  measured at 42.2px of lost ink at a 40px root, and gated by
-  `tests/rendered-html.test.ts`. Read the rationale before re-pinning one to
-  pixels
+- **A press must be drawn, and must outlive the finger** — two gates in `tests/build-output.test.ts`
+  fail the DEPLOY, not just the suite. Any `:active` that paints ink must also carry `transition-none`
+  (both shortcuts transition `color` over 300ms, so a ~100ms tap shows a third of a bare press ink), and
+  any press on a link the inline script would hold needs a `[data-leaving]` twin touching at least one of
+  the same properties. **`data-leaving` is an ATTRIBUTE, never a class**: as a class it would redden the
+  orphan gate on a correct build. The twin may differ from the press where holding it would be wrong —
+  the current sport chip is the one case. Held-eligibility is derived from the script's own refusals
+  (`target="_blank"` is what excludes every link on a bib), so it follows the markup rather than a list
+- **Text-relative sizing**: every breakpoint and the control box are font-relative, and no block on the
+  home page has a height, so the page grows with the reader's text instead of clipping it. The home
+  layout suites forbid an absolute length in a breakpoint and an absolute *height* inside a block, the
+  control box included; only `tests/control-geometry.test.ts` gates that box's width. **A box is not
+  enough on its own**: the events control must also let its label break, gated by
+  `tests/rendered-html.test.ts`. Read the rationale before re-pinning one to pixels
 - **Theme Support**: dark/light mode via CSS custom properties on
   `:root[data-theme]` in `src/layouts/BasicLayout.astro`; that block's header
   comment defines each token's role and the progress-bar polarity rule — read it
@@ -387,65 +251,49 @@ block above it before giving either consumer the other's list.
   A new page gets the header by setting the prop; do not draw a way
   back by hand, or the pages drift apart on what their chrome holds, such as whether a
   reader can change theme.
-  **The header is a sibling of `<main>` and never a descendant, because that is what
-  makes it a `banner` landmark**: nested inside `<main>` it is silently demoted to a
-  generic box, nothing renders differently, and `tests/page-header.test.ts` is the only
-  thing that notices — measured, that mutation left every other test in the suite green
-- `src/pages/index.astro` — layout C2 (his pick, record 826a80e8): two columns, then one
-  block under them. **Nothing on it has a height and the page scrolls by design**; every
-  block is as tall as its content, which is what WCAG SC 1.4.12 and 1.4.4 ask, since a
-  reader who enlarges the type grows the page instead of clipping it. Read the note in
-  `index.astro` before putting a height, `max-height` or a clipping row track back on
-  `<main>`. **The HTML order is the phone order at every width** (who, year, next event):
-  desktop only places the three blocks by grid area, "who year" over "ev year", as the
-  signed mockup v12b draws them, and never moves markup. The second row is a bare `1fr`,
-  which is `minmax(auto, 1fr)`: the year spans both rows and the who block keeps its own
-  height rather than taking the year's. `tests/page-fit.test.ts` allows that track and
-  still refuses `minmax(0, 1fr)`, whose floor is zero
+  **The header is a sibling of `<main>` and never a descendant, because that is what makes it a `banner`
+  landmark**: nested inside `<main>` it is silently demoted to a generic box, nothing renders
+  differently, and only `tests/page-header.test.ts` notices
+- `src/pages/index.astro` — layout C2 (his pick, record 826a80e8): two columns, then one block under
+  them. **Nothing on it has a height and the page scrolls by design**, which is what WCAG SC 1.4.12 and
+  1.4.4 ask. Read the note in `index.astro` before putting a height, `max-height` or a clipping row track
+  back on `<main>`. **The HTML order is the phone order at every width** (who, year, next event):
+  desktop only places the three blocks by grid area, as the signed mockup v12b draws them, and never
+  moves markup. The second row is a bare `1fr`: `tests/page-fit.test.ts` allows that track and refuses
+  `minmax(0, 1fr)`, whose floor is zero
 - **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
   `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
   on one shared grey channel (`--track`) with each sport's `--chart-*` fill and a tick at the
   goal, then `components/YearScrub.astro`, the last 52 weeks with ride up and run down, then a text
   link to `/training/`. **All the bars share one scale, and it stretches when a sport
-  passes its goal**: that bar runs on over the tick, the channel ends at the goal, and the line
-  under each bar says how far is left or past. `src/lib/year-so-far.ts` has the arithmetic. **The 52 weeks are a fieldset of radios and that is the
-  control**: the columns, the chips, the drag and the readout are drawings of which radio
-  is checked, so the chart works with no script and from the keyboard. Its draw-in is the
-  page's one authored moment, so nothing else on the site has an entrance. The link reads "Every year, week by week →", the owner's
-  own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
-  words win, and that link is not an `.events-link`, so the gate that pairs a control
-  with its destination's heading never reads it
+  passes its goal** (`src/lib/year-so-far.ts` has the arithmetic). **The 52 weeks are a fieldset of
+  radios and that is the control**, so the chart works with no script and from the keyboard. Its draw-in
+  is the page's one authored moment, so nothing else on the site has an entrance. The link reads "Every
+  year, week by week →", the owner's own words (record 7217bc7c, 14 December): his words win over
+  `/training`'s own heading, and that link is not an `.events-link`, so no gate pairs the two
 - **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND A PLATE ONLY WHEN NONE IS.**
   Each booked race is a card, soonest first. **`raceHref` in `src/lib/finishes.ts` is the one
   place that knows where a race's card opens**: its own box on its year's training page
   (`#<anchor>`, the id `raceAnchor` in `src/lib/race.ts` gives it). Under
   it stands the same deck of finished races (`LatestFinish.astro`, sharing `Deck.astro` and
-  `EventTitle.astro`), where a tour's legs are one card: `tour` on a race joins them. With nothing booked the block prints that and keeps the
-  "My events" plate under it; that half is the orchestrator's presentation choice of
-  20 December, since the mockup has no empty state. `tests/build-output.test.ts` holds each
-  card's fragment to a race's box on the page it names. **Neither is what keeps the wall
-  reachable**: the reachability walk follows no href carrying a fragment, so it goes `/` →
-  `/design` (the footer's way in) → `/patches`, where the control specimens in
-  `design.astro` are real links to the wall and its two sport pages. `/design` is therefore
-  the thing that would hide the loss of the home page's way in. The heading gate pairs the
-  plate with the wall's heading wherever it is drawn, `/design`'s specimen included, so it
-  runs whatever the calendar holds. The who block (`IntroCard.astro`) holds no plate
-- `src/pages/404.astro` — the answer to a URL the site does not have, and the only
-  user of `BasicLayout`'s `noindex` prop, which flips the robots directive to
-  `noindex, follow` **and** drops the canonical and `og:url` together. It exists because Cloudflare Pages serves
-  `/index.html` with a 200 for an unknown path where no `404.html` is present, which is
-  the textbook soft-404. Two build-wide gates in `tests/build-output.test.ts` name it as
-  their one exemption — it is in no sitemap and nothing links to it — and both
-  exemptions are asserted as facts about this page, so a second unreachable page fails
-- `src/pages/patches/[...sport].astro` — the patch wall. One rest-parameter route
-  prerenders three pages (`/patches`, `/patches/cycling`, `/patches/running`), so
-  filtering by sport is a real URL rather than client state. Whether a bib is
-  earned is DERIVED every build (`patchState` in `projection.ts`) **from facts the
-  build can see**, and must never become a stored `done` flag. The ONE fact no build
-  can see is an abandonment — no device models a DNF — so that one is TOLD, as
-  `RaceEvent.outcome`. It is immutable history rather than an answer the calendar
-  keeps re-deriving, which is the test the rule is actually made of; read the note on
-  the field before adding a second
+  `EventTitle.astro`), where a tour's legs are one card: `tour` on a race joins them. With nothing booked
+  the block prints that and keeps the "My events" plate under it, the orchestrator's presentation choice
+  of 20 December. `tests/build-output.test.ts` holds each card's fragment to a race's box on the page it
+  names. **Neither is what keeps the wall reachable**: the reachability walk follows no href carrying a
+  fragment, so it goes `/` → `/design` (the footer's way in) → `/patches`, and `/design` would hide the
+  loss of the home page's way in. The heading gate pairs the plate with the wall's heading wherever it is
+  drawn, `/design`'s specimen included. The who block (`IntroCard.astro`) holds no plate
+- `src/pages/404.astro` — the answer to a URL the site does not have, and the only user of
+  `BasicLayout`'s `noindex` prop, which flips the robots directive to `noindex, follow` **and** drops the
+  canonical and `og:url` together. Without it Cloudflare Pages serves `/index.html` with a 200 for an
+  unknown path. Two gates in `tests/build-output.test.ts` name it as their one exemption, because it is
+  in no sitemap and nothing links to it, so a second unreachable page fails
+- `src/pages/patches/[...sport].astro` — the patch wall. One rest-parameter route prerenders three pages
+  (`/patches`, `/patches/cycling`, `/patches/running`), so filtering by sport is a real URL rather than
+  client state. Whether a bib is earned is DERIVED every build (`patchState` in `projection.ts`) **from
+  facts the build can see**, and must never become a stored `done` flag. The ONE fact no build can see is
+  an abandonment, so that one is TOLD, as `RaceEvent.outcome`; read the note on the field before adding a
+  second
 - `src/pages/training/[...year].astro` — one page for each year, from the first event entered to the
   last one booked. **THIS YEAR IS SERVED TWICE**, at `/training/` and at `/training/<year>/`, so a
   race's address never moves when the year turns; the second names the first as its canonical
@@ -468,15 +316,11 @@ block above it before giving either consumer the other's list.
   colour, a bar at half its width, a focus outline that is gone, sideways scroll on a phone and blocks
   in the wrong order all pass every other test here, because the markup and the sheet are each right.
   `--prove` breaks each one on purpose and fails unless the check catches it.
-- **Each of the wall's three URLs has a markdown twin, and it takes TWO endpoint files
-  to serve them.** `src/lib/patch-doc.ts` renders the wall as markdown; the route
-  filenames are the addresses. `src/pages/patches.md.ts` answers `/patches.md` and
-  `src/pages/patches/[sport].md.ts` answers the two sport walls — a rest parameter
-  matches zero segments only where it IS a whole path segment, so no single file under
-  `patches/` can also emit `/patches.md`. The document restates nothing: type a
-  distance, a clock, a count or a state word into `patch-doc.ts` rather than deriving
-  it and it is a second home nothing will notice, because a rendered document matches
-  its own snapshot whatever it says. It carries what `llms.txt` deliberately does not —
+- **Each of the wall's three URLs has a markdown twin, and it takes TWO endpoint files to serve them**:
+  `src/pages/patches.md.ts` answers `/patches.md` and `src/pages/patches/[sport].md.ts` the two sport
+  walls, because no single file under `patches/` can also emit `/patches.md`. `src/lib/patch-doc.ts`
+  renders both and restates nothing: derive a distance, a clock, a count or a state word, never type it.
+  It carries what `llms.txt` deliberately does not —
   **every source that has an account of a race, each keeping its own distance beside its
   own clock**
 - **The site has TWO clocks and they answer different questions.** `UPDATED_AT` is
@@ -485,155 +329,103 @@ block above it before giving either consumer the other's list.
   denominator must age together. `BUILD_DATE` (`src/lib/today.ts`, the one place in
   `src/` that reads a clock) is what day it is, and the calendar questions take it, the goal year included
   (`goalYearOn` in `src/data/goals.ts`; `tests/new-year.test.ts` asks both sides of midnight):
-  `patchState`, `patchWall`, `patchesEarned`, `nextRace`. Using the stamp for those
-  froze the wall and the countdown for as long as the owner rested — the home page
-  said "in 5 days" on the day it was 4. **`tests/clock-split.test.ts` is what holds the
-  split**, and it mocks the bot's JSON on purpose: the gates in `projection.ts`'s "the
-  site's clock" block can only discriminate on a day the two clocks differ, so the bot
-  stamping today silently switched them off — reverting the whole split was green at 314
-  before that file existed. Mutate one default at a time when you touch this; flipping all
-  four at once only proves the union is covered, which is how `patchWall` stayed uncovered
-- **A race with BOTH `elapsed_time` and a `recordings` entry is finished because it
-  was run**, whatever the clock says — that pair is the only way a race can be
-  recorded on the day it happened. **`bookedAhead` books ONLY what the wall calls
-  `booked`**, and it asks `patchState` to find out rather than re-deriving the reasons:
-  the two consumers have to agree about every race or the card promises kilometres the
-  wall says are not coming. Asking `hasRecording` instead was complete only while the
-  wall had two states — it skips an abandoned race that was recorded and books one that
-  was not. Recording a race you have just run is a
-  two-step edit, and **which step goes first depends on whether the race is already in
-  `EVENTS`**: a race not yet listed — fetch first (`gh workflow run strava-progress.yml -f dry_run=false`),
-  then add it; a race already listed — add the recording first and let the cron follow.
-  Fetching first on an already-listed race counts its distance twice, measured at 66 km/wk
-  against an honest 71. There is no order that is right at both moments; read the note
-  above `EVENTS` in `src/data/races/index.ts` before doing either, and `hasRecording` in
-  `projection.ts` for why the pair means "run"
-- **A race can be recorded as MORE THAN ONE Strava activity, and the bib's shape follows
-  the count.** `recordings` is a list — a mechanical, a lost signal or a watch that died
-  splits one race across several files. Count the rows rather than trusting any sentence
-  about how many there are — and note that being split and being a DNF are INDEPENDENT:
-  one race is both, and neither fact implies the other. The race's distance is the summed
-  METRES converted once by `raceKm` (not the sum of the parts' printed figures: each
-  conversion drops whatever is under a hundredth, so the parts' figures sum to at or below
-  the race's own — never above it) and its `elapsed_time` is first start to last stop,
-  never the sum of the parts: elapsed already contains stops, so it must not depend on
-  where the rider pressed the button. Each part's own figures are printed on its own link
-  so no link promises the bib's summed hero; see `Recording` in `src/lib/race.ts` for why they
-  are stored
-- **NO BIB IS EVER THE ANCHOR. Every destination is a line on the stub.** A bib HOLDS its
-  links, because a race can have a published results sheet as well as a recording, so
-  "more than one destination" is the ordinary case, and anchors do not nest. Because the bib
-  is not the link, `race_name` in `src/content/races.ts` gives every stub link an accessible
-  name carrying the race and its date — without it, the links on a wall are
-  indistinguishable to a screen reader. **The results link goes ABOVE the Strava one**, because both cited
-  sheets render for a logged-out visitor and every Strava link on the wall is a login wall.
-  See `Patch.astro` for the whole argument
+  `patchState`, `patchWall`, `patchesEarned`, `nextRace`. Using the stamp for those freezes the wall and
+  the countdown while the owner rests. **`tests/clock-split.test.ts` holds the split** and mocks the
+  bot's JSON on purpose, because the two clocks agree on most days. Mutate one default at a time when you
+  touch this: flipping all four at once only proves the union is covered
+- **A race with BOTH `elapsed_time` and a `recordings` entry is finished because it was run**, whatever
+  the clock says: that pair is the only way a race can be recorded on the day it happened.
+  **`bookedAhead` books ONLY what the wall calls `booked`**, and it asks `patchState` rather than
+  re-deriving the reasons, so the card never promises kilometres the wall says are not coming. Recording a
+  race you have just run is a two-step edit, and **which step goes first depends on whether the race is
+  already in `EVENTS`**: a race not yet listed — fetch first
+  (`gh workflow run strava-progress.yml -f dry_run=false`), then add it; a race already listed — add the
+  recording first and let the cron follow. Fetching first on an already-listed race counts its distance
+  twice. Read the note above `EVENTS` in `src/data/races/index.ts` before doing either, and
+  `hasRecording` in `projection.ts` for why the pair means "run"
+- **A race can be recorded as MORE THAN ONE Strava activity, and the bib's shape follows the count.**
+  Count the rows rather than trusting any sentence about how many there are; being split and being a DNF
+  are INDEPENDENT. The race's distance is the summed METRES converted once by `raceKm`, not the sum of the
+  parts' printed figures, which each round down; its `elapsed_time` is first start to last stop, never the
+  sum of the parts, because elapsed already contains stops. Each part's own figures are printed on its own
+  link, so no link promises the bib's summed hero; see `Recording` in `src/lib/race.ts`
+- **NO BIB IS EVER THE ANCHOR. Every destination is a line on the stub**, because a race can have a
+  results sheet as well as a recording, and anchors do not nest. `race_name` in `src/content/races.ts`
+  gives every stub link an accessible name carrying the race and its date; without it, the links on a wall
+  are indistinguishable to a screen reader. **The results link goes ABOVE the Strava one**, because the
+  sheets render for a logged-out visitor and every Strava link on the wall is a login wall. See
+  `Patch.astro` for the whole argument
 
 ## Content Management
 
-**Site content is split BY KIND, not by page**, so each piece is found by looking where
-its kind lives rather than by opening one file and scrolling. The copy is under
-`src/content/`, the authored goals and the races under `src/data/`, and `src/lib/goal.ts`
-is what the cards actually read — it derives `GOALS` from the authored figures and is the
-only thing that applies the clamp. **Each module's own head says what it holds; read that
-rather than a list here**, which is the enumeration-in-two-places failure the Plans
-section names.
+**Site content is split BY KIND, not by page.** The copy is under `src/content/`, the authored goals and
+the races under `src/data/`, and `src/lib/goal.ts` is what the cards actually read: it derives `GOALS`
+from the authored figures and is the only thing that applies the clamp. **Each module's own head says
+what it holds; read that rather than a list here.**
 
-**`src/content/` IS A NAME ASTRO RESERVES, and this repo is using it because the reserved
-meaning is not switched on.** Astro treats that directory as the home of *content
-collections*; with no `src/content.config.ts` and no `src/content/config.ts` present, a
-plain `.ts` module there is ordinary source — measured before plan 021 shipped, build and
-`astro check` clean, including a load through unconfig/jiti. **The day anyone adds a
-collection config, that stops being true**, and these modules move rather than the
-collection. Do not add one without reading this first.
+**`src/content/` IS A NAME ASTRO RESERVES**, as the home of *content collections*, and this repo uses it
+because that is not switched on: with no `src/content.config.ts` and no `src/content/config.ts` present, a
+plain `.ts` module there is ordinary source. **The day anyone adds a collection config, that stops being
+true**, and these modules move rather than the collection. Do not add one without reading this first.
 
 The entries below are the ones carrying non-obvious constraints:
-- `WELCOME`, and everything else the Who block renders: **`public/preview.jpg` is a signed
-  picture of the same facts**, and it is both README's hero and the site's `og:image`. Nothing builds
-  it, so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what it
-  depicts — his lines, the brand mark's accessible name and the portrait's bytes — so editing any
-  of them reddens the suite until the picture is made again. **The composition is beside that
-  gate and is his**: a new one goes to him first. A restyle still slips past, because the
-  fingerprint watches the copy rather than the drawing.
-  The `<h1>` opens with the brand mark, not an icon; `mark_label` in `WELCOME` is its
-  accessible name, carrying the figure and its scale, which is the Data Visualization
-  obligation discharged where there is room
-- `CAREER[0].job_name`: the site's only record of the current job. Most surfaces derive from
-  it; `README.md`'s lede and `public/resume.pdf` are typed copies, and one of them has been
-  wrong before. The README is gated — including against a title from further down the list,
-  which is the defect the intro card once shipped. **The PDF is gated in HALF**: its declared
-  `/Title` — what a browser tab and a search result show — is held to this value by
-  `tests/content.test.ts`, which also refuses a title from further down the list. Its BODY text
-  is unreachable from here and is still owed by hand on every re-export
+- `WELCOME`, and everything else the Who block renders: **`public/preview.jpg` is a signed picture of the
+  same facts**, and it is both README's hero and the site's `og:image`. Nothing builds it, so
+  `tests/content.test.ts` fingerprints what it depicts — his lines, the brand mark's accessible name and
+  the portrait's bytes — and editing any of them reddens the suite until the picture is made again. **The
+  composition is beside that gate and is his**: a new one goes to him first. A restyle still slips past.
+  The `<h1>` opens with the brand mark, not an icon; `mark_label` in `WELCOME` is its accessible name,
+  carrying the figure and its scale
+- `CAREER[0].job_name`: the site's only record of the current job. Most surfaces derive from it;
+  `README.md`'s lede and `public/resume.pdf` are typed copies. The README is gated. **The PDF is gated in
+  HALF**: `tests/content.test.ts` holds its declared `/Title` to this value and refuses a title from
+  further down the list. Its BODY text is unreachable from here and is still owed by hand on every
+  re-export
 - `NEXT_RACE`: the countdown ladder and the control's label — width-budgeted,
   and the label is also the heading of the page it opens; see the note there
-- `EVENTS`: every race entered, in any year, collected from `src/data/races/` by the
-  `index.ts` beside them — read by both the projection and the patch wall, at two
-  different scopes (see the rule above). Adding a past race is writing one module:
-  `elapsed_time` and `recordings` are optional, so a race remembered without a
-  recording is still a complete bib. **A race is one of TWO SHAPES and the type enforces it:**
-  recorded, carrying each activity's `metres` exactly as the API reported them, or booked,
-  carrying no recordings. Every consumer reads `raceKm`, which rounds the metres DOWN to two
-  places — Strava's own rule, and the input is the API's `distance` rather than anything
-  Strava renders. That rounding has been reversed twice and is now one line in `kmFromMetres`
-  rather than a figure in every row, which is the point of storing the metres. **WHETHER an
-  offline run catches a mistyped `metres` depends on the race's YEAR**, and knowing which
-  half you are editing is the useful part: a row inside `GOAL_YEAR` feeds the projection's
-  published figures, so `tests/derived-figures.test.ts` reddens on it — measured by adding a
-  kilometre to one recording, which took exactly that one test red. A past-year row feeds no
-  derived figure and is green everywhere; only
+- `EVENTS`: every race entered, in any year, collected from `src/data/races/` by the `index.ts` beside
+  them — read by both the projection and the patch wall, at two different scopes (see the rule above).
+  Adding a past race is writing one module: `elapsed_time` and `recordings` are optional, so a race
+  remembered without a recording is still a complete bib. **A race is one of TWO SHAPES and the type
+  enforces it:** recorded, carrying each activity's `metres` exactly as the API's `distance` reported
+  them, or booked, carrying no recordings. Every consumer reads `raceKm`, which rounds the metres DOWN to
+  two places, Strava's own rule, in one line in `kmFromMetres`. **WHETHER an offline run catches a mistyped
+  `metres` depends on the race's YEAR**: a row inside `GOAL_YEAR` feeds the published figures, so
+  `tests/derived-figures.test.ts` reddens on it. A past-year row is green everywhere; only
   `tests/strava-verify.test.ts` reads the API, and it is opt-in.
-  **`advertised_km` IS THE ORGANISER'S DISTANCE AND MAY SIT BESIDE THE METRES**, because the
-  pair is the ledger's whole subject, so the type does not enforce which one wins. That
-  PRECEDENCE lives in `raceKm` — the metres win wherever both exist — with a test in
-  `tests/content.test.ts` that names the rule and three more gates that redden on the
-  mutation. `official` may only appear beside an
-  `advertised_km`; the `Documented | Undocumented` pairing is what says so.
-  **EVERY FIELD `RaceEvent` DECLARES ALSO HAS A DECLARED ORIGIN**, in `src/lib/provenance.ts`
-  — which carries the site's position on Strava's API Policy and the argument for it, and is
-  held to the type in both directions by `tests/data-contract.test.ts`. Adding a field to the
-  type without an entry there is red. **That module is INTERNAL: nothing renders it, and a
-  gate walks the built output to keep it that way.** An origin names the original source of
-  record and never a store the fact passed through, so `src/data/strava-progress.json` is not
-  a legal value — read the rule at the top of the file before adding one
+  **`advertised_km` IS THE ORGANISER'S DISTANCE AND MAY SIT BESIDE THE METRES**, because the pair is the
+  ledger's whole subject. The PRECEDENCE lives in `raceKm` — the metres win wherever both exist — and
+  `tests/content.test.ts` names the rule. `official` may only appear beside an `advertised_km`; the
+  `Documented | Undocumented` pairing is what says so.
+  **EVERY FIELD `RaceEvent` DECLARES ALSO HAS A DECLARED ORIGIN**, in `src/lib/provenance.ts`, which
+  carries the site's position on Strava's API Policy; `tests/data-contract.test.ts` holds the two together
+  in both directions. **That module is INTERNAL: nothing renders it**, and a gate walks the built output to
+  keep it that way. An origin names the original source of record and never a store the fact passed
+  through, so `src/data/strava-progress.json` is not a legal value — read the rule at the top of the file
 - `PATCHES`: the wall's own prose, one lede.
   Its heading is `My events`; "patch wall" survives in the URL and the metaphor, not as a
   visible title
-- `src/content/design.ts`: the one authored description of this design system, and every
-  surface that publishes it is a rendering of that module rather than a second copy of it.
-  `tests/design-system.test.ts` holds each of those renderings to the module in BOTH
-  directions, so a section that reaches one surface and not the rest is red rather than
-  silent — and the smaller subset the design agent's document carries is now DECLARED in
-  `src/lib/design-doc.ts`, with the reason for each drop beside it, rather than being
-  whichever lines somebody happened to write. **The system publishes what it DOES and what it
-  CALLS things alongside what it looks like** — its interaction states, its vocabulary and what it
-  takes to reach and read any of it, sitting beside colour, type, controls and iconography as
-  ordinary sections rather than an appendix. No section may restate another, wherever it sits: the
-  sections are subjects and not owners, so a line belongs where it was first written down and a
-  later section that wants it has to find the thing only it can say.
-  **EVERY SURFACE CALLS A SECTION THE SAME THING, AND THAT THING IS THE INDUSTRY'S WORD RATHER THAN
-  THIS SITE'S.** The DESIGN.md format names two of these sections itself; the rest take the term a
-  reader arriving from another design system would search for. A heading is a lookup key, so it is
-  not the place to be distinctive — the prose under it still says `a mark`, `a press`, `a word`.
-  The content module authors the names — never a mapping in the renderer, which would let the
-  page and the document disagree — and `tests/design-system.test.ts` asserts the module and the
-  format agree rather than translating between them. **A SECTION'S KEY IS NOT ITS HEADING
-  and does not follow it** — the key is a public `#design-<key>` URL, so `palette` still addresses
-  the section headed `Colors`. The argument for all of it is in `src/content/design.ts`
+- `src/content/design.ts`: the one authored description of this design system, and every surface that
+  publishes it is a rendering of that module rather than a second copy. `tests/design-system.test.ts`
+  holds each rendering to the module in BOTH directions; the smaller subset the design agent's document
+  carries is DECLARED in `src/lib/design-doc.ts`, with the reason for each drop. **The system publishes
+  what it DOES and what it CALLS things alongside what it looks like**, as ordinary sections rather than
+  an appendix. No section may restate another: a line belongs where it was first written down.
+  **EVERY SURFACE CALLS A SECTION THE SAME THING, AND THAT THING IS THE INDUSTRY'S WORD RATHER THAN THIS
+  SITE'S**, because a heading is a lookup key; the prose under it still says `a mark`, `a press`, `a word`.
+  The content module authors the names, never a mapping in the renderer. **A SECTION'S KEY IS NOT ITS
+  HEADING and does not follow it**: the key is a public `#design-<key>` URL, so `palette` still addresses
+  the section headed `Colors`. The argument is in `src/content/design.ts`
 
 ## Plans
 
 `plans/` implements the **improve** skill pipeline from `github.com/shadcn/improve`;
 `plans/README.md` is the living index and the first thing to read before writing or
-executing one. Everything about the pipeline itself — the template, the file naming,
-the numbering rule, the advisor/executor split — is read from upstream and never
-restated, because a copied convention is one that goes stale in silence.
+executing one. The pipeline itself — the template, the file naming, the numbering rule, the
+advisor/executor split — is read from upstream and never restated.
 
 **What this repo writes down is only what upstream cannot say**, and that list lives in
-`plans/README.md` rather than here, for the reason this whole section exists: an
-enumeration kept in two places is an enumeration that will disagree with itself, and no
-gate can see prose counting a set. This paragraph names where to read it, not what it
-says.
+`plans/README.md` rather than here.
 
 ## Memories
 
