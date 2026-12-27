@@ -220,6 +220,10 @@ export const entryState = ({legs}: Entry, iso: string): PatchState => {
 }
 const entryLane = ({legs}: Entry): Lane => (legs[0].sport === "cycling" ? "ride" : "run")
 
+/** One entry as a box to draw. */
+export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox =>
+    ({entry, state: entryState(entry, iso), lane: entryLane(entry), id: raceAnchor(entry.legs[0])})
+
 const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "label" | "dates"> => {
     const [weekYear, week] = isoWeekKey(from).split("-")
     return Number(weekYear) === year ? {label: `${week} · ${spanWords(from, to)}`}
@@ -288,9 +292,7 @@ export function trainingYear(year: number, {
     const entries = entriesOf(events)
         .filter((entry) => eventYear(entry.legs[0]) === year)
         .sort((a, b) => (a.legs[0].date < b.legs[0].date ? -1 : 1))
-    const boxes: EventBox[] = entries.map((entry) => ({
-        entry, state: entryState(entry, iso), lane: entryLane(entry), id: raceAnchor(entry.legs[0]),
-    }))
+    const boxes: EventBox[] = entries.map((entry) => eventBox(entry, iso))
     const eventIds = new Set(events
         .filter((e) => patchState(e, iso) === "finished")
         .flatMap((e) => recordingsOf(e).map((r) => r.id)))

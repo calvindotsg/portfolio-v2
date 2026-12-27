@@ -82,279 +82,31 @@ document describing a Storybook workflow this site does not have. Both sync dire
 now in that file's skip list, beside the other gitignored, agent-provisioned trees. CI never
 saw it, because a fresh checkout provisions neither.
 
-## The maintenance model: one authored source, three renderings
+## The maintenance model: two authored files, four renderings
 
-There is nothing in this directory to keep in step by hand any more, and that is the whole of
-what changed.
+`src/content/design.ts` holds the meaning of the system: each token's role, each kind of control, the
+rules and the samples on `/design`, and what the design lint lets through. `src/content/design-doc.md`
+holds the prose of the document for agents. Neither holds a value. What is drawn from them:
 
-`src/content/design.ts` is the single authored description of this design system. It holds
-MEANING and no values — every token's name and role, the guidance under each heading, and each
-kind of control — and it holds no counts either, because a count in a sentence is a sentence
-waiting to go stale. (This paragraph said "the three controls" until a fourth kind arrived,
-one line above the clause explaining why it should not have.) Three surfaces render it:
+- `/design`, the page a person reads. Its swatches, type steps, controls and races are the real ones.
+- `DESIGN.md` at the repository root, and `/design.md` on the web: the same bytes, from `renderDesignDoc()`.
+- `.design-sync/conventions.md`, this directory's brief, from `renderAgentBrief()`.
+- `design-lint.md`, the design lint's settings, from `renderLintSettings()`.
 
-- `/design`, a real page on the site. Its swatches are `background: var(--token)`, its type
-  ramp wears the real utility classes, and its controls are working links, so nothing on it
-  restates a value and nothing on it can be out of date.
-- `DESIGN.md` at the repository root, and `/design.md` on the web — the SAME BYTES, rendered
-  once by `renderDesignDoc("full")` in `src/lib/design-doc.ts`. One is committed and pinned by
-  a file snapshot, the other is served by a route, and a build gate compares the two artifacts
-  rather than trusting that they came from one call.
-- `.design-sync/conventions.md`, this directory's copy, `renderDesignDoc("agent")` and held to
-  it by a vitest file snapshot in `tests/design-system.test.ts`. `pnpm test:update` regenerates
-  it; drift fails `pnpm test`. **Do not hand-edit it** — an edit here is overwritten by the
-  next regeneration, and the fix for a sentence you disagree with is to change the module.
+The last three are committed and held to their source by a file snapshot in
+`tests/design-system.test.ts`. `pnpm test:update` writes them again. **Do not hand-edit them.**
 
-The renderings are deliberately not the same text. The page is for a person reading
-calvin.sg; this file is inlined into a system prompt, is read by an agent that cannot open
-this repository, and therefore carries two passages the page does not: the empty component
-namespace and the closed stylesheet. Those live beside the renderer rather than in the module,
-because each is a fact about the EXPORTED BUNDLE and false of the site — a utility engine
-really is running here. **Add an audience to that function rather than a second renderer**: two
-functions producing design prose would disagree in silence, since a snapshot only ever compares
-a document with itself.
+### The brief has a budget
 
-### The budget, re-decided rather than inherited
+The brief is inlined into a design agent's system prompt, so it stays at or under 4,096 characters, and
+a test fails above that. It measured 3,417 on 27 December 2026. Its reader holds the exported bundle and
+cannot open this repository, so it names no file here. To make room, trim `renderAgentBrief()`, not the
+two authored files: the page and `DESIGN.md` are drawn from those as well.
 
-This file used to say it was over its budget on purpose, at about 7 kB against the skill's
-two-to-four thousand characters, on the judgement that a design agent's output depends more on
-the guidance than on the context it costs. **That judgement is not available any more, and the
-reason is arithmetic rather than a change of mind.** Measured before anything was cut: the
-module's own strings — both theme lines, every token role, every control role, and both
-guidance lists — come to 4,128 characters. They overrun a 4,096 budget before a single word of
-the document's own. "Carry everything" was never on the table.
-
-The old note said to trim the guidance in the module rather than in the renderer. **Do not.**
-That was written when there was one rendering, and trimming the module now would take the
-guidance off `/design` and out of `DESIGN.md` to buy room in a third document. Trim the AGENT
-audience in `src/lib/design-doc.ts` instead — the full rendering carries the module whole, so
-nothing leaves the repository.
-
-What that audience drops today, and why:
-
-- **The dos, keeping the don'ts.** A don't names an output that looks right and is wrong, which
-  is the one thing a table of tokens cannot imply; a do largely restates the table and the class
-  list beside it.
-- **The section ledes and the mark inventory.** The ledes are written for a person reading a
-  page. The mark classes are in the stylesheet that agent was handed, which the closed-set
-  section sends it to, and an inventory a reader can enumerate for itself is the most expensive
-  kind of sentence to inline. Only the SIZE of the set survives.
-
-**What that cost, named rather than glossed.** Every dropped do but one is carried by a don't
-saying the same thing from the other side, or by the token table. The exception is the
-instruction to give an icon-only control an accessible name, which no don't twins, and which
-the agent rendering therefore no longer carries. If a future run gets more room — a raised
-budget, a shorter module — re-add that one first.
-
-#### The second trim: publishing the chip
-
-The paragraph above ended by predicting that "a couple of new token roles will redden it". Two
-new CONTROL roles did, and the arithmetic was settled before a word of them was written: the
-rendering came to 4,137 characters over its budget's 4,096 — 441 over — the moment `chip` and
-`chip-icon` joined the one list this audience carries whole.
-
-Two things were dropped for it, measured at 242 and 251 characters, and the document landed at
-3,933 — slightly MORE headroom than the 155 it had before. That is deliberate: a budget spent
-down to nothing reddens on whatever anybody adds next, so a trim that only just fits is a trim
-that has to be done again immediately.
-
-- **The whole `## Type` section.** Its three don'ts were the set whose claims survive closest
-  by: "no decorative or display face" and "no intermediate step" both restate the closed
-  stylesheet declared two sections above, and "don't pin a height in pixels" is twinned almost
-  verbatim by the controls don't that remains. The section went entirely rather than being left
-  as a heading with nothing under it.
-- **The `## Marks` guardrails**, keeping the size line so the section still says something.
-  "Don't mix another icon family in" is the closed set again, and "don't recolour a brand mark
-  away from what its surface needs" is the positive form of the `--sport-*-on-ink` roles the
-  token table still carries in full.
-
-**The one genuine loss is the emoji instruction** — "don't substitute an emoji for a mark that
-is not in the set" — which nothing else in the document twins. It is now SECOND in the re-add
-queue, behind the accessible-name instruction named above.
-
-A standalone sentence in the renderer warning that `control-surface` is absent went at the same
-time, and that one is a strict improvement rather than a cost: the module's own controls don't
-now names BOTH surfaces and says the same thing, so the claim survives wider than it was.
-`tests/design-system.test.ts` was retargeted to read that don't and hold every surface it names
-against the shipped sheet — do not put a hand-written line back in front of it.
-
-The gate is `AGENT_BUDGET` in `tests/design-system.test.ts` and it is asserted rather than
-written down in prose, because the failure is silent: a longer preamble still renders, still
-matches its own committed copy, and simply spends more of a context window belonging to
-somebody else. It sits at the TOP of the skill's stated range, so it is a ceiling and not a
-target, and there is not much slack left under it — a couple of new token roles will redden it,
-which is the gate doing its job rather than a defect.
-
-#### The third decision: the values are published, and this document does not carry them
-
-`/design`, `DESIGN.md` and `/design.md` now print each token's LIGHT and DARK value, read out of
-the theme blocks by `src/lib/palette.ts`. **This document keeps the roles-only table, and that is
-measured rather than an omission.** Re-measured on the merged tree before the change: the agent
-rendering was 3,859 characters against the 4,096 budget, so 237 spare, and two value columns over
-the current token list cost about 384. They do not fit.
-
-**They also should not.** This audience is handed the exported stylesheet, and the closed-set
-section already tells it that sheet "restates both themes' tokens above its rules" — so the values
-are in an artifact the reader is holding. Spending a system prompt on a table that reader can read
-out of its own bundle is the most expensive duplication available. `tests/palette.test.ts` asserts
-the decision in BOTH directions: every value reaches the full rendering, and none reaches this one.
-
-Rewriting the palette's first don't — it said "there is no token here whose value is worth
-restating", which had become false about its own page — moved the figure to **3,935 characters,
-161 spare**. That is a real narrowing and the next thing added to the module will feel it.
-
-#### The fourth decision: three whole subjects the budget refused
-
-The prediction above came true immediately. The design system published three new sections —
-**States**, **Words** and **Access** — and **this document carries none of them**. That is a
-refusal recorded with its arithmetic, not an omission: each is declared in `AGENT_DROPS` with
-what its reader is losing, and `tests/design-system.test.ts` reddens on a section that is in
-neither list.
-
-Measured in the exact shape a carried section is drawn in — a heading, the don'ts label, its
-don'ts and the blank line after them, which is all this audience ever gets — against the 161
-spare that existed when they were written:
-
-| Section | Its don'ts alone | Document would stand at | Over budget by |
-|---|---|---|---|
-| States | 636 | 4,571 | 475 |
-| Words | 565 | 4,500 | 404 |
-| Access | 436 | 4,371 | 275 |
-
-**The cheapest of the three overruns the spare by more than the spare itself**, so there was no
-trade to weigh: carrying any one of them means dropping something already here. Every carried
-block was then read against the standard the drops above were held to — does the claim survive
-elsewhere in THIS document — and none of them passes it. The token table and the control list are
-what this audience is promised complete. The theming block is the precondition that decides
-whether anything is styled at all. The closed-set section, the palette don'ts and the controls
-don'ts each carry a claim nothing else here says twice, and the whole `## Marks` section is far
-too small to pay for anything even if it did. The only true duplication in the document is the
-four control class names, which appear in the guaranteed-present line and again as the headings
-of the control list — measured at 49 characters, against a bill of 275.
-
-**The re-add queue is therefore rewritten rather than appended to.** A whole subject the document
-never mentions outranks a single instruction missing from a section it does carry, so:
-
-1. **The States don'ts.** For an agent building screens out of an exported bundle these are the
-   most valuable lines this system has — a hover style a touch device gets stuck in, and a press
-   that finishes after the finger has gone, are precisely what a table of tokens cannot warn
-   anybody about.
-2. **The Access don'ts**, cheapest of the three and the one to try first if a little room appears.
-   A forced-colours mode and a drifted reading order are failures that agent cannot see anywhere
-   in its own output, where a stuck hover state at least shows up the first time somebody taps.
-3. **The Status Indicators placement rule** — after the name of the live thing — and the halo's
-   motion contract. Third rather than higher because this reader already holds the two status
-   tokens and their roles from the palette, so it can draw the dot; the subject is partly
-   present where States and Access are absent outright.
-4. The accessible-name instruction, and then the emoji instruction — the two that used to head
-   this queue.
-
-**Words is not in the queue at any budget**, and that is on merit rather than arithmetic: that
-agent is handed a bundle and writes screens, not this site's copy, and every line in that section
-is about this site's own domain words.
-
-#### The fifth decision: a published section that this reader can FETCH instead
-
-The design system published a **Brand Mark** section, and it is the first section dropped from
-this rendering for a reason that is not arithmetic and not merit. Every other drop above loses a
-claim: the prose is the only place that claim exists, so the agent simply does not get it. This
-one does not. What the agent needs of the brand mark is the MARK, and the mark is served — at
-`/brand/mark.svg`, self-theming, in this palette, with its bar at whatever the year actually is.
-Dropping the section and keeping one line naming that URL replaces a description of a drawing
-with the drawing.
-
-**What is lost is the argument, not the object.** The section explains why the mark's bar stands
-outside this system's rules about quantities — that it is an identity device whose proportion
-happens to be measured, and that a browser tab has no room for the caption those rules require.
-That argument is aimed at somebody DECIDING whether to draw a bar that way. This reader is not.
-
-**Measured, and the headroom is now thin enough to say so plainly.** The rendering stands at
-**4,027 characters against the 4,096 budget — 69 spare**, against the 161 recorded above. Three
-things moved it and only one was a choice: retiring `ri:open-arm-line` took the mark census down
-by one and gave a character back; the opening line was reworded, because "no components" became
-false the moment the front matter started publishing that group, and that gave four back; and the
-brand-mark line cost 69.
-
-**69 spare is under half of what the fourth decision deliberately left**, and the warning written
-there applies with more force now: a budget spent down to nothing reddens on the next token role
-somebody adds. The next edit to `src/content/design.ts` that lengthens a token role or a control
-role will land here rather than on the page that changed. Re-measure before assuming there is
-room; the queue above says what to drop and in what order, and this line — a bare URL for an
-object that is genuinely fetchable — is the cheapest thing in the document to re-evaluate if the
-answer is that something has to go.
-
-#### The sixth decision: a published section that costs this rendering nothing to drop
-
-The design system published a **Share Cards** section, and it is declared in `AGENT_DROPS` like
-the five above it — but it is the first drop whose arithmetic is zero rather than tight, and
-saying so is the point of this entry.
-
-**`AGENT_SECTIONS` is an ALLOWLIST and the agent renderer never iterates the section map.** It
-names the three sections it emits, one at a time, in its own body. So a tenth section reaches
-`/design` and the full spec and cannot reach this document however long it is: declaring the drop
-records a decision rather than paying for one. Measured both ways on this branch — the rendering
-is **4,009 characters with the section published and 4,009 without it**. The gate that makes the
-declaration mandatory is the audience check in `tests/design-system.test.ts`, which reddens on a
-section that appears in neither list; that is what turns "not carried" from an absence somebody
-has to infer into a decision they can read.
-
-**It would be dropped at any budget.** Every constraint in that section is a fact about somebody
-else's feed — a carousel that crops a portrait, an attribution chip drawn over the top-left
-corner, a third-of-size reading distance, an absence of alt text. None of it is true of a screen.
-The one line that generalises is the disjointness rule, and this reader has one surface, so it has
-nothing to be disjoint from.
-
-**The headroom recorded above was stale, and nothing gated it.** The fifth decision recorded
-4,027 characters and 69 spare; re-measured here it is **4,009 and 87 spare** — 18 characters came
-back somewhere between that entry and this one, with no test watching the figure and no commit
-naming it. That is this file's own standing warning working exactly as written: re-measure rather
-than trusting a number in prose. The queue is unchanged and the conclusion is unchanged — 87
-spare is still under half of what the fourth decision left, and the next token role somebody adds
-still lands here.
-
-#### The seventh decision: tokens no page wears yet are left out of the table
-
-The palette Calvin picked on 15 December 2026 landed eight tokens ahead of the layout that draws
-them — the swim aqua, a muted grey, three chart colours and three tracks — and each role ends in
-"not worn by any page yet", the words `NOT_WORN_YET` holds. Measured on this branch, before the
-decision: the rendering stood at **4,018 characters, 78 spare**; the eight as full rows took it to
-4,672, and as one line of names to 4,143, so 47 over.
-
-The cheapest item in the queue above is the brand-mark line, and dropping it would lose the one
-instruction this reader has about the mark. Leaving the eight out loses nothing this reader can
-use: it builds screens in the language the site already speaks, and a token no page wears has no
-usage in that language to imitate. So the agent's table carries only tokens a page wears, and
-`tests/design-system.test.ts` asserts both halves: every worn token is in it, and no unworn one is.
-The rendering is back at 4,018.
-
-**This decision runs out quickly.** A row comes back the day a layout change wears its token,
-because that change drops the words from the role and `tests/palette.test.ts` reddens until it
-does. Each row costs about 60 characters, so the first layout change fits and the second is likely
-to need a trim from the queue above. Measure then rather than trusting these figures.
-
-#### The eighth decision: the first layout to wear the new tokens, paid for by stale words
-
-The seventh decision ran out on the first layout change, as it said it would. The C2 home page
-wears four of the eight tokens — `--muted`, `--chart-ride`, `--chart-run` and `--track` — so their
-rows came back, and the rendering measured **4,213 characters, 117 over**.
-
-Nothing was dropped from the queue above to pay for them. Two edits to `src/content/design.ts`
-paid instead, and neither removes a claim:
-
-- **The control roles' placements described the retired bento page** — "the intro card's way in,
-  and each goal card's way out", "each role card's company name", "the intro card's row of
-  destinations". They now name where each control sits on the C2 page, which is true and shorter.
-- **The theming lede said one thing twice**: that a page without the attribute "resolves every
-  color to an invalid value and renders unstyled text on unstyled ground". It now says every color
-  is invalid there, once.
-
-The gate's own message says to drop from this audience rather than edit the shared module, and
-this is not a drop: both edits correct the full rendering and `/design` as much as this one, and
-the full rendering lost no claim. The brand-mark line was the queue's next candidate and it stays,
-because `AGENT_DROPS.mark` justifies dropping the Brand Mark section by this line's URL.
-
-**Re-measured after both: 4,090 characters, six spare.** The next token a layout wears will not fit without
-a trim from the queue, so the PR that wears the next token measures first.
+It carries every token a page wears, every kind of control, and the document's "Don't" lines. It leaves
+out token values, which the bundled stylesheet already holds, and the tokens whose role ends in the words
+of `NOT_WORN_YET`, because no screen of the site shows how to use them. If there is room to add one line,
+add this first: give an icon-only control an accessible name.
 
 ### What was retired, and why it was not repaired
 
@@ -379,7 +131,7 @@ selectors.
 `tests/design-system.test.ts` runs in `pnpm test`. It holds the module against the built
 stylesheet — every token named in both directions, every mark in the census matched to an
 `i-` rule in both directions, every type step the sheet ships shown on `/design`, the classes
-the document promises present, the one it warns is absent absent, and the invariant that both
+the document promises present, and the invariant that both
 themes define the same set — and it holds the committed `conventions.md` against a fresh
 rendering of the module. It exists because everything in this directory is a snapshot and
 nothing here re-runs when the site changes.
@@ -415,8 +167,7 @@ scope, and the reason the list was the wrong mechanism is argued in place there.
   line that appears as new.
 - **The stylesheet is a closed set of about 150 selectors, generated from what the SITE
   uses.** Stop using a class here and it silently leaves the design system. The suite catches
-  the part of that which is nameable — the classes the conventions file promises are present,
-  the one it calls absent, the tokens, the marks and the type steps are each held against the
+  the part of that which is nameable — the classes the conventions file promises are present, the tokens, the marks and the type steps are each held against the
   build in both directions — and catches nothing about a class the document never mentions.
   Re-run the validation pass over the fresh build every sync all the same.
 - **The conventions file is GENERATED and must not be hand-edited.** It used to be written by

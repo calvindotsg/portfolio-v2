@@ -15,11 +15,14 @@ import type {StripView} from "../lib/event-view";
 type Props = {strip: StripView};
 const {strip} = Astro.props;
 const dense = strip.kind === "pace" && strip.bars.length > 10;
+// On narrow bars two named ones can stand closer than their figures are wide, so the figures lean apart.
+const [left, right] = strip.bars.filter((b) => b.tag);
+const close = dense && right !== undefined && right.column - left.column < 10;
 const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /, ""));
 ---
 <div class:list={["strip", {dense}]} data-kind={strip.kind} style={`--cols:${strip.columns}`}>
     <div class="caption"><span>{strip.caption}</span><span class="num">{strip.extremes}</span></div>
-    <div class="grid tags num" aria-hidden="true">{strip.bars.map((b) => b.tag && <span style={`grid-column:${b.column}`}>{b.tag}</span>)}</div>
+    <div class:list={["grid tags num", {close}]} aria-hidden="true">{strip.bars.map((b) => b.tag && <span style={`grid-column:${b.column}`}>{b.tag}</span>)}</div>
     <div class="grid bars" role="img" aria-label={strip.says} data-scrub={strip.name} data-hint={hint}>
         {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
         {strip.gaps.map((g) => <span class="gap" role="img" aria-label={g.says} style={`grid-column:${g.column}`}>{g.word}</span>)}
@@ -120,6 +123,14 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         width: 0;
         display: flex;
         justify-content: center;
+    }
+
+    .dense .close > span:first-child {
+        justify-content: flex-end;
+    }
+
+    .dense .close > span:last-child {
+        justify-content: flex-start;
     }
 
     .ends {

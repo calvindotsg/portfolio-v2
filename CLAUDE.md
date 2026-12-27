@@ -91,7 +91,7 @@ block above it before giving either consumer the other's list.
   `calvindotsg/.github`, with `scripts/gate/hosted.sh` putting Node, pnpm, uv and a headless
   Chromium on the runner first. **That check is not required and does not gate the deploy.**
   `.github/mac-paths` lists the paths whose change still needs the gate on Calvin's Mac; it is
-  empty, because every row runs on Linux. The lint reads its exceptions out of `DESIGN.md`, which is generated: author them as
+  empty, because every row runs on Linux. The lint reads its exceptions out of `design-lint.md`, which is generated: author them as
   `LINT_EXCEPTIONS` in `src/content/design.ts`, never in the document. A waiver turns a rule off
   site-wide, so its reason must name every place the rule fires
 - `pnpm preview` serves the built `dist/` directory locally on
@@ -189,44 +189,25 @@ block above it before giving either consumer the other's list.
   breakpoints. Those are presetWind3's own defaults restated in `rem`, which is
   load-bearing rather than cosmetic — see the note there. No colour or shadow
   token lives in `theme`; those are CSS custom properties in `BasicLayout.astro`.
-  **The **six shortcuts** live in `src/lib/shortcuts.ts`**, with the prose that
-  says what each one is for, because that object stopped having one reader: the
-  engine composes them and `src/lib/component-tokens.ts` publishes what each one
-  resolves to. That is the `ICON_IDS` rule applied to the other census this
-  repository keeps — one home, two consumers
-- **The shortcuts are the site's kinds of control, and they come in TWO WORLDS
-  divided by loudness rather than by page.** THE RULE IS ONE SENTENCE: **the plate
-  is spent on a card's SINGLE ACTION and on nothing else**; everything that is
-  chrome — getting somewhere, and setting a preference — is a chip. Draw a plate in
-  a page header, or on a member of a set, and you have spent the strongest mark
-  this palette has on furniture. Each kind has one sentence:
-  - `control-surface` — the plate, accent border, hover and press. No box, and
-    nothing wears it directly
-  - `control-cta` — that surface at the width of what contains it, holding a label
-    and its mark centred as one legend: **this card's one action**. The home page
-    draws it only when nothing is booked, as the next event block's way to the
-    training page; `/design` draws it in every build as its specimen
-  - `text-link` — **a link inside a run of words**: a company or project name in the Work block, and
-    the year block's way to the training page
-  - `chip-surface` — a hairline at a fraction of the ink, the bib's 2px corner, an
-    opaque ground, NO plate. A base nothing wears directly
+  **The **four shortcuts** live in `src/lib/shortcuts.ts`**, with the prose that says what each one is
+  for, because that object has two readers: the engine composes them and
+  `src/lib/component-tokens.ts` publishes what each one resolves to
+- **The shortcuts are the site's kinds of control, and there is no raised or solid button.** The
+  signed redesign draws every way on as a text link or a card, and `tests/control-geometry.test.ts`
+  fails if a shortcut casts a shadow again. Each kind has one sentence:
+  - `text-link` — **a link that is a run of words**: a company or project name in the Work block, the
+    year block's way to the training page, and the empty next event block's way there
+  - `chip-surface` — a hairline at a fraction of the ink, a 2px corner, an opaque ground. A base
+    nothing wears directly
   - `chip` — that surface floored at 44px on both axes, holding a label set small
     and tracked wide: **a quiet control that names itself**. Every item in a page header
   - `chip-icon` — the same surface pinned at 44x44 for one mark: **one of a set, or
-    a preference**. The who block's row of social links, and the theme toggle
-    everywhere it appears — including the last cell of that block, where nothing
-    marks it out but its own stroked mark, its `button` element and its position
+    a preference**. The who block's row of social links, a deck's two buttons, and the theme toggle
 
-  There is deliberately **no plated box for a mark alone**: an action names
-  itself in words, so a control that is only a glyph is a member of a set or a
-  preference, which is the quiet kind.
   **A control PINS its box or FLOORS it, and which one is decided by whether its
-  content comes from data**; `tests/control-geometry.test.ts` discovers every
-  control from ITS OWN surface's signature in the shipped sheet — one route per
-  world, deliberately not collapsed, because a plate and a chip have different
-  contracts, plus a third for the who block's row of quiet controls, which is the
-  one place a row of them has to fit a column — and holds that line, so a further
-  variant is caught rather than skipped. **That block groups its cells a fixed number
+  content comes from data**; `tests/control-geometry.test.ts` discovers every chip from the surface's
+  own signature in the shipped sheet, with a second route for the who block's row of them, which is
+  the one place a row has to fit a column. **That block groups its cells a fixed number
   to a row and this is a GROUPING, not a column count**: nothing reads a width, each
   row is still an ordinary wrapping row whose minimum is one box, and the preference
   takes the last cell whatever `LINKS` holds. The count that is forbidden is the one
@@ -407,15 +388,14 @@ block above it before giving either consumer the other's list.
   own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
   words win, and that link is not an `.events-link`, so the gate that pairs a control
   with its destination's heading never reads it
-- **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND A PLATE ONLY WHEN NONE IS.**
+- **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND ONE LINK WHEN NONE IS.**
   Each booked race is a card, soonest first. **`raceHref` in `src/lib/finishes.ts` is the one
   place that knows where a race's card opens**: its own box on its year's training page
   (`#<anchor>`, the id `raceAnchor` in `src/lib/race.ts` gives it). Under
   it stands the same deck of finished races (`LatestFinish.astro`, sharing `Deck.astro` and
-  `EventTitle.astro`), where a tour's legs are one card: `tour` on a race joins them. With nothing booked the block prints that and keeps the
-  "My events" plate under it; that half is the orchestrator's presentation choice of
-  20 December, since the mockup has no empty state. `tests/build-output.test.ts` holds each
-  card's fragment to a race's box on the page it names. The who block (`IntroCard.astro`) holds no plate
+  `EventTitle.astro`), where a tour's legs are one card: `tour` on a race joins them. With nothing booked the
+  block prints that and one text link, "My training", under it; the mockup has no empty state. `tests/build-output.test.ts` holds each
+  card's fragment to a race's box on the page it names.
 - `src/pages/404.astro` — the answer to a URL the site does not have, and the only
   user of `BasicLayout`'s `noindex` prop, which flips the robots directive to
   `noindex, follow` **and** drops the canonical and `og:url` together. It exists because Cloudflare Pages serves
@@ -569,27 +549,17 @@ The entries below are the ones carrying non-obvious constraints:
   record and never a store the fact passed through, so `src/data/strava-progress.json` is not
   a legal value — read the rule at the top of the file before adding one
 - `PATCHES`: the words for a race's state and its accounts
-- `src/content/design.ts`: the one authored description of this design system, and every
-  surface that publishes it is a rendering of that module rather than a second copy of it.
-  `tests/design-system.test.ts` holds each of those renderings to the module in BOTH
-  directions, so a section that reaches one surface and not the rest is red rather than
-  silent — and the smaller subset the design agent's document carries is now DECLARED in
-  `src/lib/design-doc.ts`, with the reason for each drop beside it, rather than being
-  whichever lines somebody happened to write. **The system publishes what it DOES and what it
-  CALLS things alongside what it looks like** — its interaction states, its vocabulary and what it
-  takes to reach and read any of it, sitting beside colour, type, controls and iconography as
-  ordinary sections rather than an appendix. No section may restate another, wherever it sits: the
-  sections are subjects and not owners, so a line belongs where it was first written down and a
-  later section that wants it has to find the thing only it can say.
-  **EVERY SURFACE CALLS A SECTION THE SAME THING, AND THAT THING IS THE INDUSTRY'S WORD RATHER THAN
-  THIS SITE'S.** The DESIGN.md format names two of these sections itself; the rest take the term a
-  reader arriving from another design system would search for. A heading is a lookup key, so it is
-  not the place to be distinctive — the prose under it still says `a mark`, `a press`, `a word`.
-  The content module authors the names — never a mapping in the renderer, which would let the
-  page and the document disagree — and `tests/design-system.test.ts` asserts the module and the
-  format agree rather than translating between them. **A SECTION'S KEY IS NOT ITS HEADING
-  and does not follow it** — the key is a public `#design-<key>` URL, so `palette` still addresses
-  the section headed `Colors`. The argument for all of it is in `src/content/design.ts`
+- `src/content/design.ts` and `src/content/design-doc.md`: the design system in two signed texts, the
+  page's words and the words of the document for agents. Tokens, controls and marks are derived in both.
+  **`DESIGN.md`, `design_tokens.json`, `design-lint.md` and `.design-sync/conventions.md` are generated**
+  by `src/lib/design-doc.ts` and held by file snapshots in `tests/design-system.test.ts`:
+  `pnpm test:update` writes them, and an edit by hand is lost. A new section, sample or token role that
+  does not reach the page is red. **A section's key is a public address** (`#design-<key>`), so it does not
+  follow its heading, and a retired one moves to `RETIRED_SECTIONS`, so its address still lands
+- **A race is drawn by one component, `EventPatch.astro`, in three forms**: the row on a training page,
+  the standalone patch and the booked bib on `/design`. A patch's ground, ink and booked hairline are
+  the tokens `--patch-ground`, `--patch-ink` and `--patch-booked`; the organiser's colour
+  comes from `look` in `EventPatch.astro`. The samples on `/design` are real races, picked from the data at build time
 
 ## Plans
 

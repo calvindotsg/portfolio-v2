@@ -277,17 +277,17 @@ describe("an inline icon is centred on its text's cap band", () => {
     /**
      * C2 HOME PAGE, COUNTED BY WHAT DRAWS THEM. The Who block's links (`LINKS`, in
      * `chip-icon` anchors) and the toggle's two glyphs; the Next event deck's two buttons, which
-     * it draws only with more than one race booked, or with none booked its plate's chevron
-     * (`EventsLink`, an `inline-flex` anchor); and the Year so far block's text link, whose arrow
+     * it draws only with more than one race booked, or with none booked its text link's arrow
+     * (an `inline-flex` anchor); and the Year so far block's text link, whose arrow
      * sits in an `inline-flex` anchor. Every one is a flex item, so the cap-band correction must
      * NOT reach any of them.
      */
     const BOOKED = bookedEvents().length;
     const FINISHES = latestFinishes().length;
     const DECK_BUTTONS = (BOOKED > 1 ? 2 : 0) + (FINISHES > 0 ? 2 : 0);
-    const EVENTS_PLATE_CHEVRON = BOOKED === 0 ? 1 : 0;
+    const EMPTY_DECK_ARROW = BOOKED === 0 ? 1 : 0;
     const YEAR_SO_FAR_ARROW = 1;
-    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + DECK_BUTTONS + EVENTS_PLATE_CHEVRON + YEAR_SO_FAR_ARROW
+    const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + DECK_BUTTONS + EMPTY_DECK_ARROW + YEAR_SO_FAR_ARROW
         + BOOKED + FINISHES;
     /**
      * ONE ICON PER DECK CARD IS LAID OUT INLINE: the arrow glued to the name's last letter, where the

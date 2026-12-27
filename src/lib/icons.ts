@@ -79,3 +79,11 @@ export const ICON_IDS: readonly string[] = [
     "ri:sun-line",
     "ri:moon-line",
 ];
+
+/** The places he can be found, in the order the who block draws them. The CV's mark is not a brand's. */
+export const BRAND_MARKS: readonly string[] =
+    LINKS.filter((l) => /^https?:/.test(l.link)).map((l) => iconClass(l.logo))
+
+/** The census as the design system shows it: each mark once, the brands first and in their own order. */
+export const MARKS: readonly string[] =
+    [...BRAND_MARKS, ...[...new Set(ICON_IDS.map(iconClass))].filter((mark) => !BRAND_MARKS.includes(mark)).sort()]

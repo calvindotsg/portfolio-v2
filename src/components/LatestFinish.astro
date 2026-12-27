@@ -30,8 +30,6 @@ const finishes = latestFinishes();
 
 <style>
     .finish {
-        --patch-ground: #0A0A0A;
-        --patch-ink: #FFFFFF;
         --patch-meta: #D4D4D4;
         container-type: inline-size;
         display: flex;
@@ -46,10 +44,8 @@ const finishes = latestFinishes();
         box-shadow: inset 0 0 0 2px var(--edge, var(--patch-meta));
     }
 
-    /* on the dark page a hairline keeps the patch's edge off a ground nearly its own colour, and the
-       ink is the page's own off-white */
+    /* on the dark page a hairline keeps the patch's edge off a ground nearly its own colour */
     :global(:root[data-theme="dark"]) .finish {
-        --patch-ink: #FAFAFA;
         box-shadow: inset 0 0 0 1px #4A4A4A, inset 0 0 0 3px var(--edge, var(--patch-meta));
     }
 

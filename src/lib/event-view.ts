@@ -106,12 +106,12 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
     }
 }
 
-/** "1,022 KM": whole kilometres without decimals, as the event itself says it. */
+/** "1,022 KM": whole kilometres without decimals, and a race still to come as its organiser says it, "21.1 KM". */
 export function patchDistance(entry: Entry): string {
     const [first] = entry.legs
     const km = (entry.legs.length === 1 ? first.advertised_km : undefined) ?? entryKm(entry)
     return PATCH_LOOKS[raceAnchor(first)]?.distance
-        ?? `${Number.isInteger(km) ? km.toLocaleString("en-US") : km.toFixed(2)} ${TRAINING.unit.toUpperCase()}`
+        ?? `${Number.isInteger(km) || recordingsOf(first).length === 0 ? km.toLocaleString("en-US") : km.toFixed(2)} ${TRAINING.unit.toUpperCase()}`
 }
 
 // ── the strip ────────────────────────────────────────────────────────────────────────────────

@@ -42,6 +42,8 @@ export const PATCHES: {
     dnf_result: string
     /** The organiser called the race off, so that edition has no result of any kind. */
     cancelled_label: string
+    /** The outline of a race not earned, for a listener. */
+    bib_label: string
     /** What {@link dnf_result} is short for, where there is room or a listener: `llms.txt` and the twins. */
     dnf_name: string
     /** What a finished race is called where nothing can be drawn. */
@@ -62,6 +64,7 @@ export const PATCHES: {
     booked_label: "Booked",
     dnf_result: "DNF",
     cancelled_label: "Cancelled",
+    bib_label: "{word} bib: {event}, {distance}, {country}",
     dnf_name: "Did not finish",
     finished_name: "Finisher Patch",
     official_row: "Official",

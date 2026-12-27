@@ -8,6 +8,7 @@
  * still gets a patch, in the patch's ink.
  */
 import EventRecord from "./EventRecord.astro";
+import PatchFace from "./PatchFace.astro";
 import SplitStrip from "./SplitStrip.astro";
 import {PATCHES} from "../content/races";
 import {TRAINING} from "../content/training";
@@ -19,8 +20,17 @@ import {entryKm, raceAnchor, type RaceEvent} from "../lib/race";
 import {patchDistance, stripOf} from "../lib/event-view";
 import {eventDates, type EventBox} from "../lib/training-year";
 
-type Props = {box: EventBox};
-const {entry, state, lane, id} = Astro.props.box;
+type Props = {
+    box: EventBox
+    /**
+     * `row` is the training page's box. `/design` also draws a finished race as its `face` alone, and a
+     * booked one as a `bib`: the same face, on an outline.
+     */
+    form?: "row" | "face" | "bib"
+    /** `/design` draws the mistake beside the rule: the organiser's colour as the ground, or no word. */
+    wrong?: boolean
+};
+const {box: {entry, state, lane, id}, form = "row", wrong = false} = Astro.props;
 const [first] = entry.legs;
 const last = entry.legs[entry.legs.length - 1];
 const look = PATCH_LOOKS[id];
@@ -31,22 +41,31 @@ const date = formatPatchDate({...first, end_date: entry.legs.length > 1 ? last.e
 const strip = state === "finished" ? stripOf(entry) : undefined;
 const icon = iconClass(goalForSport(first.sport).goal_logo);
 const word = {finished: "", booked: PATCHES.booked_label, dnf: PATCHES.dnf_result, cancelled: PATCHES.cancelled_label}[state];
-const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[...title].length};--far:${distance.length}`]
-    .filter(Boolean).join(";");
+const style = look && (wrong ? `--patch-ground:${look.edge};--edge:${look.edge};--ev-mark:var(--patch-ink)`
+    : `--edge:${look.edge};--ev-mark:${look.mark}`);
+const face = {
+    title, distance, icon, country: first.country, lang: look?.native?.lang,
+    says: (state === "finished" ? TRAINING.patch_label : PATCHES.bib_label.replace("{word}", word))
+        .replace("{event}", look?.native ? `${entry.name} (${title})` : title).replace("{distance}", distance)
+        .replace("{country}", first.country).replace("{mark}", lane === "ride" ? TRAINING.mark_ride : TRAINING.mark_run),
+};
+/* a source with nothing to show is named, so a true absence is never read as a forgotten link */
+const none = [
+    !entry.legs.some((leg) => leg.official) && "official",
+    !first.official?.url && "results",
+].filter(Boolean).join(" ") || undefined;
 ---
-{state === "finished" ? (
-        <article class="patch" id={id} data-event={lane} style={style}>
-            <div class="face" role="img" aria-label={TRAINING.patch_label
-                .replace("{event}", look?.native ? `${entry.name} (${title})` : title).replace("{distance}", distance)
-                .replace("{country}", first.country).replace("{mark}", lane === "ride" ? TRAINING.mark_ride : TRAINING.mark_run)}>
-                {/* a tour has one patch, and an address that names its second leg still finds it */}
-                <div class="title" id={entry.legs[1] && raceAnchor(entry.legs[1])}><span class={`${icon} mark`}></span><span class="title-name" lang={look?.native?.lang}>{title}</span></div>
-                <div class="far">{distance}</div>
-                <div class="country">{first.country}</div>
-                {flag && <div class:list={["flag", {apart: flag.apart}]}>{flag.bands.map((b) => (
-                        <i class:list={{edged: b.edged}} style={`background:${b.colour};flex:${b.share}`}></i>
-                ))}</div>}
-            </div>
+{form === "face" ? (
+        <article class="patch alone" style={style}><PatchFace {...face} flag={flag}/></article>
+) : form === "bib" ? (
+        <article class="bib" data-event={lane}>
+            <PatchFace {...face}/>
+            <p class="patch-date">{date}{!wrong && ` · ${word}`}</p>
+        </article>
+) : state === "finished" ? (
+        <article class="patch" id={id} data-event={lane} style={style} data-none={none}>
+            {/* a tour has one patch, and an address that names its second leg still finds it */}
+            <PatchFace {...face} flag={flag} legId={entry.legs[1] && raceAnchor(entry.legs[1])}/>
             <div class="record">
                 <p class="patch-date">{date} · {TRAINING.finisher}</p>
                 {look?.native && <p class="patch-name">{entry.name}</p>}
@@ -57,7 +76,7 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
             <div class="days"><EventRecord entry={entry} part="parts"/></div>
         </article>
 ) : (
-        <article class="unearned" id={id} data-event={lane}>
+        <article class="unearned" id={id} data-event={lane} data-none={state === "dnf" ? none : undefined}>
             <p class:list={["word", {dnf: state === "dnf"}]}>{word}</p>
             <p class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{entry.name}</b></p>
             <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : `${entryKm(entry).toFixed(2)} ${TRAINING.unit}`]
@@ -72,8 +91,6 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
 
 <style>
     .patch {
-        --patch-ground: #0A0A0A;
-        --patch-ink: #FFFFFF;
         --patch-meta: #D4D4D4;
         --record-line: var(--ev-mark);
         --record-phone: 1rem;
@@ -93,71 +110,43 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
 
     /* on the dark page a hairline keeps the edge off a ground nearly its own colour */
     :global(:root[data-theme="dark"]) .patch {
-        --patch-ink: #FAFAFA;
         box-shadow: inset 0 0 0 1px #4A4A4A, inset 0 0 0 3px var(--edge, #5A5A5A);
     }
 
-    .face {
-        container-type: inline-size;
-        align-self: stretch;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 0.55rem;
+    .alone {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        margin: 0;
     }
 
-    /* the title and the distance take the size their own length leaves room for */
-    .title {
-        display: flex;
-        align-items: center;
-        gap: 3cqi;
-        font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        font-size: max(0.95rem, min(10cqi, calc(240cqi / var(--name))));
-        font-weight: 800;
-        line-height: 1.1;
+    /* a bib has room for a long title on three lines, so it keeps its size from 30 letters on */
+    .bib {
+        --ev-mark: var(--sport-ride);
+        --longest: 30;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 0.9rem;
+        width: 100%;
+        padding: 1rem;
+        border: 1px solid var(--patch-booked);
+        border-radius: 2px;
+        color: var(--text);
+    }
+
+    .bib .patch-date {
+        font-size: 0.82rem;
+        letter-spacing: 0.04em;
+    }
+
+    .bib[data-event="run"] {
+        --ev-mark: var(--sport-run);
     }
 
     /* at the largest text on the smallest phone one long word is wider than the box */
-    .title-name, .unearned-title {
+    .unearned-title {
         min-width: 0;
         overflow-wrap: anywhere;
-    }
-
-    .mark {
-        flex: none;
-        width: 12cqi;
-        min-width: 2.2rem;
-        height: auto;
-        aspect-ratio: 1;
-        color: var(--ev-mark, inherit);
-    }
-
-    .far {
-        padding-top: 0.1em;
-        font-size: min(19cqi, calc(150cqi / var(--far)));
-        font-weight: 800;
-        line-height: 0.95;
-        letter-spacing: -0.01em;
-    }
-
-    .country {
-        font-size: 6.5cqi;
-        font-weight: 600;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-    }
-
-    .flag {
-        display: flex;
-        height: max(4px, 1.4cqi);
-    }
-
-    .flag.apart {
-        column-gap: max(2px, 0.6cqi);
-    }
-
-    .flag .edged {
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
     }
 
     .record {
@@ -204,10 +193,6 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
             gap: 0.9rem;
         }
 
-        .face {
-            justify-content: flex-start;
-        }
-
         .days {
             margin-top: -0.6rem;
         }
@@ -221,7 +206,7 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
         gap: 0.1rem;
         margin-block: 0.6rem;
         padding: 0.75rem 0.9rem;
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border: 1px solid var(--patch-booked);
         border-radius: 2px;
         break-inside: avoid;
     }
@@ -273,12 +258,12 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
             forced-color-adjust: none;
         }
 
-        .patch .mark {
-            background-color: currentColor;
+        .unearned, .bib {
+            border-color: CanvasText;
         }
 
-        .unearned {
-            border-color: CanvasText;
+        .bib[data-event] {
+            --ev-mark: CanvasText;
         }
     }
 </style>

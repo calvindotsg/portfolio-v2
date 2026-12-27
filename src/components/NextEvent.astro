@@ -8,16 +8,16 @@
  * glued to its last word are its signifier, and it opens the race itself (`raceHref` in
  * `src/lib/finishes.ts`). The scroller, its buttons and its script are `Deck.astro`'s.
  *
- * WITH NOTHING BOOKED THE DECK IS GONE AND THE PLATE COMES BACK: "Nothing booked yet", then
- * `EventsLink` ("My events") to the wall, so home keeps a direct way in. The mockup draws no
- * empty state; that is the orchestrator's choice of 20 December, named in PR 5b.
+ * WITH NOTHING BOOKED THE DECK IS GONE: "Nothing booked yet", then a text link to the training page,
+ * drawn as the year block draws its own. The mockup has no empty state.
  */
 import Deck from "./Deck.astro";
-import EventsLink from "./EventsLink.astro";
 import EventTitle from "./EventTitle.astro";
 import {NEXT_EVENT} from "../content/home";
+import {NEXT_RACE} from "../content/races";
 import {TRAINING} from "../content/training";
 import {countdown, nextEvents, raceHref} from "../lib/finishes";
+import {iconClass} from "../lib/icons";
 
 const booked = nextEvents();
 const cards = booked.map((r, i) => ({
@@ -40,7 +40,8 @@ const cards = booked.map((r, i) => ({
     ))}
     <Fragment slot="empty">
         <p class="next-event-none">{NEXT_EVENT.none}</p>
-        <EventsLink href="/training/" label={TRAINING.heading}/>
+        <a href="/training/" class="text-link events-link">{TRAINING.heading}<span
+                class={`${iconClass(NEXT_RACE.icon)} shrink-0`} aria-hidden="true"></span></a>
     </Fragment>
 </Deck>
 
@@ -97,6 +98,15 @@ const cards = booked.map((r, i) => ({
     .next-event-meta, .next-event-none {
         margin: 0;
         font-variant-numeric: tabular-nums;
+    }
+
+    .events-link {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 2.75rem;
+        font-weight: 600;
     }
 
     /* the card's foot, the same space under the last line as a finish card keeps */

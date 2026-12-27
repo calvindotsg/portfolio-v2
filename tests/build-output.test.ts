@@ -926,23 +926,14 @@ describe("dist/", () => {
     it("heads each destination with the words the control that reaches it wears", () => {
         const home = parseHTML(read("dist/index.html")).document;
         const design = parseHTML(read("dist/design/index.html")).document;
+        // Every link on either page whose words a build can print as a page's name: the way to the
+        // training page from an empty Next event block, and the control samples. The year block's
+        // link is his own sentence (record 7217bc7c), so it is not a name and is not read here.
         const onHome = [...home.querySelectorAll(".events-link")];
-        // THE HOME PAGE DRAWS THE PLATE ONLY WHEN NOTHING IS BOOKED. While races are booked the
-        // next event block is a deck of cards, each linking to its own bib, and the cards wear
-        // the race's name rather than the wall's heading, so they are not paired here. The plate
-        // is still drawn on `/design` as the control's specimen, in every build, and that one is
-        // read on every day so this gate is never vacuous. The goal cards that once carried one
-        // plate per sport are gone (the C2 home page), so the sport walls are no longer reached
-        // from `/`.
-        //
-        // `/training` is deliberately NOT paired by this gate. Its link on the home page is a
-        // text link reading "Every year, week by week →", the owner's own words (record
-        // 7217bc7c, 14 Dec), and the page is headed differently. His words win over the
-        // pairing, and the link is not an `.events-link`, so this gate never reads it.
-        expect(onHome.length, "the home page draws the plate exactly when nothing is booked")
+        expect(onHome.length, "the home page names the training page exactly when nothing is booked")
             .toBe(bookedEvents().length === 0 ? 1 : 0);
-        const specimens = [...design.querySelectorAll(".events-link")];
-        expect(specimens.length, "/design draws no events control — this assertion would be vacuous")
+        const specimens = [...design.querySelectorAll('#design-controls a.text-link[href="/training/"]')];
+        expect(specimens.length, "/design draws no link to the training page — this assertion would be vacuous")
             .toBeGreaterThan(0);
         const controls = [...onHome, ...specimens];
 
@@ -1373,22 +1364,16 @@ describe("dist/", () => {
  *
  * WHAT COUNTS AS A SIGNIFIER, and the list is deliberately of KINDS rather than of elements:
  *
- *   1. `.control-cta`      the offset plate under an accent border, holding a label and a
- *      trailing mark — a card's ONE action, worn three times on the home page. There was a
- *      second plated class beside it, a 64x48 icon-only box worn by the six social links and
- *      the theme toggle; it is retired, and the row that wore it is a strip of glyph chips.
- *      `classList.contains` is exact, so this list needs every name that is really worn —
- *      the goal cards' links went unsignified for as long as it named only the other one
- *   2. `.text-link`        the shared text-link idiom — the wall's Home link, the role cards
- *   3. `.chip`             the quiet bordered kind — the wall's filter row and every item in
+ *   1. `.text-link`        the shared text-link idiom — the wall's Home link, the role cards
+ *   2. `.chip`             the quiet bordered kind — the wall's filter row and every item in
  *      the page header. It was keyed on `.patch-filter a` while the chip was one page's
  *      descendant selector, and this gate having to name a page's private selector was the
  *      tell that the site shipped a kind of control the design system did not publish.
  *      `.chip-icon` is deliberately NOT on this list: the probe below matches an exact class
- *      token, and every wearer of the glyph box is icon-only and passes under kind 4
- *   4. an icon-only control whose accessible name is carried by an `sr-only` span (the Now
+ *      token, and every wearer of the glyph box is icon-only and passes under kind 3
+ *   3. an icon-only control whose accessible name is carried by an `sr-only` span (the Now
  *      card's explainer, which is a 24px icon target and is legitimately not a text link)
- *   5. `.bib-stub-link`    a line on a bib's stub, whose signifier is the stub itself — the
+ *   4. `.bib-stub-link`    a line on a bib's stub, whose signifier is the stub itself — the
  *      mark, the label at the bib's emphatic weight, and the perforation the list is drawn
  *      with. Required to be INSIDE a `.bib-stub`, so wearing the class is not enough
  *
@@ -1621,7 +1606,6 @@ describe("every link on every page says that it is one", () => {
         const ruled = (name: string) => shipped(name, ["text-decoration", "text-decoration-line"], /underline/);
 
         const unsignified = links.filter((a) => {
-            if (a.classList.contains("control-cta")) return false;
             if (a.classList.contains("year-item") && a.closest("nav") && boxed("year-item")) return false;
             if (a.classList.contains("up-next") && a.querySelector(".go") && boxed("up-next")) return false;
             if (a.classList.contains("this-week") && a.querySelector(".go") && ruled("this-week-name")) return false;
@@ -1676,7 +1660,7 @@ describe("every link on every page says that it is one", () => {
 
         expect(
             unsignified.map((a) => `${a.getAttribute("href")} "${(a.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 46)}"`),
-            `${page} ships links drawn like static text. A link needs one of: .control-cta, .text-link, a deck card (.ev) with its border and arrow, `
+            `${page} ships links drawn like static text. A link needs one of: .text-link, a deck card (.ev) with its border and arrow, `
             + "a really-drawn .chip, an sr-only-named icon control, or a .bib-stub-link on a "
             + "bib's .bib-stub. This is the gate whose absence let five links ship unreadable as links",
         ).toEqual([]);
@@ -1890,89 +1874,6 @@ describe("a hover style needs a pointer to produce it", () => {
     });
 });
 
-describe("the offset plate actually paints", () => {
-    // One entry per plated SELECTOR, not per plated element. There is exactly one box on
-    // the plate now — a card's one action — where there were two, and before that three
-    // that disagreed about every metric. The portrait no longer casts a utility plate: its
-    // offset is a scoped rule in IntroCard.astro, drawn from `var(--shadow)` directly, so the
-    // utility that once carried it is gone and the one plated selector left is the control.
-    const PLATED = [".control-cta"];
-
-    /** The `--un-shadow` value the built sheet gives `selector`. */
-    const plate = (css: string, selector: string) => {
-        const at = css.indexOf(`${selector}{`);
-        expect(at, `${selector} must ship a rule`).toBeGreaterThanOrEqual(0);
-        const body = css.slice(at + selector.length + 1, css.indexOf("}", at));
-        const shadow = body.match(/--un-shadow:\s*([^;]+)/)?.[1];
-        expect(shadow, `${selector} must declare an offset plate`).toBeTruthy();
-        return shadow!;
-    };
-
-    const sheet = () => pageCss();
-
-    /**
-     * Check the VALUE, not the shape. There are four ways to write this shortcut
-     * so that nothing is painted, and each earlier draft of this test caught
-     * only some of them:
-     *
-     *   2px 2px 0 var(--un-shadow-color)   geometry utility, no fallback — the
-     *                                      ORIGINAL bug; unresolvable var makes
-     *                                      the whole declaration invalid
-     *   var(--shadow)                      colour utility, no geometry — also
-     *                                      not a valid box-shadow
-     *   2px 2px -1px var(…)                negative blur; invalid, drops to none
-     *   0 0 0 var(…)                       valid CSS that paints entirely behind
-     *                                      the border box, i.e. invisible
-     *
-     * The last two pass any regex that only asks "offsets, then a colour with a
-     * fallback", which is what a review panel caught here. Parsing the numbers
-     * is barely more code and is the difference between a gate and a comment.
-     *
-     * Zero offsets are only fatal together with zero spread — a spread-only
-     * plate is legitimate — so the condition is x === 0 && y === 0 && spread === 0,
-     * not "the offsets are non-zero".
-     *
-     * This stays a stylesheet parse rather than a browser assertion on purpose:
-     * `pnpm test` is the deploy gate, and putting playwright and a chromium
-     * download inside a zero-client-JS static site's production build is a worse
-     * trade than coupling to presetWind3's emit format.
-     */
-    const LEN = String.raw`(-?[\d.]+)(?:px|r?em)?`;
-    const COMPLETE_PLATE = new RegExp(
-        `^${LEN}\\s+${LEN}(?:\\s+${LEN})?(?:\\s+${LEN})?\\s+var\\(--un-shadow-color,\\s*(.+)\\)$`,
-    );
-
-    /** Why this plate paints nothing, or "" if it does. */
-    const dead = (shadow: string) => {
-        const m = shadow.match(COMPLETE_PLATE);
-        if (!m) return "that is not offsets plus a colour with a fallback, so it computes to box-shadow: none";
-        const [x, y, blur, spread] = [m[1], m[2], m[3], m[4]].map((v) => (v === undefined ? 0 : Number(v)));
-        if (blur < 0 || spread < 0) return "blur and spread may not be negative — the declaration is invalid and drops to none";
-        if (x === 0 && y === 0 && spread === 0) return "a zero-offset, zero-spread plate hides entirely behind the border box";
-        return "";
-    };
-
-    it("gives every plated rule a complete, resolvable, visible shadow value", () => {
-        const css = sheet();
-        for (const selector of PLATED) {
-            const shadow = plate(css, selector);
-            expect(dead(shadow), `${selector} ships "--un-shadow: ${shadow}" — ${dead(shadow)}`).toBe("");
-        }
-    });
-
-    it("paints the plate from the theme token, so it re-tones with the theme", () => {
-        const css = sheet();
-        for (const selector of PLATED) {
-            expect(plate(css, selector), `${selector} must cast the plate in --shadow, not a hard-coded colour`)
-                .toContain("var(--shadow)");
-        }
-        for (const theme of ["light", "dark"]) {
-            const block = css.match(new RegExp(`\\[data-theme=['"]?${theme}['"]?\\]\\{([^}]*)\\}`))?.[1];
-            expect(block, `${theme} must define --shadow for the plate to resolve`).toMatch(/--shadow:\s*#[0-9a-fA-F]{3,6}/);
-        }
-    });
-});
-
 /**
  * The converse of the existing "no class without a rule" gate: no RULE without a
  * wearer. UnoCSS extracts from every word of a source file, including prose in
@@ -1995,7 +1896,6 @@ describe("the stylesheet ships no rule nobody wears", () => {
      * came off it in this very change), and a number here would be stale the moment
      * it did:
      *
-     *   transition    the word in .astro comments and markup
      *   ease          same, though this one is NOT a dead rule — it is a
      *                 redundant selector riding the live `.ease,.ease-in-out{…}`,
      *                 so it costs nothing but still has no wearer of its own
@@ -2041,7 +1941,7 @@ describe("the stylesheet ships no rule nobody wears", () => {
     // would ever legitimately want it; `outline` is a utility a future author could
     // reasonably write, and a blocklist entry makes that silently do nothing. A known
     // orphan costs a few dead bytes and keeps the utility working.
-    const KNOWN_ORPHANS = ["container", "inline", "me", "outline", "transition"];
+    const KNOWN_ORPHANS = ["container", "inline", "me", "outline"];
 
     /**
      * SCOPED TO THE WHOLE BUILD, not to one page, and the widening is the correct

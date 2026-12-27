@@ -31,11 +31,7 @@ import {RAW_GOALS} from "../data/goals"
  * module-private in `src/content/site.ts` and stays that way — the
  * same place the intro card's social link reaches, so the page spent three of its nine
  * controls on one destination a logged-out visitor cannot see. Both were removed. The
- * link that replaced them is a component rather than three fields on this type
- * (`components/EventsLink.astro`) because it is not a configured destination: the href
- * is derived from the goal's own `sport`, and its label from the goal's own name. There
- * is nothing for an editor to fill in, which is the point — see {@link NEXT_RACE} for
- * the strings, which are the only part a person edits.
+ * year block's one link to the training page took their place.
  *
  * SETTLED 2026-07-28, so the earlier "what has NOT been decided is whether a goal card
  * should carry a link at all" is spent. It does. The budget question that paragraph

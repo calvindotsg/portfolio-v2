@@ -405,7 +405,7 @@ const schema = {
      * Seven roles, deliberately separate tokens even where several of them resolve
      * to the same hex today:
      *
-     *   --shadow          the offset plate cast by the portrait and the controls
+     *   --shadow          the offset plate cast by the portrait
      *   --accent          the interactive affordance: control border, hover ink
      *   --progress-fill   the *marked* region of a progress bar
      *   --progress-track  the unmarked remainder of that bar
@@ -529,6 +529,9 @@ const schema = {
         --track: #E5E5E5; /* grey-200 */
         --run-track: #C9D6EC; /* pale marine */
         --swim-track: #BDDCE1; /* pale aqua */
+        --patch-ground: #0A0A0A; /* a patch is an object: its ground is the same in both themes */
+        --patch-ink: #FFFFFF; /* the words on that ground */
+        --patch-booked: #0B0B0B52; /* the text ink at 32%: the outline of a race not earned */
     }
 
     :root[data-theme='dark'] {
@@ -555,6 +558,9 @@ const schema = {
         --track: #2C2C2C; /* darkslate-100 */
         --run-track: #26344A; /* deep marine */
         --swim-track: #133B3B; /* deep aqua */
+        --patch-ground: #0A0A0A; /* a patch is an object: its ground is the same in both themes */
+        --patch-ink: #FFFFFF; /* the words on that ground */
+        --patch-booked: #FAFAFA52; /* the text ink at 32%: the outline of a race not earned */
     }
 
     /*
@@ -574,7 +580,7 @@ const schema = {
     }
 
     @media (prefers-reduced-motion: reduce) {
-        body, .chip, .chip-icon, .theme-toggle, .control-cta, .text-link {
+        body, .chip, .chip-icon, .theme-toggle, .text-link {
             transition: none;
         }
     }
@@ -620,8 +626,8 @@ const schema = {
      * this site is exactly a presetIcons mask, and is what the `i-` class prefix names. A
      * decorative span that is not an icon needs nothing here and must not silently get it.
      *
-     * `[aria-hidden]` IS LOAD-BEARING, and it was paid for. One of these rules was `.events-link
-     * span` for a revision, written when the anchor had one child; wrapping the label in an
+     * `[aria-hidden]` IS LOAD-BEARING, and it was paid for. One of these rules reached every span
+     * of a link for a revision, written when the anchor had one child; wrapping the label in an
      * element gave it a second, and the label took the glyph's treatment — `background-color:
      * LinkText` under the anchor's inherited `color: LinkText`, the words painted on their own
      * colour. Measured with the mode emulated: rgb(0,0,159) on rgb(0,0,159) across 102.95x16px,

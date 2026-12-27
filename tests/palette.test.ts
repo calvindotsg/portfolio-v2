@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {describe, expect, it} from "vitest";
 
 import {NOT_WORN_YET, TOKEN_ROLES} from "../src/content/design";
-import {renderDesignDoc} from "../src/lib/design-doc";
+import {renderAgentBrief} from "../src/lib/design-doc";
 import {PALETTE} from "../src/lib/palette";
 import {contrast, expandHex} from "./helpers/contrast";
 import {pageCss} from "./helpers/css";
@@ -135,26 +135,14 @@ describe("the palette read out of the block that declares it", () => {
     });
 
     /**
-     * THE DOCUMENT-SIDE TWIN OF THE PAGE GATE IN `tests/design-system.test.ts`. A value that
-     * reached the page and not the spec would leave both files matching their own snapshots and
-     * the two surfaces disagreeing, which is the hole plan 040 was ordered first to close.
-     *
-     * THE AGENT RENDERING CARRIES NONE OF THEM, AND THAT IS THE MEASURED DECISION IN BOTH
-     * DIRECTIONS. Two value columns cost more than that document's remaining headroom against
-     * the budget it is inlined into, and its own closed-set section already tells that reader the
-     * stylesheet it was handed restates both themes' tokens above its rules. See
-     * `.design-sync/NOTES.md`.
+     * THE AGENT RENDERING CARRIES NO VALUE. Two value columns cost more than that document's remaining headroom
+     * against the budget it is inlined into, and its own closed-set section already tells that reader the
+     * stylesheet it was handed restates both themes' tokens above its rules. See `.design-sync/NOTES.md`.
+     * The full document's values are held in `tests/design-system.test.ts`.
      */
-    it("reaches the full spec with every value, and the agent's document with none", () => {
+    it("reaches the agent's document with no value", () => {
         expect(PALETTE.length, "PALETTE is empty — this gate would assert nothing").toBeGreaterThan(10);
-        const full = renderDesignDoc("full");
-        expect(PALETTE.flatMap(({token, light, dark}) => [light, dark].map((v) => `${token} ${v}`))
-            .filter((pair) => !full.includes(pair.split(" ")[1]!)),
-            "the full rendering does not print these values, so DESIGN.md and /design.md describe "
-            + "a palette a reader still cannot get a colour out of")
-            .toEqual([]);
-
-        const agent = renderDesignDoc("agent");
+        const agent = renderAgentBrief();
         expect(PALETTE.flatMap(({light, dark}) => [light, dark]).filter((v) => agent.includes(v)),
             "the agent's document prints these values. It is inlined into a design agent's system "
             + "prompt with no room for them, and the stylesheet it is handed already carries both "

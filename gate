@@ -26,7 +26,7 @@
 # (.github/workflows/gate.yml) runs them, and so does a local run on a Mac. A copy that differs from its
 # SHA256SUMS fails its own row. On Linux, a11y_check.mjs finds no Chromium by itself, so A11Y_CHROME is set
 # to the Playwright headless shell scripts/gate/hosted.sh installs, the same build the Mac runs.
-#   design lint: slop_lint.py over dist/ with DESIGN.md as its config. DESIGN.md's "Copy exemptions" and
+#   design lint: slop_lint.py over dist/ with design-lint.md as its config. That file's "Copy exemptions" and
 #     "Waivers" sections are authored in src/content/design.ts (LINT_EXCEPTIONS). A block finding fails;
 #     warn findings print and pass, as the skill's steps say.
 #   accessibility: a11y_check.mjs on every page in dist/, served on a loopback port, at its four sizes in
@@ -168,7 +168,7 @@ fi
 A11Y_ONLY="axe,keyboard,alt,title,h1,main"
 # slop_lint's contract: exit 0 and its own summary line with 0 block, so a lint that exits 0 early does not pass.
 design_lint() { local out rc
-  out="$("$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md dist 2>&1)"; rc=$?
+  out="$("$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md design-lint.md dist 2>&1)"; rc=$?
   echo "$out" | grep -Ev '^(S(07|19|20) warn|waived) '
   echo "$out" | awk '$2 == "warn" && $1 ~ /^S[0-9]+$/ { w[$1]++ } $1 == "waived" { v[$2]++ }
     END { for (k in w) ws = ws (ws ? ", " : "") k " x" w[k]; for (k in v) vs = vs (vs ? ", " : "") k " x" v[k]
