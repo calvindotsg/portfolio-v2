@@ -19,7 +19,7 @@ const finishes = latestFinishes();
             <a class="finish" href={f.href} style={f.look && `--edge:${f.look.edge};--ev-mark:${f.look.mark}`}>
                 <p class="finish-place num">{NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</p>
                 <EventTitle name={f.name} sport={f.sport}/>
-                <p class="finish-meta num">{f.meta}</p>
+                <p class="finish-meta num">{f.meta}<span class="sr-only"> · {f.country}</span></p>
                 {f.flag && <span class:list={["flag", {apart: f.flag.apart}]} aria-hidden="true">{f.flag.bands.map((b) => (
                         <i class:list={{edged: b.edged}} style={`background:${b.colour};flex:${b.share}`}></i>
                 ))}</span>}

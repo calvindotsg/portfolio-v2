@@ -4,8 +4,10 @@ import {describe, expect, it} from "vitest";
 
 import {EVENTS} from "../src/data/races";
 import {FLAGS, PATCH_LOOKS} from "../src/data/patch-looks";
-import {eventCount, latestFinishes, raceHref, YEAR_PAGES} from "../src/lib/finishes";
+import {eventCount, latestFinishes, nextEvents, raceHref, YEAR_PAGES} from "../src/lib/finishes";
+import {bookedEvents} from "../src/lib/projection";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
+import {decl, pageCss, parseRules} from "./helpers/css";
 
 /**
  * WHAT THIS SUITE IS FOR: the home page's Latest finish deck, and the address every race card opens.
@@ -40,6 +42,17 @@ describe("the finishes, from the race records", () => {
         expect(card.href, "a tour opens its first leg").toContain("2026-05-01-tour-one");
         expect(latestFinishes("2026-06-01", [legs[0], {...legs[1], outcome: "dnf"} as RaceEvent])).toEqual([]);
         expect(eventCount([...legs, race({})]), "a tour counts as one event").toBe(2);
+    });
+
+    it("never claims a finish that nothing recorded, however long ago its day was", () => {
+        const booked = {date: "2026-03-01", name: "Skipped", sport: "running", country: "Singapore", advertised_km: 21.1} as RaceEvent;
+        expect(latestFinishes("2026-06-01", [booked])).toEqual([]);
+    });
+
+    it("draws a booked tour once, counting down to its first leg", () => {
+        const leg = (date: string, name: string) => ({date, name, tour: "Tour", sport: "cycling", country: "Thailand", advertised_km: 100}) as RaceEvent;
+        const cards = nextEvents(bookedEvents("2026-06-01", [leg("2026-06-11", "Tour - one"), leg("2026-06-12", "Tour - two")]));
+        expect(cards.map((c) => [c.name, c.date, c.km, c.daysAway])).toEqual([["Tour", "11–12 JUN 2026", 200, 10]]);
     });
 
     it("prints a time only beside the organiser's own distance", () => {
@@ -86,8 +99,14 @@ describe("the deck as the home page ships it", () => {
         const wanted = latestFinishes(DAY);
         expect(wanted.length).toBeGreaterThan(0);
         expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".finish-place")), text(c.querySelector(".ev-name")), text(c.querySelector(".finish-meta"))]))
-            .toEqual(wanted.map((f, i) => [f.href, `${i + 1} of ${wanted.length}`, f.name, f.meta]));
+            .toEqual(wanted.map((f, i) => [f.href, `${i + 1} of ${wanted.length}`, f.name, `${f.meta} · ${f.country}`]));
         const track = document.querySelector("#latest-finish")!;
         expect(text(track.lastElementChild)).toBe(`All ${eventCount()} events →`);
+    });
+
+    it("contains its cards' hidden text, which would widen the page from a card out of view", () => {
+        expect(cards.every((c) => c.querySelector(".sr-only")), "no hidden text, so this holds nothing").toBe(true);
+        const track = parseRules(pageCss()).filter((r) => r.selectors.some((s) => /^\.track(\[[^\]]*\])?$/.test(s)));
+        expect(track.map((r) => decl(r.body, "position")).filter(Boolean)).toEqual(["relative"]);
     });
 });

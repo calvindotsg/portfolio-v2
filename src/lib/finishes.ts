@@ -7,8 +7,8 @@
  */
 import {EVENTS} from "../data/races"
 import {FLAGS, PATCH_LOOKS, type Flag, type PatchLook} from "../data/patch-looks"
-import {formatPatchDate, officialAccount, patchState} from "./projection"
-import {entriesOf, entryKm, raceAnchor, type Entry, type RaceEvent} from "./race"
+import {bookedEvents, formatPatchDate, officialAccount, patchState, type NextRace} from "./projection"
+import {entriesOf, entryKm, raceAnchor, recordingsOf, type Entry, type RaceEvent} from "./race"
 import {BUILD_DATE} from "./today"
 import type {Sport} from "./goal"
 
@@ -26,12 +26,33 @@ export type FinishCard = {
     sport: Sport
     /** "6 DEC 2026 · 42.20 km · 4:54:52". */
     meta: string
+    /** Said to a screen reader only: the flag line is the picture of it. */
+    country: string
     look?: PatchLook
     flag?: Flag
 }
 
-/** An event is finished when every leg of it is. */
-const finished = ({legs}: Entry, iso: string): boolean => legs.every((leg) => patchState(leg, iso) === "finished")
+/**
+ * An event is finished when every leg of it is, AND SOMETHING SAYS SO: a recording or an official
+ * time. `patchState` calls a booked race finished once its day has passed, and a race he skipped
+ * must not head this deck the morning after.
+ */
+const finished = ({legs}: Entry, iso: string): boolean => legs.every((leg) =>
+    patchState(leg, iso) === "finished" && (recordingsOf(leg).length > 0 || officialAccount(leg) !== undefined))
+
+/** One event's date, over all its legs. */
+const datesOf = ({legs}: Entry): string | null => {
+    const last = legs[legs.length - 1]
+    return formatPatchDate(legs.length === 1 ? legs[0] : {...legs[0], end_date: last.end_date ?? last.date} as RaceEvent)
+}
+
+/** EVERY BOOKED EVENT, SOONEST FIRST, a tour as one card that counts down to its first leg. */
+export function nextEvents(booked: readonly NextRace[] = bookedEvents()): (NextRace & {name: string, date: string | null, km: number})[] {
+    return entriesOf(booked.map((r) => r.event)).map((entry) => ({
+        ...booked.find((r) => r.event === entry.legs[0])!,
+        name: entry.name, date: datesOf(entry), km: entryKm(entry),
+    }))
+}
 
 /**
  * EVERY FINISHED EVENT, LATEST FIRST, a tour as one card.
@@ -47,8 +68,6 @@ export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEv
         .sort((a, b) => (a.legs[0].date < b.legs[0].date ? 1 : a.legs[0].date > b.legs[0].date ? -1 : a.name < b.name ? -1 : 1))
         .map((entry) => {
             const [first] = entry.legs
-            const last = entry.legs[entry.legs.length - 1]
-            const span = entry.legs.length === 1 ? first : {...first, end_date: last.end_date ?? last.date}
             const alone = entry.legs.length === 1
             const official = alone ? officialAccount(first) : undefined
             const km = (alone ? first.advertised_km : undefined) ?? entryKm(entry)
@@ -56,7 +75,8 @@ export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEv
                 href: raceHref(first),
                 name: entry.name,
                 sport: first.sport,
-                meta: [formatPatchDate(span as RaceEvent), `${km.toFixed(2)} km`, official?.time].filter(Boolean).join(" · "),
+                meta: [datesOf(entry), `${km.toFixed(2)} km`, official?.time].filter(Boolean).join(" · "),
+                country: first.country,
                 look: PATCH_LOOKS[raceAnchor(first)],
                 flag: FLAGS[first.country],
             }

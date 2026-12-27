@@ -203,6 +203,10 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
         display: inline-flex;
     }
 
+    .dk > :first-child {
+        font-size: 1.25rem;
+    }
+
     .dk[aria-disabled="true"] {
         opacity: 0.35;
         cursor: default;
@@ -211,6 +215,9 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
     /* A WHOLE-PIXEL TRACK, so its last stop shows the last card's whole border (mockup v12b:
        a fractional width cut the second card by under half a pixel at 1440). */
     .track {
+        /* Text for screen readers only is absolutely placed. Inside a card out of view it hung past
+           the track, which clips only what it contains, and made a phone's page ten cards wide. */
+        position: relative;
         display: flex;
         align-items: stretch;
         gap: 0.5rem;

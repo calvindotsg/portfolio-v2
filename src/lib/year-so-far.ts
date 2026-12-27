@@ -75,7 +75,7 @@ export function yearRows({goals, km}: YearFigures = thisYear()): YearRow[] {
         if (goal === undefined) return {sport, name}
         const target = goal.toLocaleString("en-US")
         const left = tenthsOf(goal) - tenthsOf(done)
-        const words = left < 0 ? YEAR_SO_FAR.past_goal : YEAR_SO_FAR.to_goal
+        const words = left < 0 ? YEAR_SO_FAR.past_goal : left === 0 ? YEAR_SO_FAR.met_goal : YEAR_SO_FAR.to_goal
         return {
             sport, name,
             goal: {

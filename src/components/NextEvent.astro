@@ -1,7 +1,7 @@
 ---
 /**
  * THE NEXT EVENT DECK: every booked race on the whole wall, soonest first, one card each
- * (`bookedEvents` in `src/lib/projection.ts`), in any sport and any year. This block counts
+ * (`nextEvents` in `src/lib/finishes.ts`), a tour once, in any sport and any year. This block counts
  * down to dates and promises no kilometres, so the goal year's scope rule does not apply to it.
  *
  * EACH CARD IS THE LINK, as the signed home mockup draws it: the card's border and the arrow
@@ -17,34 +17,30 @@ import EventsLink from "./EventsLink.astro";
 import EventTitle from "./EventTitle.astro";
 import {NEXT_EVENT} from "../content/home";
 import {PATCHES} from "../content/races";
-import {raceHref} from "../lib/finishes";
-import {bookedEvents, formatPatchDate, type NextRace} from "../lib/projection";
-import {raceKm} from "../lib/race";
+import {nextEvents, raceHref} from "../lib/finishes";
+import type {NextRace} from "../lib/projection";
 
-const booked = bookedEvents();
+const booked = nextEvents();
 const whenOf = (r: NextRace): string =>
         r.underWay ? NEXT_EVENT.under_way
                 : r.daysAway === 0 ? NEXT_EVENT.today
                         : r.daysAway === 1 ? NEXT_EVENT.tomorrow
                                 : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
-const cards = booked.map((r, i) => {
-    const km = raceKm(r.event);
-    return {
-        href: raceHref(r.event),
-        position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
-        when: whenOf(r),
-        event: r.event,
-        meta: [formatPatchDate(r.event), r.event.country, Number.isFinite(km) ? `${km.toFixed(2)} km` : null]
-                .filter(Boolean).join(" · "),
-    };
-});
+const cards = booked.map((r, i) => ({
+    href: raceHref(r.event),
+    position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
+    when: whenOf(r),
+    name: r.name,
+    sport: r.event.sport,
+    meta: [r.date, r.event.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
+}));
 ---
 <Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}
       prevLabel={NEXT_EVENT.prev_label} nextLabel={NEXT_EVENT.next_label} count={cards.length}>
     {cards.map((c) => (
             <a class="ev" href={c.href}>
                 <p class="next-event-label"><span class="num">{c.position}</span> · {c.when}</p>
-                <EventTitle name={c.event.name} sport={c.event.sport}/>
+                <EventTitle name={c.name} sport={c.sport}/>
                 <p class="next-event-meta">{c.meta}</p>
             </a>
     ))}

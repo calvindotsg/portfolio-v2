@@ -272,6 +272,7 @@ export const YEAR_SO_FAR: {
     /** Under a bar: what is left, or how far past. The bar's own end is the goal it names. */
     to_goal: string
     past_goal: string
+    met_goal: string
     link: string
 } = {
     heading: "{year} so far",
@@ -279,6 +280,7 @@ export const YEAR_SO_FAR: {
     swim_none: "no goal in {year}",
     to_goal: "{km} {unit} to the {goal} {unit} goal",
     past_goal: "{km} {unit} past the {goal} {unit} goal",
+    met_goal: "{goal} {unit} goal met",
     link: "Every year, week by week",
 }
 

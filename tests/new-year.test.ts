@@ -82,6 +82,10 @@ describe("the bars' one scale", () => {
         expect(rows(2500, 600)[2].goal!.at, "a goal just met needs no room past it").toBe("100.0");
     });
 
+    it("says a goal is met at the goal, not that nothing is left to it", () => {
+        expect(rows(5000.04, 600).slice(1).map((r) => r.goal!.line)).toEqual(["5,000 km goal met", "600 km goal met"]);
+    });
+
     it("says what is left from the figure it prints", () => {
         expect(rows(3817.87, 0)[1].goal).toMatchObject({done: "3,817.8", line: "1,182.2 km to the 5,000 km goal"});
     });
