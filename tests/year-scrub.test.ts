@@ -110,11 +110,42 @@ describe("the last 52 weeks, as the home page ships them", () => {
         expect(scrub.querySelector(".step")?.getAttribute("aria-hidden"), "the radios already do what the chips do").toBe("true");
     });
 
-    it("states each sport's scale in the legend before any bar", () => {
-        const legend = text(scrub.querySelector(".legend"));
-        const max = (pick: (w: (typeof weeks)[number]) => number) => Math.ceil(kmFromMetres(Math.max(...weeks.map(pick))));
-        expect(legend).toContain(YEAR_SCRUB.legend_ride.replace("{max}", String(max((w) => w.ride_metres))));
-        expect(legend).toContain(YEAR_SCRUB.legend_run.replace("{max}", String(max((w) => w.run_metres))));
+    // Calvin's pick, "Names on bars" (record 1198fa51): the scale is on the bar that sets it, the race key under the chart.
+    it("names each sport and its scale on that sport's own tallest bar, and nowhere else", () => {
+        for (const [cell, words, pick] of [
+            ["up", YEAR_SCRUB.peak_ride, (w: (typeof weeks)[number]) => w.ride_metres],
+            ["dn", YEAR_SCRUB.peak_run, (w: (typeof weeks)[number]) => w.run_metres],
+        ] as const) {
+            const max = Math.max(...weeks.map(pick));
+            expect(max, "no training drawn: this assertion would be vacuous").toBeGreaterThan(0);
+            const at = weeks.findIndex((w) => pick(w) === max);
+            const named = [...scrub.querySelectorAll(`.${cell}[data-peak]`)];
+            expect(named.length, `one .${cell} bar is named`).toBe(1);
+            expect(named[0].closest("label")?.getAttribute("for"), "the tallest bar is the one named").toBe(`week-${at}`);
+            expect(named[0].getAttribute("data-peak")).toBe(words.replace("{max}", String(Math.ceil(kmFromMetres(max)))));
+            // the words run toward the wider half of the chart, so they never leave it
+            expect(named[0].getAttribute("data-side")).toBe(at < weeks.length / 2 ? "after" : "before");
+        }
+    });
+
+    it("keeps the race key under the chart, just before the step buttons, and says no scale in it", () => {
+        const key = scrub.querySelector(".legend")!;
+        expect([...key.children].map((c) => text(c))).toEqual([YEAR_SCRUB.legend_finished, YEAR_SCRUB.legend_not_earned]);
+        expect(key.nextElementSibling?.classList.contains("step"), "the key stands just before the buttons").toBe(true);
+        expect(scrub.querySelector("legend")?.nextElementSibling?.classList.contains("ch"), "the week comes straight after the heading").toBe(true);
+    });
+
+    it("stands the readout and the sweep on the bars, above the room the run label takes", () => {
+        const found: Record<string, string[]> = {};
+        postcss.parse(pageCss()).walkRules((r) => {
+            for (const [name, sel, prop] of [["cols", /^\.cols\[[^\]]+\]$/, "margin-bottom"], ["rdo", /^\.rdo\[[^\]]+\]$/, "bottom"], ["sweep", /\.drawn .*\.sweep\[[^\]]+\]$/, "bottom"]] as const) {
+                if (r.selectors.some((s) => sel.test(s))) r.walkDecls(prop, (d) => void (found[name] ??= []).push(d.value));
+            }
+        });
+        for (const name of ["cols", "rdo", "sweep"]) {
+            expect(found[name]?.length, `.${name} has no rule: this assertion would be vacuous`).toBe(1);
+            expect(found[name][0], `.${name} must allow for the run label's line`).toContain("var(--peak-room)");
+        }
     });
 });
 

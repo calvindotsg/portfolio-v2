@@ -213,7 +213,7 @@ export const SECTIONS = {
             + "not its hex: in light, the accent, the brand ink and the live dot share one red, and "
             + "each is still its own token.",
         rules: [
-            "Name a bar's scale in words before the bar.",
+            "Name a bar's scale in words before the bar or on the bar that sets the scale.",
             "Print the number as well as drawing it.",
             "Draw a value that doesn't exist yet as a gap, not a zero.",
         ],

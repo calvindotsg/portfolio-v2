@@ -230,8 +230,8 @@ it.
 
 ## Data Visualization
 
-A bar names its scale in words the reader meets before the bar. The filled part stands further
-from the ground than the channel, in both themes. A goal is a mark across the bar, with its words at
+A bar names its scale in words the reader meets before the bar or on the bar that sets the scale.
+The filled part stands further from the ground than the channel, in both themes. A goal is a mark across the bar, with its words at
 the mark: the channel ends there, and a year past its goal runs on beyond it. A value that does not exist yet is a gap, not a zero, with its word. Print the number as
 well as drawing it, and never put ink inside a bar.
 
