@@ -46,12 +46,21 @@ describe("the page may grow taller than the viewport", () => {
      * including an Astro scoped `<style>`. Not wrapped in try/catch on purpose: a
      * selector this cannot parse must go red rather than be silently skipped,
      * which is how a guard like this stops being able to fail.
+     *
+     * EACH SELECTOR IS RUN ONCE and its answer kept: run again for every box, one test here took
+     * 4 seconds, and passed its 30 on a busy Mac.
      */
+    const matched = new Map<string, Set<Element>>();
+    const matching = (structural: string): Set<Element> => {
+        const known = matched.get(structural) ?? new Set<Element>(document.querySelectorAll(structural) as never);
+        matched.set(structural, known);
+        return known;
+    };
     const rulesMatching = (el: Element) => rules.filter((rule) =>
         !isKeyframeStep(rule) && rule.selectors.some((selector) => {
             const structural = structuralSelector(selector);
             if (!structural) return false;
-            return [...document.querySelectorAll(structural)].includes(el as never);
+            return matching(structural).has(el);
         }));
 
     /**

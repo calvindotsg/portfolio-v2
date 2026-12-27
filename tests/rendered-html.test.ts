@@ -9,7 +9,7 @@ import EventsLink from "../src/components/EventsLink.astro";
 import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
 import {DESIGN_PAGE} from "../src/content/design";
 import {NEXT_RACE, PATCHES} from "../src/content/races";
-import {GOAL_YEAR} from "../src/data/goals";
+import {GOAL_YEAR, goalsOf} from "../src/data/goals";
 import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {bookedEvents, formatPatchDate, nextRaceLine} from "../src/lib/projection";
@@ -278,7 +278,9 @@ describe("page content", () => {
         const blockText = (block!.textContent ?? "").replace(/\s+/g, " ");
         expect(blockText).toContain(YEAR_SO_FAR.heading.replace("{year}", String(GOAL_YEAR)));
         expect(blockText).toContain(YEAR_SO_FAR.swim_name);
-        expect(blockText).toContain(YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)));
+        const swimGoal = goalsOf(GOAL_YEAR).swimming;
+        expect(blockText).toContain(swimGoal === undefined
+            ? YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)) : `/ ${swimGoal.total_goal} km`);
         for (const goal of GOALS) {
             const done = goal.raw_progress.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
             expect(blockText, `${goal.goal_name} must print its fraction`)

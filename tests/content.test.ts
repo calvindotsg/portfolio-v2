@@ -7,6 +7,7 @@ import {ABOUT_ME, CAREER, WELCOME} from "../src/content/home";
 import {LINKS, MARKDOWN_TWIN, METADATA, PAGE_HEADER, THEME_TOGGLE} from "../src/content/site";
 import {clampToGoal, GOALS, goalForSport, type Sport} from "../src/lib/goal";
 import {kmFromMetres, type RaceEvent, raceKm, type Recording, recordingKm} from "../src/lib/race";
+import {GOAL_YEAR, progressOf} from "../src/data/goals";
 import stravaProgress from "../src/data/strava-progress.json";
 import {kmFromMeters} from "../scripts/fetch-strava-progress.mjs";
 import {arial20pxWidth} from "./helpers/arial-20px";
@@ -596,8 +597,10 @@ describe("strava progress wiring", () => {
             // undefined, which would otherwise satisfy the comparison below.
             expect(Number.isFinite(raw), `${goal.goal_name} km must be a finite number`).toBe(true);
             expect(raw, goal.goal_name).toBeGreaterThanOrEqual(0);
-            // Compared through the clamp so an overshot year is not a test failure.
-            expect(goal.current_progress, goal.goal_name).toBe(clampToGoal(raw, goal.total_goal));
+            // Compared through the clamp so an overshot year is not a test failure, and through the
+            // year they were counted in: from 1 January until the bot runs, they are last year's.
+            expect(goal.current_progress, goal.goal_name)
+                .toBe(clampToGoal(progressOf(raw, GOAL_YEAR, stravaProgress.updated_at), goal.total_goal));
         }
     });
 
