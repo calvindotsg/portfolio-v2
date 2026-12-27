@@ -19,31 +19,15 @@ export default defineConfig({
      * beside the list.
      */
     safelist: ICON_IDS.map(iconClass),
-    /** UnoCSS extracts from the text of `<style>` blocks too, so the declaration
-     *  `position: static` in IntroCard emits a utility rule for a class no
-     *  element wears. A comment can be reworded around; a real declaration
-     *  cannot, so the token is blocked instead.
-     *
-     *  `tabular-nums` is the same case, from `font-variant-numeric: tabular-nums`
-     *  on the goal card's hero figure (Goal.astro). The property is written out
-     *  rather than taken as a utility because the rest of that rule — weight,
-     *  tracking, line height — is authored CSS, and splitting one type treatment
-     *  across two mechanisms is how the pair drifts. */
     /*
-     * `underline` IS BLOCKED AS AN ENGLISH WORD, not as a declaration value, and the difference
-     * decides whether the entry survives its own reason.
+     * EVERY WORD HERE IS BLOCKED AS AN ENGLISH WORD that a comment, a script or a string in `src/` uses.
+     * A declaration in a `<style>` block needs no entry: UnoCSS strips those blocks before it extracts
+     * (66.14, #446), which is why `static` and `tabular-nums` are no longer on the list.
      *
-     * `static` and `tabular-nums` are blocked for the declaration-value reason: this codebase has
-     * to write them in authored CSS, and the extractor reads `src/**`. `underline` was briefly in
-     * that category too — the bib's action row carried `text-decoration: underline` — but the
-     * owner rejected a decoration on a bib as the wrong vocabulary for a printed artifact, that
-     * declaration was deleted, and the justification here was left behind describing code that no
-     * longer exists. A review panel found it five times over.
-     *
-     * The entry still earns its place on the remaining reason alone: the treatment is this site's
-     * named idiom, so the components wearing it explain themselves in prose, and any sentence
-     * containing the word emits a real `.underline{}` rule that no element wears — which the
-     * orphan gate in tests/build-output.test.ts fails the build on.
+     * `underline` IS THE CLEAREST CASE: the treatment is this site's named idiom, so the components
+     * wearing it explain themselves in prose, and any sentence containing the word emits a real
+     * `.underline{}` rule that no element wears — which the orphan gate in
+     * tests/build-output.test.ts fails the build on.
      *
      * Blocking the token does NOT disarm the shortcut: a shortcut's expansion is resolved after
      * extraction, so `.text-link` still ships `text-decoration-line: underline`. That is
@@ -62,7 +46,7 @@ export default defineConfig({
      * rules use the words. A future element that wants one reddens the
      * gate that asks every class token for a rule, which is the safety net for this list.
      */
-    blocklist: ["absolute", "block", "blur", "border", "contents", "flex-wrap", "h1", "h2", "hidden", "isolate", "justify-between", "px", "relative", "shadow", "static", "tabular-nums", "text-wrap", "underline", "visible"],
+    blocklist: ["absolute", "block", "blur", "border", "contents", "flex-wrap", "h1", "h2", "hidden", "isolate", "justify-between", "px", "relative", "shadow", "text-wrap", "underline", "visible"],
     /**
      * EVERY BREAKPOINT IS TEXT-RELATIVE, and these five values are presetWind3's
      * own defaults restated in `rem`: 640/768/1024/1280/1536 CSS pixels are
@@ -138,14 +122,13 @@ export default defineConfig({
          *
          * THIS IS NOT A LOSS ON TOUCH, and the site's own prose has been saying so for three
          * revisions: `text-link` exists because a hover colour is the one cue that cannot survive
-         * a phone, Patch.astro says "there is no hover on a phone", and tests/build-output.test.ts
-         * rejects a `:hover` rule offered as proof of an affordance. On a device that cannot
+         * a phone, and tests/build-output.test.ts rejects a `:hover` rule offered as proof of an
+         * affordance. On a device that cannot
          * hover, the state is never information — only ever a misfire — so guarding it removes
          * nothing a reader could have meant to produce.
          *
-         * THE HAND-WRITTEN `:hover` RULES DO NOT COME THROUGH HERE. Two of them exist, both on the
-         * patch wall, and they carry the guard in their own preludes; tests/build-output.test.ts
-         * walks every built sheet and fails the build on any `:hover` rule outside a
+         * THE HAND-WRITTEN `:hover` RULES DO NOT COME THROUGH HERE. They carry the guard in
+         * their own preludes; tests/build-output.test.ts walks every built sheet and fails the build on any `:hover` rule outside a
          * `(hover: hover)` context, which is what keeps the next authored one honest.
          *
          * ONE MEASUREMENT NOTE WORTH MORE THAN THE REST. `Emulation.setEmulatedMedia` CANNOT set
