@@ -30,7 +30,7 @@ type Props = {
     /** `/design` draws the mistake beside the rule: the organiser's colour as the ground, or no word. */
     wrong?: boolean
 };
-const {box: {entry, state, lane, id}, form = "row", wrong = false} = Astro.props;
+const {box: {entry: whole, drawn: entry, state, lane, id}, form = "row", wrong = false} = Astro.props;
 const [first] = entry.legs;
 const last = entry.legs[entry.legs.length - 1];
 const look = PATCH_LOOKS[id];
@@ -55,7 +55,7 @@ const none = [
     !first.official?.url && "results",
 ].filter(Boolean).join(" ") || undefined;
 /* a tour has one box, and an address that names a later leg still finds it */
-const legIds = entry.legs.slice(1).map(raceAnchor);
+const legIds = whole.legs.slice(1).map(raceAnchor);
 ---
 {form === "face" ? (
         <article class="patch alone" style={style}><PatchFace {...face} flag={flag}/></article>

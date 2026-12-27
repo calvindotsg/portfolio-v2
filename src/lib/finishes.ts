@@ -8,7 +8,7 @@ import {NEXT_EVENT} from "../content/home"
 import {EVENTS} from "../data/races"
 import {FLAGS, PATCH_LOOKS, type Flag, type PatchLook} from "../data/patch-looks"
 import {countFrom, formatPatchDate, officialAccount, patchState, type NextRace} from "./projection"
-import {entriesOf, entryKm, raceAnchor, recordingsOf, type Entry, type RaceEvent} from "./race"
+import {entriesOf, entryKm, raceAnchor, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {BUILD_DATE} from "./today"
 import type {Sport} from "./goal"
 
@@ -51,21 +51,22 @@ const endOf = ({legs}: Entry): string => {
 const datesOf = (entry: Entry): string | null =>
     formatPatchDate(entry.legs.length === 1 ? entry.legs[0] : {...entry.legs[0], end_date: endOf(entry)} as RaceEvent)
 
+/** `event` is the first leg, whose box on the training page is the whole event's; `entry` is what is still on. */
 export type NextEvent = NextRace & {entry: Entry, name: string, date: string | null, km: number}
 
 /**
  * EVERY EVENT WITH A LEG STILL BOOKED, SOONEST FIRST, a tour as one card that counts down to its first leg.
  *
  * THE WHOLE TOUR IS GROUPED, not only the legs still to come: once its first leg is ridden the card
- * keeps the tour's dates, distance and address, and says it is under way. A cancelled leg is no part of it.
+ * keeps the tour's dates, distance and address, and says it is under way. A cancelled leg counts in none
+ * of the figures, and the card still opens the one box its training page draws (`stillOn` in `./race.ts`).
  */
 export function nextEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): NextEvent[] {
-    const byDay = events.filter((e) => e.outcome !== "cancelled")
-        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name < b.name ? -1 : 1))
-    return entriesOf(byDay).filter(({legs}) => legs.some((leg) => patchState(leg, iso) === "booked")).flatMap((entry) => {
+    return entriesOf(events).filter(({legs}) => legs.some((leg) => patchState(leg, iso) === "booked")).flatMap((whole) => {
+        const entry = stillOn(whole)
         const start = countFrom(entry.legs[0], iso)
-        return start ? [{...start, entry, name: entry.name, date: datesOf(entry), km: entryKm(entry)}] : []
-    })
+        return start ? [{...start, event: whole.legs[0], entry, name: entry.name, date: datesOf(entry), km: entryKm(entry)}] : []
+    }).sort((a, b) => a.daysAway - b.daysAway || (a.name < b.name ? -1 : 1))
 }
 
 /**

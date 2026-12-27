@@ -131,8 +131,19 @@ pull request's own checks prove the filters and never plan against the live zone
 that input is what lets the run write.
 
 ```bash
+gh pr view NUMBER --repo calvindotsg/portfolio-v2 --json headRefOid -q .headRefOid
+gh run list --repo calvindotsg/portfolio-v2 --workflow dns.yml --branch BOT_BRANCH --event workflow_dispatch --limit 5 --json databaseId,headSha,createdAt,status
 gh workflow run dns.yml --repo calvindotsg/portfolio-v2 --ref BOT_BRANCH
-gh run list --repo calvindotsg/portfolio-v2 --workflow dns.yml --branch BOT_BRANCH --event workflow_dispatch --limit 1
+```
+
+**GitHub lists the new run some seconds later, and until then the newest in the list is an OLD one,
+perhaps green.** Repeat the `gh run list` line until it shows an id that was not there before you started
+the run. Its `headSha` must be the head you are reviewing, from the first line; if it is not, the branch
+moved, so start again. Then wait for that run to end and read it:
+
+```bash
+gh run watch RUN_ID --repo calvindotsg/portfolio-v2 --exit-status
+gh run view RUN_ID --repo calvindotsg/portfolio-v2 --json headSha,conclusion,jobs -q '.headSha, .conclusion, (.jobs[] | .name + " " + .conclusion)'
 gh run view RUN_ID --repo calvindotsg/portfolio-v2 --log
 ```
 

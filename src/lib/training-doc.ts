@@ -24,7 +24,7 @@ const cellWords = (cells: readonly Cell[]): string => {
         : `, ${TRAINING.event_part.replace("{km}", `${c.eventKm} ${TRAINING.unit}`)}`}`).join("; ")
 }
 
-function eventLines({entry, state}: EventBox): string[] {
+function eventLines({drawn: entry, state}: EventBox): string[] {
     const accounts = accountsOf(entry).map((a) => [a.source, a.distance, a.clock].filter(Boolean).join(" "))
     const facts = [eventDates(entry), entry.legs[0].country, STATE[state],
         ...(state === "finished" || state === "dnf" ? accounts : [`${entryKm(entry).toFixed(2)} ${TRAINING.unit}`])]

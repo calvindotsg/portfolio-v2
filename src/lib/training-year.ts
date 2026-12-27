@@ -17,7 +17,7 @@ import {EVENTS} from "../data/races"
 import {GOAL_YEAR, PAST_GOALS, YEAR_GOALS} from "../data/goals"
 import {WEEKS} from "../data/weeks"
 import {patchState, type PatchState} from "./projection"
-import {entriesOf, kmFromMetres, raceAnchor, raceKm, recordingsOf, type Entry, type RaceEvent} from "./race"
+import {entriesOf, kmFromMetres, raceAnchor, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {goalLine, tenthsText} from "./year-so-far"
 import {BUILD_DATE} from "./today"
@@ -210,19 +210,22 @@ export type WeekPart = {
     id?: string
     cells: Cell[]
 }
-export type EventBox = {entry: Entry, state: PatchState, lane: Lane, id: string}
+/** `entry` is the event with every leg; `drawn` is what its box tells: of a booked one, only what is still on. */
+export type EventBox = {entry: Entry, drawn: Entry, state: PatchState, lane: Lane, id: string}
 export type Month = {name: string, id: string, ahead: boolean, open: boolean, cells: Cell[], weeks: WeekPart[], events: EventBox[]}
 
-/** A tour is what its legs are: finished when every leg is, and otherwise the first leg's exception. */
+/** A tour is booked while any leg of it is, finished when every leg is, and otherwise its first exception. */
 export const entryState = ({legs}: Entry, iso: string): PatchState => {
     const states = legs.map((leg) => patchState(leg, iso))
-    return states.find((s) => s !== "finished") ?? "finished"
+    return states.find((s) => s === "booked") ?? states.find((s) => s !== "finished") ?? "finished"
 }
 const entryLane = ({legs}: Entry): Lane => (legs[0].sport === "cycling" ? "ride" : "run")
 
 /** One entry as a box to draw. */
-export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox =>
-    ({entry, state: entryState(entry, iso), lane: entryLane(entry), id: raceAnchor(entry.legs[0])})
+export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox => {
+    const state = entryState(entry, iso)
+    return {entry, drawn: state === "booked" ? stillOn(entry) : entry, state, lane: entryLane(entry), id: raceAnchor(entry.legs[0])}
+}
 
 const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "label" | "dates"> => {
     const [weekYear, week] = isoWeekKey(from).split("-")
@@ -344,7 +347,7 @@ export function trainingYear(year: number, {
             most: month !== undefined && done > 0 && byMonth[lane].indexOf(biggest(lane)) === month,
         }
     })
-    const tagsOf = (from: string, to: string): WeekPart["tags"] => boxes.flatMap(({entry, state, lane, id}) => {
+    const tagsOf = (from: string, to: string): WeekPart["tags"] => boxes.flatMap(({drawn: entry, state, lane, id}) => {
         const end = entry.legs[entry.legs.length - 1]
         if (state === "cancelled" || entry.legs[0].date > to || (end.end_date ?? end.date) < from) return []
         const words = state === "finished" ? TRAINING.tag_patch : state === "dnf" ? TRAINING.tag_dnf : TRAINING.tag_booked
