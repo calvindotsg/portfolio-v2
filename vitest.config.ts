@@ -16,9 +16,8 @@ export default getViteConfig({
          *
          * The reason is recorded here rather than by pointer because it had drifted out
          * of every live document: it lived in `.devin/wiki.json` until that file was
-         * rewritten to carry no implementation facts, and the only other copy is in
-         * `plans/done/001-regression-safety-net.md`, which is a frozen archive nobody
-         * reads before editing a config. A trap that a careful reader cannot derive
+         * rewritten to carry no implementation facts, and the only other copy was in
+         * plan 001, a frozen archive nobody read before editing a config, removed since. A trap that a careful reader cannot derive
          * belongs beside the line that sets it.
          *
          * `getViteConfig` above is the same class of thing: with a plain vitest config,

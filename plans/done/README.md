@@ -87,13 +87,11 @@ tags and the theme default are now asserted).
 > findings, deliberate non-goals, the current baseline). This file is the
 > evidence behind them.
 >
-> Plan files for this run are in this directory, `001-*.md` … `008-*.md`. Per the
-> improve skill: *"Don't delete plan files — they're the record."* They are moved,
-> never removed.
+> Plan files for this run, `001-*.md` … `008-*.md`, were in this directory until December 2026.
+> Read one with `git show 313f5fb:plans/done/<file>`.
 >
 > **Paths inside these files are as-written, and were not rewritten by the move.**
-> A plan that says `plans/003-*.md` means the file now at `plans/done/003-*.md`,
-> sitting beside it here. Editing 6,000 lines of archived record to repoint paths
+> A plan that says `plans/003-*.md` means `plans/done/003-*.md` at that commit. Editing 6,000 lines of archived record to repoint paths
 > would risk corrupting the evidence to fix a cosmetic staleness; the files are
 > all in one directory, so the reference is still unambiguous.
 

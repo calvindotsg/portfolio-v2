@@ -132,7 +132,7 @@ mechanism rather than the outcome, and only running the step can tell.
 alternatives drawn as live mockups in the site's own tokens. What was approved is the ledger sheet
 **carrying two elements from the tile-wall direction** — its nested neutral specimen and its chip row
 of section anchors — reviewed as a second mockup drawing the combination in full, both themes, every
-section. `plans/done/042-redraw-design-as-a-ledger-sheet.md` records the scope in its Status block;
+section. Plan 042 (removed, in git at 313f5fb) records the scope in its Status block;
 anything the mockup did not show is still open. Every one of the five things that direction committed
 to is on the page. The two alternatives that lost are in "Findings considered and rejected" below.
 
@@ -207,7 +207,7 @@ advisor/executor split this directory had otherwise only used in one direction �
 separation is what paid off. 029 was the second and repeated the result exactly. Every correction the executor made came from measuring something the
 plan asserted rather than from reading it, which is the argument for the split stated as an
 outcome. The corrections themselves are listed at the top of
-[`done/028-close-the-step-guard-hole-and-take-two-majors.md`](done/028-close-the-step-guard-hole-and-take-two-majors.md);
+plan 028 (removed, in git at 313f5fb);
 do not re-count them here, because a figure in this file and a list in that one is the
 enumeration-in-two-places failure this directory has a rule about.
 
@@ -281,7 +281,8 @@ The closest in-tree exemplar of the template is [`done/015-automate-goal-progres
 
 What follows is only what is **local**, and therefore cannot be derived from upstream:
 
-- **Completed plans move to [`done/`](done/README.md)** and are archived permanently.
+- **Completed plans move to [`done/`](done/README.md).** Calvin had 48 of them removed on 27 December 2026.
+  Plan 015 stays as the example. Read an old one with `git show 313f5fb:plans/done/<file>`.
   Upstream leaves them in place carrying a DONE status; this repo does not. This file
   stays the living index either way, and the archive is exempt from the prose gates.
 - **This repository overrides the user-level plan lifecycle.** The global instruction
