@@ -6,14 +6,16 @@ import EventPatch from "../src/components/EventPatch.astro";
 import NextEvent from "../src/components/NextEvent.astro";
 import TrainingYear from "../src/components/TrainingYear.astro";
 import {GOAL_YEAR} from "../src/data/goals";
-import {linksOf, partsOf, patchDistance} from "../src/lib/event-view";
-import {nextEvents, raceHref} from "../src/lib/finishes";
+import {PATCH_LOOKS} from "../src/data/patch-looks";
+import {SPLITS} from "../src/data/splits";
+import {linksOf, partsOf, patchDistance, stripOf} from "../src/lib/event-view";
+import {latestFinishes, nextEvents, raceHref} from "../src/lib/finishes";
 import {entriesOf, type RaceEvent} from "../src/lib/race";
 import {renderTrainingYear} from "../src/lib/training-doc";
 import {describeYear, eventBox, trainingYear} from "../src/lib/training-year";
 
 /**
- * WHAT THIS SUITE IS FOR: everything the site says of a tour whose first leg is cancelled, in another
+ * WHAT THIS SUITE IS FOR: everything the site says of a tour with a cancelled leg, above all its first, in another
  * country, another sport and another month than the leg that is still on (`stillOn` in `src/lib/race.ts`).
  *
  * No race on record is like that, so the built pages cannot show it. The address is the first leg's,
@@ -119,5 +121,57 @@ describe("a year's page with a tour whose first leg is cancelled", () => {
         expect(said).toMatch(/100(\.00)? km/i);
         expect(said).not.toMatch(/thailand|31 May|200/i);
         expect(html).toContain('data-event="ride"');
+    });
+});
+
+/** His rule for row 3601: the organiser cancels one leg, he rides the rest, and the tour is finished. */
+describe("a tour with a cancelled leg, once its other legs are over", () => {
+    const leg = (date: string, name: string, over: Partial<RaceEvent> = {}) =>
+        ({date, name, tour: "Tour", sport: "cycling", country: "Malaysia", advertised_km: 100, ...over}) as RaceEvent;
+    const ridden = (date: string, name: string, over: Partial<RaceEvent> = {}) =>
+        leg(date, name, {elapsed_time: "1:00:00", recordings: [{id: date, metres: 90000, elapsed_time: "1:00:00"}], ...over} as Partial<RaceEvent>);
+    const off = (date: string, name: string) => leg(date, name, {sport: "running", country: "Thailand", outcome: "cancelled"});
+    const said = (events: RaceEvent[], iso = "2026-06-20") => {
+        const {state, drawn, id, lane} = eventBox(entriesOf(events)[0], iso);
+        return {state, legs: drawn.legs.length, id, lane, deck: latestFinishes(iso, events).map((c) => [c.name, c.meta, c.country, c.sport, c.href])};
+    };
+
+    it("is finished, and counts only the legs that ran, whichever one was cancelled", () => {
+        const [one, two, three] = [["2026-06-01", "Tour - one"], ["2026-06-02", "Tour - two"], ["2026-06-03", "Tour - three"]] as const;
+        const card = (dates: string) => [["Tour", `${dates} JUN 2026 · 180.00 km`, "Malaysia", "cycling", "/training/2026/#2026-06-01-tour-one"]];
+        const all = {state: "finished", legs: 2, id: "2026-06-01-tour-one", lane: "ride"};
+        expect(said([off(...one), ridden(...two), ridden(...three)])).toEqual({...all, deck: card("2–3")});
+        expect(said([ridden(...one), off(...two), ridden(...three)])).toEqual({...all, deck: card("1–3")});
+        expect(said([ridden(...one), ridden(...two), off(...three)])).toEqual({...all, deck: card("1–2")});
+    });
+
+    it("stays Cancelled when every leg is, Booked while one is to come, and DNF when one was not finished", () => {
+        expect(said([off("2026-06-01", "Tour - one"), off("2026-06-02", "Tour - two")])).toMatchObject({state: "cancelled", legs: 2, deck: []});
+        expect(said([ridden("2026-06-01", "Tour - one"), off("2026-06-02", "Tour - two"), leg("2026-07-03", "Tour - three")]))
+            .toMatchObject({state: "booked", deck: []});
+        expect(said([off("2026-06-01", "Tour - one"), ridden("2026-06-02", "Tour - two", {outcome: "dnf"})])).toMatchObject({state: "dnf", legs: 1, deck: []});
+    });
+
+    it("claims no finish for a leg nothing recorded", () => {
+        expect(said([off("2026-06-01", "Tour - one"), leg("2026-06-02", "Tour - two")]).deck).toEqual([]);
+    });
+
+    it("draws the patch at the first leg's address, in the event's own colours and distance", async () => {
+        const [address, look] = Object.entries(PATCH_LOOKS).find(([, {distance}]) => distance !== undefined)!;
+        const date = address.slice(0, 10);
+        const later = new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
+        const events = [off(date, address.slice(11)), ridden(later, "Tour - two", {advertised_km: 77})];
+        const box = eventBox(entriesOf(events)[0], "2999-01-01");
+        expect(box.id).toBe(address);
+        expect(patchDistance(box.drawn)).toBe(look.distance);
+        expect(stripOf(box.drawn) !== undefined, "the strip is the event's own").toBe(address in SPLITS);
+        expect(latestFinishes("2999-01-01", events)[0].look).toBe(look);
+        const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}});
+        const {document} = parseHTML(`<html><body>${html}</body></html>`);
+        const patch = document.querySelector("article.patch")!;
+        expect(patch.id).toBe(address);
+        expect(patch.textContent).toMatch(/malaysia/i);
+        expect(patch.textContent).not.toMatch(/thailand|cancelled/i);
+        expect(document.getElementById(`${later}-tour-two`), "the later leg's address still lands").toBeTruthy();
     });
 });

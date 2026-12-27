@@ -122,8 +122,11 @@ export const raceKm = (event: RaceEvent): number => {
 export const raceAnchor = (event: {date: string, name: string}): string =>
     `${event.date}-${event.name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 
-/** One event as a reader counts them: a race, or a tour with every leg of it, in date order. */
-export type Entry = {name: string, legs: readonly [RaceEvent, ...RaceEvent[]]}
+/**
+ * One event as a reader counts them: a race, or a tour with every leg of it, in date order. `id` is its
+ * address and the key of its own colours and strip, the first leg's {@link raceAnchor}, cancelled or not.
+ */
+export type Entry = {id: string, name: string, legs: readonly [RaceEvent, ...RaceEvent[]]}
 
 /**
  * THE RACES GROUPED INTO EVENTS, in the order their first leg appears in `events`. A race with no
@@ -145,12 +148,13 @@ export function entriesOf(events: readonly RaceEvent[]): Entry[] {
     }
     return groups.map((group) => {
         const legs = [...group].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-        return {name: legs[0].tour ?? legs[0].name, legs: legs as [RaceEvent, ...RaceEvent[]]}
+        return {id: raceAnchor(legs[0]), name: legs[0].tour ?? legs[0].name, legs: legs as [RaceEvent, ...RaceEvent[]]}
     })
 }
 
 /**
- * WHAT IS STILL ON of a booked event: its legs without the cancelled ones, or all of them when none is left.
+ * AN EVENT AS IT IS TOLD: its legs without the ones the organiser cancelled, or all of them when none is left.
+ * So a tour with one leg cancelled and the rest ridden is finished, and counts only the legs that ran.
  *
  * A TOUR'S FIRST LEG IS TWO THINGS, and only one of them survives a cancellation. Its ADDRESS, with the year
  * whose page has it, is always the first leg's, so an old link still lands. EVERYTHING A READER SEES (dates,
@@ -158,7 +162,7 @@ export function entriesOf(events: readonly RaceEvent[]): Entry[] {
  */
 export const stillOn = (entry: Entry): Entry => {
     const [first, ...rest] = entry.legs.filter((leg) => leg.outcome !== "cancelled")
-    return first ? {name: entry.name, legs: [first, ...rest]} : entry
+    return first ? {...entry, legs: [first, ...rest]} : entry
 }
 
 /** An event's distance: its legs' metres summed and converted once, as {@link raceKm} does for one race. */
@@ -339,7 +343,7 @@ type RaceEventCommon = {
      */
     tour?: string
     /**
-     * The whole tour's clock, `H:MM:SS`, on its first leg: first start to last stop, nights and rest
+     * The whole tour's clock, `H:MM:SS`, on its first leg that ran: first start to last stop, nights and rest
      * days included, as `elapsed_time` is for one race. No sum of the legs gives it.
      */
     tour_elapsed_time?: string
