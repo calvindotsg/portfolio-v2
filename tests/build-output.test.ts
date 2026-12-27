@@ -3531,5 +3531,67 @@ describe("the deck's tab stop follows the card on show", () => {
         next.dispatchEvent(new DomEvent("click") as unknown as Event);
         expect(focused(), "focus on Next moved off the button").toBe("next");
         expect(stops(), "after Next, the card on show is the tab stop").toEqual(only(1));
+
+        /*
+         * A PRESS JUST AFTER A SWIPE COUNTS FROM THE CARD IN VIEW (#417, Codex on #406 at 8e41829).
+         * The stop moves only when a scroll settles, so a press before then counted from the card
+         * the swipe had left: Next could land on the card already in view. `drift` is a swipe still
+         * unsettled, begun by the reader's own input, which is what ends a press's claim.
+         */
+        const drift = (to: number, input: string) => {
+            track.dispatchEvent(Object.assign(new DomEvent(input), {deltaX: 40}) as unknown as Event);
+            pending = undefined;
+            scrollLeft = to * (CARD + GAP);
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        };
+        const at = (k: number) => k * (CARD + GAP);
+        settle();
+        for (const input of ["pointerdown", "wheel", "keydown"]) {
+            swipe(0);
+            drift(1, input);
+            press(next);
+            expect(pending, `Next just after a swipe (${input}) to card 2 did not go to card 3`).toBe(at(2));
+            expect(stops(), "the tab stop is not the card Next is going to").toEqual(only(2));
+            settle();
+            drift(1, input);
+            press(back);
+            expect(pending, `Back just after a swipe (${input}) to card 2 did not go to card 1`).toBe(at(0));
+            settle();
+            // a press, then a swipe before that press has settled: the swipe wins
+            press(next);
+            drift(2, input);
+            press(back);
+            expect(pending, `Back after a swipe (${input}) that overtook Next did not count from card 3`).toBe(at(1));
+            settle();
+        }
+        // scrolling the PAGE with the pointer over the deck is not a swipe of the deck
+        swipe(0);
+        press(next);
+        track.dispatchEvent(Object.assign(new DomEvent("wheel"), {deltaX: 0}) as unknown as Event);
+        press(next);
+        expect(pending, "a vertical wheel between two quick presses lost one of them").toBe(at(2));
+        settle();
+
+        /*
+         * THE SWIPE'S OWN SNAP CAN WIN OVER THE PRESS. Chromium, after a real touch swipe, sometimes
+         * ran the snap to card 2 over the scroll Next had just asked for, and the deck stopped there.
+         * So a scroll that ends short of the card is asked for again, twice at most.
+         */
+        swipe(0);
+        drift(1, "pointerdown");
+        press(next);
+        const overrun = () => {
+            pending = undefined;
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
+        for (let ask = 0; ask < 2; ask++) {
+            overrun();
+            expect(pending, "the swipe's snap ran over Next and the deck stopped short of card 3").toBe(at(2));
+            expect(stops(), "the tab stop left the card Next is going to").toEqual(only(2));
+        }
+        overrun();
+        expect(pending, "the deck asks for the same scroll again and again").toBeUndefined();
+        expect(stops(), "once the deck gives up, the stop is not the card in view").toEqual(only(1));
     });
 });

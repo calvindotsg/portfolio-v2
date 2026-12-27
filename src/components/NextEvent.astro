@@ -102,10 +102,17 @@ const cards = booked.map((r, i) => {
            markup sets no tabindex: with no script, the keyboard reaches every card. */
         const cards = [...track.children] as HTMLElement[];
         const stop = (k: number): void => cards.forEach((card, i) => card.setAttribute("tabindex", i === k ? "0" : "-1"));
-        const rove = (): void => {
+        const inView = (): number => {
             const edge = track.getBoundingClientRect().left;
             const away = cards.map((card) => Math.abs(card.getBoundingClientRect().left - edge));
-            const shown = away.indexOf(Math.min(...away));
+            return away.indexOf(Math.min(...away));
+        };
+        // The card a press is still scrolling to, and undefined once the deck settles or the
+        // reader moves it.
+        let aim: number | undefined;
+        const rove = (): void => {
+            const shown = inView();
+            aim = undefined;
             stop(shown);
             // Focus on a card follows the card on show, or it would sit unseen on one scrolled
             // away and Enter would open that race (Codex on #406). On the track or a button it
@@ -113,10 +120,30 @@ const cards = booked.map((r, i) => {
             const focused = document.activeElement;
             if (focused !== cards[shown] && cards.includes(focused as HTMLElement)) cards[shown]?.focus({preventScroll: true});
         };
+        // To that card's own place, not one step on from wherever a smooth scroll still on its way
+        // has got to: a second quick press then lands one card further, rather than short of it
+        // (Codex on #406).
+        const place = (k: number): number =>
+            (cards[k]?.getBoundingClientRect().left ?? 0) - (cards[0]?.getBoundingClientRect().left ?? 0);
+        // A swipe's own snap can run over the scroll a press has just asked for, and the deck then
+        // stops short of the card (#417). It is asked for again, twice at most: the timer below
+        // can spend one while the snap is still running.
+        let asks = 0;
+        const ended = (): void => {
+            if (aim !== undefined && asks < 2) {
+                const left = Math.min(place(aim), track.scrollWidth - track.clientWidth);
+                if (Math.abs(track.scrollLeft - left) > 2) {
+                    asks += 1;
+                    track.scrollTo({left});
+                    return;
+                }
+            }
+            rove();
+        };
         let settle: ReturnType<typeof setTimeout> | undefined;
         const settled = (): void => {
             clearTimeout(settle);
-            settle = setTimeout(rove, 150);
+            settle = setTimeout(ended, 150);
         };
         track.closest(".next-event")?.setAttribute("data-live", "");
         for (const button of buttons) {
@@ -126,26 +153,34 @@ const cards = booked.map((r, i) => {
                 // The card the press is going to is the stop at once: a smooth scroll is still on
                 // its way, and the old stop, focused now, would scroll the deck back (Codex on
                 // #406). The scroll settling checks it against where the deck really is.
-                const at = cards.findIndex((card) => card.getAttribute("tabindex") === "0");
-                const to = Math.min(cards.length - 1, Math.max(0, at + dir));
+                // It counts from the card the last press is still going to, so two quick presses go
+                // two cards, or else from the card in view: the stop is the card a swipe left until
+                // the swipe settles, and Next then went to the card already there (#417).
+                const to = Math.min(cards.length - 1, Math.max(0, (aim ?? inView()) + dir));
+                aim = to;
+                asks = 0;
                 // A settling check left over from the last scroll would put the stop back on the
                 // card the deck is leaving (Codex on #406).
                 clearTimeout(settle);
                 stop(to);
-                // To that card's own place, not one step on from wherever a smooth scroll still
-                // on its way has got to: a second quick press then lands one card further, rather
-                // than short of it (Codex on #406).
-                const first = cards[0]?.getBoundingClientRect().left ?? 0;
-                track.scrollTo({left: (cards[to]?.getBoundingClientRect().left ?? first) - first});
+                track.scrollTo({left: place(to)});
             });
         }
+        // The reader moving the deck ends the last press's claim on it. A wheel counts only if it
+        // goes sideways, since one going down scrolls the page past the deck.
+        const taken = (): void => void (aim = undefined);
+        track.addEventListener("pointerdown", taken, {passive: true});
+        track.addEventListener("keydown", taken);
+        track.addEventListener("wheel", (e) => {
+            if (e.deltaX !== 0 || e.shiftKey) taken();
+        }, {passive: true});
         track.addEventListener("scroll", () => {
             update();
             settled();
         }, {passive: true});
         track.addEventListener("scrollend", () => {
             clearTimeout(settle);
-            rove();
+            ended();
         });
         new ResizeObserver(() => {
             update();
