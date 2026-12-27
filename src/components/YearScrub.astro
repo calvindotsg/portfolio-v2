@@ -68,9 +68,8 @@ const saidOf = (races: readonly SpineRace[]) => entriesOf(races.map((r) => r.eve
 });
 
 // The busiest week of each sport prints its figure beside its bar, on the side with room for it.
-const peak = (of: (w: (typeof weeks)[number]) => number, max: number) => max === 0 ? -1 : weeks.findIndex((w) => of(w) === max);
-const ridePeak = peak((w) => w.ride_metres, rideMax);
-const runPeak = peak((w) => w.run_metres, runMax);
+const ridePeak = rideMax === 0 ? -1 : weeks.findIndex((w) => w.ride_metres === rideMax);
+const runPeak = runMax === 0 ? -1 : weeks.findIndex((w) => w.run_metres === runMax);
 const peakOf = (i: number, at: number, max: number) => i === at
         ? {"data-peak": `${Math.ceil(kmFromMetres(max))} ${YEAR_SCRUB.unit}`, "data-side": at < WEEKS_DRAWN / 4 ? "after" : "before"} : {};
 
@@ -828,6 +827,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         display: inline-flex;
         align-items: center;
         min-height: 2.75rem;
+        line-height: 1rem;
         border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
         border-radius: 2px;
         background-color: var(--background);
