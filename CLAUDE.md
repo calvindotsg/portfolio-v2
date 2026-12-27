@@ -4,7 +4,7 @@
 
 This is a personal portfolio website built with Astro, featuring a minimal
 design. The home page is two columns and a block under them, and it scrolls: who he
-is and his next event on the left, his year so far on the right, his work and what he
+is, his next event and his latest finish on the left, his year so far on the right, his work and what he
 is building below both;
 `/patches` is a wall of **every race he has entered**, in any year, drawn as bibs,
 with a prerendered page per sport; `/training` is the same dataset drawn as a
@@ -268,9 +268,9 @@ block above it before giving either consumer the other's list.
   over the sum of targets, which is the cycling goal with a rounding error attached.
   It goes in FOUR places and each is a different job: the Who block's `<h1>`, at
   `0.875em` of a 2rem-plus name, because under 28px drawn the rays close against the
-  dome (`tests/brand-mark.test.ts` holds that floor at every h1 size); the favicon; the
-  hero, which arrives free because that is a render of the Who block; and `/design`'s
-  specimen.
+  dome (`tests/brand-mark.test.ts` holds that floor at every h1 size but one: he signed 26px
+  on phones up to 25rem, so his name keeps one line); the favicon; the share picture; and
+  `/design`'s specimen.
   It does NOT go in the page header, the 404 or the footer — the first two draw
   their control's own signifier and the third is an attribution, so putting identity
   there adds a thing to press that does nothing
@@ -420,11 +420,11 @@ block above it before giving either consumer the other's list.
   still refuses `minmax(0, 1fr)`, whose floor is zero
 - **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
   `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
-  on one shared grey channel (`--track`) with each sport's `--chart-*` fill, then
-  `components/YearScrub.astro`, the last 52 weeks with ride up and run down, then a text
-  link to `/training/`. **The bar stops at full and the figure does not**: past the target
-  the figure carries the overshoot, because a bar longer than its channel would draw a scale
-  the reader was never given. **The 52 weeks are a fieldset of radios and that is the
+  on one shared grey channel (`--track`) with each sport's `--chart-*` fill and a tick at the
+  goal, then `components/YearScrub.astro`, the last 52 weeks with ride up and run down, then a text
+  link to `/training/`. **All the bars share one scale, and it stretches when a sport
+  passes its goal**: that bar runs on over the tick, the channel ends at the goal, and the line
+  under each bar says how far is left or past. `src/lib/year-so-far.ts` has the arithmetic. **The 52 weeks are a fieldset of radios and that is the
   control**: the columns, the chips, the drag and the readout are drawings of which radio
   is checked, so the chart works with no script and from the keyboard. Its draw-in is the
   page's one authored moment, so nothing else on the site has an entrance. The link reads "Every year, week by week →", the owner's
@@ -432,9 +432,12 @@ block above it before giving either consumer the other's list.
   words win, and that link is not an `.events-link`, so the gate that pairs a control
   with its destination's heading never reads it
 - **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND A PLATE ONLY WHEN NONE IS.**
-  Each booked race is a card, soonest first, linking to its own bib on the wall
-  (`/patches/#<anchor>`, the id `raceAnchor` in `src/lib/race.ts` gives every bib), as the
-  signed mockup v12b draws it. With nothing booked the block prints that and keeps the
+  Each booked race is a card, soonest first. **`raceHref` in `src/lib/finishes.ts` is the one
+  place that knows where a race's card opens**: its year's training page once that year is in
+  `YEAR_PAGES`, its own bib on the wall until then (`#<anchor>`, the id `raceAnchor` in
+  `src/lib/race.ts` gives it). A year joins that list in the change that ships its page. Under
+  it stands the same deck of finished races (`LatestFinish.astro`, sharing `Deck.astro` and
+  `EventTitle.astro`), where a tour's legs are one card: `tour` on a race joins them. With nothing booked the block prints that and keeps the
   "My events" plate under it; that half is the orchestrator's presentation choice of
   20 December, since the mockup has no empty state. `tests/build-output.test.ts` holds each
   card's fragment to an id the built wall really carries. **Neither is what keeps the wall
@@ -503,7 +506,8 @@ block above it before giving either consumer the other's list.
   the bot's stamp — "the day the kilometres last MOVED", frozen on purpose when they
   do not — and it stays on the dateline and the required rate, whose numerator and
   denominator must age together. `BUILD_DATE` (`src/lib/today.ts`, the one place in
-  `src/` that reads a clock) is what day it is, and the calendar questions take it:
+  `src/` that reads a clock) is what day it is, and the calendar questions take it, the goal year included
+  (`goalYearOn` in `src/data/goals.ts`; `tests/new-year.test.ts` asks both sides of midnight):
   `patchState`, `patchWall`, `patchesEarned`, `nextRace`. Using the stamp for those
   froze the wall and the countdown for as long as the owner rested — the home page
   said "in 5 days" on the day it was 4. **`tests/clock-split.test.ts` is what holds the
@@ -567,15 +571,13 @@ collection config, that stops being true**, and these modules move rather than t
 collection. Do not add one without reading this first.
 
 The entries below are the ones carrying non-obvious constraints:
-- `WELCOME`, and everything else the Who block renders: **`public/preview.jpg` is a render
-  of that block alone**, and it is both README's hero and the site's `og:image`. Nothing builds
-  it, so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what the block
-  depicts — the h1 stack, the brand mark's accessible name, the social glyphs in order and the
-  portrait's bytes — so editing any of them reddens the suite
-  until the hero is
-  regenerated. **The recipe is beside that gate**, and it is acceptance criteria rather than
-  advice: a regeneration that cannot reproduce the composition is recomposing the hero. A
-  restyle still slips past, because the fingerprint watches the copy rather than the drawing.
+- `WELCOME`, and everything else the Who block renders: **`public/preview.jpg` is a signed
+  picture of the same facts**, and it is both README's hero and the site's `og:image`. Nothing builds
+  it, so it went stale invisibly twice. `tests/content.test.ts` now fingerprints what it
+  depicts — his lines, the brand mark's accessible name and the portrait's bytes — so editing any
+  of them reddens the suite until the picture is made again. **The composition is beside that
+  gate and is his**: a new one goes to him first. A restyle still slips past, because the
+  fingerprint watches the copy rather than the drawing.
   The `<h1>` opens with the brand mark, not an icon; `mark_label` in `WELCOME` is its
   accessible name, carrying the figure and its scale, which is the Data Visualization
   obligation discharged where there is room

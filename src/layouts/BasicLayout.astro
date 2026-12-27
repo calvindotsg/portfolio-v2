@@ -1,7 +1,10 @@
 ---
+import {getImage} from "astro:assets";
+import portrait from "../assets/me.webp";
 import PageHeader from "../components/PageHeader.astro";
 import {CAREER} from "../content/home";
 import {LINKS, METADATA} from "../content/site";
+import {SHARE_PICTURE} from "../lib/share-picture";
 import {BUILD_DATE} from "../lib/today";
 
 interface Props {
@@ -139,7 +142,8 @@ const {title, description, noindex = false, markdown, header = false} = Astro.pr
  * spelled here on purpose: UnoCSS scans this file, so writing one would emit a
  * real CSS rule that no element wears.
  */
-const image = `${Astro.url.origin}/preview.jpg`;
+// His face, not the share card, and a copy at 432 pixels: the full-size photo is not published.
+const face = await getImage({src: portrait, width: 432, height: 432, format: "webp"});
 
 const schema = {
     "@context": "https://schema.org",
@@ -150,7 +154,7 @@ const schema = {
     name: METADATA.full_name,
     url: METADATA.site_url,
     sameAs: LINKS.filter(item => /^https?:\/\//.test(item.link)).map(item => item.link),
-    image: METADATA.image_url,
+    image: new URL(face.src, METADATA.site_url).href,
     jobTitle: CAREER[0].job_name,
     worksFor: {
         "@type": "Organization", name: CAREER[0].company, address: {
@@ -211,16 +215,20 @@ const schema = {
     {!noindex && <meta property="og:url" content={Astro.url.href}/>}
     <meta
             property="og:image"
-            content={image}
+            content={SHARE_PICTURE.url}
     />
+    <meta property="og:image:width" content={String(SHARE_PICTURE.width)}/>
+    <meta property="og:image:height" content={String(SHARE_PICTURE.height)}/>
+    <meta property="og:image:alt" content={SHARE_PICTURE.alt}/>
     {/* Basic Twitter Card tags */}
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content={title}/>
     <meta name="twitter:description" content={description}/>
     <meta
             name="twitter:image"
-            content={image}
+            content={SHARE_PICTURE.url}
     />
+    <meta name="twitter:image:alt" content={SHARE_PICTURE.alt}/>
     {!noindex && <link href={Astro.url.href} rel="canonical"/>}
     {markdown && <link href={markdown} rel="alternate" type="text/markdown"/>}
     {/* `set:html` DOES NOT ESCAPE, AND THIS IS THE ONE SINK ON THE SITE THAT REACHES A READER
@@ -362,6 +370,9 @@ const schema = {
      * that rather than trusting the injection order, which is Astro's to change.
      */
     html {
+        /* a reload restores the reader's place without creeping: Chrome's scroll anchoring moved
+           it 12px down each time */
+        overflow-anchor: none;
         -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
     }
 
@@ -550,6 +561,17 @@ const schema = {
      * ground ease their colours over 300ms on a theme switch and on hover; under reduced motion
      * they change at once, as the signed home mockup v12b draws it (design check "motion").
      */
+    /*
+     * A PRINTED PAGE KEEPS ITS COLOURS. Browsers drop every background by default, and here the bars,
+     * the marks and a patch's ground are all backgrounds, so a printed page lost its charts and set
+     * pale text on white. The property is inherited, so one line covers the page.
+     */
+    @media print {
+        :root {
+            print-color-adjust: exact;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         body, .chip, .chip-icon, .theme-toggle, .control-cta, .text-link {
             transition: none;

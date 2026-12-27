@@ -46,12 +46,21 @@ describe("the page may grow taller than the viewport", () => {
      * including an Astro scoped `<style>`. Not wrapped in try/catch on purpose: a
      * selector this cannot parse must go red rather than be silently skipped,
      * which is how a guard like this stops being able to fail.
+     *
+     * EACH SELECTOR IS RUN ONCE and its answer kept: run again for every box, one test here took
+     * 4 seconds, and passed its 30 on a busy Mac.
      */
+    const matched = new Map<string, Set<Element>>();
+    const matching = (structural: string): Set<Element> => {
+        const known = matched.get(structural) ?? new Set<Element>(document.querySelectorAll(structural) as never);
+        matched.set(structural, known);
+        return known;
+    };
     const rulesMatching = (el: Element) => rules.filter((rule) =>
         !isKeyframeStep(rule) && rule.selectors.some((selector) => {
             const structural = structuralSelector(selector);
             if (!structural) return false;
-            return [...document.querySelectorAll(structural)].includes(el as never);
+            return matching(structural).has(el);
         }));
 
     /**
@@ -309,15 +318,15 @@ describe("the page may grow taller than the viewport", () => {
      * viewport at lg; C2 has neither, because the page scrolls by design and every
      * block is as tall as its content. What survives of those assertions is their
      * NEGATIVE half, now unconditional: `<main>`, the two column wrappers and the
-     * four blocks (.who, .next-event, .year, .work) declare no definite height or
+     * four blocks (.who, .deck, .year, .work) declare no definite height or
      * maximum at any width, and no fixed row template. Either would turn the
      * growth a reader's text spacing (SC 1.4.12) asks for into deleted ink.
      */
-    const blockSelector = "main .home, main .home-top, main .home-col, main .home-below, main .who, main .next-event, main .year, main .work";
+    const blockSelector = "main .home, main .home-top, main .home-col, main .home-below, main .who, main .deck, main .year, main .work";
     const homeBoxes = [main, ...document.querySelectorAll(blockSelector)];
 
     it("finds <main> and all four blocks, so the ceiling checks below are not vacuous", () => {
-        for (const cls of ["who", "next-event", "year", "work", "home-top", "home-col", "home-below"]) {
+        for (const cls of ["who", "deck", "year", "work", "home-top", "home-col", "home-below"]) {
             expect(document.querySelector(`main .${cls}`), `no .${cls} under <main>`).toBeTruthy();
         }
         for (const el of homeBoxes) {

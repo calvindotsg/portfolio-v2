@@ -1,13 +1,15 @@
 import {readFileSync} from "node:fs";
+import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
+import WeekRow from "../src/components/WeekRow.astro";
 import {TRAINING} from "../src/content/training";
 import {GOALS} from "../src/lib/goal";
 import {kmFromMetres} from "../src/lib/race";
 import {PALETTE, valueIn} from "../src/lib/palette";
 import {
-    groupSpine, hoursMinutes, seasonSpine, seasonTotals, seasonUnit, seasonWeekKeys, shortDate,
+    groupSpine, hoursMinutes, seasonSpine, seasonTotals, seasonUnit, seasonWeekKeys, shortDate, type SpineWeek,
 } from "../src/lib/season";
 import {renderTrainingSpine} from "../src/lib/training-doc";
 import {contrast} from "./helpers/contrast";
@@ -95,13 +97,10 @@ describe("the training spine, as it ships", () => {
         const rows = [...docOf(page).querySelectorAll(".spine-weeks > .spine-row")];
         expect(rows).toHaveLength(weeks.length);
 
-        let elapsed = 0;
-        let ahead = 0;
         for (const [i, week] of weeks.entries()) {
             const row = rows[i]!;
             expect(text(row.querySelector(".spine-day"))).toBe(shortDate(week.monday));
             if (week.ahead) {
-                ahead++;
                 expect(row.classList.contains("spine-row--ahead"), `${week.key} is ahead and is not drawn as one`)
                     .toBe(true);
                 expect(row.querySelector(".spine-fill"), "a week that has not happened must draw no fill")
@@ -112,7 +111,6 @@ describe("the training spine, as it ships", () => {
                 expect(row.querySelector(".spine-km"), "an ahead week has no figures to print").toBeNull();
                 continue;
             }
-            elapsed++;
             expect(row.classList.contains("spine-row--ahead")).toBe(false);
             expect(text(row.querySelector(".spine-km")),
                 `${week.key} prints a distance the module did not derive`)
@@ -122,8 +120,40 @@ describe("the training spine, as it ships", () => {
             expect(text(row.querySelector(".spine-time")))
                 .toBe(`${hoursMinutes(week.totals.moving_seconds)}${TRAINING.time_head}`);
         }
-        expect(elapsed, `${page} drew no elapsed week — the figure assertions are vacuous`).toBeGreaterThan(0);
-        expect(ahead, `${page} drew no week ahead — the outline assertions are vacuous`).toBeGreaterThan(0);
+    });
+
+    /**
+     * EACH KIND OF WEEK ON A FIXED EXAMPLE, because the page does not hold each kind every day.
+     * From the last Monday of a year no week is ahead, on 1 to 3 January 2027 no week has begun,
+     * and a new year's first weeks hold one bar or none. The tests above and below compare the
+     * page with the module for the page's own date, and asking them for a kind of week as well
+     * turned the suite red on a correct page, on the date alone.
+     */
+    it("draws a week that has been, a rest week and a week ahead, each its own way", async () => {
+        const container = await AstroContainer.create();
+        const week = (over: Partial<SpineWeek>, metres = 0): SpineWeek => ({
+            kind: "week", key: "2026-W10", monday: "2026-03-02", ahead: false, current: false, ...over,
+            totals: {metres, moving_seconds: 3600, sessions: 1},
+        }) as SpineWeek;
+        const draw = async (w: SpineWeek) => parseHTML(`<ol>${await container.renderToString(WeekRow,
+            {props: {week: w, busiest: 100_000, unit: " km"}})}</ol>`).document.querySelector(".spine-row")!;
+        const fillOf = (row: Element) => /--fill:\s*([\d.]+)%/.exec(row.querySelector(".spine-fill")?.getAttribute("style") ?? "")?.[1];
+
+        const been = await draw(week({}, 50_000));
+        expect(been.classList.contains("spine-row--ahead")).toBe(false);
+        expect([fillOf(been), text(been.querySelector(".spine-km"))]).toEqual(["50.000", "50.00 km"]);
+        expect(fillOf(await draw(week({}, 100_000))), "the busiest week fills the scale").toBe("100.000");
+        expect(fillOf(await draw(week({}))), "a rest week keeps its track, with nothing on it").toBe("0.000");
+
+        const ahead = await draw(week({ahead: true}));
+        expect(ahead.classList.contains("spine-row--ahead")).toBe(true);
+        expect(ahead.querySelector(".spine-fill")).toBeNull();
+        expect(ahead.querySelector(".spine-km")).toBeNull();
+        expect(text(ahead.querySelector(".spine-ahead"))).toBe(TRAINING.ahead_label);
+
+        const now = await draw(week({current: true}, 50_000));
+        expect(now.getAttribute("aria-current")).toBe("date");
+        expect(now.querySelector('.spine-day [class*="status-live"]')).not.toBeNull();
     });
 
     /**
@@ -185,11 +215,10 @@ describe("the training spine, as it ships", () => {
         const sport = SPORT_OF[page];
         const rows = seasonSpine(Number(iso.slice(0, 4)), sport, iso);
         const totals = seasonTotals(rows, sport);
-        expect(totals.busiest_metres, "no week has any distance — the scale is vacuous").toBeGreaterThan(0);
-
         const weeks = rows.filter((r) => r.kind === "week");
         const drawn = [...docOf(page).querySelectorAll(".spine-weeks > .spine-row")];
         const widths = new Set<string>();
+        const share = (metres: number) => totals.busiest_metres === 0 ? 0 : (metres / totals.busiest_metres) * 100;
         for (const [i, week] of weeks.entries()) {
             const fill = drawn[i]!.querySelector(".spine-fill");
             if (week.ahead) continue;
@@ -198,12 +227,12 @@ describe("the training spine, as it ships", () => {
             expect(value, `${week.key}'s fill carries no width`).toBeDefined();
             widths.add(value!);
             expect(Number(value), `${week.key}'s bar is not its share of the busiest week`)
-                .toBeCloseTo((week.totals.metres / totals.busiest_metres) * 100, 3);
+                .toBeCloseTo(share(week.totals.metres), 3);
         }
-        expect(widths.size, "every bar is the same length — the page draws a series that is not one")
-            .toBeGreaterThan(3);
+        const lengths = new Set(weeks.filter((w) => !w.ahead).map((w) => w.totals.metres));
+        expect(widths.size, "the page draws a different number of lengths from the weeks it holds").toBe(lengths.size);
         expect([...widths].map(Number).some((v) => v > 99.9),
-            "no bar reaches the scale, so nothing on the page is the busiest week").toBe(true);
+            "the busiest week is the one bar that reaches the scale").toBe(totals.busiest_metres > 0);
     });
 
     it.each(PAGES)("prints the year the module summed, and never adds the races to it (%s)", (page) => {

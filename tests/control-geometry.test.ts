@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
 import {LINKS} from "../src/content/site";
+import {latestFinishes} from "../src/lib/finishes";
 import {bookedEvents} from "../src/lib/projection";
 import {appliesAt, decl, effectiveDecl, isKeyframeStep, pageCss, parseRules, px, ROOT_PX, type Rule, structuralSelector} from "./helpers/css";
 
@@ -1206,17 +1207,17 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
         ).not.toBeNull();
 
         // EVERY PINNED CHIP IS ACCOUNTED FOR: the destinations plus the preference, in two rows
-        // of the Who block, and outside it only the Next event deck's two buttons, which it
-        // draws with more than one race booked.
+        // of the Who block, and outside it only the two decks' buttons: Next event's, drawn
+        // with more than one race booked, and Latest finish's.
         const all = elementsOf(pinned());
         expect(
             all.filter((c) => c.closest(".who")).length,
             "a pinned chip sits in the Who block outside both the strip and the name's row",
         ).toBe(LINKS.length + 1);
         expect(
-            all.filter((c) => !c.closest(".who")).map((c) => c.closest(".next-event") ? "deck button" : `<${c.tagName.toLowerCase()} class="${c.getAttribute("class")}">`),
-            "outside the Who block, only the Next event deck's buttons may be pinned chips",
-        ).toEqual(Array(bookedEvents().length > 1 ? 2 : 0).fill("deck button"));
+            all.filter((c) => !c.closest(".who")).map((c) => c.closest(".deck") ? "deck button" : `<${c.tagName.toLowerCase()} class="${c.getAttribute("class")}">`),
+            "outside the Who block, only the decks' buttons may be pinned chips",
+        ).toEqual(Array((bookedEvents().length > 1 ? 2 : 0) + (latestFinishes().length > 0 ? 2 : 0)).fill("deck button"));
     });
 
     /**

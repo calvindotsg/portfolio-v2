@@ -3,8 +3,8 @@
  * THE YEAR COLUMN: "{year} so far", then the last 52 weeks, then the way to every year.
  *
  * THE HEADING'S YEAR IS `GOAL_YEAR`, NOT THE BUILD'S. The figures under it are that goal
- * year's, so on a build in early January before the goals roll over the heading still names
- * the year those kilometres belong to. His pick of 14 December 2026 (record 7217bc7c) is the
+ * year's, and it turns over at midnight in Singapore (`goalYearOn` in `src/data/goals.ts`), or
+ * stays on the old year when nobody has set goals for the new one. His pick of 14 December 2026 (record 7217bc7c) is the
  * heading and the link; the year is computed, never typed.
  *
  * ONE SHARED GREY CHANNEL (`--track`) FOR ALL THREE ROWS, and only here. The rows sit side
@@ -13,52 +13,38 @@
  * ruling on row 2867). The fill is the chart ink of each sport. A sport with no goal draws a
  * dashed outline and no fill, which is the "nothing here" outline the rest of the site uses.
  *
- * THE BAR STOPS AT FULL and the figure does not: past the target the figure carries the
- * overshoot ("691.4 / 600 km"), because a bar longer than its channel would draw a scale
- * the reader was never given.
- *
- * NO LINE UNDER A BAR IN A YEAR WITH NO PLAN LINE (his pick 389d1f6b, "No-plan state"): the
- * bar and its figure show alone. The "% · km to go" line is gone; a year with a plan line
- * gets the plan's own words under the bar instead.
+ * THE GOAL IS A TICK, AND THE LINE UNDER IT SAYS WHAT IS LEFT OR HOW FAR PAST. When a sport is past
+ * its goal the scale stretches, so its bar runs on over the tick, and the grey channel ends at the
+ * goal: beyond it is distance nobody asked for. `src/lib/year-so-far.ts` has the arithmetic.
  *
  * The weeks under the bars are `YearScrub` (plan row H1).
  */
 import YearScrub from "./YearScrub.astro";
 import {YEAR_SO_FAR} from "../content/home";
 import {GOAL_YEAR} from "../data/goals";
-import {goalForSport} from "../lib/goal";
+import {yearRows} from "../lib/year-so-far";
 import {NEXT_RACE} from "../content/races";
 import {iconClass} from "../lib/icons";
 
 const year = String(GOAL_YEAR);
-const figure = (n: number) => n.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
-const rows = (["cycling", "running"] as const).map((sport) => {
-    const goal = goalForSport(sport);
-    const share = goal.raw_progress / goal.total_goal;
-    return {
-        sport,
-        name: goal.goal_name,
-        done: figure(goal.raw_progress),
-        target: goal.total_goal.toLocaleString("en-US"),
-        unit: goal.measurable_unit,
-        width: (Math.min(1, share) * 100).toFixed(1),
-    };
-});
+const rows = yearRows();
 ---
 <div class="year" data-grp="year">
-    <section class="so-far" aria-labelledby="so-far-h">
+    <section class:list={["so-far", {"so-far--three": rows.every((row) => row.goal)}]} aria-labelledby="so-far-h">
         <h2 class="year-label" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", year)}</h2>
-        <div>
-            <p class="so-far-head"><span class="so-far-name">{YEAR_SO_FAR.swim_name}</span><span
-                    class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span></p>
-            <div class="so-far-bar so-far-bar--none" aria-hidden="true"></div>
-        </div>
-        {rows.map((row) => (
+        {rows.map(({sport, name, goal}) => (
                 <div>
-                    <p class="so-far-head"><span class="so-far-name">{row.name}</span><span
-                            class="so-far-figure"><b>{row.done}</b> / {row.target} {row.unit}</span></p>
-                    <div class="so-far-bar" aria-hidden="true"><span class="so-far-fill" data-sport={row.sport}
-                                                                     style={`width: ${row.width}%`}></span></div>
+                    <p class="so-far-head"><span class="so-far-name">{name}</span>{goal
+                            ? <span class="so-far-figure"><b>{goal.done}</b> / {goal.target} {goal.unit}</span>
+                            : <span class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span>}</p>
+                    {goal
+                            ? <>
+                                <div class="so-far-bar" aria-hidden="true"><span class="so-far-room" style={`width:${goal.at}%`}></span><span
+                                        class="so-far-fill" data-sport={sport} style={`width:${goal.fill}%`}></span><span class="so-far-tick"
+                                        style={`left:min(${goal.at}%, 100% - 2px)`}></span></div>
+                                <p class="so-far-at" style={`width:${goal.at}%`}>{goal.line}</p>
+                            </>
+                            : <div class="so-far-bar so-far-bar--none" aria-hidden="true"></div>}
                 </div>
         ))}
     </section>
@@ -120,11 +106,60 @@ const rows = (["cycling", "running"] as const).map((sport) => {
         position: relative;
         height: 0.5rem;
         margin: 0.3rem 0;
+    }
+
+    /* the channel up to the goal, and no further */
+    .so-far-room {
+        position: absolute;
+        inset: 0 auto 0 0;
         background-color: var(--track);
     }
 
+    /* the goal: a line in the text ink with a hairline of page ground each side, so it reads on
+       the fill and on the channel */
+    .so-far-tick {
+        position: absolute;
+        top: -0.25rem;
+        bottom: -0.25rem;
+        width: 2px;
+        margin-left: -1px;
+        background-color: var(--text);
+        box-shadow: 0 0 0 1px var(--background);
+    }
+
+    .so-far-at {
+        min-width: min(100%, 8rem);
+        margin: 0.1rem 0 0;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: var(--muted);
+    }
+
+    /* three goal lines, not two: the rows sit closer, so the chart keeps its place on load */
+    .so-far--three {
+        gap: 0.5rem;
+    }
+
+    .so-far--three .so-far-at {
+        margin-top: 0;
+        line-height: 1.35;
+    }
+
+    @media (max-width: 30rem) {
+        .so-far--three .so-far-bar {
+            margin: 0.2rem 0;
+        }
+    }
+
+    /* a phone: every block heading is one size, and running text is 16px (design sign S21) */
+    @media (max-width: 40rem) {
+        .year-label, .so-far-at {
+            font-size: 1rem;
+        }
+    }
+
     .so-far-bar--none {
-        background-color: transparent;
         border: 1px dashed var(--muted);
     }
 
@@ -139,6 +174,10 @@ const rows = (["cycling", "running"] as const).map((sport) => {
 
     .so-far-fill[data-sport="running"] {
         background-color: var(--chart-run);
+    }
+
+    .so-far-fill[data-sport="swimming"] {
+        background-color: var(--chart-swim);
     }
 
     .year-link {
@@ -160,6 +199,11 @@ const rows = (["cycling", "running"] as const).map((sport) => {
         .so-far-fill[data-sport] {
             forced-color-adjust: none;
             background-color: Highlight;
+        }
+
+        .so-far-tick {
+            forced-color-adjust: none;
+            background-color: CanvasText;
         }
     }
 </style>
