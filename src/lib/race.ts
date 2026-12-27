@@ -151,7 +151,10 @@ export function entriesOf(events: readonly RaceEvent[]): Entry[] {
 
 /**
  * WHAT IS STILL ON of a booked event: its legs without the cancelled ones, or all of them when none is left.
- * Its dates, distance and countdown come from here; its address and its place in a year stay its first leg's.
+ *
+ * A TOUR'S FIRST LEG IS TWO THINGS, and only one of them survives a cancellation. Its ADDRESS, with the year
+ * whose page has it, is always the first leg's, so an old link still lands. EVERYTHING A READER SEES (dates,
+ * place, sport, distance, countdown, month, order) is the first leg still on.
  */
 export const stillOn = (entry: Entry): Entry => {
     const [first, ...rest] = entry.legs.filter((leg) => leg.outcome !== "cancelled")
