@@ -554,7 +554,7 @@ The entries below are the ones carrying non-obvious constraints:
   by `src/lib/design-doc.ts` and held by file snapshots in `tests/design-system.test.ts`:
   `pnpm test:update` writes them, and an edit by hand is lost. A new section, sample or token role that
   does not reach the page is red. **A section's key is a public address** (`#design-<key>`), so it does not
-  follow its heading
+  follow its heading, and a retired one moves to `RETIRED_SECTIONS`, so its address still lands
 - **A race is drawn by one component, `EventPatch.astro`, in three forms**: the row on a training page,
   the standalone patch and the booked bib on `/design`. A patch's ground, ink and booked hairline are
   the tokens `--patch-ground`, `--patch-ink` and `--patch-booked`; the organiser's colour

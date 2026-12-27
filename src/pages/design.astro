@@ -17,7 +17,7 @@ import GoalSample from "../components/GoalSample.astro";
 import Pulse from "../components/Pulse.astro";
 import {
     CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, MARK_READING, MARK_REGIONS, MARK_SIZE_LABEL, PAIRS,
-    SAMPLES, SECTIONS, THEMING, TOKEN_ROLES, VOICE, type Section,
+    RETIRED_SECTIONS, SAMPLES, SECTIONS, THEMING, TOKEN_ROLES, VOICE, type Section,
 } from "../content/design";
 import {YEAR_SO_FAR} from "../content/home";
 import {NEXT_RACE} from "../content/races";
@@ -78,6 +78,9 @@ const CONTROL_SAMPLES: Record<string, {href: string, label: string, icon?: strin
     "chip-icon": {href: "/training/", label: TRAINING.heading, icon: goalForSport("running").goal_logo},
 };
 
+/** The addresses of sections that are gone, each on the part that holds its subject now. */
+const retired = (key: keyof typeof RETIRED_SECTIONS) => `design-${key}`;
+const RULES_ID: Partial<Record<keyof typeof SECTIONS, string>> = {palette: retired("data"), controls: retired("access")};
 const sections = Object.entries(SECTIONS) as [keyof typeof SECTIONS, Section][];
 /** A see-through colour is shown on the page ground of its own theme, or it vanishes on the other one. */
 const swatch = (value: string, theme: Parameters<typeof valueIn>[1]) =>
@@ -194,7 +197,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                             );
                         })}
                     </ul>
-                    <h3 class="sub">{SAMPLES.answers}</h3>
+                    <h3 id={retired("states")} class="sub">{SAMPLES.answers}</h3>
                 </>)}
 
                 {key === "icons" && (
@@ -252,7 +255,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                 <li><a class="text-link break-anywhere" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span class="text-sm">{says}</span></li>
                         ))}
                     </ul>
-                    <details>
+                    <details id={retired("card")}>
                         <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.card}</summary>
                         {/* A viewBox scales the card, which is drawn at the size a feed takes. WebKit paints a layer inside a
                              foreignObject outside that scale, so `src/lib/share-card.ts` uses no opacity and says why. */}
@@ -269,7 +272,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
                 {key === "type" && section.rules?.map((rule) => <p class="rule text-sm">{rule}</p>)}
                 {key !== "type" && key !== "patch" && section.rules && (
-                    <ul class="rules text-sm">{section.rules.map((rule) => <li>{rule}</li>)}</ul>
+                    <ul id={RULES_ID[key]} class="rules text-sm">{section.rules.map((rule) => <li>{rule}</li>)}</ul>
                 )}
 
                 {key === "palette" && (
