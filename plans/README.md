@@ -122,9 +122,9 @@ Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJE
 - **Nothing queries Strava at page load.** The only caller is a script in GitHub Actions that commits
   typed files. That also keeps an agent on the repository side of Strava's API Policy §5.3.
 - **No Content-Security-Policy, and no other header a one-page static site does not need.** There are no
-  forms, logins, cookies or user input. An audit reported a hash-based `script-src` working under Rocket
-  Loader; nobody has reproduced it. Reproduce it on the live site, with a control that fails on wrong
-  hashes, before changing this in either direction.
+  forms, logins, cookies or user input. An audit once reported a hash-based `script-src` working here,
+  and nobody has reproduced it. Rocket Loader, the old obstacle, is off (`dns/EDGE.md`). Measure it on the
+  live site, with a control that fails on wrong hashes, before changing this in either direction.
 - **`main` has branch protection and requires `build and test`.** This directory once declined that,
   because a pull request opened with `GITHUB_TOKEN` starts no workflow and would wait forever. The nightly
   now opens it as the `calvindotsg-release` GitHub App, whose events do run CI. See
