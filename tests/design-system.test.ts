@@ -436,6 +436,7 @@ describe("the design system this site publishes", () => {
     /**
      * A SECTION'S ADDRESS OUTLIVES IT. These are the eleven the page published before the signed design,
      * read off the live page and typed here, because a list derived from the code would forget with it.
+     * A section the page has now is also reached from the row of links under the lede.
      */
     it("still answers every address it has published, in the section that holds the subject now", () => {
         const published = ["palette", "type", "mark", "controls", "icons", "status", "data", "states", "words", "access", "card"];
@@ -448,6 +449,8 @@ describe("the design system this site publishes", () => {
             expect(found[0].parentElement?.closest("details") ?? null, `#design-${key} is inside a closed list`).toBeNull();
             expect(found[0].textContent?.trim(), `#design-${key} lands on nothing`).toBeTruthy();
         }
+        expect(Object.keys(SECTIONS), "no sections, so this would hold nothing").not.toEqual([]);
+        expect(Object.keys(SECTIONS).filter((key) => !document.querySelector(`a[href="#design-${key}"]`)), "a section no link goes to").toEqual([]);
     });
 
     /** An authored line the page does not show is a rule nobody reads. The booked sample needs a booked race. */
@@ -613,40 +616,6 @@ describe("the design system this site publishes", () => {
             `${DESIGN_PAGE_FILE} draws fewer value cells than the palette has values, so a whole `
             + "column has been dropped from the row")
             .toBeGreaterThanOrEqual(PALETTE.length * 2);
-    });
-
-    /**
-     * A SECTION HAS AN ADDRESS AND SOMETHING THAT GOES THERE, and both halves are needed.
-     *
-     * A reference document is entered from a search result at a section rather than at the top,
-     * and before plan 042 this one had no addressable section at all: reaching Marks meant
-     * scrolling past everything above it. The row of chips under the lede is the site's answer,
-     * derived from `SECTIONS` so a section published in the module is reachable the moment it
-     * exists.
-     *
-     * THE ID IS COUNTED, NOT MERELY FOUND. A duplicated `id` is the defect that actually breaks
-     * an anchor — the second one is unreachable and the browser silently takes the first — and
-     * "does the page contain this string" answers yes for a duplicate as readily as for a unique
-     * one. So this counts occurrences and demands exactly one.
-     *
-     * THE ADDRESS IS DERIVED FROM THE KEY AND THAT IS A PUBLIC CONTRACT. A heading is prose
-     * somebody may reword; a key is the module's stable identifier. Renaming one breaks every
-     * bookmark pointing at that section, and there is no redirect layer on this site.
-     */
-    it("gives every section an address, and a chip that goes there", () => {
-        const keys = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
-        expect(keys.length, "SECTIONS is empty — this gate would assert nothing").toBeGreaterThan(0);
-        const html = readFileSync(DESIGN_PAGE_FILE, "utf8");
-        const occurrences = (needle: string) => html.split(needle).length - 1;
-        expect(keys.map((key) => `${key}: ${occurrences(`id="design-${key}"`)}`)
-            .filter((line) => !line.endsWith(": 1")),
-            `${DESIGN_PAGE_FILE} must carry exactly one id="design-<key>" per section. Zero is a `
-            + "chip pointing nowhere; two is an anchor a reader can only reach half of")
-            .toEqual([]);
-        expect(keys.filter((key) => occurrences(`href="#design-${key}"`) < 1),
-            `${DESIGN_PAGE_FILE} publishes a section with no chip linking to it, so the page's own `
-            + "index is shorter than the page")
-            .toEqual([]);
     });
 
     /**

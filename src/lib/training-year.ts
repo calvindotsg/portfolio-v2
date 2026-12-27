@@ -18,7 +18,7 @@ import {GOAL_YEAR, PAST_GOALS, YEAR_GOALS} from "../data/goals"
 import {WEEKS} from "../data/weeks"
 import {nextEvents} from "./finishes"
 import {patchState, type PatchState} from "./projection"
-import {entriesOf, kmFromMetres, raceAnchor, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
+import {entriesOf, kmFromMetres, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {goalLine, tenthsText} from "./year-so-far"
 import {BUILD_DATE} from "./today"
@@ -211,22 +211,21 @@ export type WeekPart = {
     id?: string
     cells: Cell[]
 }
-/** `entry` is the event with every leg; `drawn` is what its box tells: of a booked one, only what is still on. */
+/** `entry` is the event with every leg; `drawn` is what its box tells, without the cancelled ones (`stillOn` in `./race.ts`). */
 export type EventBox = {entry: Entry, drawn: Entry, state: PatchState, lane: Lane, id: string}
 export type Month = {name: string, id: string, ahead: boolean, open: boolean, cells: Cell[], weeks: WeekPart[], events: EventBox[]}
 
-/** A tour is booked while any leg of it is, finished when every leg is, and otherwise its first exception. */
-export const entryState = ({legs}: Entry, iso: string): PatchState => {
-    const states = legs.map((leg) => patchState(leg, iso))
+/** A tour is booked while any leg of it is, finished when every leg that ran is, and otherwise its first exception. */
+export const entryState = (entry: Entry, iso: string): PatchState => {
+    const states = stillOn(entry).legs.map((leg) => patchState(leg, iso))
     return states.find((s) => s === "booked") ?? states.find((s) => s !== "finished") ?? "finished"
 }
-const entryLane = ({legs}: Entry): Lane => (legs[0].sport === "cycling" ? "ride" : "run")
+const entryLane = ({legs}: Pick<Entry, "legs">): Lane => (legs[0].sport === "cycling" ? "ride" : "run")
 
 /** One entry as a box to draw. */
 export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox => {
-    const state = entryState(entry, iso)
-    const drawn = state === "booked" ? stillOn(entry) : entry
-    return {entry, drawn, state, lane: entryLane(drawn), id: raceAnchor(entry.legs[0])}
+    const drawn = stillOn(entry)
+    return {entry, drawn, state: entryState(entry, iso), lane: entryLane(drawn), id: entry.id}
 }
 
 const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "label" | "dates"> => {
@@ -249,7 +248,7 @@ export function describeYear(year: number, now = false, {events = EVENTS, weeks 
     // a year with nothing recorded and no goal yet names the sports of its races, and an empty one none
     const entries = entriesOf(events)
     const legs = entries.flatMap((entry) => stillOn(entry).legs).filter((leg) => eventYear(leg) === year)
-    const raced = LANES.filter((lane) => legs.some((leg) => entryLane({name: leg.name, legs: [leg]}) === lane))
+    const raced = LANES.filter((lane) => legs.some((leg) => entryLane({legs: [leg]}) === lane))
     const sports = listed((did.length > 0 ? did : raced).map((lane) => TRAINING.sports[lane])) || TRAINING.sports_none
     if (now) return TRAINING.description_now.replace("{sports}", sports)
     const far = (entry: Entry) => entry.legs.reduce((sum, leg) => sum + raceKm(leg), 0)
