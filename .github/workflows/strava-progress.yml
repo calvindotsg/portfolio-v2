@@ -258,7 +258,8 @@ jobs:
           STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
-          # Empty on a scheduled run, so the script takes the current Singapore year.
+          # Empty on a scheduled run, so the script takes the current Singapore year, and for the
+          # first week of a new one the year before it too (`weeksYears`).
           STRAVA_WEEKS_YEAR: ${{ inputs.year }}
         run: node scripts/fetch-strava-weeks.mjs
       # THIS STEP USED TO BE `git commit` AND `git push`, AND THE PUSH WAS TO `main`.
