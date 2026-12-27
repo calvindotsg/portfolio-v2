@@ -117,8 +117,8 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
         line-height: 1.1;
     }
 
-    /* at the largest text on the smallest phone one long word is wider than the patch */
-    .title-name {
+    /* at the largest text on the smallest phone one long word is wider than the box */
+    .title-name, .unearned-name b {
         min-width: 0;
         overflow-wrap: anywhere;
     }
