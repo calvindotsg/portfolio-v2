@@ -1,3 +1,4 @@
+import {eventCount, raceHref} from "../src/lib/finishes";
 import {readFileSync} from "node:fs";
 import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
@@ -7,8 +8,9 @@ import Index from "../src/pages/index.astro";
 import EventsLink from "../src/components/EventsLink.astro";
 import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
 import {DESIGN_PAGE} from "../src/content/design";
-import {NEXT_RACE, PATCHES} from "../src/content/races";
-import {GOAL_YEAR} from "../src/data/goals";
+import {NEXT_RACE} from "../src/content/races";
+import {TRAINING} from "../src/content/training";
+import {GOAL_YEAR, goalsOf} from "../src/data/goals";
 import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {bookedEvents, formatPatchDate, nextRaceLine} from "../src/lib/projection";
@@ -33,7 +35,7 @@ beforeAll(async () => {
     const container = await AstroContainer.create();
     html = await container.renderToString(Index);
     doc = parseHTML(html).document as unknown as Document;
-    plateDoc = parseHTML(await container.renderToString(EventsLink, {props: {href: "/patches/", label: PATCHES.heading}}))
+    plateDoc = parseHTML(await container.renderToString(EventsLink, {props: {href: "/training/", label: TRAINING.heading}}))
         .document as unknown as Document;
 
     // Re-parse the markup inside a real body so textContent is reliable
@@ -277,7 +279,9 @@ describe("page content", () => {
         const blockText = (block!.textContent ?? "").replace(/\s+/g, " ");
         expect(blockText).toContain(YEAR_SO_FAR.heading.replace("{year}", String(GOAL_YEAR)));
         expect(blockText).toContain(YEAR_SO_FAR.swim_name);
-        expect(blockText).toContain(YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)));
+        const swimGoal = goalsOf(GOAL_YEAR).swimming;
+        expect(blockText).toContain(swimGoal === undefined
+            ? YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)) : `/ ${swimGoal.total_goal} km`);
         for (const goal of GOALS) {
             const done = goal.raw_progress.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
             expect(blockText, `${goal.goal_name} must print its fraction`)
@@ -286,31 +290,31 @@ describe("page content", () => {
     });
 
     /**
-     * THE NEXT EVENT DECK: ONE CARD PER BOOKED RACE, EACH CARD ITS OWN LINK TO ITS BIB.
+     * THE NEXT EVENT DECK: ONE CARD PER BOOKED RACE, EACH CARD ITS OWN LINK TO ITS RACE.
      *
      * The signed mockup v12b draws every booked race as a card and the card as the link, so with a
      * race booked this page carries NO plate: a card's border and the arrow on its last word are its
-     * signifier, and it opens the race's own bib on the wall (`raceAnchor`). With nothing booked the
-     * deck is gone and the plate (`EventsLink`, "My events") is the block's way to the wall, the
+     * signifier, and it opens the race's own box on its year's page (`raceAnchor`). With nothing booked the
+     * deck is gone and the plate (`EventsLink`, "My training") is the block's way there, the
      * orchestrator's choice of 20 December, so home keeps a direct way in. Either way the year
      * block's way to every week is a text link inside the block. The printed words are the
      * accessible name, so no aria-label may replace them.
      */
-    it("gives each booked race a card to its bib, or the plate when none is, and the year block a link to the spine", () => {
+    it("gives each booked race a card to its box, or the plate when none is, and the year block a link to the spine", () => {
         const booked = bookedEvents();
-        const cards = [...doc.querySelectorAll(".next-event .track > a")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         const plates = [...doc.querySelectorAll(".events-link")];
         if (booked.length === 0) {
             expect(cards, "no cards with nothing booked").toHaveLength(0);
-            expect(plates.length, "one plate: the empty deck's way to the wall").toBe(1);
-            expect(plates[0].getAttribute("href")).toBe("/patches/");
-            expect((plates[0].textContent ?? "").replace(/\s+/g, " ").trim()).toBe(PATCHES.heading);
+            expect(plates.length, "one plate: the empty deck's way to the training page").toBe(1);
+            expect(plates[0].getAttribute("href")).toBe("/training/");
+            expect((plates[0].textContent ?? "").replace(/\s+/g, " ").trim()).toBe(TRAINING.heading);
             expect(plates[0].getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
-            expect(plates[0].closest(".next-event"), "the plate belongs to the next event block").toBeTruthy();
+            expect(plates[0].closest('[data-deck="next-event"]'), "the plate belongs to the next event block").toBeTruthy();
         } else {
             expect(plates, "with a race booked the cards are the links, and no plate is drawn").toHaveLength(0);
-            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its bib")
-                .toEqual(booked.map((r) => `/patches/#${raceAnchor(r.event)}`));
+            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its own race")
+                .toEqual(booked.map((r) => raceHref(r.event)));
             for (const card of cards) {
                 expect(card.getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
                 expect(card.querySelector(".go[aria-hidden='true']"), "a card carries its arrow").toBeTruthy();
@@ -332,11 +336,11 @@ describe("page content", () => {
      * name alone; the countdown belongs to each card.
      */
     it("prints each card's place, countdown and race under the block's own heading", () => {
-        const heading = doc.querySelector(".next-event h2");
+        const heading = doc.querySelector('[data-deck="next-event"] h2');
         expect(heading, "the next event block must have its heading").toBeTruthy();
         expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
         const booked = bookedEvents();
-        const cards = [...doc.querySelectorAll(".next-event .track > a")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         expect(cards).toHaveLength(booked.length);
         booked.forEach((r, i) => {
             const when = r.underWay ? NEXT_EVENT.under_way
@@ -849,7 +853,7 @@ describe("page content", () => {
         const arrow = doc.querySelector(`.year-link span[class~="${iconClass(NEXT_RACE.icon)}"]`);
         expect(arrow, "the year link's arrow").toBeTruthy();
         if (bookedEvents().length > 0) {
-            const mark = doc.querySelector(".next-event-mark");
+            const mark = doc.querySelector('[data-deck="next-event"] .ev-mark');
             expect(mark?.getAttribute("aria-hidden"), "the next event's sport mark is decorative beside its name").toBe("true");
         }
     });
@@ -1058,8 +1062,11 @@ describe("control semantics", () => {
      * that lies about where it goes and no build notices.
      */
     it("gives anchors that share a destination the same accessible name", () => {
+        // THE ONE PAIR HE SIGNED: the year's link and the finishes' last card both open /training/, and
+        // each says in his words what the reader will find there. Named whole, so a third name fails.
+        const signed = `/training/ is announced as "Every year, week by week" and "All ${eventCount()} events, on Training →"`;
         expect(
-            destinationsWithSeveralNames(doc),
+            destinationsWithSeveralNames(doc).filter((d) => d !== signed),
             "one destination, one name: a screen reader user pulling up the page's links list sees one entry per anchor, and several names for one URL read as several places",
         ).toEqual([]);
     });
@@ -1139,12 +1146,12 @@ describe("control semantics", () => {
     });
 
     it("keeps the theme toggle the page's only button, since it acts rather than navigates", () => {
-        // THE DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn the Next event deck one
-        // card at a time, drawn only with more than one race booked. They act on the deck and
+        // A DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn that deck one card at a
+        // time, and Next event draws them only with more than one race booked. They act on the deck and
         // navigate nowhere, so they are buttons, and nothing else on the page may be one.
-        const deck = [...doc.querySelectorAll(".next-event button")];
-        expect(deck.map((b) => b.getAttribute("aria-controls")), "the deck's buttons drive its track")
-            .toEqual(bookedEvents().length > 1 ? ["ntrack", "ntrack"] : []);
+        const deck = [...doc.querySelectorAll(".deck button")];
+        expect(deck.map((b) => b.getAttribute("aria-controls")), "each deck's buttons drive its own track")
+            .toEqual([...(bookedEvents().length > 1 ? ["next-event", "next-event"] : []), "latest-finish", "latest-finish"]);
         for (const b of deck) expect(b.getAttribute("type")).toBe("button");
         const buttons = [...doc.querySelectorAll("button")].filter((b) => !deck.includes(b));
         expect(buttons.map((b) => b.getAttribute("id")), "only the theme toggle and the deck perform an in-page action").toEqual(["theme-toggle"]);
@@ -1234,8 +1241,8 @@ describe("the new-tab warning is on the two links that earn it, and no others", 
 
     it("is on no link on this page, and every new-tab link is in the social row", () => {
         // The Now card's explainer, the one link that announced a new tab here, went with the
-        // Now card (C2). The bib is on /patches and is asserted at component level in
-        // patch-wall.test.ts, where it is date-independent. So nothing here may announce it, and
+        // Now card (C2). The race's box is on its year's page and is asserted in
+        // training-page.test.ts. So nothing here may announce it, and
         // the only links that open a tab are the social row's, whose silence is the decision above.
         const announcing = [...doc.querySelectorAll("a")]
             .filter((a) => a.textContent?.includes(NEW_TAB_NOTICE));

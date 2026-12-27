@@ -57,10 +57,12 @@ export default defineConfig({
      * `block`, `contents`, `h1`, `px` and `shadow` joined it when the C2 home page stopped
      * wearing them: each is a word comments and prose use, no element wears the utility any
      * more, and the orphan gate named all five. `flex-wrap` and `justify-between` followed when the card
-     * component lost its corner slot, their last wearer; both survive only in comments. A future element that wants one reddens the
+     * component lost its corner slot, their last wearer; both survive only in comments. `absolute`,
+     * `blur`, `h2`, `hidden` and `visible` came with the training pages, whose scripts and scoped
+     * rules use the words. A future element that wants one reddens the
      * gate that asks every class token for a rule, which is the safety net for this list.
      */
-    blocklist: ["block", "contents", "flex-wrap", "h1", "justify-between", "px", "shadow", "static", "tabular-nums", "underline"],
+    blocklist: ["absolute", "block", "blur", "contents", "flex-wrap", "h1", "h2", "hidden", "justify-between", "px", "shadow", "static", "tabular-nums", "text-wrap", "underline", "visible"],
     /**
      * EVERY BREAKPOINT IS TEXT-RELATIVE, and these five values are presetWind3's
      * own defaults restated in `rem`: 640/768/1024/1280/1536 CSS pixels are

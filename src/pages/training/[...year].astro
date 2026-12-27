@@ -1,0 +1,32 @@
+---
+import Layout from "../../layouts/BasicLayout.astro";
+import TrainingYear from "../../components/TrainingYear.astro";
+import {METADATA} from "../../content/site";
+import {TRAINING} from "../../content/training";
+import {GOAL_YEAR} from "../../data/goals";
+import {describeYear, TRAINING_YEARS} from "../../lib/training-year";
+
+/*
+ * `/training/` IS THIS YEAR, AND EVERY YEAR HAS ITS OWN ADDRESS. The rest parameter matches zero
+ * segments, which is what makes `/training/` one of these pages.
+ *
+ * THIS YEAR IS SERVED TWICE, at `/training/` and at `/training/<year>/`, with the first as its
+ * canonical address. So a link to a race never moves: `/training/2027/#...` is right in 2026, in 2027
+ * and after it.
+ */
+export function getStaticPaths() {
+    return [
+        {params: {year: undefined}, props: {year: GOAL_YEAR}},
+        ...TRAINING_YEARS.map((year) => ({params: {year: String(year)}, props: {year}})),
+    ];
+}
+
+type Props = {year: number};
+const {year} = Astro.props;
+const title = `${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))} — ${METADATA.name}`;
+const markdown = year === GOAL_YEAR ? "/training.md" : `/training/${year}.md`;
+---
+<Layout title={title} description={describeYear(year, Astro.params.year === undefined)} markdown={markdown} header="wide"
+        canonical={year === GOAL_YEAR ? "/training/" : undefined}>
+    <TrainingYear year={year}/>
+</Layout>

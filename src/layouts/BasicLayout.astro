@@ -1,7 +1,10 @@
 ---
+import {getImage} from "astro:assets";
+import portrait from "../assets/me.webp";
 import PageHeader from "../components/PageHeader.astro";
 import {CAREER} from "../content/home";
 import {LINKS, METADATA} from "../content/site";
+import {SHARE_PICTURE} from "../lib/share-picture";
 import {BUILD_DATE} from "../lib/today";
 
 interface Props {
@@ -40,7 +43,7 @@ interface Props {
     markdown?: string;
     /**
      * DRAW THE SITE'S PAGE HEADER ABOVE THE CONTENT — the way back, the markdown twin where
-     * there is one, and the theme toggle. Every page carries it but two, and both exceptions
+     * there is one, and the theme toggle. Two pages do not carry all of it, and both exceptions
      * are decisions rather than omissions:
      *
      * `src/pages/index.astro` keeps its chrome in the intro card. Its `<main>` has a measured
@@ -48,19 +51,20 @@ interface Props {
      * the arithmetic — so a header row there is a page that scrolls at the default text size.
      *
      * `src/pages/404.astro` answers a URL the site does not have, and its way back IS its
-     * content: the page lists the whole site. It also carries two named exemptions from
-     * build-wide gates, and chrome offering a fourth route out of a page whose body is nothing
-     * but routes out would be furniture arguing with its own subject.
+     * content: the page lists the whole site. So its header, `"theme"`, holds the toggle alone.
      *
      * THE HEADER IS A SIBLING OF `<main>`, NEVER A DESCENDANT, and that is a positional fact
      * rather than a class: a `<header>` inside `<main>` is demoted out of the `banner` role and
      * nothing else here would notice. `tests/page-header.test.ts` is what stands between that
      * and a merge.
      */
-    header?: boolean;
+    header?: boolean | "wide" | "theme";
+    /** This page's own address, where another page is the same one: a path, such as `/training/`. */
+    canonical?: string;
 }
 
-const {title, description, noindex = false, markdown, header = false} = Astro.props;
+const {title, description, noindex = false, markdown, header = false, canonical} = Astro.props;
+const address = canonical === undefined ? Astro.url.href : new URL(canonical, Astro.site).href;
 
 /*
  * `<meta name="build-date">` below is the Singapore day this page was drawn for.
@@ -139,7 +143,8 @@ const {title, description, noindex = false, markdown, header = false} = Astro.pr
  * spelled here on purpose: UnoCSS scans this file, so writing one would emit a
  * real CSS rule that no element wears.
  */
-const image = `${Astro.url.origin}/preview.jpg`;
+// His face, not the share card, and a copy at 432 pixels: the full-size photo is not published.
+const face = await getImage({src: portrait, width: 432, height: 432, format: "webp"});
 
 const schema = {
     "@context": "https://schema.org",
@@ -150,7 +155,7 @@ const schema = {
     name: METADATA.full_name,
     url: METADATA.site_url,
     sameAs: LINKS.filter(item => /^https?:\/\//.test(item.link)).map(item => item.link),
-    image: METADATA.image_url,
+    image: new URL(face.src, METADATA.site_url).href,
     jobTitle: CAREER[0].job_name,
     worksFor: {
         "@type": "Organization", name: CAREER[0].company, address: {
@@ -208,20 +213,24 @@ const schema = {
          shared link to /patches/cycling unfurled as calvin.sg. Found by a review panel;
          `Astro.url.href` is what the canonical already uses, so the two now agree by
          construction rather than by coincidence. */}
-    {!noindex && <meta property="og:url" content={Astro.url.href}/>}
+    {!noindex && <meta property="og:url" content={address}/>}
     <meta
             property="og:image"
-            content={image}
+            content={SHARE_PICTURE.url}
     />
+    <meta property="og:image:width" content={String(SHARE_PICTURE.width)}/>
+    <meta property="og:image:height" content={String(SHARE_PICTURE.height)}/>
+    <meta property="og:image:alt" content={SHARE_PICTURE.alt}/>
     {/* Basic Twitter Card tags */}
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:title" content={title}/>
     <meta name="twitter:description" content={description}/>
     <meta
             name="twitter:image"
-            content={image}
+            content={SHARE_PICTURE.url}
     />
-    {!noindex && <link href={Astro.url.href} rel="canonical"/>}
+    <meta name="twitter:image:alt" content={SHARE_PICTURE.alt}/>
+    {!noindex && <link href={address} rel="canonical"/>}
     {markdown && <link href={markdown} rel="alternate" type="text/markdown"/>}
     {/* `set:html` DOES NOT ESCAPE, AND THIS IS THE ONE SINK ON THE SITE THAT REACHES A READER
          WITHOUT PASSING THROUGH ASTRO'S ESCAPING. `JSON.stringify` cannot emit `<` from
@@ -270,7 +279,7 @@ const schema = {
 
         WHAT IT REFUSES, and each entry is a way to strand a control on a page that never
         leaves: a modified click (the reader wanted a new tab), a target that is not this
-        frame — which is what excludes every bib, since Patch.astro opens Strava in a new tab,
+        frame — which is what excludes every bib, since the old wall's bib opens Strava in a new tab,
         and all six icon controls — a download, a jump to an anchor on this very page, and a
         click something else has already handled.
 
@@ -331,9 +340,9 @@ const schema = {
     </script>
 </head>
 <body
-        class="bg-[var(--background)] md:min-h-screen flex flex-col justify-center items-center"
+        class:list={["bg-[var(--background)] md:min-h-screen flex flex-col items-center", header ? "justify-start" : "justify-center"]}
 >
-{header && <PageHeader markdown={markdown}/>}
+{header && <PageHeader markdown={markdown} wide={header === "wide" || header === "theme"} themeOnly={header === "theme"}/>}
 <slot/>
 </body>
 </html>
@@ -362,6 +371,9 @@ const schema = {
      * that rather than trusting the injection order, which is Astro's to change.
      */
     html {
+        /* a reload restores the reader's place without creeping: Chrome's scroll anchoring moved
+           it 12px down each time */
+        overflow-anchor: none;
         -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
     }
 
@@ -397,7 +409,7 @@ const schema = {
      *   --accent          the interactive affordance: control border, hover ink
      *   --progress-fill   the *marked* region of a progress bar
      *   --progress-track  the unmarked remainder of that bar
-     *   --status-live     the live indicator's dot — the spine's current week and its /design specimen
+     *   --status-live     the live indicator's dot — on the training page's This week, and its /design specimen
      *   --status-halo     that dot's decorative pulsing halo
      *   --brand-ink       a brand-coloured glyph standing in for a word in prose
      *
@@ -424,7 +436,7 @@ const schema = {
      *
      * Held to the 4.5:1 TEXT floor — text, not the 3:1 graphics floor, because the mark
      * is an icon AND the word beside it. Two instruments agree on all eight
-     * combinations: `tests/patch-wall.test.ts` resolves the chain out of the shipped
+     * combinations: `tests/race-state.test.ts` resolves the chain out of the shipped
      * stylesheet and does the arithmetic, and a scratchpad probe samples the composited
      * pixels of the rendered page. BE PRECISE ABOUT WHICH IS WHICH — the TEST does not
      * measure pixels and cannot, because there is no browser in the suite. That
@@ -550,6 +562,17 @@ const schema = {
      * ground ease their colours over 300ms on a theme switch and on hover; under reduced motion
      * they change at once, as the signed home mockup v12b draws it (design check "motion").
      */
+    /*
+     * A PRINTED PAGE KEEPS ITS COLOURS. Browsers drop every background by default, and here the bars,
+     * the marks and a patch's ground are all backgrounds, so a printed page lost its charts and set
+     * pale text on white. The property is inherited, so one line covers the page.
+     */
+    @media print {
+        :root {
+            print-color-adjust: exact;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         body, .chip, .chip-icon, .theme-toggle, .control-cta, .text-link {
             transition: none;

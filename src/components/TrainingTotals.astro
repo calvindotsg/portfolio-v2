@@ -1,0 +1,317 @@
+---
+/**
+ * THE YEAR'S THREE TOTALS, each against its goal, and under each the years before it.
+ *
+ * The bars share one scale, the share of the goal, as on the home page: a sport past its goal
+ * stretches it and every goal's tick moves in together. While the year runs, the way to the goal is a
+ * grey channel; in a year that is over, what was missed is a dashed line.
+ *
+ * "PAST YEARS" OPENS A DRAWING AND A LIST OF THE SAME FIGURES. The drawing is hidden from a screen
+ * reader because the list says all of it.
+ */
+import {TRAINING} from "../content/training";
+import type {YearTotal} from "../lib/training-year";
+
+type Props = {year: number, totals: readonly YearTotal[]};
+const {year, totals} = Astro.props;
+---
+<div class="totals" role="group" aria-label={TRAINING.totals_label.replace("{year}", String(year))}>
+    {totals.map(({lane, name, km, bar, past}) => (
+            <div class:list={["total", {opens: past}]} data-lane={lane}>
+                <span><span class="dot" aria-hidden="true"></span>{name}</span>
+                {km === undefined ? <span class="quiet">{TRAINING.none_in.replace("{year}", String(year))}</span> : <b class="figure">{km}</b>}
+                {bar && <span class="goal" aria-hidden="true">
+                    {bar.missed === undefined ? <i class="room" style={`width:${bar.at}%`}></i>
+                            : <i class="missed" style={`left:${bar.fill}%;width:${bar.missed}%`}></i>}
+                    {Number(bar.fill) > 0 && <i class="done" style={`width:max(2px,${bar.fill}%)`}></i>}
+                    <i class="tick" style={`left:min(${bar.at}%, 100% - 2px)`}></i>
+                </span>
+                <span class="goal-line" style={`--at:${bar.at}%`}><span>{bar.line}</span></span>}
+                {past && <details class="past">
+                    <summary><span class="past-label"><span class="sr-only">{name}, </span>{TRAINING.past_label}</span><span
+                            class="figure">{past.sentence}</span></summary>
+                    <div aria-hidden="true">
+                        <div class="climb">
+                            <svg viewBox="0 0 1000 300" preserveAspectRatio="none" focusable="false">
+                                {past.lines.slice(1).map((l) => <polyline class="line" data-rank={l.rank} points={l.points}/>)}
+                                {past.goalY && <line class="goal-at" x1="0" x2="1000" y1={past.goalY} y2={past.goalY}/>}
+                                <polyline class="line" data-rank="0" points={past.lines[0].points}/>
+                            </svg>
+                            {past.labels.map((l) => <span class="line-label" data-kind={l.kind} style={`bottom:${l.bottom}%`}>{l.text}</span>)}
+                        </div>
+                        <p class="ends"><span>Jan</span><span>Dec</span></p>
+                    </div>
+                    <ul class="years" aria-label={TRAINING.past_list.replace("{sport}", name)}>
+                        {past.rows.map((r) => <li><span>{r.when}</span><span>{r.words}</span></li>)}
+                    </ul>
+                </details>}
+            </div>
+    ))}
+</div>
+
+<style>
+    .totals {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        border-top: 1px solid var(--card-border);
+    }
+
+    .total {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        row-gap: 0.35rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--card-border);
+        break-inside: avoid;
+    }
+
+    .opens {
+        padding-bottom: 0;
+    }
+
+    [data-lane="ride"] {
+        --ink: var(--chart-ride);
+    }
+
+    [data-lane="run"] {
+        --ink: var(--chart-run);
+    }
+
+    [data-lane="swim"] {
+        --ink: var(--chart-swim);
+    }
+
+    .dot {
+        display: inline-block;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin-right: 0.45rem;
+        border-radius: 50%;
+        background-color: var(--ink);
+    }
+
+    .quiet {
+        color: var(--muted);
+    }
+
+    .figure {
+        font-variant-numeric: tabular-nums;
+    }
+
+    b.figure {
+        font-size: 1.25rem;
+    }
+
+    .goal {
+        position: relative;
+        flex: 0 0 100%;
+        height: 0.5rem;
+    }
+
+    .goal i {
+        position: absolute;
+        inset: 0 auto 0 0;
+    }
+
+    .goal .room {
+        background-color: var(--track);
+    }
+
+    .goal .done {
+        background-color: var(--ink);
+    }
+
+    .goal .missed {
+        inset: 50% auto auto;
+        margin-top: -1px;
+        border-top: 2px dashed var(--muted);
+    }
+
+    .goal .tick {
+        top: -0.25rem;
+        bottom: -0.25rem;
+        width: 2px;
+        margin-left: -1px;
+        background-color: var(--text);
+        box-shadow: 0 0 0 1px var(--background);
+    }
+
+    /* the words end at the tick; where they are longer than that, they run on past it, then wrap */
+    .goal-line {
+        display: flex;
+        flex: 0 0 100%;
+        justify-content: flex-end;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+    }
+
+    .goal-line > span {
+        flex: 0 1 auto;
+        text-align: right;
+    }
+
+    .goal-line::after {
+        content: "";
+        flex: 0 9999 calc(100% - var(--at));
+    }
+
+    .past {
+        flex: 0 0 100%;
+        min-width: 0;
+    }
+
+    .past > summary {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0 0.75rem;
+        min-height: 2.75rem;
+        padding: 0.2rem 0 0.2rem 1.1rem;
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .past > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .past > summary::before {
+        content: "▸";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .past[open] > summary::before {
+        content: "▾";
+    }
+
+    .past > summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .past-label {
+        font-weight: 700;
+    }
+
+    .climb {
+        position: relative;
+        height: 9rem;
+        margin: 0.5rem 3.25rem 0 0;
+        border-bottom: 1px solid var(--muted);
+    }
+
+    .climb svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .line, .goal-at {
+        fill: none;
+        stroke: var(--text);
+        stroke-width: 2px;
+        vector-effect: non-scaling-stroke;
+    }
+
+    .line[data-rank="0"] {
+        stroke: var(--ink);
+        stroke-width: 3px;
+    }
+
+    .line[data-rank="1"] {
+        stroke-dasharray: 6 4;
+    }
+
+    .line[data-rank="2"] {
+        stroke-dasharray: 1.5 4;
+    }
+
+    .line-label {
+        position: absolute;
+        left: calc(100% + 0.5rem);
+        transform: translateY(50%);
+        font-size: 1rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: var(--muted);
+    }
+
+    .line-label[data-kind="k0"] {
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .line-label[data-kind="kg"] {
+        color: var(--text);
+    }
+
+    .ends {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 3.25rem 0 0;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    .years {
+        display: grid;
+        gap: 0.35rem;
+        margin: 0.6rem 0 1rem;
+        padding: 0;
+        list-style: none;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+    }
+
+    .years li {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 0.75rem;
+    }
+
+    @media (max-width: 40rem) {
+        .ends {
+            font-size: 1rem;
+        }
+    }
+
+    /* the longest sentence of the six years keeps to one line on a 360 px phone */
+    @media (min-width: 22.5rem) and (max-width: 22.8rem) {
+        .past > summary {
+            column-gap: 0.3rem;
+            padding-left: 1rem;
+        }
+
+        .past > summary .figure {
+            letter-spacing: -0.2px;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .dot, .goal .done, .goal .tick {
+            forced-color-adjust: none;
+            background-color: CanvasText;
+        }
+
+        .goal .room {
+            border: 1px solid CanvasText;
+        }
+
+        .line, .goal-at {
+            forced-color-adjust: none;
+            stroke: CanvasText;
+        }
+    }
+</style>

@@ -137,20 +137,20 @@ The tokens below carry the whole design. Each is defined twice — once per them
 | `--shadow` | `#A82334` | `#F3A3AA` | the offset plate cast by the portrait and the controls |
 | `--accent` | `#A82334` | `#F9CDD3` | the interactive affordance: control border, hover ink |
 | `--text` | `#0B0B0B` | `#FAFAFA` | body ink |
-| `--progress-fill` | `#A82334` | `#F9CDD3` | the marked region of a progress bar |
-| `--progress-track` | `#E3B3B8` | `#462F32` | the unmarked remainder of that bar |
+| `--progress-fill` | `#A82334` | `#F9CDD3` | the marked region of a progress bar — not worn by any page yet |
+| `--progress-track` | `#E3B3B8` | `#462F32` | the rest of that bar |
 | `--status-live` | `#A82334` | `#F3A3AA` | the live indicator's dot |
-| `--status-halo` | `#A82334` | `#F9CDD3` | that dot's decorative pulsing halo |
-| `--brand-ink` | `#A82334` | `#F3A3AA` | a brand-colored glyph standing in for a word in prose |
+| `--status-halo` | `#A82334` | `#F9CDD3` | that dot's pulsing halo |
+| `--brand-ink` | `#A82334` | `#F3A3AA` | a brand-colored glyph in place of a word |
 | `--sport-ride` | `#A82334` | `#F3A3AA` | the cycling mark where it sits on a card |
-| `--sport-ride-on-ink` | `#F3A3AA` | `#A82334` | the same mark on an ink-colored surface |
+| `--sport-ride-on-ink` | `#F3A3AA` | `#A82334` | the same mark on an ink-colored surface — not worn by any page yet |
 | `--sport-run` | `#1F4E9C` | `#9FC0F0` | the running mark on a card |
-| `--sport-run-on-ink` | `#9FC0F0` | `#1F4E9C` | the same mark on ink |
+| `--sport-run-on-ink` | `#9FC0F0` | `#1F4E9C` | the same mark on ink — not worn by any page yet |
 | `--muted` | `#55504F` | `#B5ADAE` | secondary text: dates, captions, legends |
 | `--sport-swim` | `#067A87` | `#87F3F4` | the swimming figure and mark on a card — not worn by any page yet |
-| `--chart-ride` | `#A82334` | `#E46A77` | a ride bar or dot in a chart |
-| `--chart-run` | `#1F4E9C` | `#5E97E8` | a run bar or dot in a chart |
-| `--chart-swim` | `#067A87` | `#87F3F4` | a swim bar or dot in a chart, the same aqua as the figure — not worn by any page yet |
+| `--chart-ride` | `#A82334` | `#E46A77` | a chart's ride bar or dot |
+| `--chart-run` | `#1F4E9C` | `#5E97E8` | a chart's run bar or dot |
+| `--chart-swim` | `#067A87` | `#87F3F4` | a chart's swim bar or dot |
 | `--track` | `#E5E5E5` | `#2C2C2C` | the empty channel a chart bar is drawn in |
 | `--run-track` | `#C9D6EC` | `#26344A` | the run goal bar's own channel — not worn by any page yet |
 | `--swim-track` | `#BDDCE1` | `#133B3B` | the swim goal bar's own channel — not worn by any page yet |
@@ -203,9 +203,9 @@ Don't:
 
 Which kind to reach for is decided by what the control CONTAINS and by how loud it should be. The surface belongs to the kind rather than to all of them: the offset plate under an --accent hairline is the mark for a page's ONE action and is spent on nothing else, and a quiet hairline at a fraction of the ink is for chrome — getting somewhere, and setting a preference. So there is no plated box for a mark alone: an action names itself in words, and a control that is only a glyph is a member of a set or a preference, which is the quiet kind. Every specimen below is a working link to the page it names.
 
-- **`control-cta`** — The plated surface at the width of whatever contains it, holding a label and its mark centered together as one legend. It is the mark for a card's ONE action and is spent nowhere else. Its label comes from data and must be allowed to wrap, so its height is floored rather than pinned. The next event's way to the wall.
+- **`control-cta`** — The plated surface at the width of whatever contains it, holding a label and its mark centered together as one legend. It is the mark for a card's ONE action and is spent nowhere else. Its label comes from data and must be allowed to wrap, so its height is floored rather than pinned. The next event's way to the training page.
 - **`text-link`** — A link that is a run of words inside a sentence or a column of figures. A company name under Work.
-- **`chip`** — The quiet surface, holding a label that names it in a word. For getting somewhere and for setting a preference — chrome rather than a page's one action, so it wears no plate. Its label comes from data, so its box is floored rather than pinned. The patch wall's filter row, and every item in a page header.
+- **`chip`** — The quiet surface, holding a label that names it in a word. For getting somewhere and for setting a preference — chrome rather than a page's one action, so it wears no plate. Its label comes from data, so its box is floored rather than pinned. Every item in a page header.
 - **`chip-icon`** — That same quiet surface holding one mark, for a member of a set where the marks are the vocabulary, and for a preference. Its content is a glyph the design picked the size of, so its box is pinned. The links under the name, and the theme toggle.
 
 Do:
@@ -224,9 +224,9 @@ Don't:
 
 Every mark here is in the stylesheet because some page uses it, so the set grows with the site rather than ahead of it. Nothing outside this set is available: a class with no rule renders as a mask box at zero size, which is an absent icon with correct markup and a green build.
 
-These 20 ship and no others. Remix Icon (15):
+These 19 ship and no others. Remix Icon (14):
 
-`i-ri-arrow-left-line`, `i-ri-arrow-left-right-line`, `i-ri-arrow-left-s-line`, `i-ri-arrow-right-line`, `i-ri-arrow-right-s-line`, `i-ri-file-list-3-line`, `i-ri-file-pdf-2-line`, `i-ri-linkedin-box-fill`, `i-ri-markdown-line`, `i-ri-moon-line`, `i-ri-riding-line`, `i-ri-run-line`, `i-ri-search-line`, `i-ri-sun-line`, `i-ri-tools-line`.
+`i-ri-arrow-left-line`, `i-ri-arrow-left-right-line`, `i-ri-arrow-left-s-line`, `i-ri-arrow-right-line`, `i-ri-arrow-right-s-line`, `i-ri-file-pdf-2-line`, `i-ri-linkedin-box-fill`, `i-ri-markdown-line`, `i-ri-moon-line`, `i-ri-riding-line`, `i-ri-run-line`, `i-ri-search-line`, `i-ri-sun-line`, `i-ri-tools-line`.
 
 Simple Icons, for brands (5):
 

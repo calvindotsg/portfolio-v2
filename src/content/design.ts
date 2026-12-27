@@ -62,8 +62,7 @@ export const DESIGN_PAGE: {
     /**
      * THE NAME OF THE ROW OF SECTION ANCHORS, and it exists because a reference document is
      * entered at a section rather than at the top. It is the page's only string that names a
-     * piece of its own furniture — the same job `PATCHES.filter_label` does for the wall's
-     * filter row — and it is here rather than in the route for the reason the Configuration
+     * piece of its own furniture, and it is here rather than in the route for the reason the Configuration
      * rule in README.md gives: a value a person would retune has exactly three homes and a
      * page is not one of them.
      *
@@ -168,20 +167,20 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--shadow", role: "the offset plate cast by the portrait and the controls"},
     {token: "--accent", role: "the interactive affordance: control border, hover ink"},
     {token: "--text", role: "body ink"},
-    {token: "--progress-fill", role: "the marked region of a progress bar"},
-    {token: "--progress-track", role: "the unmarked remainder of that bar"},
+    {token: "--progress-fill", role: `the marked region of a progress bar — ${NOT_WORN_YET}`},
+    {token: "--progress-track", role: "the rest of that bar"},
     {token: "--status-live", role: "the live indicator's dot"},
-    {token: "--status-halo", role: "that dot's decorative pulsing halo"},
-    {token: "--brand-ink", role: "a brand-colored glyph standing in for a word in prose"},
+    {token: "--status-halo", role: "that dot's pulsing halo"},
+    {token: "--brand-ink", role: "a brand-colored glyph in place of a word"},
     {token: "--sport-ride", role: "the cycling mark where it sits on a card"},
-    {token: "--sport-ride-on-ink", role: "the same mark on an ink-colored surface"},
+    {token: "--sport-ride-on-ink", role: `the same mark on an ink-colored surface — ${NOT_WORN_YET}`},
     {token: "--sport-run", role: "the running mark on a card"},
-    {token: "--sport-run-on-ink", role: "the same mark on ink"},
+    {token: "--sport-run-on-ink", role: `the same mark on ink — ${NOT_WORN_YET}`},
     {token: "--muted", role: `secondary text: dates, captions, legends`},
     {token: "--sport-swim", role: `the swimming figure and mark on a card — ${NOT_WORN_YET}`},
-    {token: "--chart-ride", role: `a ride bar or dot in a chart`},
-    {token: "--chart-run", role: `a run bar or dot in a chart`},
-    {token: "--chart-swim", role: `a swim bar or dot in a chart, the same aqua as the figure — ${NOT_WORN_YET}`},
+    {token: "--chart-ride", role: `a chart's ride bar or dot`},
+    {token: "--chart-run", role: `a chart's run bar or dot`},
+    {token: "--chart-swim", role: `a chart's swim bar or dot`},
     {token: "--track", role: `the empty channel a chart bar is drawn in`},
     {token: "--run-track", role: `the run goal bar's own channel — ${NOT_WORN_YET}`},
     {token: "--swim-track", role: `the swim goal bar's own channel — ${NOT_WORN_YET}`},
@@ -254,7 +253,7 @@ export const CONTROLS: readonly {name: string, role: string}[] = [
         role: "The plated surface at the width of whatever contains it, holding a label and its "
             + "mark centered together as one legend. It is the mark for a card's ONE action and "
             + "is spent nowhere else. Its label comes from data and must be allowed to wrap, so "
-            + "its height is floored rather than pinned. The next event's way to the wall.",
+            + "its height is floored rather than pinned. The next event's way to the training page.",
     },
     {
         name: "text-link",
@@ -265,8 +264,8 @@ export const CONTROLS: readonly {name: string, role: string}[] = [
         name: "chip",
         role: "The quiet surface, holding a label that names it in a word. For getting somewhere "
             + "and for setting a preference — chrome rather than a page's one action, so it wears "
-            + "no plate. Its label comes from data, so its box is floored rather than pinned. The "
-            + "patch wall's filter row, and every item in a page header.",
+            + "no plate. Its label comes from data, so its box is floored rather than pinned. "
+            + "Every item in a page header.",
     },
     {
         name: "chip-icon",

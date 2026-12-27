@@ -1,20 +1,21 @@
+import {createHash} from "node:crypto";
 import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {Event as DomEvent, parseHTML} from "linkedom";
 import sharp from "sharp";
 import {describe, expect, it} from "vitest";
 
-import {CAREER, PROJECTS} from "../src/content/home";
+import {CAREER, FULL_NAME, PROJECTS, WELCOME} from "../src/content/home";
 import {PATCHES} from "../src/content/races";
 import {LINKS, METADATA, SECURITY} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
-import {raceKm, recordingsOf} from "../src/lib/race";
+import {raceAnchor, raceKm, recordingsOf} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
 import {bookedEvents, patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
 import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
-import {builtPages, classTokens, cssChunks} from "./helpers/pages";
+import {builtPages, classTokens, cssChunks, ownPages} from "./helpers/pages";
 
 /**
  * Asserts on what `pnpm build` actually emits. A green build is not evidence the
@@ -244,7 +245,7 @@ describe("dist/", () => {
         // one year gives several events the same `name`, so `.find()` on it returns the
         // FIRST edition for all of them and every assertion below compares one year's row
         // against another year's facts — green when the endpoint is wrong, red when it is
-        // right. This is the same defect tests/patch-wall.test.ts records fixing in its own
+        // right. This is the same defect the old wall's suite records fixing in its own
         // `.find()`; it survived here because THIS file keyed on the name too, and nothing
         // caught it until one race appeared twice. Key on whatever combination
         // is unique for the row, never on a display string alone.
@@ -331,7 +332,7 @@ describe("dist/", () => {
         // EVERY BUILT PAGE MUST BE LINKED, which nothing asserted: the whole `## Pages`
         // section could be deleted and the suite stayed green. llms.txt is a map of the
         // site, and a map missing the wall is the one failure it exists to prevent.
-        for (const page of builtPages().filter((p) => p !== NOT_FOUND_PAGE)) {
+        for (const page of ownPages().filter((p) => p !== NOT_FOUND_PAGE)) {
             const url = new URL(page.replace(/^dist/, "").replace(/index\.html$/, ""), METADATA.site_url).href;
             expect(llms, `${page} is built but ${url} is linked from nowhere in llms.txt`)
                 .toContain(`](${url})`);
@@ -710,7 +711,7 @@ describe("dist/", () => {
             "the 404 page is in the sitemap, which asks crawlers to index the page that says a page does not exist",
         ).toEqual([]);
 
-        for (const page of builtPages().filter((p) => p !== NOT_FOUND_PAGE)) {
+        for (const page of ownPages().filter((p) => p !== NOT_FOUND_PAGE)) {
             // dist/index.html -> "/", dist/patches/cycling/index.html -> "/patches/cycling/"
             const path = page.replace(/^dist/, "").replace(/index\.html$/, "");
             const expected = new URL(path, METADATA.site_url).href;
@@ -774,7 +775,7 @@ describe("dist/", () => {
      */
     it("reaches every built page from the site root by following links", () => {
         const pathOf = (page: string) => page.replace(/^dist/, "").replace(/index\.html$/, "");
-        const byPath = new Map(builtPages().filter((p) => p !== NOT_FOUND_PAGE).map((page) => [pathOf(page), page]));
+        const byPath = new Map(ownPages().filter((p) => p !== NOT_FOUND_PAGE).map((page) => [pathOf(page), page]));
         expect(byPath.has("/"), "the site root must be built").toBe(true);
 
         // THE EXEMPTION EARNS ITSELF HERE. The 404 page is unreachable by design, but a
@@ -960,7 +961,7 @@ describe("dist/", () => {
             headings.set(href, label);
         }
 
-        const all = builtPages().map((page) => ({
+        const all = ownPages().map((page) => ({
             page,
             h1: parseHTML(read(page)).document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
         })).filter((p) => p.h1);
@@ -968,16 +969,25 @@ describe("dist/", () => {
             .toBe(all.length);
     });
 
+    /** THE ONE PAGE SERVED TWICE IS THE SAME PAGE TWICE: this year's training, by name and by year. */
+    it("serves this year's training at two addresses, and no other page at more than one", () => {
+        const twice = builtPages().filter((p) => !ownPages().includes(p));
+        expect(twice.map((p) => p.replace(/\d{4}/, "YEAR"))).toEqual(["dist/training/YEAR/index.html"]);
+        const main = (page: string) => parseHTML(read(page)).document.querySelector("main")!.outerHTML;
+        expect(main(twice[0])).toBe(main("dist/training/index.html"));
+        expect(read("dist/sitemap-0.xml")).not.toContain(twice[0].slice(4, -"index.html".length));
+    });
+
     /**
-     * EACH CARD IN THE NEXT EVENT DECK LANDS ON ITS OWN BIB. A card's href is
-     * `/patches/#<anchor>`, and a fragment that names no id drops the reader at the top
-     * of the wall with no error anywhere, so the target is read off the built wall rather
+     * EACH CARD IN THE NEXT EVENT DECK LANDS ON ITS OWN RACE. A card's href is
+     * `/training/<year>/#<anchor>`, and a fragment that names no id drops the reader at the top
+     * of the page with no error anywhere, so the target is read off the built page rather
      * than trusted. The ids are also held unique on every page, because a repeated id
      * sends the fragment to whichever one comes first.
      */
-    it("lands each next event card on an id the wall really carries, and no page repeats an id", () => {
+    it("lands each next event card on its race, and no page repeats an id", () => {
         const home = parseHTML(read("dist/index.html")).document;
-        const cards = [...home.querySelectorAll(".next-event .track a.ev")];
+        const cards = [...home.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         for (const card of cards) {
             const href = card.getAttribute("href") ?? "";
@@ -987,7 +997,7 @@ describe("dist/", () => {
             expect(existsSync(page), `${href} points at ${page}, which was not built`).toBe(true);
             const target = parseHTML(read(page)).document.getElementById(decodeURIComponent(match![2]));
             expect(target, `${href}: no element on ${page} has that id`).not.toBeNull();
-            expect(target!.classList.contains("bib-cell"), `${href} lands on something other than a bib`).toBe(true);
+            expect(target!.closest("[data-event]"), `${href} lands on something other than a race's box`).not.toBeNull();
         }
 
         for (const page of builtPages()) {
@@ -1004,7 +1014,7 @@ describe("dist/", () => {
      * THIS ASSERTION USED TO SAY `css.length === 1` and the docstring called that "a
      * claim about how much a visitor downloads". It was really a claim about a BYTE
      * COUNT: Astro's `inlineStylesheets: "auto"` inlines a component's scoped CSS up to
-     * ~4kB and emits a chunk past it, so "one chunk" held only while `Patch.astro`'s
+     * ~4kB and emits a chunk past it, so "one chunk" held only while the old wall's bib's
      * block stayed under the threshold. Adding one 15px line to the bib crossed it, and
      * the count went to two with nothing wrong.
      *
@@ -1280,94 +1290,45 @@ describe("dist/", () => {
     });
 
     /**
-     * The live dot is a non-text status graphic, so SC 1.4.11 asks
-     * 3:1 of it against the card it sits on. It went unmeasured for as long as
-     * it existed because it borrowed --shadow, a token whose own job (a
-     * decorative offset plate) carries no such requirement — at #EC7981 it sat
-     * at 2.53:1 and nobody was looking. Splitting --status-live off is what
-     * makes this assertable; pinning `.via` is what stops a future re-coupling
-     * from quietly reintroducing the same blind spot.
-     *
-     * ON EVERY PAGE THAT DRAWS ONE, NOT THE HOME PAGE ALONE. The indicator was the Now
-     * card's for years and this read `dist/index.html` by name; it is worn by the spine's
-     * current week and by `/design`'s specimen now, and each of those sits on a surface
-     * this gate has to resolve for itself — the same card token today, which is exactly the
-     * kind of fact a gate should measure rather than assume. The set is discovered from the
-     * built pages so a fourth wearer is gated the day it lands. The home page is asserted
-     * to be in it, because a build that dropped the card's dot would otherwise shrink the
-     * population silently.
+     * THE LIVE DOT, WHEREVER IT IS WORN. It is a status graphic, so it owes 3:1 to the page and to a
+     * card, and it owns its colour, so re-toning a control cannot re-tone it. `/design` draws it on every
+     * date; the training page does while the year runs, and only one dot on a page may move.
      */
-    it("holds the live status dot at 3:1 against the surface it sits on, wherever it is worn", () => {
-        const css = sheet();
-        const wearers = builtPages().filter((page) =>
-            parseHTML(read(page)).document.querySelector('[class*="status-live"]') !== null);
+    it("holds the live status dot at 3:1 against every surface, wherever it is worn", () => {
+        const wearers = builtPages().filter((page) => parseHTML(read(page)).document.querySelector(".pulse-dot") !== null);
         expect(wearers, "/design must render the published live indicator").toContain("dist/design/index.html");
-        expect(wearers.length, "the spine and /design wear the indicator too — a shrinking set is a lost surface")
-            .toBeGreaterThan(1);
-
         for (const page of wearers) {
-            const doc = parseHTML(read(page)).document;
-            const dots = [...doc.querySelectorAll('[class*="status-live"]')];
-            expect(dots.length, `${page} draws more than one live dot — now is one moment`).toBe(1);
-            const dot = dots[0]!;
-
-            let card = dot.parentElement;
-            while (card && !painted(css, card.getAttribute("class"), "background-color", themeTokens(css, "light"))) {
-                card = card.parentElement;
-            }
-            expect(card, `${page}: the dot must sit on an element that paints a surface`).toBeTruthy();
-
+            const css = pageCss(page);
+            const moving = [...parseHTML(read(page)).document.querySelectorAll(".pulse")].filter((p) => p.querySelector(".pulse-halo"));
+            expect(moving.length, `${page} moves more than one live dot — now is one moment`).toBe(1);
+            const paints = parseRules(css).filter((r) => r.at === "" && r.selectors.some((s) => /^\.pulse-dot(\[[^\]]*\])?$/.test(s)))
+                .map((r) => ruleDecl(r.body, "background-color")).filter(Boolean);
+            expect(paints, `${page}: the indicator must own its colour`).toEqual(["var(--status-live)"]);
             for (const theme of ["light", "dark"]) {
-                const t = themeTokens(css, theme);
-                const ink = painted(css, dot.getAttribute("class"), "background-color", t)!;
-                const surface = painted(css, card!.getAttribute("class"), "background-color", t)!;
-                expect(ink?.via, `${page} ${theme}: the dot paints ${ink?.via} — the indicator must own its colour`)
-                    .toBe("--status-live");
-                const ratio = contrast(ink.hex, surface.hex);
-                expect(
-                    ratio,
-                    `${page} ${theme}: live dot ${ink.hex} on ${surface.hex} is ${ratio.toFixed(2)}:1 — a status indicator needs 3:1`,
-                ).toBeGreaterThanOrEqual(3);
+                const tokens = themeTokens(css, theme);
+                for (const surface of ["--background", "--card-background"]) {
+                    const ratio = contrast(expandHex(tokens["--status-live"]), expandHex(tokens[surface]));
+                    expect(ratio, `${page} ${theme}: the live dot on ${surface} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+                }
             }
         }
     });
 
     /**
-     * THE HALO MOVES ONLY FOR A READER WHO HAS NOT ASKED FOR LESS MOTION. It is the one thing
-     * on the site that keeps animating after the page has arrived, and for as long as it was
-     * one card's detail it ran under `prefers-reduced-motion: reduce` unchecked — the layout's
-     * arm names `main > *` and `.bib-cell`, and a span inside a card is neither. The repair is
-     * not a wider arm: the animation utility carries the preset's reduced-motion variant, so
-     * the ping is EMITTED inside `prefers-reduced-motion: no-preference` and there is no
-     * unconditional rule for a third wearer to be missed by.
-     *
-     * ASSERTED ON THE SHIPPED SHEET, BOTH WAYS. Every rule that animates the halo's class must
-     * sit under that media query, and there must be at least one — a halo with no animation at
-     * all would pass a one-directional check and be a dot with a second, static dot behind it.
-     * The halo is found from the markup by the token it paints, on every page that wears one,
-     * so the class this gate reads is whatever the component actually ships.
+     * THE HALO MOVES ONLY FOR A READER WHO HAS NOT ASKED FOR LESS MOTION, and it stops by itself after
+     * three pulses, which is the owner's choice. Read off the shipped sheet, both ways: every rule that
+     * animates it sits under the media query, and there is one, or the halo would be a second, still dot.
      */
     it("emits the live indicator's pulse only under prefers-reduced-motion: no-preference", () => {
-        const wearers = builtPages().filter((page) =>
-            parseHTML(read(page)).document.querySelector('[class*="status-halo"]') !== null);
-        expect(wearers.length, "no page draws the halo, so there is nothing to gate").toBeGreaterThan(1);
-        // A class token as the shipped sheet spells it: every character outside the identifier
-        // set is backslash-escaped, which is how `a:b` becomes the selector `.a\:b`.
-        const asSelector = (token: string) => `.${token.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)}`;
-
+        const wearers = builtPages().filter((page) => parseHTML(read(page)).document.querySelector(".pulse-halo") !== null);
+        expect(wearers, "/design must render the published halo, on any date").toContain("dist/design/index.html");
         for (const page of wearers) {
-            const rules = parseRules(pageCss(page));
-            const halo = parseHTML(read(page)).document.querySelector('[class*="status-halo"]')!;
-            const selectors = (halo.getAttribute("class") ?? "").split(/\s+/).filter(Boolean).map(asSelector);
-            // `ruleDecl` is the helper's; this describe shadows `decl` with a class-list resolver.
-            const animating = rules.filter((r) => ruleDecl(r.body, "animation") !== undefined
-                && r.selectors.some((s) => selectors.includes(s)));
-            expect(animating.length, `${page}: no rule animates the halo — it would be a static second dot`)
-                .toBeGreaterThan(0);
+            const animating = parseRules(pageCss(page)).filter((r) => ruleDecl(r.body, "animation") !== undefined
+                && r.selectors.some((s) => /\.pulse-halo(\[[^\]]*\])?$/.test(s)));
+            expect(animating.length, `${page}: no rule animates the halo`).toBeGreaterThan(0);
             for (const rule of animating) {
-                expect(rule.at ?? "", `${page}: "${rule.selectors.join(", ")}" animates the halo unconditionally, so a `
-                    + "reader who asked for less motion gets the pulse anyway")
-                    .toMatch(/prefers-reduced-motion:\s*no-preference/);
+                expect(rule.at ?? "", `${page}: the halo moves for a reader who asked for less motion`).toMatch(/prefers-reduced-motion:\s*no-preference/);
+                expect(ruleDecl(rule.body, "animation"), "three pulses, then still").toMatch(/(^|\s)3(\s|$)/);
             }
         }
     });
@@ -1505,7 +1466,7 @@ describe("forced colours never paint a system colour on top of itself", () => {
      * floor counting ALL of them is satisfied everywhere by three rules no page owns, and the
      * patch wall's own rules go back to being reachable by nothing. Measured: with the shared
      * block in place, every forced-colours rule the wall owns (`.bib`'s border-width pair —
-     * which `Patch.astro` argues is the ONLY channel separating an earned bib from an outline in
+     * which the old wall's bib argued is the ONLY channel separating an earned bib from an outline in
      * this mode — `.bib-stub-link`'s LinkText, `.bib-stub`'s perforation, the focus ring, and the
      * sport chip's Highlight pin) can be deleted and the suite stays green at 475. Against the
      * revision before the consolidation the same deletion is RED on all three wall pages.
@@ -1649,10 +1610,28 @@ describe("every link on every page says that it is one", () => {
                 && decl(r.body, "border") !== undefined,
         );
 
+        // THE TRAINING PAGE'S FOUR KINDS OF LINK, each signified as the signed page draws it: a year
+        // is a hairline box in a row of them, the next event a box with an arrow, This week a ruled
+        // name with an arrow, and a record's own links are ruled. The box and the rule are read off
+        // the sheet, unconditional, as the chip's border is.
+        const shipped = (name: string, props: readonly string[], value: RegExp) => parseRules(pageCss(page)).some(
+            (r) => r.selectors.some((sel) => new RegExp(`\\.${name}(\\[data-astro[^\\]]*\\])?$`).test(sel) && !isStateful(sel))
+                && props.some((p) => value.test(decl(r.body, p) ?? "")));
+        const boxed = (name: string) => shipped(name, ["border"], /solid/);
+        const ruled = (name: string) => shipped(name, ["text-decoration", "text-decoration-line"], /underline/);
+
         const unsignified = links.filter((a) => {
             if (a.classList.contains("control-cta")) return false;
-            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".next-event .track")
+            if (a.classList.contains("year-item") && a.closest("nav") && boxed("year-item")) return false;
+            if (a.classList.contains("up-next") && a.querySelector(".go") && boxed("up-next")) return false;
+            if (a.classList.contains("this-week") && a.querySelector(".go") && ruled("this-week-name")) return false;
+            if (a.classList.contains("record-link") && ruled("record-link")) return false;
+            if (cardIsDrawn && a.classList.contains("ev") && a.closest(".deck .track")
                 && a.querySelector(".go")) return false;
+            // A FINISH CARD IS THE PATCH ITSELF, a black plate with the event's own edge, and it
+            // carries the same arrow; the deck's last card is an underlined line in a hairline box.
+            if (a.closest(".deck .track") && a.classList.contains("finish") && a.querySelector(".go")) return false;
+            if (a.closest(".deck .track") && a.classList.contains("all") && /→$/.test((a.textContent ?? "").trim())) return false;
             if (a.classList.contains("text-link")) return false;
             if (chipIsDrawn && a.classList.contains("chip")) return false;
             // An icon-only control: no visible words at all, and its name comes from an sr-only
@@ -2102,7 +2081,7 @@ describe("the stylesheet ships no rule nobody wears", () => {
      *
      * WHY NOT WEAKEN THE GATE: it exists to catch a rule emitted by an ordinary English
      * word, and it still does. What is excused here is narrow and named, and the class
-     * is not left uncovered — `tests/patch-wall.test.ts` renders `Patch` directly in
+     * is not left uncovered — `tests/training-page.test.ts` holds a race's box in
      * every state, so an actually-dead state class fails there, on a page and not on a
      * date.
      */
@@ -2307,11 +2286,23 @@ describe("dist/index.html is prerendered", () => {
         expect(light.after, "a click must move the theme and the reported state together").toEqual({theme: "dark", pressed: "true"});
     });
 
-    it("emits the social-preview tags unfurls depend on", () => {
+    it("emits the social-preview tags unfurls depend on", async () => {
         const meta = (sel: string) => doc().querySelector(sel)?.getAttribute("content");
         expect(meta('meta[property="og:title"]')).toBe(METADATA.title);
         expect(meta('meta[property="og:description"]')).toBe(METADATA.description);
-        expect(meta('meta[property="og:image"]')).toBe(METADATA.image_url);
+        const image = meta('meta[property="og:image"]')!;
+        const file = readFileSync(`dist${new URL(image).pathname}`);
+        expect(file.equals(readFileSync("public/preview.jpg")), "the card must serve the signed picture").toBe(true);
+        expect(image, "a new picture needs a new address, or apps go on showing the old one")
+            .toContain(createHash("sha256").update(file).digest("hex").slice(0, 16));
+        const {width, height} = await sharp(file).metadata();
+        expect([meta('meta[property="og:image:width"]'), meta('meta[property="og:image:height"]')])
+            .toEqual([String(width), String(height)]);
+        expect(meta('meta[property="og:image:alt"]')).toBe(`${FULL_NAME}. ${WELCOME.description.join(" ")}`);
+        expect(meta('meta[name="twitter:image:alt"]')).toBe(meta('meta[property="og:image:alt"]'));
+        const person = JSON.parse(doc().querySelector('script[type="application/ld+json"]')!.textContent!);
+        expect(person.image, "a person's image is the face, not the share card").not.toBe(image);
+        expect(existsSync(`dist${new URL(person.image).pathname}`), person.image).toBe(true);
         expect(meta('meta[name="twitter:image"]')).toBe(meta('meta[property="og:image"]'));
         expect(meta('meta[name="twitter:card"]')).toBe("summary_large_image");
         // og:url NAMES THE PAGE, and must agree with the canonical. It was origin-only
@@ -3066,23 +3057,23 @@ describe("hashed assets are cached forever, and are hashed", () => {
          * as one undifferentiated set difference.
          */
         const ALLOWED_FILES = [
-            // `design.md` and `patches.md` are routes, not public assets: each serves the
+            // `design.md` and `training.md` are routes, not public assets: each serves the
             // markdown twin of a page at the URL the convention asks for, which is the page's
             // own plus the extension. They land here rather than under a directory for the same
             // reason `llms.txt` does — a file at the root is what the URL says, and no such name
             // is one Cloudflare Pages reads as configuration.
             //
-            // THE PER-SPORT TWINS ARE NOT HERE, and that asymmetry is the routing rather than an
-            // omission: `/patches/cycling.md` and `/training/running.md` sit inside the `patches`
-            // and `training` directories below. `/patches.md` and `/training.md` cannot, because a
-            // rest parameter matches zero segments only where it is a whole path segment — which
-            // is why each of those two route families needs two endpoint files where `/design`
-            // needed one.
+            // THE TWIN OF EACH YEAR IS NOT HERE, and that asymmetry is the routing rather than an
+            // omission: `/training/2025.md` sits inside the `training` directory below.
+            // `/training.md` cannot, because a rest parameter matches zero segments only where it is
+            // a whole path segment, so that family needs two endpoint files where `/design` needed one.
             // `design_tokens.json` IS THE NAME THE DESIGN.md FORMAT'S OWN EXAMPLES USE beside a
             // DESIGN.md, which is what makes it findable by a tool that globs for it — the same
             // reason `llms.txt` and `robots.txt` sit here under names nobody chose either.
-            "_headers", "404.html", "design.md", "design_tokens.json", "favicon.ico", "index.html",
-            "llms.txt", "patches.md", "preview.jpg", "resume.pdf", "robots.txt", "sitemap-0.xml",
+            // `_redirects` IS CONFIGURATION, AND DELIBERATE: it sends an address the site used to have to
+            // the page that holds the same thing now. The test after this one holds what is in it.
+            "_headers", "_redirects", "404.html", "design.md", "design_tokens.json", "favicon.ico", "index.html",
+            "llms.txt", "preview.jpg", "resume.pdf", "robots.txt", "sitemap-0.xml",
             "sitemap-index.xml", "training.md",
         ];
         /*
@@ -3090,7 +3081,7 @@ describe("hashed assets are cached forever, and are hashed", () => {
          * so that a consumer can be told one place to look. All three are prerendered SVG, and
          * one of them — `mark.svg` — is what every page's `<link rel="icon">` points at.
          */
-        const ALLOWED_DIRECTORIES = [".well-known", "_astro", "brand", "design", "patches", "training"];
+        const ALLOWED_DIRECTORIES = [".well-known", "_astro", "brand", "design", "training"];
 
         const entries = readdirSync("dist", {withFileTypes: true});
         expect(entries.length, "dist/ is empty — this assertion is vacuous").toBeGreaterThan(0);
@@ -3108,6 +3099,44 @@ describe("hashed assets are cached forever, and are hashed", () => {
         expect(directories, "the set of directories at the root of dist/ is not what it was — a route "
             + "was added or removed. Add it to ALLOWED_DIRECTORIES if that was the intent")
             .toEqual([...ALLOWED_DIRECTORIES].sort());
+    });
+
+    /**
+     * A REDIRECT WINS OVER A FILE AT THE SAME ADDRESS, so one that names a live page would take that
+     * page off the site, and one that lands on a missing page is a dead link with an extra step.
+     */
+    it("redirects only addresses that are gone, each to a page that is there", () => {
+        const built = (path: string) => existsSync(`dist${path}`) && !path.endsWith("/") || existsSync(`dist${path.replace(/\/?$/, "/")}index.html`);
+        const rules = read("dist/_redirects").split("\n").filter((l) => l.trim() !== "" && !l.startsWith("#")).map((l) => l.trim().split(/\s+/));
+        expect(rules.length, "no redirects — this would check nothing").toBeGreaterThan(0);
+        for (const [from, to, status] of rules) {
+            expect(status, `${from}: a page that moved for good`).toBe("301");
+            expect(from, "one address at a time, never a pattern").not.toMatch(/[*:]/);
+            expect(built(from), `${from} is a page, and the redirect would hide it`).toBe(false);
+            expect(built(to), `${from} leads to ${to}, which is not there`).toBe(true);
+        }
+    });
+
+    /**
+     * EVERY ADDRESS THE WALL OF BIBS HAD STILL ANSWERS, AND EVERY RACE ON IT IS STILL THERE. A link to one
+     * race was `/patches/#<date and name>`. The host keeps the part after `#`, and the script in
+     * `TrainingYear.astro` takes it from `/training/` to the race's year; `scripts/gate/browser.mjs`
+     * follows one in a browser.
+     */
+    it("keeps every old address of the wall, and each race's own part of it", () => {
+        const rules = read("dist/_redirects").split("\n").filter((l) => l.startsWith("/")).map((l) => l.trim().split(/\s+/));
+        const to = new Map(rules.map(([from, target]) => [from, target]));
+        for (const sport of ["", "/cycling", "/running"]) {
+            expect(to.get(`/patches${sport}`), `/patches${sport}`).toBe("/training/");
+            expect(to.get(`/patches${sport}/`), `/patches${sport}/`).toBe("/training/");
+            expect(to.get(`/patches${sport}.md`), `/patches${sport}.md`).toBe("/training.md");
+        }
+        const {document} = parseHTML(read("dist/training/index.html"));
+        for (const race of EVENTS) {
+            const id = raceAnchor(race), year = id.slice(0, 4);
+            expect(parseHTML(read(`dist/training/${year}/index.html`)).document.getElementById(id), id).toBeTruthy();
+            expect(document.querySelector(`.year-item[href="/training/${year}/"]`) ?? document.getElementById(id), `/training/ knows no way to ${id}`).toBeTruthy();
+        }
     });
 });
 
@@ -3368,7 +3397,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
      */
     it("glues the arrow to the last character only, and the name still reads whole", () => {
         const doc = parseHTML(read("dist/index.html")).document;
-        const cards = [...doc.querySelectorAll(".next-event .track a.ev")];
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track a.ev')];
         const booked = bookedEvents();
         expect(cards.length, "the deck draws one card per booked race").toBe(booked.length);
         const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
@@ -3377,7 +3406,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
             expect(glue?.querySelector(".go"), `card ${i + 1}: the arrow is not in the glue`).toBeTruthy();
             expect([...graphemes.segment(glue!.textContent ?? "")].length, `card ${i + 1}: the glue holds "${glue!.textContent}", `
                 + "and a nowrap run can never break").toBe(1);
-            const name = card.querySelector(".next-event-name")?.textContent?.replace(/\s+/g, " ").trim();
+            const name = card.querySelector(".ev-name")?.textContent?.replace(/\s+/g, " ").trim();
             expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
         });
     });
@@ -3399,7 +3428,7 @@ describe("the deck's tab stop follows the card on show", () => {
      */
     it("leaves every card in the tab order without the script", () => {
         const {document} = parseHTML(read("dist/index.html"));
-        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
         expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
         expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
             .toBe(0);
@@ -3407,15 +3436,15 @@ describe("the deck's tab stop follows the card on show", () => {
 
     it("makes the card on show the one tab stop, from the moment a button is pressed", () => {
         const src = [...read("dist/index.html").matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
-            .map((m) => m[1]).find((s) => s.includes(".next-event"));
+            .map((m) => m[1]).find((s) => s.includes("aria-controls"));
         if (src === undefined) throw new Error("the deck's script is not inlined in dist/index.html");
-        const {document, window} = parseHTML(`<!doctype html><html><body><section class="next-event"><div class="nx-h">`
+        const {document, window} = parseHTML(`<!doctype html><html><body><section class="deck" data-deck="next-event"><div>`
             + `<button type="button" class="chip-icon dk" data-dir="-1" aria-controls="ntrack"></button>`
             + `<button type="button" class="chip-icon dk" data-dir="1" aria-controls="ntrack"></button></div>`
             + `<div class="track" id="ntrack" tabindex="0"><a class="ev" href="#a">A</a><a class="ev" href="#b">B</a>`
             + `<a class="ev" href="#c">C</a></div></section></body></html>`);
-        const cards = [...document.querySelectorAll<HTMLElement>(".next-event .track a.ev")];
-        const track = document.querySelector<HTMLElement>(".next-event .track")!;
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
+        const track = document.querySelector<HTMLElement>('[data-deck="next-event"] .track')!;
         const [CARD, GAP] = [300, 8];
         let scrollLeft = 0;
         Object.defineProperty(track, "scrollLeft", {get: () => scrollLeft, set: (v: number) => void (scrollLeft = v)});
@@ -3452,7 +3481,7 @@ describe("the deck's tab stop follows the card on show", () => {
         let active: Element | null = document.body;
         const scrolledBy: Element[] = [];
         Object.defineProperty(document, "activeElement", {get: () => active});
-        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>(".next-event .dk")]) {
+        for (const el of [track, ...cards, ...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .dk')]) {
             el.focus = ((o?: {preventScroll?: boolean}) => {
                 active = el;
                 if (!o?.preventScroll) scrolledBy.push(el);
@@ -3474,8 +3503,8 @@ describe("the deck's tab stop follows the card on show", () => {
         const stops = () => cards.map((c) => c.getAttribute("tabindex"));
         const only = (k: number) => cards.map((_, i) => (i === k ? "0" : "-1"));
         expect(stops(), "on load, the first card is the deck's one tab stop").toEqual(only(0));
-        const next = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="1"]')!;
-        const back = document.querySelector<HTMLButtonElement>('.next-event .dk[data-dir="-1"]')!;
+        const next = document.querySelector<HTMLButtonElement>('[data-deck="next-event"] .dk[data-dir="1"]')!;
+        const back = document.querySelector<HTMLButtonElement>('[data-deck="next-event"] .dk[data-dir="-1"]')!;
         const press = (b: HTMLButtonElement) => b.dispatchEvent(new DomEvent("click") as unknown as Event);
         // Codex on #406 at 7af7eee: Tab straight after Next, before the smooth scroll ends
         press(next);
@@ -3531,5 +3560,89 @@ describe("the deck's tab stop follows the card on show", () => {
         next.dispatchEvent(new DomEvent("click") as unknown as Event);
         expect(focused(), "focus on Next moved off the button").toBe("next");
         expect(stops(), "after Next, the card on show is the tab stop").toEqual(only(1));
+
+        /*
+         * A PRESS JUST AFTER A SWIPE COUNTS FROM THE CARD IN VIEW (#417, Codex on #406 at 8e41829).
+         * The stop moves only when a scroll settles, so a press before then counted from the card
+         * the swipe had left: Next could land on the card already in view. `drift` is a swipe still
+         * unsettled, begun by the reader's own input, which is what ends a press's claim.
+         */
+        const drift = (to: number, input: string) => {
+            track.dispatchEvent(Object.assign(new DomEvent(input), {deltaX: 40, deltaY: 0}) as unknown as Event);
+            pending = undefined;
+            scrollLeft = to * (CARD + GAP);
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+        };
+        const at = (k: number) => k * (CARD + GAP);
+        settle();
+        for (const input of ["pointerdown", "wheel", "keydown"]) {
+            swipe(0);
+            drift(1, input);
+            press(next);
+            expect(pending, `Next just after a swipe (${input}) to card 2 did not go to card 3`).toBe(at(2));
+            expect(stops(), "the tab stop is not the card Next is going to").toEqual(only(2));
+            settle();
+            drift(1, input);
+            press(back);
+            expect(pending, `Back just after a swipe (${input}) to card 2 did not go to card 1`).toBe(at(0));
+            settle();
+            // a press, then a swipe before that press has settled: the swipe wins
+            press(next);
+            drift(2, input);
+            press(back);
+            expect(pending, `Back after a swipe (${input}) that overtook Next did not count from card 3`).toBe(at(1));
+            settle();
+        }
+        // scrolling the PAGE with the pointer over the deck is not a swipe of the deck
+        swipe(0);
+        press(next);
+        track.dispatchEvent(Object.assign(new DomEvent("wheel"), {deltaX: 0}) as unknown as Event);
+        press(next);
+        expect(pending, "a vertical wheel between two quick presses lost one of them").toBe(at(2));
+        settle();
+        // a trackpad's scroll down the page drifts a few pixels sideways, and is still not a swipe
+        swipe(0);
+        press(next);
+        track.dispatchEvent(Object.assign(new DomEvent("wheel"), {deltaX: 3, deltaY: 60}) as unknown as Event);
+        press(next);
+        expect(pending, "a scroll down the page with a little sideways drift cancelled a press").toBe(at(2));
+        settle();
+
+        /*
+         * A SCROLL THE DECK DID NOT ASK FOR STAYS WHERE IT WAS PUT (cloud review of #435). With no
+         * swipe before the press there is no snap to fight, so a deck that ends elsewhere was moved
+         * by something else, such as `scrollIntoView` or find-in-page. A tap is not a swipe either.
+         */
+        for (const tap of [false, true]) {
+            swipe(0);
+            if (tap) track.dispatchEvent(new DomEvent("pointerdown") as unknown as Event);
+            press(next);
+            pending = undefined;
+            swipe(2);
+            expect(pending, `the deck undid a scroll it did not start${tap ? ", after a tap" : ""}`).toBeUndefined();
+            expect(stops(), "the tab stop is not the card that scroll brought into view").toEqual(only(2));
+        }
+
+        /*
+         * THE SWIPE'S OWN SNAP CAN WIN OVER THE PRESS. Chromium, after a real touch swipe, sometimes
+         * ran the snap to card 2 over the scroll Next had just asked for, and the deck stopped there.
+         * So a scroll that ends short of the card is asked for again, twice at most.
+         */
+        swipe(0);
+        drift(1, "pointerdown");
+        press(next);
+        const overrun = () => {
+            pending = undefined;
+            track.dispatchEvent(new DomEvent("scroll") as unknown as Event);
+            track.dispatchEvent(new DomEvent("scrollend") as unknown as Event);
+        };
+        for (let ask = 0; ask < 2; ask++) {
+            overrun();
+            expect(pending, "the swipe's snap ran over Next and the deck stopped short of card 3").toBe(at(2));
+            expect(stops(), "the tab stop left the card Next is going to").toEqual(only(2));
+        }
+        overrun();
+        expect(pending, "the deck asks for the same scroll again and again").toBeUndefined();
+        expect(stops(), "once the deck gives up, the stop is not the card in view").toEqual(only(1));
     });
 });

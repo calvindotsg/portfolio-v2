@@ -1,0 +1,578 @@
+---
+/**
+ * ONE YEAR OF TRAINING: the page behind `/training/` and every `/training/<year>/`. The model is
+ * `src/lib/training-year.ts`; this file lays it out.
+ *
+ * EVERYTHING WORKS WITHOUT A SCRIPT: a month and "Past years" are `details`, and the sport a phone
+ * shows is a radio. The two scripts here only start the pulse and open the sport of an event named in
+ * the address, since on a phone the other sports' events are out of sight.
+ *
+ * ON A PHONE ONE SPORT AT A TIME IS DRAWN, its bars and its events; on a wide screen, ride and run
+ * together with every event.
+ */
+import EventPatch from "./EventPatch.astro";
+import EventTitle from "./EventTitle.astro";
+import Pulse from "./Pulse.astro";
+import TrainingCells from "./TrainingCells.astro";
+import TrainingTotals from "./TrainingTotals.astro";
+import {NEXT_EVENT} from "../content/home";
+import {TRAINING} from "../content/training";
+import {countdown, nextEvents, raceHref} from "../lib/finishes";
+import {iconClass} from "../lib/icons";
+import {eventDates, trainingYear} from "../lib/training-year";
+
+type Props = {year: number};
+const model = trainingYear(Astro.props.year);
+const {year, current, nav, totals, thisWeek, opens, lanes, key, striped, months} = model;
+const next = current ? nextEvents()[0] : undefined;
+// an event of this same year is further down this page
+const nextHref = next && raceHref(next.event).replace(`/training/${year}/`, "");
+// the arrow is glued to the last word, so it never stands on a line of its own
+const weekWords = thisWeek?.words.split(" ") ?? [];
+---
+<main class="training">
+    <div class="year-head">
+        <h1>{TRAINING.heading}{!current && <span class="sr-only">{TRAINING.heading_year.replace("{year}", String(year))}</span>}</h1>
+        <nav class="year-nav" aria-label={TRAINING.year_nav}>
+            {nav.map((y) => <a class="year-item" href={y.href} aria-current={y.here ? "page" : undefined}>{y.year}{y.note && <small>{y.note}</small>}</a>)}
+        </nav>
+    </div>
+
+    <TrainingTotals year={year} totals={totals}/>
+
+    {thisWeek && <a class="this-week" href={thisWeek.href}>
+        <span class="this-week-name">{TRAINING.week_link}</span><Pulse/><span class="num">{thisWeek.week}</span>
+        <span class="quiet">{weekWords.slice(0, -1).join(" ")} <span class="glue">{weekWords.at(-1)}<span
+                class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span></span>
+    </a>}
+    {next && <a class="up-next" href={nextHref}>
+        <p class="up-next-when">{TRAINING.next_event.replace("{when}", countdown(next))}</p>
+        <EventTitle name={next.name} sport={next.event.sport}/>
+        <p class="up-next-meta">{eventDates({name: next.name, legs: [next.event]})} · {next.km.toFixed(2)} {TRAINING.unit}</p>
+    </a>}
+
+    <fieldset class="sports">
+        <legend class="sr-only">{TRAINING.sport_switch}</legend>
+        {lanes.map(({lane, name}) => <>
+            <input type="radio" name="sport" id={`sport-${lane}`} value={lane} checked={lane === opens}>
+            <label for={`sport-${lane}`}>{name}</label>
+        </>)}
+    </fieldset>
+
+    <section class="months" aria-label={TRAINING.months_label.replace("{year}", String(year))}>
+        {key && <p class="scale"><span>{key}</span>{striped && <span><span class="swatch" aria-hidden="true"></span>{TRAINING.striped}</span>}</p>}
+        <div class="columns"><span></span>{lanes.map(({lane, name, full}) => (
+                <span class="column" data-lane={lane}>{name} {TRAINING.unit}{full && <> <span class="full num">{full}</span></>}</span>
+        ))}</div>
+        {months.map((m) => <>
+            <details class="month" id={m.id} open={m.open}>
+                <summary class="row"><h2>{m.name}</h2><TrainingCells cells={m.cells} ahead={m.ahead}/></summary>
+                <div class="weeks">
+                    {m.weeks.map((w) => (
+                            <div class:list={["row", "week", {coming: w.ahead}]} id={w.id} aria-current={w.current ? "date" : undefined}>
+                                <span class="week-name">
+                                    <span class="num">{w.label}{w.dates && <><span class="join"> · </span><span class="dates">{w.dates}{w.current && <Pulse still/>}</span></>}{
+                                        w.current && !w.dates && <Pulse still/>}</span>
+                                    {w.tags.map((t) => <span class="tag" data-lane={t.lane}>{t.text}</span>)}
+                                </span>
+                                <TrainingCells cells={w.cells} ahead={w.ahead}/>
+                            </div>
+                    ))}
+                </div>
+            </details>
+            {m.events.map((box) => <EventPatch box={box}/>)}
+        </>)}
+    </section>
+</main>
+
+<style>
+    .training {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        width: 100%;
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+        color: var(--text);
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .quiet {
+        color: var(--muted);
+    }
+
+    .year-head {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .year-nav {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
+        gap: 0.3rem;
+        max-width: 30rem;
+    }
+
+    .year-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding: 0.2rem 0.1rem;
+        border: 1px solid var(--card-border);
+        border-radius: 2px;
+        font-size: 0.95rem;
+        line-height: 1.15;
+        color: var(--text);
+        text-decoration: none;
+    }
+
+    .year-item small {
+        font-size: 0.7rem;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        color: var(--muted);
+    }
+
+    .year-item[aria-current] {
+        border-color: var(--text);
+        background-color: var(--text);
+        color: var(--background);
+    }
+
+    .year-item[aria-current] small {
+        color: inherit;
+    }
+
+    @media (hover: hover) {
+        .year-item:hover {
+            border-color: var(--text);
+        }
+    }
+
+    .year-item:active, .year-item[data-leaving] {
+        border-color: var(--text);
+        transition: none;
+    }
+
+    .year-item:focus-visible, .this-week:focus-visible, .up-next:focus-visible, .month > summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .this-week {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.1rem 0.6rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 0;
+        color: var(--text);
+        text-decoration: none;
+    }
+
+    .this-week-name {
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+    }
+
+    .glue {
+        white-space: nowrap;
+    }
+
+    .go, .up-next :global(.go) {
+        width: 1.1em;
+        height: 1.1em;
+    }
+
+    .go {
+        margin-left: 0.3em;
+        color: var(--text);
+    }
+
+    /* the space above this box's rule matches the space under "This week" */
+    .up-next {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        margin-top: -1rem;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border-radius: 2px;
+        color: var(--text);
+        text-decoration: none;
+    }
+
+    .up-next p {
+        margin: 0;
+    }
+
+    .up-next :global(.ev-title) {
+        font-size: 1rem;
+        line-height: inherit;
+    }
+
+    /* as signed: the box is a line of text wide, so its name fills the line before it wraps */
+    .up-next :global(.ev-name) {
+        text-wrap: wrap;
+    }
+
+    .up-next-when {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .up-next-meta {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+    }
+
+    @media (hover: hover) {
+        .this-week:hover .this-week-name, .this-week:hover .go, .up-next:hover :global(.go) {
+            color: var(--accent);
+        }
+    }
+
+    .this-week:active .this-week-name, .this-week:active .go, .up-next:active :global(.go), .up-next[data-leaving] :global(.go) {
+        color: var(--accent);
+        transition: none;
+    }
+
+    .sports {
+        display: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .months {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-top: -0.5rem;
+    }
+
+    .scale {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.1rem 1.1rem;
+        margin: 0 0 0.5rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+    }
+
+    .swatch {
+        display: inline-block;
+        width: 1.6rem;
+        height: 0.5rem;
+        margin-right: 0.4rem;
+        background: repeating-linear-gradient(135deg, var(--background) 0 2px, transparent 2px 5px) var(--text);
+    }
+
+    .columns, .row {
+        display: grid;
+        grid-template-columns: 9rem 1fr 1fr;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    /* no swim column on a wide screen: the total above has it, and a phone opens it */
+    .months [data-lane="swim"], .months :global(.cell[data-lane="swim"]) {
+        display: none;
+    }
+
+    .columns {
+        padding-left: 1.1rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .full {
+        display: inline-block;
+        margin-left: 0.7em;
+        font-size: 0.8125rem;
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .month > summary {
+        position: relative;
+        min-height: 2.75rem;
+        padding: 0.2rem 0 0.2rem 1.1rem;
+        border-bottom: 1px solid var(--card-border);
+        cursor: pointer;
+        list-style: none;
+        break-inside: avoid;
+    }
+
+    .month > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .month > summary::before {
+        content: "▸";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .month[open] > summary::before {
+        content: "▾";
+    }
+
+    .month h2 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 700;
+        line-height: inherit;
+    }
+
+    .weeks {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.4rem 0 0.6rem 1.1rem;
+    }
+
+    .week {
+        align-items: start;
+        font-size: 0.82rem;
+    }
+
+    .week :global(.cell) {
+        min-height: 1.5em;
+    }
+
+    /* an event's name is longer than this column: it runs on under the bars, in whole words */
+    .week-name {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dates {
+        white-space: nowrap;
+    }
+
+    .week[aria-current] .dates {
+        display: block;
+    }
+
+    .week[aria-current] .join {
+        display: none;
+    }
+
+    .coming .num {
+        color: var(--muted);
+    }
+
+    .tag {
+        padding-bottom: 0.2rem;
+        font-size: 0.72rem;
+        line-height: 1.35;
+        white-space: nowrap;
+        color: var(--muted);
+    }
+
+    @media (max-width: 40rem) {
+        .training {
+            gap: 1.25rem;
+            padding: 1.25rem 1rem 2.5rem;
+        }
+
+        .year-head {
+            margin-bottom: -0.25rem;
+        }
+
+        .sports {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-radius: 2px;
+            outline: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+            outline-offset: -1px;
+            background-color: var(--card-background);
+        }
+
+        .sports input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        .sports label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.75rem;
+            border-left: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        .sports input:checked + label {
+            background-color: var(--text);
+            color: var(--background);
+        }
+
+        .sports input:focus-visible + label {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .months {
+            margin-top: 0;
+        }
+
+        .scale {
+            font-size: 1rem;
+        }
+
+        .full {
+            margin-left: 0.4em;
+            font-size: 1rem;
+        }
+
+        .columns, .row {
+            grid-template-columns: 3.2rem 1fr;
+            gap: 0.6rem;
+        }
+
+        .training:has(#sport-ride:checked) .column:not([data-lane="ride"]),
+        .training:has(#sport-ride:checked) .tag:not([data-lane="ride"]),
+        .training:has(#sport-ride:checked) :global(.cell:not([data-lane="ride"])),
+        .training:has(#sport-ride:checked) :global([data-event]:not([data-event="ride"])),
+        .training:has(#sport-run:checked) .column:not([data-lane="run"]),
+        .training:has(#sport-run:checked) .tag:not([data-lane="run"]),
+        .training:has(#sport-run:checked) :global(.cell:not([data-lane="run"])),
+        .training:has(#sport-run:checked) :global([data-event]:not([data-event="run"])),
+        .training:has(#sport-swim:checked) .column:not([data-lane="swim"]),
+        .training:has(#sport-swim:checked) .tag:not([data-lane="swim"]),
+        .training:has(#sport-swim:checked) :global(.cell:not([data-lane="swim"])),
+        .training:has(#sport-swim:checked) :global([data-event]:not([data-event="swim"])) {
+            display: none;
+        }
+
+        .training:has(#sport-swim:checked) .column[data-lane="swim"] {
+            display: block;
+        }
+
+        .training:has(#sport-swim:checked) :global(.cell[data-lane="swim"]) {
+            display: grid;
+        }
+
+        .weeks {
+            gap: 0;
+        }
+
+        .week {
+            grid-template-columns: 1fr;
+            gap: 0.4rem 0.6rem;
+            padding: 0.35rem 0;
+            border-bottom: 1px solid var(--card-border);
+            font-size: 1rem;
+        }
+
+        .week :global(.cell) {
+            min-height: 0;
+        }
+
+        .week[aria-current] .dates {
+            display: inline;
+        }
+
+        .week[aria-current] .join {
+            display: inline;
+        }
+
+        .week-name {
+            min-width: 0;
+        }
+
+        .tag {
+            padding-bottom: 0;
+            white-space: normal;
+        }
+    }
+
+    /* a phone's week bars start where its month bars do */
+    @media (min-width: 17.01rem) and (max-width: 40rem) {
+        .week :global(.cell) {
+            margin-left: 3.8rem;
+        }
+    }
+
+    /* large text: a month's name stands over its bar */
+    @media (max-width: 17rem) {
+        .columns, .row {
+            grid-template-columns: 1fr;
+            gap: 0.1rem;
+        }
+
+        .month > summary::before {
+            top: 0.95rem;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .swatch {
+            forced-color-adjust: none;
+            background: repeating-linear-gradient(135deg, Canvas 0 2px, transparent 2px 5px) CanvasText;
+        }
+
+        .year-item[aria-current], .sports input:checked + label {
+            forced-color-adjust: none;
+            border-color: Highlight;
+            background-color: Highlight;
+            color: HighlightText;
+        }
+    }
+</style>
+
+<script>
+    // an address that names an event opens that event's sport, now and when the address changes
+    const open = () => {
+        const named = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        // an old link to a race comes here from the wall that is gone, and its #part begins with its year
+        const year = named ? undefined : /^#(\d{4})-\d\d-\d\d-/.exec(location.hash)?.[1];
+        const home = year && document.querySelector<HTMLAnchorElement>(`.year-item[href="/training/${year}/"]:not([aria-current])`);
+        if (home) {
+            location.replace(home.pathname + location.hash);
+            return;
+        }
+        const target = named?.closest<HTMLElement>("[data-event]");
+        const sport = target && document.querySelector<HTMLInputElement>(`#sport-${target.dataset.event}`);
+        if (!sport || sport.checked) return;
+        sport.checked = true;
+        target.scrollIntoView();
+    };
+    addEventListener("hashchange", open);
+    // a second tap on the same link changes no address, so nothing above hears it
+    document.addEventListener("click", (e) => {
+        const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href^="#"]');
+        if (link && link.hash === location.hash) open();
+    });
+    open();
+</script>
