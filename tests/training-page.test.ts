@@ -10,7 +10,7 @@ import {WEEKS} from "../src/data/weeks";
 import {accountsOf} from "../src/lib/event-view";
 import {PALETTE, valueIn} from "../src/lib/palette";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
-import {LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
+import {describeYear, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
 import type {TrainingWeek} from "../src/lib/training";
 import {contrast} from "./helpers/contrast";
 
@@ -35,6 +35,31 @@ const race = (over: Partial<RaceEvent>): RaceEvent => ({
 const cell = (cells: readonly {lane: Lane, km?: string, eventKm?: string, eventWidth?: string, width: string}[], lane: Lane) =>
     cells.find((c) => c.lane === lane)!;
 const at = {current: 2026, years: [2025, 2026, 2027]};
+
+describe("what a search result says of each year's page", () => {
+    it("names the year's two longest events, without their year or a name that holds a figure", () => {
+        const events = [
+            race({date: "2024-02-01", name: "Short One", recordings: [{id: "1", metres: 5000, elapsed_time: "1:00:00"}]}),
+            race({date: "2024-03-01", name: "Long One 2024", recordings: [{id: "2", metres: 90000, elapsed_time: "1:00:00"}]}),
+            race({date: "2024-01-01", name: "Middle One", recordings: [{id: "3", metres: 50000, elapsed_time: "1:00:00"}]}),
+            race({date: "2024-04-01", name: "Longest 100", recordings: [{id: "4", metres: 100000, elapsed_time: "1:00:00"}]}),
+        ];
+        const weeks = weeksOf({"2024-W01": [session("1", "2024-01-01", 5)]});
+        expect(describeYear(2024, false, {events, weeks})).toBe("Training for Middle One and Long One: my rides and runs, week by week, race by race.");
+        expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week.");
+    });
+
+    it("gives every page its own, with no figure in it, at a length a result shows", () => {
+        const said = ["dist/training/index.html", ...TRAINING_YEARS.map((year) => `dist/training/${year}/index.html`)]
+            .map((page) => parseHTML(readFileSync(page, "utf8")).document.querySelector('meta[name="description"]')!.getAttribute("content")!);
+        expect(new Set(said).size, said.join("\n")).toBe(said.length);
+        for (const line of said) {
+            expect(line).not.toMatch(/[\d{}]/);
+            expect(line.length, line).toBeGreaterThan(50);
+            expect(line.length, line).toBeLessThanOrEqual(160);
+        }
+    });
+});
 
 describe("one year of training, from the sessions and the races", () => {
     // Monday 28 December 2026 to Sunday 3 January 2027 is one ISO week in two years
