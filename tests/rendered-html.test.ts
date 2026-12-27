@@ -1,4 +1,4 @@
-import {eventCount, raceHref} from "../src/lib/finishes";
+import {eventCount, nextEvents, raceHref} from "../src/lib/finishes";
 import {readFileSync} from "node:fs";
 import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
@@ -682,8 +682,10 @@ describe("control semantics", () => {
      */
     it("gives anchors that share a destination the same accessible name", () => {
         // THE ONE PAIR HE SIGNED: the year's link and the finishes' last card both open /training/, and
-        // each says in his words what the reader will find there. Named whole, so a third name fails.
-        const signed = `/training/ is announced as "Every year, week by week" and "All ${eventCount()} events, on Training →"`;
+        // each says in his words what the reader will find there. With no race booked, the next event block's
+        // one link opens it too, by the page's own name. Named whole, so any other name fails.
+        const names = ["Every year, week by week", ...(nextEvents().length > 0 ? [] : [TRAINING.heading]), `All ${eventCount()} events, on Training →`];
+        const signed = `/training/ is announced as ${names.map((n) => `"${n}"`).join(" and ")}`;
         expect(
             destinationsWithSeveralNames(doc).filter((d) => d !== signed),
             "one destination, one name: a screen reader user pulling up the page's links list sees one entry per anchor, and several names for one URL read as several places",
