@@ -168,10 +168,10 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         <span>{`${Number(lastDay.slice(8))} ${monthYear(lastDay)}`}</span>
     </div>
     <div class="step" aria-hidden="true">
-        <span class="st off p">{YEAR_SCRUB.earlier_week}</span>
-        <span class="st off n">{YEAR_SCRUB.later_week}</span>
-        <span class="st off rc p">{YEAR_SCRUB.earlier_race}</span>
-        <span class="st off rc n">{YEAR_SCRUB.later_race}</span>
+        <span class="st off p" aria-disabled="true">{YEAR_SCRUB.earlier_week}</span>
+        <span class="st off n" aria-disabled="true">{YEAR_SCRUB.later_week}</span>
+        <span class="st off rc p" aria-disabled="true">{YEAR_SCRUB.earlier_race}</span>
+        <span class="st off rc n" aria-disabled="true">{YEAR_SCRUB.later_race}</span>
         {columns.map((c) => (
                 <Fragment>
                     {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}>{YEAR_SCRUB.earlier_week}</label>}
