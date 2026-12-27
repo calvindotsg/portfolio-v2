@@ -1,10 +1,10 @@
 /**
  * THE HOME PAGE'S TWO DECKS, AND WHERE EACH CARD OPENS.
  *
- * ONE FUNCTION KNOWS A RACE'S ADDRESS ({@link raceHref}). The signed pages open a race on its own
- * year's training page; a year joins {@link YEAR_PAGES} in the change that ships its page, and every
- * link to its races moves then. Until then a race opens its bib on the wall, which wears the same id.
+ * ONE FUNCTION KNOWS A RACE'S ADDRESS ({@link raceHref}): its place on its own year's training page.
+ * That address holds on both sides of a new year, because this year's page is served there too.
  */
+import {NEXT_EVENT} from "../content/home"
 import {EVENTS} from "../data/races"
 import {FLAGS, PATCH_LOOKS, type Flag, type PatchLook} from "../data/patch-looks"
 import {bookedEvents, formatPatchDate, officialAccount, patchState, type NextRace} from "./projection"
@@ -12,13 +12,14 @@ import {entriesOf, entryKm, raceAnchor, recordingsOf, type Entry, type RaceEvent
 import {BUILD_DATE} from "./today"
 import type {Sport} from "./goal"
 
-/** The years `/training/<year>/` is built for. */
-export const YEAR_PAGES: readonly number[] = []
+export const raceHref = (event: RaceEvent): string => `/training/${event.date.slice(0, 4)}/#${raceAnchor(event)}`
 
-export const raceHref = (event: RaceEvent, years: readonly number[] = YEAR_PAGES): string => {
-    const year = Number(event.date.slice(0, 4))
-    return `${years.includes(year) ? `/training/${year}/` : "/patches/"}#${raceAnchor(event)}`
-}
+/** "in 85 days", as both the home deck and this year's training page say it. */
+export const countdown = (race: NextRace): string =>
+    race.underWay ? NEXT_EVENT.under_way
+        : race.daysAway === 0 ? NEXT_EVENT.today
+        : race.daysAway === 1 ? NEXT_EVENT.tomorrow
+        : NEXT_EVENT.in_days.replace("{days}", String(race.daysAway))
 
 export type FinishCard = {
     href: string

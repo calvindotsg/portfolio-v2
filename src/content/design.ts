@@ -168,7 +168,7 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--shadow", role: "the offset plate cast by the portrait and the controls"},
     {token: "--accent", role: "the interactive affordance: control border, hover ink"},
     {token: "--text", role: "body ink"},
-    {token: "--progress-fill", role: "the marked region of a progress bar"},
+    {token: "--progress-fill", role: `the marked region of a progress bar — ${NOT_WORN_YET}`},
     {token: "--progress-track", role: "the rest of that bar"},
     {token: "--status-live", role: "the live indicator's dot"},
     {token: "--status-halo", role: "that dot's pulsing halo"},

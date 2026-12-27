@@ -90,6 +90,8 @@ the checklist, and `tests/data-contract.test.ts` holds it against that file in b
   cancelled, so give it its new `date` instead.
 - `elapsed_time` — optional, `H:MM:SS`. Elapsed, never moving. Beside a recording it is what
   makes the bib a patch, whatever day it is.
+- `tour_elapsed_time` — optional, `H:MM:SS`, on a tour's first leg only. The whole tour's clock,
+  first start to last stop, nights and rest days included. No sum of the legs gives it.
 - `recordings` — the Strava activities the race was recorded as, in the order they were
   ridden. A list, because a mechanical or a dead watch splits one race across several files.
   - `id` — the activity id, as a string.

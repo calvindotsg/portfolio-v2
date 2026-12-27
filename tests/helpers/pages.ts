@@ -33,6 +33,19 @@ export function builtPages(): string[] {
     return pages;
 }
 
+/**
+ * THE PAGES THAT ARE THEIR OWN: every built page but one whose canonical address is another page's.
+ * This year's training is served at `/training/` and at `/training/<year>/`, so that a race's address
+ * never moves when the year turns. The second is the first again, so a gate about the site's MAP (its
+ * sitemap, `llms.txt`, one heading for each page) reads this list, and every other gate `builtPages()`.
+ */
+export function ownPages(): string[] {
+    return builtPages().filter((page) => {
+        const canonical = /<link href="([^"]+)" rel="canonical">/.exec(readFileSync(page, "utf8"))?.[1];
+        return canonical === undefined || new URL(canonical).pathname === page.replace(/^dist/, "").replace(/index\.html$/, "");
+    });
+}
+
 /** Every class token worn by any element on `page`. */
 export function classTokens(page: string): Set<string> {
     return new Set(

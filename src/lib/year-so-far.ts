@@ -32,10 +32,18 @@ export type YearRow = {
 }
 
 const tenthsOf = (km: number): number => Math.floor(km * 10 + 1e-9)
-const fixed = (tenths: number): string =>
+/** Tenths of a kilometre as printed, "1,182.2". */
+export const tenthsText = (tenths: number): string =>
     (tenths / 10).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1})
 /** A whole number of kilometres prints with no decimal: "2,500 km to the 2,500 km goal". */
-const short = (tenths: number): string => tenths % 10 === 0 ? (tenths / 10).toLocaleString("en-US") : fixed(tenths)
+const short = (tenths: number): string => tenths % 10 === 0 ? (tenths / 10).toLocaleString("en-US") : tenthsText(tenths)
+
+/** How far a total stands from its goal, in words; `open` is the line for a goal not reached. */
+export function goalLine(done: number, goal: number, open: string, unit: string): string {
+    const left = goal * 10 - done
+    return (left < 0 ? YEAR_SO_FAR.past_goal : left === 0 ? YEAR_SO_FAR.met_goal : open)
+        .replace("{km}", short(Math.abs(left))).replace("{goal}", goal.toLocaleString("en-US")).replaceAll("{unit}", unit)
+}
 
 /** What was swum in a calendar year, from the stored sessions: Strava's `Swim`, by its local day. */
 export function swumKm(year: number, weeks: ReadonlyMap<string, TrainingWeek> = WEEKS): number {
@@ -74,15 +82,13 @@ export function yearRows({goals, km}: YearFigures = thisYear()): YearRow[] {
     return sports.map(({sport, name, unit, goal, km: done}) => {
         if (goal === undefined) return {sport, name}
         const target = goal.toLocaleString("en-US")
-        const left = tenthsOf(goal) - tenthsOf(done)
-        const words = left < 0 ? YEAR_SO_FAR.past_goal : left === 0 ? YEAR_SO_FAR.met_goal : YEAR_SO_FAR.to_goal
         return {
             sport, name,
             goal: {
-                done: fixed(tenthsOf(done)), target, unit,
+                done: tenthsText(tenthsOf(done)), target, unit,
                 fill: (done / goal / scale * 100).toFixed(1),
                 at: (100 / scale).toFixed(1),
-                line: words.replace("{km}", short(Math.abs(left))).replace("{goal}", target).replaceAll("{unit}", unit),
+                line: goalLine(tenthsOf(done), goal, YEAR_SO_FAR.to_goal, unit),
             },
         }
     })

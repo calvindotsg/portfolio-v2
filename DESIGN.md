@@ -137,7 +137,7 @@ The tokens below carry the whole design. Each is defined twice — once per them
 | `--shadow` | `#A82334` | `#F3A3AA` | the offset plate cast by the portrait and the controls |
 | `--accent` | `#A82334` | `#F9CDD3` | the interactive affordance: control border, hover ink |
 | `--text` | `#0B0B0B` | `#FAFAFA` | body ink |
-| `--progress-fill` | `#A82334` | `#F9CDD3` | the marked region of a progress bar |
+| `--progress-fill` | `#A82334` | `#F9CDD3` | the marked region of a progress bar — not worn by any page yet |
 | `--progress-track` | `#E3B3B8` | `#462F32` | the rest of that bar |
 | `--status-live` | `#A82334` | `#F3A3AA` | the live indicator's dot |
 | `--status-halo` | `#A82334` | `#F9CDD3` | that dot's pulsing halo |

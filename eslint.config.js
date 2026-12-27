@@ -48,17 +48,20 @@ export default [
    * have to move, and the block has to come with its own globals.
    *
    * THE GLOBALS ARE LISTED RATHER THAN IMPORTED. Flat config gives a file the ECMAScript
-   * built-ins and nothing else, so `process`, `console`, `fetch` and `URL` — the whole
-   * platform surface these scripts touch — would every one be reported by `no-undef`, and the
+   * built-ins and nothing else, so `process`, `console`, `fetch`, `URL` and the few more
+   * below — the whole platform surface these scripts touch — would every one be reported by `no-undef`, and the
    * fix a reader reaches for is to disable the rule that just found something. `globals` is a
-   * dependency this repository does not have and four names do not earn one.
+   * dependency this repository does not have and seven names do not earn one.
    */
   {
     files: ["scripts/**/*.mjs"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
-      globals: {console: "readonly", fetch: "readonly", process: "readonly", URL: "readonly"},
+      globals: {
+        clearTimeout: "readonly", console: "readonly", fetch: "readonly", process: "readonly",
+        setTimeout: "readonly", URL: "readonly", WebSocket: "readonly",
+      },
     },
     rules: {
       "no-undef": "error",

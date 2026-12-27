@@ -134,6 +134,7 @@ export const SOURCE_OF_RECORD: Readonly<Record<string, SourceOfRecord>> = {
      * category.
      */
     elapsed_time: "strava",
+    tour_elapsed_time: "strava",
     /** The list itself: which activities a race was recorded as. */
     recordings: "strava",
     /** Strava's activity id. It addresses a page on Strava and means nothing anywhere else. */
