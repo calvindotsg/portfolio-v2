@@ -82,31 +82,35 @@ const STRAVA_PROFILE_URL = "https://www.strava.com/athletes/37641259/";
  * Simple Icons (CC0) for the brands, and Remix Icon for LinkedIn, whose mark Simple Icons no
  * longer carries. `tests/rendered-html.test.ts` reads each set's licence and fails when one that
  * asks for a credit is used without it.
+ *
+ * `short` is a public address, `calvin.sg/<short>` (`src/lib/short-links.ts`). `link` may change under it;
+ * the short name may not, once he has given it out.
  */
 export const LINKS: {
     link: string
     logo: string
     name: string
+    short: string
 }[] = [{
     // THE ORDER IS THE SIGNED HOME PAGE'S: Instagram, Strava, GitHub, Last.fm, LinkedIn, Telegram,
     // then the résumé. The row draws this list in order.
-    link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram Profile"
+    link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram Profile", short: "instagram"
 }, {
-    link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava Profile"
+    link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava Profile", short: "strava"
 }, {
-    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile"
+    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile", short: "github"
 }, {
     // The one entry that is neither work nor sport. The rest of this list says what
     // Calvin does; this says what he listens to, and it is a RECORD rather than a feed,
     // which is the same shape as everything else this site publishes.
-    link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm Profile"
+    link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm Profile", short: "lastfm"
 }, {
-    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile"
+    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile", short: "linkedin"
 }, {
-    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile"
+    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile", short: "telegram"
 }, {
     // "View", not "Download": the file opens in a tab rather than saving.
-    link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)"
+    link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)", short: "resume"
 },];
 
 /**
