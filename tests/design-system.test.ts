@@ -1090,14 +1090,14 @@ describe("the design system this site publishes", () => {
      * declared rather than restated here.
      *
      * It had three. The site owns two — the chip's `0.75rem / 700 / 0.1em` in `uno.config.ts`, and
-     * the bib's meta row at `0.625rem / 700 / 0.14em` — and `.design-guide-heading` arrived with
+     * `.design-eyebrow` at `0.625rem / 700 / 0.14em`, taken from the race bibs this site used to draw — and `.design-guide-heading` arrived with
      * the chip's size at 0.08em of tracking, which is the chip's register with the one number
      * nobody could give a reason for changed. The page that documents the system grew the system
      * a register.
      *
      * ASSERTED AS A SET RATHER THAN AS TWO EQUALITIES, because the failure is a THIRD value
      * appearing and a pair of equalities cannot see one. Both members of the set are derived: the
-     * chip's from the shortcut source, the bib's from the wall page's own shipped rule. Nothing
+     * chip's from the shortcut source, the eyebrow's from the one rule that declares it. Nothing
      * about this gate knows what either number is, which is the difference between it and the
      * `grep -c '0.08em'` that would have caught only the one register that has already gone.
      */
@@ -1110,12 +1110,11 @@ describe("the design system this site publishes", () => {
         expect(chipTracking, "the `chip` shortcut declares no tracking, so the register a label over "
             + "a block is set in cannot be read off it").toBeTruthy();
 
-        const wallCss = pageCss("dist/patches/index.html");
-        const bibTracking = wallCss.match(/\.bib-meta[^{]*\{[^}]*letter-spacing:\s*([^;}]+)/)?.[1];
-        expect(bibTracking, "the wall ships no .bib-meta letter-spacing, so the register a specimen's "
+        const eyebrow = pageCss(DESIGN_PAGE_FILE).match(/\.design-eyebrow[^{]*\{[^}]*letter-spacing:\s*([^;}]+)/)?.[1];
+        expect(eyebrow, "the page ships no .design-eyebrow letter-spacing, so the register a specimen's "
             + "own eyebrow is set in cannot be read off it").toBeTruthy();
 
-        const allowed = new Set([tracking(chipTracking!), tracking(bibTracking!)]);
+        const allowed = new Set([tracking(chipTracking!), tracking(eyebrow!)]);
         expect(allowed.size, "the two registers resolved to one value — this gate would allow a third "
             + "by accident").toBe(2);
 
@@ -1126,7 +1125,7 @@ describe("the design system this site publishes", () => {
         expect([...new Set(found)].filter((v) => !allowed.has(v)).sort(),
             `${DESIGN_PAGE_FILE} sets a label in a register the site does not have. The two it may `
             + `use are ${[...allowed].join(" and ")}: the chip's, for a label over a block, and the `
-            + "bib's, for a specimen's own eyebrow")
+            + "eyebrow's, for a specimen's own label")
             .toEqual([]);
     });
 

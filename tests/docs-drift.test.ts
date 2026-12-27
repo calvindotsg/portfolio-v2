@@ -376,6 +376,16 @@ describe("documentation, against the code it describes", () => {
      */
     const GONE: readonly Excuse[] = [
         {
+            name: "Patch.astro",
+            where: ["plans/README.md"],
+            why: "drew one race on the wall of bibs, which the training pages replaced; the plans index names it in dated audit findings",
+        },
+        {
+            name: "patch-doc.ts",
+            where: ["plans/README.md"],
+            why: "wrote the wall's markdown twin, and went with it; the plans index names a line of it in a dated record",
+        },
+        {
             name: "constants.ts",
             where: ["plans/README.md", "tests/docs-drift.test.ts", "tests/rendered-html.test.ts"],
             why: "split into src/content/ and src/data/ by plan 021 and deleted. The plans index names it as that plan's own title and in its dated audit findings; this file names it in the rule's rationale; the rendered-HTML suite quotes what two past failures said, and repointing those would make the record false",
@@ -413,6 +423,11 @@ describe("documentation, against the code it describes", () => {
     ];
 
     const NAMED_AS_ABSENT: readonly Excuse[] = [
+        {
+            name: "tests/patch-wall.test.ts",
+            where: ["plans/README.md"],
+            why: "the suite of the wall of bibs, which went with the wall; the plans index names it in dated audit findings",
+        },
         {
             name: "public/llms.txt",
             where: ["src/content/home.ts", "src/pages/llms.txt.ts", "tests/build-output.test.ts", "plans/README.md"],
@@ -910,7 +925,7 @@ describe("documentation, against the code it describes", () => {
      * and it put the cost of adding a suite on a document a reader of that suite never opens.
      *
      * SO THE EXPLANATION MOVED TO WHERE IT CANNOT DRIFT: beside the thing it explains. A reader
-     * asking what `patch-wall` is for opens `patch-wall.test.ts` and finds out. Nothing has to be
+     * asking what `race-state` is for opens `race-state.test.ts` and finds out. Nothing has to be
      * kept in step with anything, renaming a suite carries its own reason along with it, and a
      * suite added with no reason at all is RED rather than merely unmentioned — which is strictly
      * more than the old gate could see, since a README sentence could always name a suite without

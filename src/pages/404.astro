@@ -29,7 +29,7 @@ import {iconClass} from "../lib/icons";
  * a reader was handed for something that is not there, and a bib is a number pinned to
  * something that is. Setting 404 as a race number states the whole thing without a caption.
  *
- * FOUR PIN HOLES, ARRIVED AT BY BUILDING THE OPPOSITE FIRST. `Patch.astro` punches four for
+ * FOUR PIN HOLES, ARRIVED AT BY BUILDING THE OPPOSITE FIRST. the old wall's bib punches four for
  * a run and two for a ride — "the count is the information" — and `.bib--booked` removes them
  * entirely, because a hole is a void in an opaque face and a booked bib has none. That
  * argument is sound, and following it gave a bib with no holes, which I built and then
@@ -48,12 +48,12 @@ import {iconClass} from "../lib/icons";
  * NO NEW VOCABULARY ANYWHERE. No colour that is not already a theme token, and deliberately
  * NOT `--accent`: this site spends the accent on controls and marks, and an error is
  * neither. No new typeface — the numeral wears the bib's own display treatment from
- * `Patch.astro`, which exists for exactly this, a number on a bib. And no animation: the
+ * the old wall's bib, which exists for exactly this, a number on a bib. And no animation: the
  * site is static and minimal, so a bib that slid or faded in would be the one moving thing
  * on the whole domain. Nothing here moves, so there is nothing for `prefers-reduced-motion`
  * to turn off.
  *
- * DRAWN IN ITS OWN SCOPED RULES RATHER THAN BY IMPORTING `Patch.astro`, which was the other
+ * DRAWN IN ITS OWN SCOPED RULES RATHER THAN BY IMPORTING the old wall's bib, which was the other
  * candidate. That component takes a `RaceEvent`, and there is no honest way to hand it one:
  * `EVENTS` is the owner's real racing history and a fake entry would reach the wall, the
  * projection and the goal cards. The shared construction is the TOKENS below — the same
@@ -144,7 +144,7 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
 
     /*
      * THE BIB, IN THE ONE TREATMENT THAT FITS: no face, hairline edge, normal-polarity ink —
-     * `.bib--booked`'s shape in `Patch.astro`, reached by the same reasoning rather than by
+     * `.bib--booked`'s shape in the old wall's bib, reached by the same reasoning rather than by
      * copying a class. A solid bib is one you have earned; an outline is one you have not —
      * a race still ahead of you, or one that was started and abandoned; a page that does not
      * exist is neither, and of the two the outline is the honest one, because the face is
@@ -152,14 +152,14 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
      *
      * THE VALUES ARE COPIED, AND NOTHING LINKS THEM. The 32% hairline and the 2px radius are
      * NOT `.bib--booked`'s own: they are literals duplicated by hand, and a re-tone of
-     * `Patch.astro` moves nothing here. The pin holes below do NOT share the wall's inset
+     * the old wall's bib moves nothing here. The pin holes below do NOT share the wall's inset
      * either — the wall uses 7px, this uses 9px, because this bib's padding is larger. Both
      * are the reading a reader arrives at unaided, and both are false.
      *
      * What IS shared by construction is the theme tokens — `--text`, and through it the
      * hairline mix — which live in `BasicLayout.astro` and are the site-wide mechanism every
      * component uses. Extracting the bib into something both files import was considered and
-     * rejected: `Patch.astro` takes a `RaceEvent`, and `EVENTS` is the owner's real racing
+     * rejected: the old wall's bib takes a `RaceEvent`, and `EVENTS` is the owner's real racing
      * history, so there is no honest fake to hand it. Accept the duplication, or make the bib
      * a component that takes primitives — but do not believe these two re-tone together.
      */
@@ -179,7 +179,7 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
         color: var(--text);
         /*
          * FOUR PIN HOLES, WHICH IS THE WHOLE REASON THIS READS AS A BIB AND NOT AS A BOX.
-         * Drawn with the same technique as `Patch.astro` — radial gradients rather than
+         * Drawn with the same technique as the old wall's bib — radial gradients rather than
          * pseudo-elements, one declaration for four dots, and the same kind
          * of antialiasing band, because a hard stop renders a stepped circle at this size. The
          * INSET is 9px where the wall uses 7px, because this bib's padding is larger. They

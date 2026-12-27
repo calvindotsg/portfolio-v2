@@ -157,6 +157,16 @@ const chart = `(() => { ${PAGE_TOOLS}
         const row = rowOf(e), km = parseFloat((e.textContent.match(/\\d[\\d,.]*/)?.[0] ?? "0").replaceAll(",", ""));
         if (row && seen(row) && km > 0 && !row.querySelector(fill)) faults.push(name(e) + " says " + km + " and has no bar");
     }
+    // the home page's 52 weeks: each bar is its cell's own ::before, as tall as the cell's --h says
+    for (const e of document.querySelectorAll(".cols .up, .cols .dn")) {
+        const c = getComputedStyle(e, "::before"), stated = parseFloat(getComputedStyle(e).getPropertyValue("--h"));
+        if (!(stated > 0)) continue;
+        bars++;
+        const tall = parseFloat(c.height), ratio = contrast(over(rgba(c.backgroundColor), ground(e)), ground(e));
+        if (c.content === "none" || !(tall > 0) || /^matrix\\(1, 0, 0, 0,/.test(c.transform)) faults.push("a week's bar is not drawn, " + e.className + " " + stated);
+        else if (ratio < 3) faults.push("a week's bar is " + ratio.toFixed(2) + ":1 on its ground, needs 3:1");
+    }
+    if (document.querySelector(".g-year") && document.querySelectorAll(".cols .up").length < 52) faults.push("the last 52 weeks are not all there");
     const parts = [...document.querySelectorAll(".event-part")];
     if (document.querySelector(".swatch") && parts.length === 0) faults.push("the key names a stripe and no bar has one");
     for (const e of parts) if (seen(e.closest(".channel")) && getComputedStyle(e).backgroundImage === "none") faults.push(name(e) + " has no stripes");
@@ -245,6 +255,26 @@ async function focus(browser) {
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};
 }
 
+/** A link to one race on the wall of bibs that is gone comes to /training/#<race>, and must end on the race's own year. */
+async function oldLinks(browser) {
+    const faults = [];
+    const here = await browser.run("location.origin + location.pathname");
+    const races = readdirSync(join(DIST, "training"), {withFileTypes: true}).filter((d) => d.isDirectory() && /^\d{4}$/.test(d.name))
+        .map((d) => [d.name, /id="(\d{4}-\d\d-\d\d-[^"]+)"/.exec(readFileSync(join(DIST, "training", d.name, "index.html"), "utf8"))?.[1]]).filter(([, id]) => id);
+    for (const [year, id] of races) {
+        if (await browser.run("location.origin + location.pathname") !== here) await show(browser, here, {width: PHONE});
+        await browser.run(`location.hash = ${JSON.stringify(id)}`);
+        let at = "";
+        for (let i = 0; i < 50; i++) {
+            at = await browser.run(`document.readyState === "complete" && document.getElementById(${JSON.stringify(id)}) ? "there" : location.pathname`).catch(() => "");
+            if (at === "there") break;
+            await sleep(100);
+        }
+        if (at !== "there") faults.push(`#${id} stays on ${at}, not ${year}`);
+    }
+    return {count: races.length, faults};
+}
+
 // ── the run ──────────────────────────────────────────────────────────────────────────────────
 
 const kindOf = (path) => path === "/" ? "home" : path.startsWith("/training/") ? "training" : undefined;
@@ -254,6 +284,7 @@ const CHECKS = {
     width: {views: [{width: 1280, lists: true}, ...SPORTS], ask: (b) => b.run(width), only: kindOf},
     focus: {views: [{width: PHONE, lists: true}, {width: 1280, theme: "dark"}], ask: focus, only: () => true},
     sideways: {views: [{width: PHONE, lists: true}, {width: 320, text: "200%", lists: true}], ask: (b) => b.run(sideways), only: () => true},
+    "old links": {views: [{width: PHONE}], ask: oldLinks, only: (path) => path === "/training/"},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
 };
 
@@ -264,6 +295,7 @@ const BREAKS = {
         {what: "bars with no colour", css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
         {what: "bars in their channel's grey", css: `:root { --track: #888 !important; } ${BARS} { background-color: #888 !important; }`},
         {what: "bars gone from the page", js: `for (const e of document.querySelectorAll("${BARS}")) e.remove();`},
+        {what: "the 52 weeks' bars flat", css: ".cols .up::before, .cols .dn::before { transform: scaleY(0) !important; }", on: "/"},
         {what: "stripes gone", css: ".event-part { background: none !important; }", on: "/training/"},
     ],
     width: [{what: "half-width bars", css: ".goal, .so-far-bar { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"}],
@@ -275,6 +307,7 @@ const BREAKS = {
         {what: "wide blocks", css: "main > * { min-width: 420px !important; }"},
         {what: "wide week lists", css: ".weeks { min-width: 900px !important; }", on: "/training/"},
     ],
+    "old links": [{what: "a page that does not pass the link on", js: 'for (const e of document.querySelectorAll(".year-item")) e.removeAttribute("href");', on: "/training/"}],
     order: [
         {what: "blocks moved", css: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }"},
         {what: "blocks hidden", css: ".totals, .sports, .up-next, .months, .g-year { display: none !important; }"},

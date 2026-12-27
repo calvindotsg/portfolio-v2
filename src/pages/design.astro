@@ -6,7 +6,9 @@ import Pulse from "../components/Pulse.astro";
 import EventsLink from "../components/EventsLink.astro";
 import {CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, MARK_READING, MARK_REGIONS, MARK_SIZE_LABEL, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design";
 import {NOW} from "../content/home";
-import {NEXT_RACE, PATCHES} from "../content/races";
+import {NEXT_RACE} from "../content/races";
+import {PAGE_HEADER} from "../content/site";
+import {TRAINING} from "../content/training";
 import {SPECIMEN} from "../data/bft/specimen";
 import {GOALS} from "../lib/goal";
 import {SIZE_LADDER, markFill, markSvg} from "../lib/brand-mark";
@@ -47,7 +49,7 @@ import {CARD_PX, cardHtml} from "../lib/share-card";
  * a reader arriving on the wall from a search result could not change theme at all without
  * navigating away first. This page contributes the `header` prop and nothing else.
  *
- * MODELLED ON `src/pages/patches/[...sport].astro` RATHER THAN ON THE HOME PAGE: a heading, a
+ * MODELLED ON the old wall of bibs RATHER THAN ON THE HOME PAGE: a heading, a
  * lede, a row of chips, then cards, under the shared header. The bento budget on `index.astro`
  * is a contract that page owns and this one has no business inheriting.
  */
@@ -229,8 +231,6 @@ const GROUND = markToken("--background");
  * exists to prevent.
  */
 const firstGoal = GOALS[0];
-const lastGoal = GOALS[GOALS.length - 1];
-const sportLabel = NEXT_RACE.control.replace("{sport}", firstGoal.goal_name.toLowerCase());
 
 /*
  * ONE SPECIMEN PER KIND, LOOKED UP BY NAME, AND A MISSING ONE IS A FAILED BUILD.
@@ -258,10 +258,10 @@ type Specimen =
     | {form: "mark", href: string, label: string, icon: string}
 
 const SPECIMENS: Record<string, Specimen> = {
-    "control-cta": {form: "cta", href: "/patches/", label: PATCHES.heading, icon: NEXT_RACE.icon},
-    "text-link": {form: "words", href: `/patches/${firstGoal.sport}/`, label: sportLabel},
-    "chip": {form: "chip", href: `/patches/${lastGoal.sport}/`, label: lastGoal.goal_name},
-    "chip-icon": {form: "mark", href: `/patches/${firstGoal.sport}/`, label: firstGoal.goal_name, icon: firstGoal.goal_logo},
+    "control-cta": {form: "cta", href: "/training/", label: TRAINING.heading, icon: NEXT_RACE.icon},
+    "text-link": {form: "words", href: "/training/", label: TRAINING.heading},
+    "chip": {form: "chip", href: "/", label: PAGE_HEADER.home_label},
+    "chip-icon": {form: "mark", href: "/training/", label: TRAINING.heading, icon: firstGoal.goal_logo},
 };
 
 const CONTROL_ROWS = CONTROLS.map(({name, role}) => {

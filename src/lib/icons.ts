@@ -30,7 +30,7 @@
  */
 
 import {CAREER, NEXT_EVENT, YEAR_SCRUB} from "../content/home"
-import {NEXT_RACE, PATCHES} from "../content/races"
+import {NEXT_RACE} from "../content/races"
 import {LINKS, MARKDOWN_TWIN, NOT_FOUND, PAGE_HEADER} from "../content/site"
 import {GOALS} from "./goal"
 
@@ -49,8 +49,6 @@ export const ICON_IDS: readonly string[] = [
     ...GOALS.map((g) => g.goal_logo),
     ...CAREER.map((c) => c.icon),
     PAGE_HEADER.home_icon,
-    PATCHES.strava_icon,
-    PATCHES.official_icon,
     NEXT_RACE.icon,
     NOT_FOUND.home_icon,
     MARKDOWN_TWIN.link_icon,

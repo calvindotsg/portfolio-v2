@@ -32,7 +32,7 @@ export const stravaActivityUrl = (recording: Recording): string =>
  *
  * Every consumer wants the list rather than the optional, and normalising here is what
  * keeps `?? []` from being written at each of them. `hasRecording` in projection.ts asks
- * the length; `Patch.astro` asks the length AND iterates.
+ * the length; `EventPatch.astro` asks the length AND iterates.
  */
 export const recordingsOf = (event: RaceEvent): readonly Recording[] => event.recordings ?? [];
 
@@ -76,7 +76,7 @@ export const recordingKm = (recording: Recording): number => kmFromMetres(record
 /**
  * THE DISTANCE A BIB PRINTS FOR A RACE, whichever shape the race is: the recorded one where
  * there are recordings, the advertised one where there are none. Every consumer goes through
- * here — `Patch.astro`, `llms.txt`, the projection — so none of them has to know the shape.
+ * here — `EventPatch.astro`, `llms.txt`, the projection — so none of them has to know the shape.
  *
  * THE RECORDED FIGURE WINS WHEREVER BOTH EXIST, AND THAT PRECEDENCE IS NOW THE WHOLE
  * INVARIANT. {@link RaceEventCommon.advertised_km} used to be spelled `km?: never` on a

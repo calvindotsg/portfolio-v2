@@ -8,3 +8,16 @@
 /training/running   /training/  301
 /training/cycling.md  /training.md  301
 /training/running.md  /training.md  301
+#
+# The wall of bibs had one address for every race, and one for each sport. Each race now stands on the page of
+# its year. An address keeps its #part through a redirect, and that part begins with the race's year, so the
+# script in TrainingYear.astro takes it on from /training/ to the year's own page.
+/patches/  /training/  301
+/patches  /training/  301
+/patches/cycling/  /training/  301
+/patches/cycling  /training/  301
+/patches/running/  /training/  301
+/patches/running  /training/  301
+/patches.md  /training.md  301
+/patches/cycling.md  /training.md  301
+/patches/running.md  /training.md  301
