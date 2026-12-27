@@ -5,7 +5,9 @@
 # settings. Every other pnpm setting lives here or in the global config. Check
 # https://pnpm.io/settings before moving a key back on the strength of an older example.
 #
-# ONE SETTING, AND IT IS A SUPPLY-CHAIN CONTROL RATHER THAN A PREFERENCE.
+# TWO SETTINGS, AND BOTH ARE SUPPLY-CHAIN CONTROLS RATHER THAN PREFERENCES.
+#
+# FIRST, `autoInstallPeers`.
 #
 # `autoInstallPeers` defaults to true, and pnpm documents it as installing missing NON-OPTIONAL
 # peer dependencies. The implementation does not honour that word: it also installs peers a
@@ -47,3 +49,22 @@
 # like that is to declare the peer in `package.json`, where a dependency this project actually
 # needs belongs, not to turn this back on.
 autoInstallPeers: false
+
+# SECOND, `overrides`: security floors for packages whose parent has published no release that
+# accepts the patched version. Each is scoped to that one parent, so nothing else in the tree is
+# steered. Neither parent reaches a page: linkedom parses HTML inside the test suites, and svgo is
+# loaded only if `svgoOptimizer` is configured in Astro, which this site does not do.
+#
+# - `linkedom>htmlparser2` brings domutils 4.1 in place of 3.2.2: GHSA-67qx-9g9r-35qr,
+#   GHSA-42h4-gpjh-8xhf (both high), GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
+#   GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp. It stops at 11 on purpose: 12 changes how HTML is
+#   parsed, which would move what the suites assert against.
+# - `svgo>css-what` and `svgo>css-select` (css-select 6 pins css-what 7 as well):
+#   GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff.
+#
+# REMOVE A LINE when its parent's own range reaches the patched version. A line left behind after
+# that keeps winning over what the parent asks for, and nothing warns.
+overrides:
+  linkedom>htmlparser2: ^11.0.0
+  svgo>css-select: ^7.0.0
+  svgo>css-what: ^8.1.0
