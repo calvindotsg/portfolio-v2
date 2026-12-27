@@ -1,9 +1,10 @@
+import {createHash} from "node:crypto";
 import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {Event as DomEvent, parseHTML} from "linkedom";
 import sharp from "sharp";
 import {describe, expect, it} from "vitest";
 
-import {CAREER, PROJECTS} from "../src/content/home";
+import {CAREER, FULL_NAME, PROJECTS, WELCOME} from "../src/content/home";
 import {PATCHES} from "../src/content/races";
 import {LINKS, METADATA, SECURITY} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
@@ -2311,11 +2312,23 @@ describe("dist/index.html is prerendered", () => {
         expect(light.after, "a click must move the theme and the reported state together").toEqual({theme: "dark", pressed: "true"});
     });
 
-    it("emits the social-preview tags unfurls depend on", () => {
+    it("emits the social-preview tags unfurls depend on", async () => {
         const meta = (sel: string) => doc().querySelector(sel)?.getAttribute("content");
         expect(meta('meta[property="og:title"]')).toBe(METADATA.title);
         expect(meta('meta[property="og:description"]')).toBe(METADATA.description);
-        expect(meta('meta[property="og:image"]')).toBe(METADATA.image_url);
+        const image = meta('meta[property="og:image"]')!;
+        const file = readFileSync(`dist${new URL(image).pathname}`);
+        expect(file.equals(readFileSync("public/preview.jpg")), "the card must serve the signed picture").toBe(true);
+        expect(image, "a new picture needs a new address, or apps go on showing the old one")
+            .toContain(createHash("sha256").update(file).digest("hex").slice(0, 16));
+        const {width, height} = await sharp(file).metadata();
+        expect([meta('meta[property="og:image:width"]'), meta('meta[property="og:image:height"]')])
+            .toEqual([String(width), String(height)]);
+        expect(meta('meta[property="og:image:alt"]')).toBe(`${FULL_NAME}. ${WELCOME.description.join(" ")}`);
+        expect(meta('meta[name="twitter:image:alt"]')).toBe(meta('meta[property="og:image:alt"]'));
+        const person = JSON.parse(doc().querySelector('script[type="application/ld+json"]')!.textContent!);
+        expect(person.image, "a person's image is the face, not the share card").not.toBe(image);
+        expect(existsSync(`dist${new URL(person.image).pathname}`), person.image).toBe(true);
         expect(meta('meta[name="twitter:image"]')).toBe(meta('meta[property="og:image"]'));
         expect(meta('meta[name="twitter:card"]')).toBe("summary_large_image");
         // og:url NAMES THE PAGE, and must agree with the canonical. It was origin-only

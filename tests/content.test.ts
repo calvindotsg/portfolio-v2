@@ -479,10 +479,6 @@ describe("METADATA", () => {
         expect(METADATA.site_url).toBe("https://calvin.sg/");
     });
 
-    it("uses an absolute preview image URL", () => {
-        expect(METADATA.image_url).toMatch(/^https:\/\//);
-    });
-
     /*
      * The name reaches five shipped strings — <title>, og:title, twitter:title, the schema's
      * `name` and llms.txt's H1 — and every assertion on those compares them back to
@@ -547,7 +543,7 @@ describe("prose blocks", () => {
 
 /**
  * `public/preview.jpg` SHOWS WHAT THE INTRO CARD SAYS, AND NOTHING BUILDS IT. It is used twice —
- * README.md's hero and the site's `og:image`/`twitter:image` through METADATA.image_url — so it is
+ * README.md's hero and the site's `og:image`/`twitter:image` through `src/lib/share-picture.ts` — so it is
  * the first thing both a GitHub visitor and a link unfurl see, and it is the one artefact here
  * that no build step produces and no other assertion reads. It has gone stale silently twice: once
  * three design changes behind (an emoji greeting the icon migration had replaced), and again in

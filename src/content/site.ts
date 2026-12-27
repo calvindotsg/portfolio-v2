@@ -441,7 +441,6 @@ export const METADATA: {
      * shows and the sentence an answer engine reads are the same string.
      */
     professional_summary: string
-    image_url: string
     address_locality: string
     address_country: string
     email_obfuscated: string
@@ -452,7 +451,6 @@ export const METADATA: {
     name: "Calvin",
     full_name: FULL_NAME,
     professional_summary: "I build the systems that keep operations running and improving: docs-as-code platforms, workflow automation, and tooling that helps teams work with less friction.",
-    image_url: "https://calvin.sg/preview.jpg",
     address_locality: "Singapore",
     address_country: "SG",
     email_obfuscated: "hello[at]calvin.sg"
