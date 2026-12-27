@@ -25,8 +25,8 @@ const cards = booked.map((r, i) => ({
     position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
     when: countdown(r),
     name: r.name,
-    sport: r.event.sport,
-    meta: [r.date, r.event.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
+    sport: r.sport,
+    meta: [r.date, r.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
 }));
 ---
 <Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}

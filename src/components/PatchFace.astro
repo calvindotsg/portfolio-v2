@@ -10,12 +10,12 @@ import type {Flag} from "../data/patch-looks";
 
 type Props = {
     title: string, distance: string, country: string, icon: string, says: string
-    lang?: string, flag?: Flag, /** The address of a tour's second leg, which its one patch answers to. */ legId?: string
+    lang?: string, flag?: Flag, /** The addresses of a tour's later legs, which its one patch answers to. */ legIds?: readonly string[]
 };
-const {title, distance, country, icon, says, lang, flag, legId} = Astro.props;
+const {title, distance, country, icon, says, lang, flag, legIds = []} = Astro.props;
 ---
 <div class="face" role="img" aria-label={says} style={`--name:${[...title].length};--far:${distance.length}`}>
-    <div class="title" id={legId}><span class={`${icon} mark`}></span><span class="title-name" lang={lang}>{title}</span></div>
+    <div class="title"><span class={`${icon} mark`}></span><span class="title-name" lang={lang}>{legIds.map((leg) => <span id={leg}></span>)}{title}</span></div>
     <div class="far">{distance}</div>
     <div class="country">{country}</div>
     {flag && <div class:list={["flag", {apart: flag.apart}]}>{flag.bands.map((b) => (

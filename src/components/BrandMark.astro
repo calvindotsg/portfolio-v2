@@ -57,13 +57,9 @@ const svg = markSvg({
     }
 
     /*
-     * `inline-flex` RATHER THAN `inline-block`, AND THE REASON IS THE ORPHAN GATE. Either
-     * would draw this correctly, but an inline-block wrapper needs the SVG made blockish to
-     * kill the baseline gap under it — and UnoCSS extracts the text of a `<style>` element,
-     * so that one declaration emits a utility rule no element on this site wears and
-     * `tests/build-output.test.ts` fails the DEPLOY. A flex item needs no such declaration.
-     * The alternative was adding the word to `blocklist` in `uno.config.ts` engine-wide to
-     * buy one property here, which is a decision about every page rather than about this one.
+     * `inline-flex` RATHER THAN `inline-block`: either draws this correctly, but an inline-block
+     * wrapper needs a second declaration on the SVG to close the baseline gap under it, and a
+     * flex item does not.
      */
     .brand-mark :global(svg) {
         width: 100%;

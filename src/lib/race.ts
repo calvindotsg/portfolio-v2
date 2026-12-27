@@ -149,6 +149,18 @@ export function entriesOf(events: readonly RaceEvent[]): Entry[] {
     })
 }
 
+/**
+ * WHAT IS STILL ON of a booked event: its legs without the cancelled ones, or all of them when none is left.
+ *
+ * A TOUR'S FIRST LEG IS TWO THINGS, and only one of them survives a cancellation. Its ADDRESS, with the year
+ * whose page has it, is always the first leg's, so an old link still lands. EVERYTHING A READER SEES (dates,
+ * place, sport, distance, countdown, month, order) is the first leg still on.
+ */
+export const stillOn = (entry: Entry): Entry => {
+    const [first, ...rest] = entry.legs.filter((leg) => leg.outcome !== "cancelled")
+    return first ? {name: entry.name, legs: [first, ...rest]} : entry
+}
+
 /** An event's distance: its legs' metres summed and converted once, as {@link raceKm} does for one race. */
 export const entryKm = ({legs}: Entry): number => {
     if (legs.length === 1) return raceKm(legs[0])

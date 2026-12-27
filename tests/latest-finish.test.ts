@@ -5,7 +5,6 @@ import {describe, expect, it} from "vitest";
 import {EVENTS} from "../src/data/races";
 import {FLAGS, PATCH_LOOKS} from "../src/data/patch-looks";
 import {eventCount, latestFinishes, nextEvents, raceHref} from "../src/lib/finishes";
-import {bookedEvents} from "../src/lib/projection";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {decl, pageCss, parseRules} from "./helpers/css";
 
@@ -51,8 +50,35 @@ describe("the finishes, from the race records", () => {
 
     it("draws a booked tour once, counting down to its first leg", () => {
         const leg = (date: string, name: string) => ({date, name, tour: "Tour", sport: "cycling", country: "Thailand", advertised_km: 100}) as RaceEvent;
-        const cards = nextEvents(bookedEvents("2026-06-01", [leg("2026-06-11", "Tour - one"), leg("2026-06-12", "Tour - two")]));
+        const cards = nextEvents("2026-06-01", [leg("2026-06-11", "Tour - one"), leg("2026-06-12", "Tour - two")]);
         expect(cards.map((c) => [c.name, c.date, c.km, c.daysAway])).toEqual([["Tour", "11–12 JUN 2026", 200, 10]]);
+    });
+
+    it("counts down to a race of any sport and any year, the sooner one first", () => {
+        const booked = (date: string, name: string, sport: "cycling" | "running") => ({date, name, sport, country: "Singapore", advertised_km: 10}) as RaceEvent;
+        const wall = [booked("2027-02-01", "Next year", "running"), booked("2026-06-20", "Ride", "cycling"), booked("2026-06-15", "Run", "running")];
+        expect(nextEvents("2026-06-10", wall).map((c) => c.name)).toEqual(["Run", "Ride", "Next year"]);
+    });
+
+    it("keeps a tour whole once its first leg is ridden", () => {
+        const booked = (date: string, name: string, over: Partial<RaceEvent> = {}) =>
+            ({date, name, sport: "cycling", country: "Thailand", advertised_km: 100, ...over}) as RaceEvent;
+        const tour = [
+            race({date: "2026-06-10", name: "Tour - one", tour: "Tour", recordings: [{id: "1", metres: 90000, elapsed_time: "1:00:00"}]}),
+            booked("2026-06-12", "Tour - two", {tour: "Tour"}),
+        ];
+        const cards = nextEvents("2026-06-11", [booked("2026-06-12", "Another"), ...tour]);
+        expect(cards.map((c) => [c.name, c.date, c.km, c.underWay])).toEqual([["Tour", "10–12 JUN 2026", 190, true], ["Another", "12 JUN 2026", 100, false]]);
+        expect(raceHref(cards[0].event), "it still opens the tour's first leg").toContain("#2026-06-10-tour-one");
+        expect(cards[0].entry.legs).toHaveLength(2);
+        const cut = [{...tour[0], outcome: "cancelled"} as RaceEvent, tour[1]];
+        expect(nextEvents("2026-06-11", cut).map((c) => [c.date, c.km, c.underWay]), "a cancelled leg never started").toEqual([["12 JUN 2026", 100, false]]);
+        expect(nextEvents("2026-06-13", tour), "over").toEqual([]);
+    });
+
+    it("puts the event that ended last first, whenever it began", () => {
+        const long = race({date: "2026-05-01", end_date: "2026-05-10", name: "Long"} as Partial<RaceEvent>);
+        expect(latestFinishes("2026-06-01", [race({date: "2026-05-05", name: "Short"}), long]).map((c) => c.name)).toEqual(["Long", "Short"]);
     });
 
     it("prints a time only beside the organiser's own distance", () => {

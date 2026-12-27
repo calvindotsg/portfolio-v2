@@ -1,10 +1,9 @@
-import {latestFinishes} from "../src/lib/finishes";
+import {latestFinishes, nextEvents} from "../src/lib/finishes";
 import {describe, expect, it} from "vitest";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
 import {LINKS} from "../src/content/site";
-import {bookedEvents} from "../src/lib/projection";
 import {appliesAt, decl, isKeyframeStep, maxWidthOf, minWidthOf, pageCss, parseRules, type Rule, structuralSelector} from "./helpers/css";
 
 /**
@@ -282,7 +281,7 @@ describe("an inline icon is centred on its text's cap band", () => {
      * sits in an `inline-flex` anchor. Every one is a flex item, so the cap-band correction must
      * NOT reach any of them.
      */
-    const BOOKED = bookedEvents().length;
+    const BOOKED = nextEvents().length;
     const FINISHES = latestFinishes().length;
     const DECK_BUTTONS = (BOOKED > 1 ? 2 : 0) + (FINISHES > 0 ? 2 : 0);
     const EMPTY_DECK_ARROW = BOOKED === 0 ? 1 : 0;

@@ -913,14 +913,13 @@ export function nextRace(
 
 /** Every booked entry of a wall already in wall order, counted from `iso`, in that order. */
 function allBooked(wall: readonly Patch[], iso: string): NextRace[] {
-    const today = parseIsoDate(iso)
-    if (Number.isNaN(today)) return []
-    return wall.filter((p) => p.state === "booked").flatMap((p) => {
-        const start = parseIsoDate(p.event.date)
-        if (Number.isNaN(start)) return []
-        const daysAway = Math.round((start - today) / MS_PER_DAY)
-        return [{event: p.event, daysAway, underWay: daysAway < 0}]
-    })
+    return wall.filter((p) => p.state === "booked").flatMap((p) => countFrom(p.event, iso) ?? [])
+}
+
+/** How far a race's start is from `iso`. Null when either date cannot be read. */
+export function countFrom(event: RaceEvent, iso: string = BUILD_DATE): NextRace | null {
+    const daysAway = Math.round((parseIsoDate(event.date) - parseIsoDate(iso)) / MS_PER_DAY)
+    return Number.isNaN(daysAway) ? null : {event, daysAway, underWay: daysAway < 0}
 }
 
 /** The first booked entry of a wall already in wall order, counted from `iso`. */
@@ -990,23 +989,4 @@ export function nextRaceLine(next: NextRace | null, earned: number): string {
     if (next.daysAway === 1) return NEXT_RACE.tomorrow
     if (next.daysAway < DAYS_BEFORE_WEEKS) return NEXT_RACE.in_days.replace("{days}", String(next.daysAway))
     return NEXT_RACE.in_weeks.replace("{weeks}", String(Math.floor(next.daysAway / 7)))
-}
-
-/**
- * THE NEXT RACE IN ANY SPORT AND ANY YEAR — the home page's "Next event" card. It is the
- * first booked entry of the WHOLE wall, for the reason {@link nextRace} is the first of a
- * sport's: one ordering, so the card and the wall cannot disagree about which race is next.
- * Unlike `nextRace` it is not scoped to the goal year, because this card counts down to a
- * date on the calendar and promises no kilometres to any goal.
- */
-export function nextEvent(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): NextRace | null {
-    return firstBooked(patchWall(undefined, iso, events), iso)
-}
-
-/**
- * EVERY BOOKED RACE ON THE WHOLE WALL, SOONEST FIRST: the home page's Next event deck, one card
- * each. Its first entry is {@link nextEvent}'s by construction, since both read one list.
- */
-export function bookedEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): NextRace[] {
-    return allBooked(patchWall(undefined, iso, events), iso)
 }

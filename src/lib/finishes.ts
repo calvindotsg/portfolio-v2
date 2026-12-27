@@ -7,8 +7,8 @@
 import {NEXT_EVENT} from "../content/home"
 import {EVENTS} from "../data/races"
 import {FLAGS, PATCH_LOOKS, type Flag, type PatchLook} from "../data/patch-looks"
-import {bookedEvents, formatPatchDate, officialAccount, patchState, type NextRace} from "./projection"
-import {entriesOf, entryKm, raceAnchor, recordingsOf, type Entry, type RaceEvent} from "./race"
+import {countFrom, formatPatchDate, officialAccount, patchState, type NextRace} from "./projection"
+import {entriesOf, entryKm, raceAnchor, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {BUILD_DATE} from "./today"
 import type {Sport} from "./goal"
 
@@ -41,22 +41,40 @@ export type FinishCard = {
 const finished = ({legs}: Entry, iso: string): boolean => legs.every((leg) =>
     patchState(leg, iso) === "finished" && (recordingsOf(leg).length > 0 || officialAccount(leg) !== undefined))
 
-/** One event's date, over all its legs. */
-const datesOf = ({legs}: Entry): string | null => {
+/** The last day of an event's last leg. */
+const endOf = ({legs}: Entry): string => {
     const last = legs[legs.length - 1]
-    return formatPatchDate(legs.length === 1 ? legs[0] : {...legs[0], end_date: last.end_date ?? last.date} as RaceEvent)
+    return last.end_date ?? last.date
 }
 
-/** EVERY BOOKED EVENT, SOONEST FIRST, a tour as one card that counts down to its first leg. */
-export function nextEvents(booked: readonly NextRace[] = bookedEvents()): (NextRace & {name: string, date: string | null, km: number})[] {
-    return entriesOf(booked.map((r) => r.event)).map((entry) => ({
-        ...booked.find((r) => r.event === entry.legs[0])!,
-        name: entry.name, date: datesOf(entry), km: entryKm(entry),
-    }))
+/** One event's date, over all its legs. */
+const datesOf = (entry: Entry): string | null =>
+    formatPatchDate(entry.legs.length === 1 ? entry.legs[0] : {...entry.legs[0], end_date: endOf(entry)} as RaceEvent)
+
+/**
+ * `event` is the first leg, whose box on the training page is the whole event's: IT IS FOR THE ADDRESS ONLY,
+ * because it may be cancelled. `entry` is what is still on, and every word a card prints comes from there.
+ */
+export type NextEvent = NextRace & {entry: Entry, name: string, sport: Sport, country: string, date: string | null, km: number}
+
+/**
+ * EVERY EVENT WITH A LEG STILL BOOKED, SOONEST FIRST, a tour as one card that counts down to its first leg.
+ *
+ * THE WHOLE TOUR IS GROUPED, not only the legs still to come: once its first leg is ridden the card
+ * keeps the tour's dates, distance and address, and says it is under way. A cancelled leg counts in none
+ * of the figures, and the card still opens the one box its training page draws (`stillOn` in `./race.ts`).
+ */
+export function nextEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): NextEvent[] {
+    return entriesOf(events).filter(({legs}) => legs.some((leg) => patchState(leg, iso) === "booked")).flatMap((whole) => {
+        const entry = stillOn(whole)
+        const [{sport, country}] = entry.legs
+        const start = countFrom(entry.legs[0], iso)
+        return start ? [{...start, event: whole.legs[0], entry, name: entry.name, sport, country, date: datesOf(entry), km: entryKm(entry)}] : []
+    }).sort((a, b) => a.daysAway - b.daysAway || (a.name < b.name ? -1 : 1))
 }
 
 /**
- * EVERY FINISHED EVENT, LATEST FIRST, a tour as one card.
+ * EVERY FINISHED EVENT, THE LAST TO END FIRST, a tour as one card.
  *
  * THE DISTANCE IS THE ORGANISER'S WHERE THEY PUBLISHED ONE, and the recorded distance otherwise, as
  * the signed page prints it. THE TIME IS ONLY EVER THE ORGANISER'S, so a time never stands beside a
@@ -66,7 +84,7 @@ export function nextEvents(booked: readonly NextRace[] = bookedEvents()): (NextR
 export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): FinishCard[] {
     return entriesOf(events)
         .filter((entry) => finished(entry, iso))
-        .sort((a, b) => (a.legs[0].date < b.legs[0].date ? 1 : a.legs[0].date > b.legs[0].date ? -1 : a.name < b.name ? -1 : 1))
+        .sort((a, b) => (endOf(a) < endOf(b) ? 1 : endOf(a) > endOf(b) ? -1 : a.name < b.name ? -1 : 1))
         .map((entry) => {
             const [first] = entry.legs
             const alone = entry.legs.length === 1

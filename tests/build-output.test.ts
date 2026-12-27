@@ -11,7 +11,8 @@ import {GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import {raceAnchor, raceKm, recordingsOf} from "../src/lib/race";
 import stravaProgress from "../src/data/strava-progress.json";
-import {bookedEvents, patchState} from "../src/lib/projection";
+import {nextEvents} from "../src/lib/finishes";
+import {patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
 import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
@@ -931,7 +932,7 @@ describe("dist/", () => {
         // link is his own sentence (record 7217bc7c), so it is not a name and is not read here.
         const onHome = [...home.querySelectorAll(".events-link")];
         expect(onHome.length, "the home page names the training page exactly when nothing is booked")
-            .toBe(bookedEvents().length === 0 ? 1 : 0);
+            .toBe(nextEvents().length === 0 ? 1 : 0);
         const specimens = [...design.querySelectorAll('#design-controls a.text-link[href="/training/"]')];
         expect(specimens.length, "/design draws no link to the training page — this assertion would be vacuous")
             .toBeGreaterThan(0);
@@ -979,7 +980,7 @@ describe("dist/", () => {
     it("lands each next event card on its race, and no page repeats an id", () => {
         const home = parseHTML(read("dist/index.html")).document;
         const cards = [...home.querySelectorAll('[data-deck="next-event"] .track a.ev')];
-        expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
+        expect(cards.length, "the deck draws one card per booked event").toBe(nextEvents().length);
         for (const card of cards) {
             const href = card.getAttribute("href") ?? "";
             const match = /^(\/[^#]*)#(.+)$/.exec(href);
@@ -3318,8 +3319,8 @@ describe("a next event card keeps its focus ring and its name inside the card", 
     it("glues the arrow to the last character only, and the name still reads whole", () => {
         const doc = parseHTML(read("dist/index.html")).document;
         const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track a.ev')];
-        const booked = bookedEvents();
-        expect(cards.length, "the deck draws one card per booked race").toBe(booked.length);
+        const booked = nextEvents();
+        expect(cards.length, "the deck draws one card per booked event").toBe(booked.length);
         const graphemes = new Intl.Segmenter("en", {granularity: "grapheme"});
         cards.forEach((card, i) => {
             const glue = card.querySelector(".glue");
@@ -3327,7 +3328,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
             expect([...graphemes.segment(glue!.textContent ?? "")].length, `card ${i + 1}: the glue holds "${glue!.textContent}", `
                 + "and a nowrap run can never break").toBe(1);
             const name = card.querySelector(".ev-name")?.textContent?.replace(/\s+/g, " ").trim();
-            expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.event.name);
+            expect(name, `card ${i + 1}: the name no longer reads as the race's name`).toBe(booked[i]!.name);
         });
     });
 });
@@ -3349,7 +3350,7 @@ describe("the deck's tab stop follows the card on show", () => {
     it("leaves every card in the tab order without the script", () => {
         const {document} = parseHTML(read("dist/index.html"));
         const cards = [...document.querySelectorAll<HTMLElement>('[data-deck="next-event"] .track a.ev')];
-        expect(cards.length, "the deck draws one card per booked race").toBe(bookedEvents().length);
+        expect(cards.length, "the deck draws one card per booked event").toBe(nextEvents().length);
         expect(cards.filter((c) => c.hasAttribute("tabindex")).length, "a card leaves the tab order with no script to bring it back")
             .toBe(0);
     });
