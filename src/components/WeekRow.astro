@@ -106,7 +106,7 @@ const fill = week === undefined || !busiest ? 0 : (week.totals.metres / busiest)
             <span class="spine-time">{TRAINING.time_head}</span>
         </p>
 ) : (
-        <li class={`spine-row${week!.ahead ? " spine-row--ahead" : ""}`} aria-current={week!.current ? "date" : undefined}>
+        <li class:list={["spine-row", week!.ahead && "spine-row--ahead"]} aria-current={week!.current ? "date" : undefined}>
             <span class="spine-no">{week!.key.slice(5)}</span>
             {/* THE DOT IS INSIDE THE `<time>` AND THAT IS ALLOWED: with a `datetime` attribute the
                  element's machine value is the attribute, and its content is free — the date text

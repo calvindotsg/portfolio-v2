@@ -1303,8 +1303,8 @@ describe("dist/", () => {
         const wearers = builtPages().filter((page) =>
             parseHTML(read(page)).document.querySelector('[class*="status-live"]') !== null);
         expect(wearers, "/design must render the published live indicator").toContain("dist/design/index.html");
-        expect(wearers.length, "the spine and /design wear the indicator too — a shrinking set is a lost surface")
-            .toBeGreaterThan(1);
+        // No count of the others: on 1 to 3 January the spine holds no current week and rightly draws
+        // no dot. `tests/training-page.test.ts` holds the spine's dot to the page's own date.
 
         for (const page of wearers) {
             const doc = parseHTML(read(page)).document;
@@ -1351,7 +1351,7 @@ describe("dist/", () => {
     it("emits the live indicator's pulse only under prefers-reduced-motion: no-preference", () => {
         const wearers = builtPages().filter((page) =>
             parseHTML(read(page)).document.querySelector('[class*="status-halo"]') !== null);
-        expect(wearers.length, "no page draws the halo, so there is nothing to gate").toBeGreaterThan(1);
+        expect(wearers, "/design must render the published halo, on any date").toContain("dist/design/index.html");
         // A class token as the shipped sheet spells it: every character outside the identifier
         // set is backslash-escaped, which is how `a:b` becomes the selector `.a\:b`.
         const asSelector = (token: string) => `.${token.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`)}`;
