@@ -28,8 +28,9 @@ function eventLines({entry, state}: EventBox): string[] {
     const accounts = accountsOf(entry).map((a) => [a.source, a.distance, a.clock].filter(Boolean).join(" "))
     const facts = [eventDates(entry), entry.legs[0].country, STATE[state],
         ...(state === "finished" || state === "dnf" ? accounts : [`${entryKm(entry).toFixed(2)} ${TRAINING.unit}`])]
-    const links = [...linksOf(entry), ...(partsOf(entry)?.rows ?? []).flatMap((row) => row.link ?? [])]
-    return [`- **${entry.name}** · ${facts.join(" · ")}`, ...links.map((l) => `  - [${l.name}](${l.href})`)]
+    return [`- **${entry.name}** · ${facts.join(" · ")}`, ...linksOf(entry).map((l) => `  - [${l.name}](${l.href})`),
+        ...(partsOf(entry)?.rows ?? []).map(({label, figures, link}) =>
+            `  - ${label}: ${figures}${link === undefined ? "" : ` · [${link.name}](${link.href})`}`)]
 }
 
 export function renderTrainingYear(year: number = GOAL_YEAR): string {

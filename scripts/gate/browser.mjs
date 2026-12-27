@@ -3,15 +3,18 @@
  * WHAT ONLY A BROWSER CAN SEE, on the built pages in dist/. The vitest suite reads the markup and the
  * sheet, and each of these five leaves both of them looking right:
  *
- *   chart     a bar that is there and cannot be seen: no size, or no colour against what is behind it
+ *   chart     a figure with no bar, or a bar nobody can see: no size, or no colour against what is behind it
  *   width     a bar drawn at another length than its figure, or in a row that does not fill its place
- *   focus     a control the keyboard reaches with no outline round it
+ *   focus     a control the keyboard cannot reach, or reaches with no outline round it
  *   sideways  a page a phone scrolls sideways, at 390 px, and at 320 px with the text at 200 %
- *   order     the blocks of a page in another order on a phone than the one he signed
+ *   order     a block of a page hidden on a phone, or in another order than the one he signed
  *
  * node scripts/gate/browser.mjs          check every page
- * node scripts/gate/browser.mjs --prove  also break each of the five on purpose, on the home page and on
- *                                        the training page, and fail unless its own check catches it
+ * node scripts/gate/browser.mjs --prove  also break the home page and the training page on purpose, in every
+ *                                        way BREAKS lists, and fail unless the check it is under catches it
+ *
+ * A closed month hides its weeks, its events and their links, so every check but one opens them all; a phone
+ * shows one sport at a time, so the bars are read once for each sport.
  *
  * The last line is "N passed, 0 failed", which is what ./gate requires. Node built-ins only. The browser
  * is A11Y_CHROME, or on a Mac the newest Playwright headless shell, as for the accessibility row.
@@ -94,7 +97,7 @@ async function open(path) {
 }
 
 /** Load a page at a width, in a theme, with a stylesheet added to it. Motion is off, so nothing is read half way. */
-async function show(browser, url, {width, theme = "light", text = "", css = ""}) {
+async function show(browser, url, {width, theme = "light", text = "", lists = false, sport = "", css = "", js = ""}) {
     await browser.send("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: width < 600});
     await browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: theme}, {name: "prefers-reduced-motion", value: "reduce"}]});
     await browser.send("Page.navigate", {url: "about:blank"});
@@ -108,6 +111,9 @@ async function show(browser, url, {width, theme = "light", text = "", css = ""})
     await browser.run(`(async () => {
         document.documentElement.style.fontSize = ${JSON.stringify(text)};
         const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(css)}; document.head.append(sheet);
+        if (${lists}) for (const e of document.querySelectorAll("details")) e.open = true;
+        const pick = document.getElementById(${JSON.stringify(`sport-${sport}`)}); if (pick) pick.checked = true;
+        ${js}
         await document.fonts.ready;
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     })()`);
@@ -127,8 +133,9 @@ const PAGE_TOOLS = `
     const name = (e) => { const near = e.closest("[id]"); return (e.className || e.tagName) + (near ? " in #" + near.id : "") + " " + (e.getAttribute("style") || ""); };
     const first = (faults) => faults.slice(0, 3).concat(faults.length > 3 ? ["and " + (faults.length - 3) + " more"] : []);`;
 
-/** Bars whose drawn length is a figure, and the channel each is measured against. */
+/** Bars whose drawn length is a figure, the channel each is measured against, and the figure's own element. */
 const FILLS = '[[".channel .fill", ".channel"], [".goal .done", ".goal"], [".so-far-fill", ".so-far-bar"]]';
+const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".so-far-fill"]]';
 
 const chart = `(() => { ${PAGE_TOOLS}
     const faults = []; let bars = 0;
@@ -140,8 +147,19 @@ const chart = `(() => { ${PAGE_TOOLS}
     };
     for (const [fill, channel] of ${FILLS}) for (const e of document.querySelectorAll(fill)) {
         if (parseFloat(e.style.width.replace("max(2px,", "")) === 0 || !seen(e.closest(channel))) continue;
-        look(e, e.closest(channel).parentElement, 3);
+        const row = e.closest(channel);
+        look(e, row.parentElement, 3);
+        // the grey it is laid over: the part still to do has its own piece in a goal's row
+        const grey = contrast(ground(e), ground(row.querySelector(".room, .so-far-room") ?? row));
+        if (grey < 1.5) faults.push(name(e) + " is " + grey.toFixed(2) + ":1 on its channel, needs 1.5:1");
     }
+    for (const [figure, rowOf, fill] of ${FIGURES}) for (const e of document.querySelectorAll(figure)) {
+        const row = rowOf(e), km = parseFloat((e.textContent.match(/\\d[\\d,.]*/)?.[0] ?? "0").replaceAll(",", ""));
+        if (row && seen(row) && km > 0 && !row.querySelector(fill)) faults.push(name(e) + " says " + km + " and has no bar");
+    }
+    const parts = [...document.querySelectorAll(".event-part")];
+    if (document.querySelector(".swatch") && parts.length === 0) faults.push("the key names a stripe and no bar has one");
+    for (const e of parts) if (seen(e.closest(".channel")) && getComputedStyle(e).backgroundImage === "none") faults.push(name(e) + " has no stripes");
     for (const e of document.querySelectorAll(".strip .bar")) if (seen(e.closest(".strip"))) look(e, e.parentElement, 3);
     return {count: bars, faults: first(faults)};
 })()`;
@@ -175,13 +193,18 @@ const sideways = `(() => { ${PAGE_TOOLS}
     return {count: 1, faults};
 })()`;
 
-/** The blocks of each page from the top of a phone, as signed. A page that lacks one leaves it out. */
+/** The blocks of each page from the top of a phone, as signed. A "?" marks one that not every page has. */
 const ORDER = {
     home: [".g-who", ".g-year", ".g-ev", ".home-below"],
-    training: [".page-head", "h1", ".year-nav", ".totals", ".this-week", ".up-next", ".sports", ".columns", ".month"],
+    training: [".page-head", "h1", ".year-nav", ".totals", "?.this-week", "?.up-next", ".sports", ".columns", ".month"],
 };
 const order = (blocks) => `(() => { ${PAGE_TOOLS}
-    const at = ${JSON.stringify(blocks)}.map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && seen(e)), faults = [];
+    const faults = [], at = [];
+    for (const asked of ${JSON.stringify(blocks)}) {
+        const s = asked.replace("?", ""), e = document.querySelector(s);
+        if (e && seen(e)) at.push([s, e]);
+        else if (e || s === asked) faults.push(s + (e ? " is hidden" : " is not on the page"));
+    }
     for (let i = 1; i < at.length; i++) if (box(at[i][1]).top < box(at[i - 1][1]).bottom - 1) faults.push(at[i][0] + " starts above the end of " + at[i - 1][0]);
     const months = [...document.querySelectorAll(".month")].map((e) => box(e).top);
     if (months.some((top, i) => i > 0 && top < months[i - 1])) faults.push("the months are out of order");
@@ -193,7 +216,7 @@ async function focus(browser) {
     const faults = [];
     const reached = new Set();
     await browser.run("document.activeElement?.blur(); window.scrollTo(0, 0)");
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 1000; i++) {
         for (const type of ["rawKeyDown", "keyUp"]) await browser.send("Input.dispatchKeyEvent", {type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9});
         const stop = await browser.run(`(() => { ${PAGE_TOOLS}
             const e = document.activeElement;
@@ -211,26 +234,51 @@ async function focus(browser) {
         reached.add(stop.index);
         if (!stop.ringed) faults.push(`${stop.name} has no outline a reader can see`);
     }
+    // one radio stands for its group, and one card for its deck, whose buttons move the stop (Deck.astro)
+    faults.push(...await browser.run(`(() => { ${PAGE_TOOLS}
+        const set = (e) => e.type === "radio" ? e.name : e.parentElement?.closest(".track");
+        const sets = new Set((window.stops ?? []).map(set));
+        return [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex="0"]')]
+            .filter((e) => seen(e) && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
+            .map((e) => name(e) + " is out of the keyboard's reach");
+    })()`));
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};
 }
 
 // ── the run ──────────────────────────────────────────────────────────────────────────────────
 
 const kindOf = (path) => path === "/" ? "home" : path.startsWith("/training/") ? "training" : undefined;
+const SPORTS = ["ride", "run", "swim"].map((sport) => ({width: PHONE, lists: true, sport}));
 const CHECKS = {
-    chart: {views: [{width: 1280}, {width: PHONE, theme: "dark"}], ask: (b) => b.run(chart), only: kindOf},
-    width: {views: [{width: 1280}, {width: PHONE}], ask: (b) => b.run(width), only: kindOf},
-    focus: {views: [{width: PHONE}, {width: 1280, theme: "dark"}], ask: focus, only: () => true},
-    sideways: {views: [{width: PHONE}, {width: 320, text: "200%"}], ask: (b) => b.run(sideways), only: () => true},
+    chart: {views: [{width: 1280, lists: true}, {width: PHONE, theme: "dark", lists: true, sport: "ride"}, ...SPORTS.slice(1)], ask: (b) => b.run(chart), only: kindOf},
+    width: {views: [{width: 1280, lists: true}, ...SPORTS], ask: (b) => b.run(width), only: kindOf},
+    focus: {views: [{width: PHONE, lists: true}, {width: 1280, theme: "dark"}], ask: focus, only: () => true},
+    sideways: {views: [{width: PHONE, lists: true}, {width: 320, text: "200%", lists: true}], ask: (b) => b.run(sideways), only: () => true},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
 };
 
+/** Each check's own faults, put on a good page. `on` keeps one to the page that has its subject. */
+const BARS = ".fill, .done, .so-far-fill";
 const BREAKS = {
-    chart: ".fill, .done, .so-far-fill, .strip .bar { background-color: transparent !important; }",
-    width: ".goal, .so-far-bar { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }",
-    focus: "* { outline: none !important; }",
-    sideways: "main > * { min-width: 420px !important; }",
-    order: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }",
+    chart: [
+        {what: "bars with no colour", css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
+        {what: "bars in their channel's grey", css: `:root { --track: #888 !important; } ${BARS} { background-color: #888 !important; }`},
+        {what: "bars gone from the page", js: `for (const e of document.querySelectorAll("${BARS}")) e.remove();`},
+        {what: "stripes gone", css: ".event-part { background: none !important; }", on: "/training/"},
+    ],
+    width: [{what: "half-width bars", css: ".goal, .so-far-bar { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"}],
+    focus: [
+        {what: "no outline", css: "* { outline: none !important; }"},
+        {what: "nothing to Tab to", js: 'for (const e of document.querySelectorAll("a, button, input, summary, [tabindex]")) e.tabIndex = -1;'},
+    ],
+    sideways: [
+        {what: "wide blocks", css: "main > * { min-width: 420px !important; }"},
+        {what: "wide week lists", css: ".weeks { min-width: 900px !important; }", on: "/training/"},
+    ],
+    order: [
+        {what: "blocks moved", css: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }"},
+        {what: "blocks hidden", css: ".totals, .sports, .up-next, .months, .g-year { display: none !important; }"},
+    ],
 };
 
 async function main() {
@@ -259,11 +307,11 @@ async function main() {
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
             console.log(`${id}: ${looked} looked at`);
             if (!process.argv.includes("--prove")) continue;
-            for (const path of ["/", "/training/"]) {
-                await show(browser, at + path, {...views[0], css: BREAKS[id]});
+            for (const {what, on, ...broken} of BREAKS[id]) for (const path of ["/", "/training/"].filter((p) => !on || p === on)) {
+                await show(browser, at + path, {...views[0], ...broken});
                 const {faults} = await ask(browser, path);
-                if (faults.length > 0) { passed++; console.log(`  broken on purpose, caught on ${path}: ${faults[0]}`); }
-                else failed.push(`${id} did not notice ${path} broken on purpose`);
+                if (faults.length > 0) { passed++; console.log(`  ${what}, caught on ${path}: ${faults[0]}`); }
+                else failed.push(`${id} did not notice ${what} on ${path}`);
             }
         }
     } finally {

@@ -195,6 +195,11 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         white-space: nowrap;
     }
 
+    .go, .up-next :global(.go) {
+        width: 1.1em;
+        height: 1.1em;
+    }
+
     .go {
         margin-left: 0.3em;
         color: var(--text);
@@ -361,10 +366,10 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         min-height: 1.5em;
     }
 
+    /* an event's name is longer than this column: it runs on under the bars, in whole words */
     .week-name {
         display: flex;
         flex-direction: column;
-        min-width: 0;
     }
 
     .dates {
@@ -384,11 +389,9 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     }
 
     .tag {
-        overflow: hidden;
         padding-bottom: 0.2rem;
         font-size: 0.72rem;
         line-height: 1.35;
-        text-overflow: ellipsis;
         white-space: nowrap;
         color: var(--muted);
     }
@@ -504,6 +507,10 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
             display: inline;
         }
 
+        .week-name {
+            min-width: 0;
+        }
+
         .tag {
             padding-bottom: 0;
             white-space: normal;
@@ -554,5 +561,10 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         target.scrollIntoView();
     };
     addEventListener("hashchange", open);
+    // a second tap on the same link changes no address, so nothing above hears it
+    document.addEventListener("click", (e) => {
+        const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href^="#"]');
+        if (link && link.hash === location.hash) open();
+    });
     open();
 </script>
