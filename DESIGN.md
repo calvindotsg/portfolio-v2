@@ -183,7 +183,7 @@ from hover.
 
 A label is the name of the thing it opens, word for word at both ends. Where two states share a
 look, a printed word tells them apart: an outline bib prints Booked, DNF or Cancelled. The word for
-a finished race (a patch) never heads the whole set: the set is "My events". Say things in the
+a finished race (a patch) never heads the whole set: the set is "My training". Say things in the
 reader's words, not the data's. Where two sources disagree, as a chip time and a watch do, print
 both, each with its own distance beside its own clock, and never divide across them.
 

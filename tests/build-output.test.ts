@@ -1896,7 +1896,6 @@ describe("the stylesheet ships no rule nobody wears", () => {
      * came off it in this very change), and a number here would be stale the moment
      * it did:
      *
-     *   transition    the word in .astro comments and markup
      *   ease          same, though this one is NOT a dead rule — it is a
      *                 redundant selector riding the live `.ease,.ease-in-out{…}`,
      *                 so it costs nothing but still has no wearer of its own
@@ -1942,7 +1941,7 @@ describe("the stylesheet ships no rule nobody wears", () => {
     // would ever legitimately want it; `outline` is a utility a future author could
     // reasonably write, and a blocklist entry makes that silently do nothing. A known
     // orphan costs a few dead bytes and keeps the utility working.
-    const KNOWN_ORPHANS = ["container", "inline", "me", "outline", "transition"];
+    const KNOWN_ORPHANS = ["container", "inline", "me", "outline"];
 
     /**
      * SCOPED TO THE WHOLE BUILD, not to one page, and the widening is the correct

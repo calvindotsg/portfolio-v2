@@ -327,7 +327,7 @@ export const VOICE: {
     rows: [
         {
             before: "Patch wall",
-            now: ["My events"],
+            now: ["My training"],
             why: "The word for a finished race can't name the whole set: the set also holds races to come.",
         },
         {
