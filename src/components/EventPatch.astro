@@ -59,7 +59,7 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
 ) : (
         <article class="unearned" id={id} data-event={lane}>
             <p class:list={["word", {dnf: state === "dnf"}]}>{word}</p>
-            <p class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b>{entry.name}</b></p>
+            <p class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{entry.name}</b></p>
             <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : `${entryKm(entry).toFixed(2)} ${TRAINING.unit}`]
                 .filter(Boolean).join(" · ")}</p>
             {state === "dnf" && <>
@@ -118,7 +118,7 @@ const style = [look && `--edge:${look.edge};--ev-mark:${look.mark}`, `--name:${[
     }
 
     /* at the largest text on the smallest phone one long word is wider than the box */
-    .title-name, .unearned-name b {
+    .title-name, .unearned-title {
         min-width: 0;
         overflow-wrap: anywhere;
     }
