@@ -11,7 +11,7 @@ import {TRAINING} from "../content/training"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {SPLITS, type PaceStrip, type SpeedStrip} from "../data/splits"
 import {officialAccount} from "./projection"
-import {entryKm, raceAnchor, raceKm, recordingKm, recordingsOf, stravaActivityUrl, type Entry, type RaceEvent} from "./race"
+import {entryKm, raceKm, recordingKm, recordingsOf, stravaActivityUrl, type Entry, type RaceEvent} from "./race"
 import {eventDates, spanWords} from "./training-year"
 
 const seconds = (clock: string): number => clock.split(":").reduce((sum, part) => sum * 60 + Number(part), 0)
@@ -110,7 +110,7 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
 export function patchDistance(entry: Entry): string {
     const [first] = entry.legs
     const km = (entry.legs.length === 1 ? first.advertised_km : undefined) ?? entryKm(entry)
-    return PATCH_LOOKS[raceAnchor(first)]?.distance
+    return PATCH_LOOKS[entry.id]?.distance
         ?? `${Number.isInteger(km) || recordingsOf(first).length === 0 ? km.toLocaleString("en-US") : km.toFixed(2)} ${TRAINING.unit.toUpperCase()}`
 }
 
@@ -250,6 +250,6 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
 
 /** The event's strip, or undefined on the days between a finish and its figures being stored. */
 export function stripOf(entry: Entry): StripView | undefined {
-    const strip = SPLITS[raceAnchor(entry.legs[0])]
+    const strip = SPLITS[entry.id]
     return strip === undefined ? undefined : strip.kind === "pace" ? paceView(strip) : speedView(strip, entry)
 }

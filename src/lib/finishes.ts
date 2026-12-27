@@ -34,7 +34,7 @@ export type FinishCard = {
 }
 
 /**
- * An event is finished when every leg of it is, AND SOMETHING SAYS SO: a recording or an official
+ * An event is finished when every leg that ran is, AND SOMETHING SAYS SO: a recording or an official
  * time. `patchState` calls a booked race finished once its day has passed, and a race he skipped
  * must not head this deck the morning after.
  */
@@ -83,20 +83,21 @@ export function nextEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[
  */
 export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): FinishCard[] {
     return entriesOf(events)
-        .filter((entry) => finished(entry, iso))
-        .sort((a, b) => (endOf(a) < endOf(b) ? 1 : endOf(a) > endOf(b) ? -1 : a.name < b.name ? -1 : 1))
-        .map((entry) => {
+        .map((whole) => ({href: raceHref(whole.legs[0]), entry: stillOn(whole)}))
+        .filter(({entry}) => finished(entry, iso))
+        .sort(({entry: a}, {entry: b}) => (endOf(a) < endOf(b) ? 1 : endOf(a) > endOf(b) ? -1 : a.name < b.name ? -1 : 1))
+        .map(({href, entry}) => {
             const [first] = entry.legs
             const alone = entry.legs.length === 1
             const official = alone ? officialAccount(first) : undefined
             const km = (alone ? first.advertised_km : undefined) ?? entryKm(entry)
             return {
-                href: raceHref(first),
+                href,
                 name: entry.name,
                 sport: first.sport,
                 meta: [datesOf(entry), `${km.toFixed(2)} km`, official?.time].filter(Boolean).join(" · "),
                 country: first.country,
-                look: PATCH_LOOKS[raceAnchor(first)],
+                look: PATCH_LOOKS[entry.id],
                 flag: FLAGS[first.country],
             }
         })
