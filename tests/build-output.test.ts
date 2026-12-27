@@ -3128,7 +3128,7 @@ describe("hashed assets are cached forever, and are hashed", () => {
             "/", "/design/", "/design.md", "/design_tokens.json", "/llms.txt", "/robots.txt", "/resume.pdf", "/preview.jpg",
             "/sitemap-index.xml", "/.well-known/security.txt", "/brand/mark.svg", "/brand/mark-light.svg", "/brand/mark-dark.svg",
             ...["", "/2022", "/2023", "/2024", "/2025", "/2026", "/2027"].flatMap((year) => [`/training${year}/`, `/training${year}.md`]),
-            ...["/training/cycling", "/training/running", "/patches", "/patches/cycling", "/patches/running"].flatMap((old) => [`${old}/`, `${old}.md`]),
+            ...["/training/cycling", "/training/running", "/patches", "/patches/cycling", "/patches/running"].flatMap((old) => [old, `${old}/`, `${old}.md`]),
             ...["/strava", "/github", "/linkedin", "/instagram", "/telegram", "/lastfm", "/resume"].flatMap((short) => [short, `${short}/`]),
         ];
         const moved = redirects().map(([from]) => from);
