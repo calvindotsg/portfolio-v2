@@ -54,6 +54,8 @@ const none = [
     !entry.legs.some((leg) => leg.official) && "official",
     !first.official?.url && "results",
 ].filter(Boolean).join(" ") || undefined;
+/* a tour has one box, and an address that names a later leg still finds it */
+const legIds = entry.legs.slice(1).map(raceAnchor);
 ---
 {form === "face" ? (
         <article class="patch alone" style={style}><PatchFace {...face} flag={flag}/></article>
@@ -64,8 +66,7 @@ const none = [
         </article>
 ) : state === "finished" ? (
         <article class="patch" id={id} data-event={lane} style={style} data-none={none}>
-            {/* a tour has one patch, and an address that names its second leg still finds it */}
-            <PatchFace {...face} flag={flag} legId={entry.legs[1] && raceAnchor(entry.legs[1])}/>
+            <PatchFace {...face} flag={flag} legIds={legIds}/>
             <div class="record">
                 <p class="patch-date">{date} · {TRAINING.finisher}</p>
                 {look?.native && <p class="patch-name">{entry.name}</p>}
@@ -77,7 +78,7 @@ const none = [
         </article>
 ) : (
         <article class="unearned" id={id} data-event={lane} data-none={state === "dnf" ? none : undefined}>
-            <p class:list={["word", {dnf: state === "dnf"}]}>{word}</p>
+            <p class:list={["word", {dnf: state === "dnf"}]}>{legIds.map((leg) => <span id={leg}></span>)}{word}</p>
             <p class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{entry.name}</b></p>
             <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : `${entryKm(entry).toFixed(2)} ${TRAINING.unit}`]
                 .filter(Boolean).join(" · ")}</p>

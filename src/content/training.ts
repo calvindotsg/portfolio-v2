@@ -18,6 +18,8 @@ export const TRAINING: {
     description: string
     description_no_race: string
     sports: Record<"ride" | "run" | "swim", string>
+    /** In place of the sports, for a year with no session, goal or race: "A year of my training, week by week." */
+    sports_none: string
     unit: string
     /** The three sports as a chart row names them: "Ride", where a goal is called "Cycling". */
     lanes: Record<"ride" | "run" | "swim", string>
@@ -99,6 +101,7 @@ export const TRAINING: {
     description: "Training for {races}: my {sports}, week by week, race by race.",
     description_no_race: "A year of my {sports}, week by week.",
     sports: {ride: "rides", run: "runs", swim: "swims"},
+    sports_none: "training",
     unit: "km",
     lanes: {ride: "Ride", run: "Run", swim: "Swim"},
     year_nav: "Year",

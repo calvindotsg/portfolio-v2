@@ -241,7 +241,9 @@ const listed = (words: readonly string[]): string =>
 export function describeYear(year: number, now = false, {events = EVENTS, weeks = WEEKS}: Pick<Inputs, "events" | "weeks"> = {}): string {
     const sessions = sessionsOf(weeks)
     const did = LANES.filter((lane) => metresIn(sessions, lane, `${year}-01-01`, `${year}-12-31`) > 0 || goalOf(lane, year) !== undefined)
-    const sports = listed(did.map((lane) => TRAINING.sports[lane]))
+    // a year with nothing recorded and no goal yet names the sports of its races, and an empty one none
+    const raced = LANES.filter((lane) => events.some((event) => eventYear(event) === year && entryLane({name: event.name, legs: [event]}) === lane))
+    const sports = listed((did.length > 0 ? did : raced).map((lane) => TRAINING.sports[lane])) || TRAINING.sports_none
     if (now) return TRAINING.description_now.replace("{sports}", sports)
     const far = (entry: Entry) => entry.legs.reduce((sum, leg) => sum + raceKm(leg), 0)
     const races = entriesOf(events)
@@ -392,7 +394,8 @@ export function trainingYear(year: number, {
             note: y === current ? TRAINING.nav_this_year : y > current ? TRAINING.nav_booked : undefined,
         })),
         totals,
-        thisWeek: underWay ? {
+        // in January the page can still be last year's, until the new goals are in; it then has no such week
+        thisWeek: underWay && first <= iso && iso <= last ? {
             href: `#${isoWeekKey(iso).slice(5).toLowerCase()}`,
             week: dates === undefined ? label : `${label} · ${dates}`,
             words: weekKm.length === 0 ? TRAINING.week_nothing

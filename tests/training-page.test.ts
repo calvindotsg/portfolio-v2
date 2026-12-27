@@ -49,6 +49,13 @@ describe("what a search result says of each year's page", () => {
         expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week.");
     });
 
+    it("still reads as a sentence for a year with no session and no goal", () => {
+        const none = {weeks: weeksOf({})};
+        expect(describeYear(2035, false, {...none, events: [race({date: "2035-03-01", name: "A Race"})]}))
+            .toBe("Training for A Race: my runs, week by week, race by race.");
+        expect(describeYear(2035, false, {...none, events: []})).toBe("A year of my training, week by week.");
+    });
+
     it("gives every page its own, with no figure in it, at a length a result shows", () => {
         const said = ["dist/training/index.html", ...TRAINING_YEARS.map((year) => `dist/training/${year}/index.html`)]
             .map((page) => parseHTML(readFileSync(page, "utf8")).document.querySelector('meta[name="description"]')!.getAttribute("content")!);
@@ -64,6 +71,12 @@ describe("what a search result says of each year's page", () => {
 describe("one year of training, from the sessions and the races", () => {
     // Monday 28 December 2026 to Sunday 3 January 2027 is one ISO week in two years
     const across = weeksOf({"2026-W53": [session("a", "2026-12-31", 10), session("b", "2027-01-01", 7)]});
+
+    it("links to this week only on the page of the year it is in", () => {
+        // in January, before the new goals are in, the page can still be last year's
+        const on = (iso: string) => trainingYear(2026, {...at, iso, weeks: across, events: []}).thisWeek?.href;
+        expect([on("2026-12-31"), on("2027-01-01"), on("2027-01-05")]).toEqual(["#w53", undefined, undefined]);
+    });
 
     it("counts a session in the year of its own day, never of its week", () => {
         const old = trainingYear(2026, {...at, iso: "2026-12-31", weeks: across, events: []});

@@ -48,7 +48,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     {next && <a class="up-next" href={nextHref}>
         <p class="up-next-when">{TRAINING.next_event.replace("{when}", countdown(next))}</p>
         <EventTitle name={next.name} sport={next.event.sport}/>
-        <p class="up-next-meta">{eventDates({name: next.name, legs: [next.event]})} · {next.km.toFixed(2)} {TRAINING.unit}</p>
+        <p class="up-next-meta">{eventDates(next.entry)} · {next.km.toFixed(2)} {TRAINING.unit}</p>
     </a>}
 
     <fieldset class="sports">

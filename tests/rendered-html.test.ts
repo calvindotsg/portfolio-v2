@@ -1,9 +1,10 @@
-import {eventCount, raceHref} from "../src/lib/finishes";
+import {eventCount, nextEvents, raceHref} from "../src/lib/finishes";
 import {readFileSync} from "node:fs";
 import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
 import {beforeAll, describe, expect, it} from "vitest";
 
+import EventPatch from "../src/components/EventPatch.astro";
 import Index from "../src/pages/index.astro";
 import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
 import {DESIGN_PAGE} from "../src/content/design";
@@ -12,8 +13,9 @@ import {TRAINING} from "../src/content/training";
 import {GOAL_YEAR, goalsOf} from "../src/data/goals";
 import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
-import {bookedEvents, formatPatchDate, nextRaceLine} from "../src/lib/projection";
-import {raceAnchor} from "../src/lib/race";
+import {nextRaceLine} from "../src/lib/projection";
+import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
+import {eventBox} from "../src/lib/training-year";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
 import {ICON_IDS, iconClass} from "../src/lib/icons";
 
@@ -32,6 +34,27 @@ beforeAll(async () => {
     const wrapper = parseHTML("<html><body></body></html>").document;
     wrapper.body.innerHTML = html;
     text = (wrapper.body.textContent ?? "").replace(/\s+/g, " ");
+});
+
+/**
+ * NO TOUR OF THREE LEGS IS ON RECORD, and none is booked, so the built pages cannot show that every
+ * leg's address reaches its box. A card links to the first leg, and an old link may name any of them.
+ */
+describe("the addresses a tour's box answers to", () => {
+    it.each([["finished", "2026-06-10"], ["booked", "2026-06-02"]])("are all of its legs', when it is %s", async (state, iso) => {
+        const legs = ["2026-06-01", "2026-06-02", "2026-06-03"].map((date, i) => ({
+            date, name: `Tour - ${i + 1}`, tour: "Tour", sport: "cycling", country: "Thailand",
+            ...(state === "finished" || i === 0 ? {elapsed_time: "1:00:00", recordings: [{id: String(i), metres: 90000, elapsed_time: "1:00:00"}]} : {advertised_km: 90}),
+        }) as RaceEvent);
+        const box = eventBox(entriesOf(legs)[0], iso);
+        expect(box.state).toBe(state);
+        const {document} = parseHTML(`<html><body>${await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}})}</body></html>`);
+        for (const leg of legs) {
+            const named = document.querySelectorAll(`[id="${raceAnchor(leg)}"]`);
+            expect(named.length, raceAnchor(leg)).toBe(1);
+            expect(named[0].closest("[data-event]")?.id).toBe(raceAnchor(legs[0]));
+        }
+    });
 });
 
 /**
@@ -289,7 +312,7 @@ describe("page content", () => {
      * accessible name, so no aria-label may replace them.
      */
     it("gives each booked race a card to its box, or a link when none is, and the year block a link to the spine", () => {
-        const booked = bookedEvents();
+        const booked = nextEvents();
         const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         const toTraining = [...doc.querySelectorAll(".events-link")];
         if (booked.length === 0) {
@@ -328,7 +351,7 @@ describe("page content", () => {
         const heading = doc.querySelector('[data-deck="next-event"] h2');
         expect(heading, "the next event block must have its heading").toBeTruthy();
         expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
-        const booked = bookedEvents();
+        const booked = nextEvents();
         const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         expect(cards).toHaveLength(booked.length);
         booked.forEach((r, i) => {
@@ -339,8 +362,8 @@ describe("page content", () => {
             const said = (cards[i].textContent ?? "").replace(/\s+/g, " ").trim();
             const place = NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length));
             expect(said.startsWith(`${place} \u00b7 ${when}`), `card ${i + 1} reads: ${said}`).toBe(true);
-            expect(said).toContain(r.event.name);
-            expect(said).toContain(formatPatchDate(r.event));
+            expect(said).toContain(r.name);
+            expect(said).toContain(r.date);
             expect(said).toContain(r.event.country);
         });
         if (booked.length === 0) expect(text).toContain(NEXT_EVENT.none);
@@ -396,7 +419,7 @@ describe("page content", () => {
      */
     it("draws each way on as an underlined link with its arrow, painted in forced colours too", () => {
         const links = [...doc.querySelectorAll('a.text-link[href="/training/"]')];
-        expect(links.length, "the year block's link, and the empty Next event block's").toBe(bookedEvents().length === 0 ? 2 : 1);
+        expect(links.length, "the year block's link, and the empty Next event block's").toBe(nextEvents().length === 0 ? 2 : 1);
         const css = parseRules(pageCss());
         expect(css.some((r) => r.selectors.includes(".text-link") && !r.at && /underline/.test(decl(r.body, "text-decoration-line") ?? ""))).toBe(true);
         for (const link of links) {
@@ -471,7 +494,7 @@ describe("page content", () => {
         }
         const arrow = doc.querySelector(`.year-link span[class~="${iconClass(NEXT_RACE.icon)}"]`);
         expect(arrow, "the year link's arrow").toBeTruthy();
-        if (bookedEvents().length > 0) {
+        if (nextEvents().length > 0) {
             const mark = doc.querySelector('[data-deck="next-event"] .ev-mark');
             expect(mark?.getAttribute("aria-hidden"), "the next event's sport mark is decorative beside its name").toBe("true");
         }
@@ -770,7 +793,7 @@ describe("control semantics", () => {
         // navigate nowhere, so they are buttons, and nothing else on the page may be one.
         const deck = [...doc.querySelectorAll(".deck button")];
         expect(deck.map((b) => b.getAttribute("aria-controls")), "each deck's buttons drive its own track")
-            .toEqual([...(bookedEvents().length > 1 ? ["next-event", "next-event"] : []), "latest-finish", "latest-finish"]);
+            .toEqual([...(nextEvents().length > 1 ? ["next-event", "next-event"] : []), "latest-finish", "latest-finish"]);
         for (const b of deck) expect(b.getAttribute("type")).toBe("button");
         const buttons = [...doc.querySelectorAll("button")].filter((b) => !deck.includes(b));
         expect(buttons.map((b) => b.getAttribute("id")), "only the theme toggle and the deck perform an in-page action").toEqual(["theme-toggle"]);
