@@ -21,7 +21,7 @@ import {CAREER} from "../src/content/home";
  * load-bearing idea rather than a taxonomy:
  *
  *   A CURRENT-STATE DOCUMENT describes the repository as it is today. README.md,
- *   CLAUDE.md, plans/README.md's baseline table and every comment under src/ are
+ *   CLAUDE.md, plans/README.md and every comment under src/ are
  *   these. They are allowed — required — to state facts, and the gate they need is
  *   ACCURACY: the facts must match the code.
  *
@@ -70,8 +70,7 @@ import {CAREER} from "../src/content/home";
  * files are an archive: plan 003 describes deleting the Svelte ProgressBar component
  * and must go on naming it. A plan that stopped naming what it deleted would stop
  * being a record of the deletion. `plans/README.md` is NOT archived — it calls itself
- * the living index and its baseline table claims to be updated in place, so it is
- * held to the same standard as everything else.
+ * the living index, so it is held to the same standard as everything else.
  *
  * IT GATES ITSELF, which is not a curiosity: the first run of this file failed on its
  * own prose three times over — for naming a deleted component in backticks, for the
@@ -149,7 +148,7 @@ const WIKI = ".devin/wiki.json";
  * 2026-07-31. The two had never met until plan 018.
  *
  * `plans/README.md` IS NOT A PROPOSAL and is deliberately not matched here. It is the
- * living index — its execution table and its baseline are claims about now, which is
+ * living index — its execution table is a claim about now, which is
  * exactly what these gates are for. The pattern is anchored to the `NNN-` prefix so the
  * distinction is structural rather than a judgement about a filename; a plan named any
  * other way is gated like ordinary prose, which is the safe default. Rename the file
@@ -374,24 +373,9 @@ describe("documentation, against the code it describes", () => {
      */
     const GONE: readonly Excuse[] = [
         {
-            name: "Patch.astro",
-            where: ["plans/README.md"],
-            why: "drew one race on the wall of bibs, which the training pages replaced; the plans index names it in dated audit findings",
-        },
-        {
-            name: "patch-doc.ts",
-            where: ["plans/README.md"],
-            why: "wrote the wall's markdown twin, and went with it; the plans index names a line of it in a dated record",
-        },
-        {
-            name: "EventsLink.astro",
-            where: ["plans/README.md"],
-            why: "drew the raised button, which the signed redesign has no place for; the plans index names a line of it in a dated finding",
-        },
-        {
             name: "constants.ts",
             where: ["plans/README.md", "tests/docs-drift.test.ts", "tests/rendered-html.test.ts"],
-            why: "split into src/content/ and src/data/ by plan 021 and deleted. The plans index names it as that plan's own title and in its dated audit findings; this file names it in the rule's rationale; the rendered-HTML suite quotes what two past failures said, and repointing those would make the record false",
+            why: "split into src/content/ and src/data/ by plan 021 and deleted. The plans index names it as that plan's own title; this file names it in the rule's rationale; the rendered-HTML suite quotes what two past failures said, and repointing those would make the record false",
         },
     ];
 
@@ -427,13 +411,8 @@ describe("documentation, against the code it describes", () => {
 
     const NAMED_AS_ABSENT: readonly Excuse[] = [
         {
-            name: "tests/patch-wall.test.ts",
-            where: ["plans/README.md"],
-            why: "the suite of the wall of bibs, which went with the wall; the plans index names it in dated audit findings",
-        },
-        {
             name: "public/llms.txt",
-            where: ["src/content/home.ts", "src/pages/llms.txt.ts", "tests/build-output.test.ts", "plans/README.md"],
+            where: ["src/content/home.ts", "src/pages/llms.txt.ts", "tests/build-output.test.ts"],
             why: "replaced by the generated endpoint src/pages/llms.txt.ts in PR #108; named in several places precisely to record that the hand-written file is gone",
         },
         {
@@ -859,6 +838,27 @@ describe("documentation, against the code it describes", () => {
             "CLAUDE.md does not name every shortcut in uno.config.ts").toEqual([]);
         expect(text.toLowerCase(), `CLAUDE.md must contain the phrase "${NUMBER_WORDS[names.length]} shortcuts"`)
             .toContain(`${NUMBER_WORDS[names.length]} shortcuts`);
+    });
+
+    /**
+     * TWO PAGES GREW BY A RUN LOG EACH TIME A PLAN FINISHED, until one held 3,933 lines and
+     * the other 1,316, with about 330 of them in use. Each limit is the page's size after the
+     * cut of December 2026 plus about 5 %. Raising a number here is allowed and is meant to be
+     * seen in review; it is the last thing to try, not the first.
+     */
+    const LINE_LIMITS: Record<string, number> = {
+        "plans/README.md": 260,
+        "plans/done/README.md": 75,
+    };
+
+    it("keeps the plan pages free of run logs", () => {
+        const over = Object.entries(LINE_LIMITS)
+            .map(([file, limit]) => ({file, limit, lines: read(file).trimEnd().split("\n").length}))
+            .filter(({limit, lines}) => lines > limit)
+            .map(({file, limit, lines}) => `${file} has ${lines} lines, limit ${limit}`);
+        expect(over, "First cut text nobody uses, or move the story to its pull request: a finished "
+            + "plan adds one table row and a rejected idea two lines. Raise the limit only if every "
+            + "line left is a rule or a fact in use").toEqual([]);
     });
 
     /**
