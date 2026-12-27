@@ -241,7 +241,9 @@ describe("the training pages as they ship", () => {
             expect(month, `${el.id} prints "${printed}"`).toBe(wanted);
             boxes++;
         }
-        expect(boxes, `${year} draws no event`).toBeGreaterThan(0);
+        // a year may rightly draw none: a tour that began the year before stays on that year's page
+        const due = entriesOf(EVENTS).filter((e) => e.legs[0].date.startsWith(`${year}-`)).length;
+        expect(boxes, `boxes drawn on ${year}'s page`).toBe(due);
     });
 
     it("works with no script: each month opens by itself, and one sport is chosen on a phone", () => {
