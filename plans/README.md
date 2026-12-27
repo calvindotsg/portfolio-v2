@@ -1248,8 +1248,8 @@ their resolutions rather than deleted.
   `prefers-reduced-motion: no-preference` and there is no unconditional rule that
   animates it — the layout's arm was not widened, because a variant on the one
   class that moves is a rule that cannot be missed by a third wearer. Closed in the
-  change that put the same indicator on the spine's current week
-  (`WeekRow.astro`), which was the moment one card's decoration became a kind of
+  change that put the same indicator on the spine's current week,
+  which was the moment one card's decoration became a kind of
   thing the site draws; `/design` publishes it as Status Indicators, and
   `tests/build-output.test.ts` holds the motion contract. The finding as recorded
   was right that it was a design call rather than a conformance failure.

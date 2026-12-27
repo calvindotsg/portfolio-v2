@@ -34,7 +34,7 @@ import {YEAR_SCRUB} from "../content/home";
 import {iconClass} from "../lib/icons";
 import {kmFromMetres} from "../lib/race";
 import {entriesOf} from "../lib/race";
-import {monthYear, scrubOpening, scrubWeeks, weekSpan, type SpineRace} from "../lib/season";
+import {monthYear, scrubOpening, scrubWeeks, weekSpan, type WeekRace} from "../lib/season";
 import type {PatchState} from "../lib/projection";
 import {BUILD_DATE} from "../lib/today";
 
@@ -59,10 +59,10 @@ const STATE_WORD: Record<PatchState, string> = {
 };
 
 // A booked race whose first day has come is under way, the word the Next event deck uses for it.
-const wordOf = (r: SpineRace): string =>
+const wordOf = (r: WeekRace): string =>
         r.state === "booked" && r.event.date < BUILD_DATE ? YEAR_SCRUB.under_way : STATE_WORD[r.state];
 // A tour is one event, so two of its legs in one week that ended alike are said once.
-const saidOf = (races: readonly SpineRace[]) => entriesOf(races.map((r) => r.event)).flatMap(({name, legs}) => {
+const saidOf = (races: readonly WeekRace[]) => entriesOf(races.map((r) => r.event)).flatMap(({name, legs}) => {
     const words = legs.map((leg) => wordOf(races.find((r) => r.event === leg)!));
     return new Set(words).size === 1 ? [{name, word: words[0]}] : legs.map((leg, k) => ({name: leg.name, word: words[k]}));
 });

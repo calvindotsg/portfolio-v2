@@ -20,12 +20,12 @@ import type {RaceEvent} from "../src/lib/race";
  * left the suite at 451 passed / 7 skipped. The fix was shipped completely unguarded, which
  * is the state a later tidy-up undoes in silence.
  *
- * The bib half of the same fix does NOT have this hole — `tests/patch-wall.test.ts` drives it
+ * The bib half of the same fix does NOT have this hole — `tests/race-state.test.ts` drives it
  * from a synthetic fixture — so this is the asymmetry closed rather than a new idea.
  *
  * WHY A SEPARATE FILE, AND IT IS THE REASON `clock-split.test.ts` GIVES. `vi.mock` is
  * file-scoped and this one must not leak: `build-output.test.ts`, `projection.test.ts` and
- * `patch-wall.test.ts` all compare recomputed values against pages in `dist/`, which were
+ * `training-page.test.ts` all compare recomputed values against pages in `dist/`, which were
  * built from the REAL `EVENTS`. A mocked calendar reddens those on correct code. One file,
  * one mock, no reach.
  *

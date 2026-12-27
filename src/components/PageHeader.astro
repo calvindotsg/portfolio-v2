@@ -55,12 +55,16 @@ import {iconClass} from "../lib/icons";
 interface Props {
     /** The markdown twin's URL, or undefined on a page that has none. */
     markdown?: string;
+    /** As wide as a training page, whose column is wider than the site's other text pages. */
+    wide?: boolean;
+    /** The theme toggle alone, for the 404, whose content is its way back. */
+    themeOnly?: boolean;
 }
 
-const {markdown} = Astro.props;
+const {markdown, wide = false, themeOnly = false} = Astro.props;
 ---
 
-<header class="page-head w-full max-w-4xl px-2 pt-2 sm:px-4 sm:pt-4 md:px-6 md:pt-6">
+<header class:list={["page-head", {"theme-only": themeOnly}, "w-full", wide ? "wide" : "max-w-4xl px-2 pt-2 sm:px-4 sm:pt-4 md:px-6 md:pt-6"]}>
     {/* EVERY LABEL IS WRAPPED, AND EventsLink.astro RECORDS AT LENGTH WHY. A bare text node in
          a flex container is an ANONYMOUS flex item: its automatic minimum width is a whole
          word, and no selector can reach it to say otherwise. So the chip could not narrow past
@@ -72,10 +76,10 @@ const {markdown} = Astro.props;
          which is the same break behaviour as `break-word` WITH the intrinsic minimum included —
          and the intrinsic minimum is the whole of what is wrong here. The wall's heading
          carries the same class for the same reason and its note records the measurement. */}
-    <a href="/" class="chip">
+    {!themeOnly && <a href="/" class="chip">
         <span class={`${iconClass(PAGE_HEADER.home_icon)} shrink-0`} aria-hidden="true"></span><span
             class="break-anywhere">{PAGE_HEADER.home_label}</span>
-    </a>
+    </a>}
     <div class="page-head-actions">
         {markdown && (
                 <a href={markdown} class="chip">
@@ -121,5 +125,25 @@ const {markdown} = Astro.props;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
+    }
+
+    .theme-only {
+        justify-content: flex-end;
+    }
+
+    .wide {
+        row-gap: 0.5rem;
+        max-width: 60rem;
+        padding: 1.5rem 1.5rem 0;
+    }
+
+    .wide .page-head-actions {
+        gap: 1rem;
+    }
+
+    @media (max-width: 40rem) {
+        .wide {
+            padding: 1rem 1rem 0;
+        }
     }
 </style>
