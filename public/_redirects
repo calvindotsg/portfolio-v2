@@ -1,5 +1,6 @@
 # Cloudflare Pages reads this file from the root of the output, as it does `_headers`. A rule here wins
 # over a file at the same address, so an address listed here must not also be a page.
+# The build adds the short links, such as /strava, after these (src/lib/short-links.ts).
 #
 # The training pages are by year and show every sport; these were one sport of the current year.
 /training/cycling/  /training/  301

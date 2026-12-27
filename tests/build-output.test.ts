@@ -3066,7 +3066,7 @@ describe("hashed assets are cached forever, and are hashed", () => {
             // DESIGN.md, which is what makes it findable by a tool that globs for it — the same
             // reason `llms.txt` and `robots.txt` sit here under names nobody chose either.
             // `_redirects` IS CONFIGURATION, AND DELIBERATE: it sends an address the site used to have to
-            // the page that holds the same thing now. The test after this one holds what is in it.
+            // the page that holds the same thing now, and a short link to a profile. The tests after this one hold what is in it.
             "_headers", "_redirects", "404.html", "design.md", "design_tokens.json", "favicon.ico", "index.html",
             "llms.txt", "preview.jpg", "resume.pdf", "robots.txt", "sitemap-0.xml",
             "sitemap-index.xml", "training.md",
@@ -3100,16 +3100,41 @@ describe("hashed assets are cached forever, and are hashed", () => {
      * A REDIRECT WINS OVER A FILE AT THE SAME ADDRESS, so one that names a live page would take that
      * page off the site, and one that lands on a missing page is a dead link with an extra step.
      */
-    it("redirects only addresses that are gone, each to a page that is there", () => {
-        const built = (path: string) => existsSync(`dist${path}`) && !path.endsWith("/") || existsSync(`dist${path.replace(/\/?$/, "/")}index.html`);
-        const rules = read("dist/_redirects").split("\n").filter((l) => l.trim() !== "" && !l.startsWith("#")).map((l) => l.trim().split(/\s+/));
+    const built = (path: string) => existsSync(`dist${path}`) && !path.endsWith("/") || existsSync(`dist${path.replace(/\/?$/, "/")}index.html`);
+    const redirects = () => read("dist/_redirects").split("\n").filter((l) => l.trim() !== "" && !l.startsWith("#")).map((l) => l.trim().split(/\s+/));
+
+    it("redirects only addresses that are no page, each to a page that is there or a profile in LINKS", () => {
+        const rules = redirects();
         expect(rules.length, "no redirects — this would check nothing").toBeGreaterThan(0);
+        const short = new Map(LINKS.flatMap((l) => [[`/${l.short}`, l.link], [`/${l.short}/`, l.link]]));
         for (const [from, to, status] of rules) {
-            expect(status, `${from}: a page that moved for good`).toBe("301");
-            expect(from, "one address at a time, never a pattern").not.toMatch(/[*:]/);
+            expect(from, "one address at a time, never a pattern").toMatch(/^\/[^*:]+$/);
             expect(built(from), `${from} is a page, and the redirect would hide it`).toBe(false);
-            expect(built(to), `${from} leads to ${to}, which is not there`).toBe(true);
+            expect(status, `${from}: 302 for a short link, whose target may change; 301 for a page that moved for good`).toBe(short.has(from) ? "302" : "301");
+            if (short.has(from)) expect(to, `${from} is not where LINKS says`).toBe(short.get(from));
+            expect(built(to) || (short.has(from) && to.startsWith("https://")), `${from} leads to ${to}, which is not there`).toBe(true);
         }
+        const from = rules.map(([address]) => address);
+        expect(from.filter((address, i) => from.indexOf(address) !== i), "the host takes the first of two rules, so the second is dead").toEqual([]);
+        expect([...short.keys()].filter((address) => !from.includes(address)), "every entry of LINKS has its short link").toEqual([]);
+    });
+
+    /**
+     * AN ADDRESS ONCE PUBLISHED KEEPS WORKING. This list is typed, not derived: a derived one would forget an
+     * address together with the page. Add to it, and never take one out.
+     */
+    it("still answers every address it has published", () => {
+        const PUBLISHED = [
+            "/", "/design/", "/design.md", "/design_tokens.json", "/llms.txt", "/robots.txt", "/resume.pdf", "/preview.jpg",
+            "/sitemap-index.xml", "/.well-known/security.txt", "/brand/mark.svg", "/brand/mark-light.svg", "/brand/mark-dark.svg",
+            ...["", "/2022", "/2023", "/2024", "/2025", "/2026", "/2027"].flatMap((year) => [`/training${year}/`, `/training${year}.md`]),
+            ...["/training/cycling", "/training/running", "/patches", "/patches/cycling", "/patches/running"].flatMap((old) => [old, `${old}/`, `${old}.md`]),
+            ...["/strava", "/github", "/linkedin", "/instagram", "/telegram", "/lastfm", "/resume"].flatMap((short) => [short, `${short}/`]),
+        ];
+        const moved = redirects().map(([from]) => from);
+        expect(PUBLISHED.filter((address) => !built(address) && !moved.includes(address))).toEqual([]);
+        // and each short name he may have given out is still the same profile
+        expect(LINKS.map(({short, name}) => [short, name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "")]).filter(([short, name]) => !name.includes(short))).toEqual([]);
     });
 
     /**

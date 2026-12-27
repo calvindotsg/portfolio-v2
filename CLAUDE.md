@@ -445,8 +445,9 @@ block above it before giving either consumer the other's list.
   `/training.md` and `src/pages/training/[year].md.ts` answers the rest. Type a distance, a clock or
   a state word there rather than deriving it and it is a second home nothing will notice.
 - **`public/_redirects` is configuration Cloudflare Pages executes**, and a rule in it wins over a
-  file at the same address. It holds the addresses the site used to have. `tests/build-output.test.ts`
-  refuses one that would hide a page or lead nowhere. **The old wall of bibs, `/patches`, is among them**:
+  file at the same address. It holds the addresses the site used to have, and the build adds a short link
+  for each entry of `LINKS` (`src/lib/short-links.ts`). `tests/build-output.test.ts` refuses a rule that would
+  hide a page or lead nowhere, and holds the list of every address the site has published. **The old wall of bibs, `/patches`, is among them**:
   a link to one race kept its `#part` through the redirect, and that part begins with the race's year, so
   the script in `TrainingYear.astro` takes it on from `/training/` to that year's page.
 - **WHAT ONLY A BROWSER CAN SEE IS `scripts/gate/browser.mjs`, a row of `./gate`.** A bar with no
