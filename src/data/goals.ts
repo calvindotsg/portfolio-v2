@@ -49,6 +49,16 @@ export const YEAR_GOALS: Readonly<Record<number, YearGoals>> = {
 }
 
 /**
+ * TARGETS OF YEARS THAT CLOSED BEFORE THE BOT KEPT THEM: a ride goal and no run goal. They are apart
+ * from {@link YEAR_GOALS} because that list says which years the site can count towards, and no build
+ * will ever switch to one of these. Read by the training pages only.
+ */
+export const PAST_GOALS: Readonly<Record<number, {cycling: {total_goal: number}}>> = {
+    2024: {cycling: {total_goal: 3000}},
+    2025: {cycling: {total_goal: 3000}},
+}
+
+/**
  * One year's targets, or an error that names the step. A year with no targets stops the build,
  * which is on purpose: a new year's first kilometres must never be drawn against an old target.
  */

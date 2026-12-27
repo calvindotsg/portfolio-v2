@@ -60,10 +60,13 @@ interface Props {
      * nothing else here would notice. `tests/page-header.test.ts` is what stands between that
      * and a merge.
      */
-    header?: boolean;
+    header?: boolean | "wide";
+    /** This page's own address, where another page is the same one: a path, such as `/training/`. */
+    canonical?: string;
 }
 
-const {title, description, noindex = false, markdown, header = false} = Astro.props;
+const {title, description, noindex = false, markdown, header = false, canonical} = Astro.props;
+const address = canonical === undefined ? Astro.url.href : new URL(canonical, Astro.site).href;
 
 /*
  * `<meta name="build-date">` below is the Singapore day this page was drawn for.
@@ -212,7 +215,7 @@ const schema = {
          shared link to /patches/cycling unfurled as calvin.sg. Found by a review panel;
          `Astro.url.href` is what the canonical already uses, so the two now agree by
          construction rather than by coincidence. */}
-    {!noindex && <meta property="og:url" content={Astro.url.href}/>}
+    {!noindex && <meta property="og:url" content={address}/>}
     <meta
             property="og:image"
             content={SHARE_PICTURE.url}
@@ -229,7 +232,7 @@ const schema = {
             content={SHARE_PICTURE.url}
     />
     <meta name="twitter:image:alt" content={SHARE_PICTURE.alt}/>
-    {!noindex && <link href={Astro.url.href} rel="canonical"/>}
+    {!noindex && <link href={address} rel="canonical"/>}
     {markdown && <link href={markdown} rel="alternate" type="text/markdown"/>}
     {/* `set:html` DOES NOT ESCAPE, AND THIS IS THE ONE SINK ON THE SITE THAT REACHES A READER
          WITHOUT PASSING THROUGH ASTRO'S ESCAPING. `JSON.stringify` cannot emit `<` from
@@ -341,7 +344,7 @@ const schema = {
 <body
         class="bg-[var(--background)] md:min-h-screen flex flex-col justify-center items-center"
 >
-{header && <PageHeader markdown={markdown}/>}
+{header && <PageHeader markdown={markdown} wide={header === "wide"}/>}
 <slot/>
 </body>
 </html>

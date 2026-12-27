@@ -326,6 +326,11 @@ type RaceEventCommon = {
      * Told, because two rides a day apart look the same in the data whether or not they were one trip.
      */
     tour?: string
+    /**
+     * The whole tour's clock, `H:MM:SS`, on its first leg: first start to last stop, nights and rest
+     * days included, as `elapsed_time` is for one race. No sum of the legs gives it.
+     */
+    tour_elapsed_time?: string
     sport: Sport
     /**
      * Where the race is, as a country name a reader would say out loud.

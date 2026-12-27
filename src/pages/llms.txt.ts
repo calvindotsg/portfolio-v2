@@ -3,6 +3,7 @@ import {DESIGN_PAGE} from "../content/design"
 import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
 import {NEXT_RACE, PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
+import {TRAINING_YEARS} from "../lib/training-year"
 import {LINKS, METADATA, PAGE_HEADER} from "../content/site"
 import {GOAL_YEAR} from "../data/goals"
 import {GOALS} from "../lib/goal"
@@ -240,22 +241,14 @@ export const GET: APIRoute = ({site}) => {
             `- [${goal.goal_name} events as markdown](${abs(`/patches/${goal.sport}.md`)}): `
             + `the ${goal.goal_name.toLowerCase()} wall as markdown`,
         ]),
-        // THE SPINE ANSWERS THE QUESTION THE RACE LINES ABOVE CANNOT. Those are one line per race
-        // and say nothing about the weeks between them, which is where a training year actually
-        // is: this is every week of it, one bar each, with the races on the weeks they were
-        // ridden in. An agent asked "what has his training been doing" has nothing else to read.
-        //
-        // NO FIGURE IN THE NOTE. The kilometres move every night, and this file has already had
-        // to delete one count for exactly that reason.
-        `- [${TRAINING.heading}](${abs("/training/")}): every week of this year's training, `
-        + "with the races on the weeks they were ridden in",
-        `- [The whole year as markdown](${abs("/training.md")}): the same weeks as markdown, each `
-        + "carrying its own distance, session count and moving time",
-        ...GOALS.flatMap((goal) => [
-            `- [${TRAINING.control.replace("{sport}", goal.goal_name.toLowerCase())}]`
-            + `(${abs(`/training/${goal.sport}/`)}): ${goal.goal_name.toLowerCase()} weeks only`,
-            `- [${goal.goal_name} training as markdown](${abs(`/training/${goal.sport}.md`)}): `
-            + `the ${goal.goal_name.toLowerCase()} year as markdown`,
+        // THE YEARS ANSWER WHAT THE RACE LINES ABOVE CANNOT: what the training between two races was. No
+        // figure in the note, because the kilometres move every night.
+        `- [${TRAINING.heading}](${abs("/training/")}): this year's training by month and week, `
+        + "with its events and its goals",
+        `- [This year as markdown](${abs("/training.md")}): the same months, weeks and events as markdown`,
+        ...TRAINING_YEARS.filter((year) => year !== GOAL_YEAR).flatMap((year) => [
+            `- [${TRAINING.heading}, ${year}](${abs(`/training/${year}/`)}): the same page for ${year}`,
+            `- [${year} as markdown](${abs(`/training/${year}.md`)}): ${year} as markdown`,
         ]),
         `- [${DESIGN_PAGE.heading}](${abs("/design/")}): the site's own design system — every color token, `
         + "type step, control and icon it is built from, drawn live",

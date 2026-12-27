@@ -55,12 +55,14 @@ import {iconClass} from "../lib/icons";
 interface Props {
     /** The markdown twin's URL, or undefined on a page that has none. */
     markdown?: string;
+    /** As wide as a training page, whose column is wider than the site's other text pages. */
+    wide?: boolean;
 }
 
-const {markdown} = Astro.props;
+const {markdown, wide = false} = Astro.props;
 ---
 
-<header class="page-head w-full max-w-4xl px-2 pt-2 sm:px-4 sm:pt-4 md:px-6 md:pt-6">
+<header class:list={["page-head", "w-full", wide ? "wide" : "max-w-4xl px-2 pt-2 sm:px-4 sm:pt-4 md:px-6 md:pt-6"]}>
     {/* EVERY LABEL IS WRAPPED, AND EventsLink.astro RECORDS AT LENGTH WHY. A bare text node in
          a flex container is an ANONYMOUS flex item: its automatic minimum width is a whole
          word, and no selector can reach it to say otherwise. So the chip could not narrow past
@@ -121,5 +123,20 @@ const {markdown} = Astro.props;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
+    }
+
+    .wide {
+        max-width: 60rem;
+        padding: 1.5rem 1.5rem 0;
+    }
+
+    .wide .page-head-actions {
+        gap: 1rem;
+    }
+
+    @media (max-width: 40rem) {
+        .wide {
+            padding: 1rem 1rem 0;
+        }
     }
 </style>

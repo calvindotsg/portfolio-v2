@@ -1,46 +1,12 @@
 ---
 import {NEXT_RACE} from "../content/races";
-import {TRAINING} from "../content/training";
-import type {Goal} from "../lib/goal";
 import {iconClass} from "../lib/icons";
 
 /*
- * TWO CALLERS, TWO WAYS TO SAY THE SAME THING, AND THE UNION IS WHAT KEEPS THEM APART.
- *
- * A caller with a goal hands it over and this derives both halves from it; the goal arm points at
- * `/training/<sport>`. A caller pointing at the whole wall has no goal to derive from and states
- * the pair outright. Today both callers take the second arm: the next event block, which draws
- * the plate only when nothing is booked (while races are booked its cards link to their bibs),
- * and `/design`, whose specimen IS this component, so the plate and every gate on it reach
- * every build whatever the calendar holds.
- *
- * IT IS STILL CALLED `EventsLink` THOUGH ITS GOAL ARM NO LONGER OPENS THE EVENTS, which is
- * a name kept on purpose rather than an edit nobody got to. Renaming the FILE is two import
- * lines, but the class token this element wears is `events-link`, and that token is read by NAME
- * by eleven assertions across three suites and by a forced-colours rule in BasicLayout.astro — so
- * a rename here is a rename of the surface every one of those gates is written against, in a
- * change that has no other reason to touch them. What the name records is the first caller, and
- * what this component actually IS has not moved: it is the site's one call to action, the plate,
- * and the union below is what lets two cards spend it on two different destinations.
- *
- * IT IS A UNION AND NOT TWO OPTIONAL FIELDS, deliberately. With three independent
- * optionals a caller can pass a goal AND a label, and the two would disagree about what
- * this control says while the compiler watched; `never` on the other arm's fields makes
- * each shape exclusive, which is the same device `src/lib/race.ts` uses to keep a booked
- * race from carrying a recording. Read `props` rather than destructuring — narrowing a
- * discriminated union survives the property access and does not survive the destructure.
- *
- * WHY THIS RATHER THAN A SECOND COMPONENT. Everything below this line is a property of a
- * control and not of a card: the label wrapper that lets an enlarged phrase break, the
- * keyboard focus indicator whose offset was measured against the plate, and the forced-colours repair.
- * A second call to action would own three copies of them, and the one that is not on the
- * home page's critical path is the one that would rot.
+ * A card's one way out: the next event block draws it only while nothing is booked, and `/design`
+ * draws it in every build as its specimen, so every gate on it always has one to read.
  */
-type Props =
-    | {goal: Goal, href?: never, label?: never}
-    | {goal?: never, href: string, label: string};
-
-const props = Astro.props;
+type Props = {href: string, label: string};
 
 /*
  * THE WAY OUT OF THE GOAL CARD, AND NOTHING ELSE.
@@ -146,31 +112,7 @@ const props = Astro.props;
  * tests/build-output.test.ts fails the build by name when they do. All four were caught here
  * on the first run.)
  */
-/*
- * THE GOAL CARD'S ARM OPENS THE SPINE, AND `NEXT_RACE.control` IS DELIBERATELY UNTOUCHED.
- *
- * That string is not this control's private label — it is the NAME OF THE EVENTS WALL, read by
- * five consumers: the two sport walls' `<h1>` and the `<title>` derived from it, the heading of
- * their two markdown twins, the link label for each sport wall in `llms.txt`, and the control
- * specimen on `/design`. Editing it here would silently re-head two shipped pages. So this takes a
- * SECOND string instead — `TRAINING.control`, which plan 046 authored as the heading of
- * `/training/<sport>` precisely so that this could wear it.
- *
- * ONE STRING AT BOTH ENDS IS WHAT MAKES THE PAIRING UNBREAKABLE rather than merely correct today.
- * `tests/build-output.test.ts` reads the rendered pair — a control's printed label against its
- * destination's rendered heading — and the defect it was written for is a reader pressing one name
- * and landing on another. There is no mapping to keep in step because there is nothing to map.
- *
- * THE MARK IS STILL `NEXT_RACE.icon`, and that is a constraint rather than an oversight. Both arms
- * leave with the same arrow, so it is the component's own and not either destination's; and
- * `src/content/training.ts` says at its head that it must stay out of the `uno.config.ts` graph,
- * which `src/lib/icons.ts` drags a content module into the moment it DECLARES AN ICON. Giving that
- * module an icon id to satisfy a symmetry would join it to that graph for nothing.
- */
-const href = props.goal ? `/training/${props.goal.sport}/` : props.href;
-const label = props.goal
-    ? TRAINING.control.replace("{sport}", props.goal.goal_name.toLowerCase())
-    : props.label;
+const {href, label} = Astro.props;
 ---
 
 <a
