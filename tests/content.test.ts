@@ -526,12 +526,12 @@ describe("METADATA", () => {
         expect(METADATA.email_obfuscated).not.toMatch(/@/);
     });
 
-    it("mentions each goal's target figure, so the description cannot drift from GOALS", () => {
-        // On origin/main the description advertised a 3000km goal while the
-        // card said 5000km — this exact drift shipped silently.
-        for (const goal of GOALS) {
-            expect(METADATA.description).toContain(`${goal.total_goal}${goal.measurable_unit}`);
-        }
+    it("names his current job in the description, and no figure that could go stale", () => {
+        // It once advertised a 3000km goal while the card said 5000km, and a link preview is kept for
+        // months. So the line holds no digit, and the job it names is the one at the top of CAREER.
+        expect(METADATA.description).not.toMatch(/\d/);
+        expect(METADATA.description).toContain(METADATA.full_name);
+        expect(METADATA.description).toContain(`${CAREER[0].job_name} at ${CAREER[0].company}`);
     });
 });
 
