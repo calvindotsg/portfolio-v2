@@ -59,10 +59,8 @@ import {CAREER} from "../src/content/home";
  *   2. ENUMERATIONS — "these are the suites", "these are the shortcuts". Derive the
  *      real set from the code and require the document to name every member.
  *   3. COUNTS — "four shortcuts". Derive the number, then require the document to
- *      contain the phrase it belongs to, spelled out. This is the mechanism
- *      `tests/content.test.ts` already uses to keep `METADATA.description` naming
- *      each goal's target figure: everything around the phrase is free prose, the
- *      number is not. Parsing prose instead invites a gate that is right about
+ *      contain the phrase it belongs to, spelled out: everything around the phrase is
+ *      free prose, the number is not. Parsing prose instead invites a gate that is right about
  *      grammar and wrong about facts.
  *
  * Rationale, measurement and history are none of those and are deliberately left

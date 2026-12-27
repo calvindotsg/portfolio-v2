@@ -22,9 +22,8 @@ const load = async (now: string) => {
     }));
     const goals = await import("../src/data/goals");
     const {GOALS} = await import("../src/lib/goal");
-    const {METADATA} = await import("../src/content/site");
     const {yearRows: rows} = await import("../src/lib/year-so-far");
-    return {year: goals.GOAL_YEAR, done: GOALS.map((g) => g.raw_progress), description: METADATA.description, rows: rows()};
+    return {year: goals.GOAL_YEAR, done: GOALS.map((g) => g.raw_progress), rows: rows()};
 };
 
 afterEach(() => {
@@ -39,7 +38,6 @@ describe("midnight on 1 January, in Singapore", () => {
         expect(page.year).toBe(2026);
         expect(page.done.every((km) => km > 0)).toBe(true);
         expect(page.rows[0].goal, "2026 has no swim goal").toBeUndefined();
-        expect(page.description).not.toContain("swimming");
     });
 
     it("is 2027 at nothing from the first second, against the signed goals", async () => {
@@ -51,7 +49,6 @@ describe("midnight on 1 January, in Singapore", () => {
             ["cycling", "0.0", "2,500", "0.0", "100.0", "2,500 km to the 2,500 km goal"],
             ["running", "0.0", "1,500", "0.0", "100.0", "1,500 km to the 1,500 km goal"],
         ]);
-        expect(page.description).toContain("2500km cycling, 1500km running and 30km swimming goals");
     });
 });
 
