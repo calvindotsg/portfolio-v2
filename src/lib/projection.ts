@@ -311,7 +311,7 @@ export function bookedAhead(sport: Sport, iso: string, events: readonly RaceEven
         //
         // Skipping is also the safe direction while the bot catches up: the deficit stays
         // whole, so the rate reads high rather than flattering. The cross-consumer sweep
-        // in tests/patch-wall.test.ts forces this line — without it the wall and the card
+        // in tests/race-state.test.ts forces this line — without it the wall and the card
         // contradict each other — and `books nothing for a race that was abandoned` below
         // holds the DNF half, which the sweep cannot see while every DNF on the calendar
         // happens to carry a recording.
@@ -521,7 +521,7 @@ export function formatDateline(iso: string = UPDATED_AT): string | null {
 }
 
 // ---------------------------------------------------------------------------
-// The patch wall. Everything below serves /patches; nothing above it reads any
+// A race's state, order and date, for every page that shows one; nothing above it reads any
 // of this, and the goal cards are unchanged by it.
 // ---------------------------------------------------------------------------
 
@@ -562,7 +562,7 @@ export function formatDateline(iso: string = UPDATED_AT): string | null {
  * away, so it skips a race with a recording and shares the `today > end` comparison for
  * every other. A wall that calls the Formosa tour finished while the cycling card still
  * counts its 1,022 km as booked is the page contradicting itself on one screen; the
- * year-long sweep in tests/patch-wall.test.ts is what holds the two COMPARISONS together,
+ * year-long sweep in tests/race-state.test.ts is what holds the two COMPARISONS together,
  * and it fails on exactly that — but it hands both functions the SAME `iso`, which the
  * page no longer does.
  *
@@ -821,7 +821,7 @@ export function formatPatchDate(event: RaceEvent): string | null {
 /**
  * THE ORGANISER'S ACCOUNT OF A RACE: the figure, and the NAME of the clock it came off.
  *
- * THE PAIR IS THE POINT, AND IT IS NOT A CONVENIENCE WRAPPER. `Patch.astro` had this as two
+ * THE PAIR IS THE POINT, AND IT IS NOT A CONVENIENCE WRAPPER. the old wall's bib had this as two
  * adjacent `const`s under a comment that argued the case exactly: *"The two are derived
  * together on purpose: reading the time in one place and the word in another is how a bib ends
  * up announcing a gun time as a net one."* That argument held inside one file and stopped

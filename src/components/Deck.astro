@@ -175,6 +175,8 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
     .deck-head {
         min-height: 2.75rem;
         display: flex;
+        /* the buttons take a second line only where the heading's longest word leaves no room */
+        flex-wrap: wrap;
         align-items: flex-end;
         gap: 0.5rem;
     }

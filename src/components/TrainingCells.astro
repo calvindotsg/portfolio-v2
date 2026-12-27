@@ -1,0 +1,111 @@
+---
+/**
+ * THE THREE SPORTS OF ONE MONTH OR ONE WEEK, each a bar on its sport's own scale and its kilometres.
+ * The striped part of a bar is an event he finished: it is inside the bar, never added to it.
+ *
+ * NOTHING DONE AND NOT YET HAPPENED ARE TWO PICTURES. A day that has passed keeps its grey channel
+ * and prints a dot; a day to come is a hairline and prints the word.
+ */
+import {TRAINING} from "../content/training";
+import type {Cell} from "../lib/training-year";
+
+type Props = {cells: readonly Cell[], ahead: boolean};
+const {cells, ahead} = Astro.props;
+---
+{cells.map((c) => (
+        <span class="cell" data-lane={c.lane}>
+            {ahead ? <span class="channel hair" aria-hidden="true"></span>
+                    : <span class="channel" aria-hidden="true"><i class="fill" style={`width:${c.width}%`}>{c.eventWidth
+                            && <b class="event-part" style={`width:${c.eventWidth}%`}></b>}</i></span>}
+            <span class:list={["value", {most: c.most}]}><span class="sr-only">{c.name} </span>{
+                ahead ? <span class="to-come">{TRAINING.ahead_label}</span>
+                        : c.km === undefined ? <>·<span class="sr-only"> {TRAINING.none}</span></>
+                        : <>{c.km}<span class="sr-only"> {TRAINING.unit}{c.eventKm && `, ${TRAINING.event_part.replace("{km}", `${c.eventKm} ${TRAINING.unit}`)}`}</span></>
+            }</span>
+        </span>
+))}
+
+<style>
+    .cell {
+        display: grid;
+        grid-template-columns: 1fr 4rem;
+        gap: 0.5rem;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .channel {
+        display: block;
+        height: 0.5rem;
+        border-radius: 1px;
+        overflow: hidden;
+        background-color: var(--track);
+    }
+
+    .hair {
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        background: none;
+    }
+
+    .fill {
+        display: block;
+        height: 100%;
+    }
+
+    [data-lane="ride"] .fill {
+        background-color: var(--chart-ride);
+    }
+
+    [data-lane="run"] .fill {
+        background-color: var(--chart-run);
+    }
+
+    [data-lane="swim"] .fill {
+        background-color: var(--chart-swim);
+    }
+
+    .event-part {
+        display: block;
+        height: 100%;
+        background: repeating-linear-gradient(135deg, var(--background) 0 2px, transparent 2px 5px);
+    }
+
+    .value {
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+    .most {
+        font-weight: 700;
+    }
+
+    .to-come {
+        color: var(--muted);
+    }
+
+    @media (max-width: 40rem) {
+        .cell {
+            grid-template-columns: 1fr 3.4rem;
+        }
+
+        .value {
+            font-size: 1rem;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .channel:not(.hair) {
+            outline: 1px solid CanvasText;
+        }
+
+        .cell .fill {
+            forced-color-adjust: none;
+            background-color: CanvasText;
+        }
+
+        .event-part {
+            background-image: repeating-linear-gradient(135deg, Canvas 0 2px, transparent 2px 5px);
+        }
+    }
+</style>

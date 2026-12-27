@@ -19,8 +19,7 @@ import {pageCss} from "./helpers/css";
  * nowhere to go is not drawn. Each is checked against `scrubWeeks`, the module the component
  * reads, with the page's own build date, so the page and the module must agree.
  *
- * IT READS THE PAGE'S OWN `<meta name="build-date">`, for the reason `tests/patch-wall.test.ts`
- * records: a page built yesterday compared against today's calendar is a red suite on correct code.
+ * IT READS THE PAGE'S OWN `<meta name="build-date">`, for one reason: a page built yesterday compared against today's calendar is a red suite on correct code.
  */
 
 const read = (p: string) => readFileSync(p, "utf8");

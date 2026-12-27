@@ -33,6 +33,10 @@
 #     both themes. Only its accessibility checks gate: axe, keyboard, alt, title, h1, main. Its other ids
 #     are design signs (S21, S23, S24) and a motion check that also counts colour fades; the redesign PRs
 #     clear those, and each joins A11Y_ONLY when it passes here.
+# One more ci.yml does not run, and it is this repo's own:
+#   pages in a browser: scripts/gate/browser.mjs over dist/, with the same Chromium. Five things the markup and
+#     the sheet cannot show: a bar nobody can see, a bar at the wrong length, a focus outline that is gone, a
+#     page a phone scrolls sideways, and the order of the blocks on a phone.
 #
 # Out, never counted, each with its reason:
 #   - ci.yml "the deploy token must be unreadable outside a deployment environment": asserts the repository's
@@ -190,6 +194,9 @@ design_a11y() { local port urls f rc out
   echo "note: a11y $(echo $urls | wc -w | tr -d ' ') pages; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
   [ "$rc" = 0 ] && echo "$out" | tail -1 | grep -qx 'a11y_check: no block findings'
 }
+# What only a browser can see (scripts/gate/browser.mjs says what). --prove breaks each check's subject on purpose, so a
+# check that stopped seeing fails here. Its last line is a count, held by suite.
+browser_pages() { node scripts/gate/browser.mjs --prove; }
 # A missing skill is "not run", which check() reports for a tool it cannot find: name the skill as the tool.
 DESIGN_TOOL="design-skill-at-$DESIGN_SKILL"
 [ -f "$DESIGN_SKILL/scripts/slop_lint.py" ] && [ -f "$DESIGN_SKILL/scripts/a11y_check.mjs" ] && DESIGN_TOOL=node
@@ -211,6 +218,7 @@ check "gate-rules.py matches its pin"  "linux" ""   rules_pinned
 check "design copy matches its pin"    "linux" ""   design_pinned
 check "design lint over dist/"         "linux" "$DESIGN_TOOL" design_lint
 check "accessibility over dist/"       "linux" "$DESIGN_TOOL" design_a11y
+check "pages in a browser"             "linux" node suite browser_pages
 
 # The needs-Calvin rules (plan § 3.4). Run only when the vendored copy matches its pin.
 if applies linux; then

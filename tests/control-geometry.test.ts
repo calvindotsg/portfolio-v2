@@ -259,9 +259,8 @@ describe("every styled control declares its box", () => {
          * have iterated over nothing.
          *
          * ONE PLATE ON THE PAGE. On the home page with nothing booked, the Next event block's
-         * `EventsLink` ("My events", to the whole wall) is its one plated control: the Who block's
-         * way into the wall is gone and the Year so far block's way out is a text link, not a
-         * plate. On `/design` it is the control specimen. That every plated control is the ONLY
+         * `EventsLink` ("My training") is its one plated control: the Who block holds none, and the
+         * Year so far block's way out is a text link, not a plate. On `/design` it is the control specimen. That every plated control is the ONLY
          * one in its block is asserted separately below — a count cannot see two plates in one
          * block and one block with none.
          */
@@ -270,7 +269,7 @@ describe("every styled control declares its box", () => {
             + "is a member of a set or a preference, which is the quiet kind")
             .toBe(0);
         expect(elementsOf(labelBoxes()).length, `one label control on ${PAGE}: the empty Next event `
-            + "block's way into the wall, or the /design specimen")
+            + "block's way to the training page, or the /design specimen")
             .toBe(1);
         // Belt and braces: the two kinds must ACCOUNT FOR every control, or a third
         // kind could exist and be measured by neither of the groups below.
@@ -842,7 +841,7 @@ describe("every styled control declares its box", () => {
  * page ground, and NO plate. The bib's own outline shares the first of those and is excluded
  * by the other two — checked, not assumed; see the calibration assertion below.
  *
- * IT READS THE WALL rather than the home page, and that stopped being the only place chips are
+ * IT READS THE TRAINING PAGE rather than the home page, and that stopped being the only place chips are
  * worn without becoming the wrong choice. When this route was written the home page carried
  * none, so pointing it at `dist/index.html` would have made every assertion below vacuous on
  * day one; the home page's row of destinations wears the same surface now, and it gets a route
@@ -852,7 +851,7 @@ describe("every styled control declares its box", () => {
  */
 describe("every chip declares its box, and wears no plate", () => {
     const read = (p: string) => readFileSync(p, "utf8");
-    const PAGE = "dist/patches/index.html";
+    const PAGE = "dist/training/index.html";
     const css = pageCss();
     const {document} = parseHTML(read(PAGE));
     const rules: Rule[] = parseRules(css);

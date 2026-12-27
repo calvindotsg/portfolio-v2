@@ -9,19 +9,32 @@
  * Keyed by the address of the event's first leg (`raceAnchor` in `src/lib/race.ts`);
  * `tests/latest-finish.test.ts` holds every key to a race that exists.
  */
-export type PatchLook = {edge: string, mark: string}
+export type PatchLook = {
+    edge: string
+    mark: string
+    /** The name on the patch where it is not the race's own: the patch has the year on its date line. */
+    title?: string
+    /** The event's name in its own language, drawn large. The race's name then goes on the date's side. */
+    native?: {text: string, lang: string}
+    /** The distance on the patch where the race's own figure is not how the event says it. */
+    distance?: string
+    /** What a week row calls the event, where its full name is longer than a week row. */
+    short?: string
+}
 
 export const PATCH_LOOKS: Readonly<Record<string, PatchLook>> = {
     "2022-12-04-standard-chartered-singapore-half-marathon": {edge: "#0073DC", mark: "#00C100"},
     "2023-05-07-ocbc-cycle-singapore": {edge: "#E22726", mark: "#E22726"},
     "2024-08-04-pesta-sukan-round-island-bike-adventure": {edge: "#CC202E", mark: "#F69D1F"},
-    "2026-05-09-ocbc-cycle-singapore-virtual-ride": {edge: "#E22726", mark: "#E22726"},
-    "2026-07-10-mbg-dcr-2026-phuket-to-krabi": {edge: "#359DDB", mark: "#359DDB"},
-    "2026-07-29-garmin-run-virtual-challenge": {edge: "#009BD9", mark: "#009BD9"},
-    "2026-08-02-pesta-sukan-round-island-bike-adventure": {edge: "#CC202E", mark: "#F69D1F"},
-    "2026-09-27-the-kiprun-singapore-2026": {edge: "#FF20BE", mark: "#FF20BE"},
-    "2026-11-07-formosa-the-extended-cycling-de-taiwan": {edge: "#2557DE", mark: "#F6C744"},
-    "2026-12-06-byd-singapore-international-marathon": {edge: "#335FF6", mark: "#E34125"},
+    "2026-05-09-ocbc-cycle-singapore-virtual-ride": {edge: "#E22726", mark: "#E22726", distance: "100 KM"},
+    "2026-07-10-mbg-dcr-2026-phuket-to-krabi": {edge: "#359DDB", mark: "#359DDB", distance: "321 KM"},
+    "2026-07-29-garmin-run-virtual-challenge": {edge: "#009BD9", mark: "#009BD9", distance: "10 KM"},
+    "2026-08-02-pesta-sukan-round-island-bike-adventure": {edge: "#CC202E", mark: "#F69D1F", distance: "122 KM"},
+    "2026-09-27-the-kiprun-singapore-2026": {edge: "#FF20BE", mark: "#FF20BE", title: "The Kiprun Singapore"},
+    "2026-11-07-formosa-the-extended-cycling-de-taiwan": {
+        edge: "#2557DE", mark: "#F6C744", short: "Formosa", native: {text: "四極點大環島", lang: "zh-Hant"},
+    },
+    "2026-12-06-byd-singapore-international-marathon": {edge: "#335FF6", mark: "#E34125", distance: "42.195 KM"},
 }
 
 /** One band of a flag line. `edged` gives a colour too dark for the patch's ground a hairline of its own. */
