@@ -1995,12 +1995,11 @@ describe("the stylesheet ships no rule nobody wears", () => {
      * came off it in this very change), and a number here would be stale the moment
      * it did:
      *
-     *   transition    `transition: …` declarations in <style> blocks
+     *   transition    the word in .astro comments and markup
      *   ease          same, though this one is NOT a dead rule — it is a
      *                 redundant selector riding the live `.ease,.ease-in-out{…}`,
      *                 so it costs nothing but still has no wearer of its own
      *   inline        `is:inline` on the theme script, plus prose about it
-     *   inline-block  `display: inline-block` in ThemeSwitcher's <style>
      *   me            the `me.webp` import path and the "About me" heading
      *   my            template prose — "Follow my running on Strava", "My Running goal"
      *
@@ -2027,26 +2026,22 @@ describe("the stylesheet ships no rule nobody wears", () => {
     // would bring it back: one word lowercased mid-sentence, not a new component. `me`
     // survives it — "About me" is still a card title. Exactly the rot this pair of
     // assertions exists to prevent.
-    // Four came off the patch wall, and each is a REAL DECLARATION rather than a word
-    // in a sentence — the shape that cannot be reworded, which is why they are
-    // recorded here rather than fixed at source:
     //
-    //   container     `container-type: inline-size` on the bib, which is what makes
-    //                 its distance size against the bib instead of the viewport
-    //   transform     `transform: rotate(180deg)`, the vertical "KM" down the edge
-    //   uppercase     `text-transform: uppercase`, on three of the bib's own elements —
-    //                 its meta row, its unit and its name
-    //   outline       the one word in this group that is prose. It names the treatment
-    //                 Calvin chose for an un-earned bib and appears in the reasoning
-    //                 for every part of it; rewording it would cut the code loose from
-    //                 the decision it implements.
+    // `inline-block`, `transform` and `uppercase` came off with UnoCSS 66.14, which strips
+    // `<style>` blocks before it extracts. Each had been a CSS declaration there and nothing
+    // else, so a declaration no longer puts a word on this list; only text outside a
+    // `<style>` block does. Two of the words left need their reason:
+    //
+    //   container     prose about flex containers and container queries
+    //   outline       names the treatment Calvin chose for an un-earned bib and appears in
+    //                 the reasoning for every part of it; rewording it would cut the code
+    //                 loose from the decision it implements.
     //
     // Blocklisting these instead was rejected. `static` is blocklisted because nothing
-    // would ever legitimately want it; `uppercase`, `transform` and `outline` are
-    // utilities a future author could reasonably write, and a blocklist entry makes
-    // that silently do nothing. A known orphan costs a few dead bytes and keeps the
-    // utility working.
-    const KNOWN_ORPHANS = ["container", "inline", "inline-block", "me", "outline", "transform", "transition", "uppercase"];
+    // would ever legitimately want it; `outline` is a utility a future author could
+    // reasonably write, and a blocklist entry makes that silently do nothing. A known
+    // orphan costs a few dead bytes and keeps the utility working.
+    const KNOWN_ORPHANS = ["container", "inline", "me", "outline", "transition"];
 
     /**
      * SCOPED TO THE WHOLE BUILD, not to one page, and the widening is the correct
