@@ -202,9 +202,9 @@ octodns==1.22.0 \
     # via
     #   -r requirements.in
     #   octodns-cloudflare
-octodns-cloudflare==1.2.0 \
-    --hash=sha256:4fc1a119890494a950997360d534e7e1c133b17228227570881327d6cfcf7391 \
-    --hash=sha256:d33cd8db5cea0097bb60c8b1c107edf5de1651a8fdf0879e2bbfb7122e979c77
+octodns-cloudflare==2.0.1 \
+    --hash=sha256:6158a6155795ef31a8c5fc8c1c7fee47d10bc849a4e34588944d6ff16bcddda2 \
+    --hash=sha256:ae50e547dc9667bdea539f45f3f3fd6ac5fc7b5c1cc0ffd4e1c741af6d67691f
     # via -r requirements.in
 python-dateutil==2.9.0.post0 \
     --hash=sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3 \
