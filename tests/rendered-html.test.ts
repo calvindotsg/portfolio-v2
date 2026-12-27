@@ -382,7 +382,7 @@ describe("page content", () => {
             expect(said.startsWith(`${place} \u00b7 ${when}`), `card ${i + 1} reads: ${said}`).toBe(true);
             expect(said).toContain(r.name);
             expect(said).toContain(r.date);
-            expect(said).toContain(r.event.country);
+            expect(said).toContain(r.country);
         });
         if (booked.length === 0) expect(text).toContain(NEXT_EVENT.none);
     });

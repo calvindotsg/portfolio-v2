@@ -54,6 +54,12 @@ describe("the finishes, from the race records", () => {
         expect(cards.map((c) => [c.name, c.date, c.km, c.daysAway])).toEqual([["Tour", "11–12 JUN 2026", 200, 10]]);
     });
 
+    it("counts down to a race of any sport and any year, the sooner one first", () => {
+        const booked = (date: string, name: string, sport: "cycling" | "running") => ({date, name, sport, country: "Singapore", advertised_km: 10}) as RaceEvent;
+        const wall = [booked("2027-02-01", "Next year", "running"), booked("2026-06-20", "Ride", "cycling"), booked("2026-06-15", "Run", "running")];
+        expect(nextEvents("2026-06-10", wall).map((c) => c.name)).toEqual(["Run", "Ride", "Next year"]);
+    });
+
     it("keeps a tour whole once its first leg is ridden", () => {
         const booked = (date: string, name: string, over: Partial<RaceEvent> = {}) =>
             ({date, name, sport: "cycling", country: "Thailand", advertised_km: 100, ...over}) as RaceEvent;
@@ -68,17 +74,6 @@ describe("the finishes, from the race records", () => {
         const cut = [{...tour[0], outcome: "cancelled"} as RaceEvent, tour[1]];
         expect(nextEvents("2026-06-11", cut).map((c) => [c.date, c.km, c.underWay]), "a cancelled leg never started").toEqual([["12 JUN 2026", 100, false]]);
         expect(nextEvents("2026-06-13", tour), "over").toEqual([]);
-    });
-
-    it("says the country and sport of the first leg still on, and opens the box of the first one", () => {
-        const leg = (date: string, name: string, over: Partial<RaceEvent>) =>
-            ({date, name, tour: "Tour", advertised_km: 100, ...over}) as RaceEvent;
-        const [card] = nextEvents("2026-06-01", [
-            leg("2026-06-10", "Tour - one", {sport: "running", country: "Thailand", outcome: "cancelled"}),
-            leg("2026-06-12", "Tour - two", {sport: "cycling", country: "Malaysia"}),
-        ]);
-        expect([card.sport, card.country, card.date]).toEqual(["cycling", "Malaysia", "12 JUN 2026"]);
-        expect(raceHref(card.event)).toContain("#2026-06-10-tour-one");
     });
 
     it("puts the event that ended last first, whenever it began", () => {

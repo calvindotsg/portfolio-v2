@@ -38,6 +38,7 @@ describe("a card for a tour whose first leg is cancelled", () => {
             expect(drawn.querySelector("[data-sport]")?.getAttribute("data-sport")).toBe("cycling");
             expect(drawn.textContent).not.toContain("Thailand");
             if (page === "home") expect(drawn.textContent).toContain("Malaysia");
+            expect(drawn.textContent, "the date of the leg still on").toMatch(/12 Jun 2999/i);
         });
 });
 
