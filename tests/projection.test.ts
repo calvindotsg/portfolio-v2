@@ -9,7 +9,7 @@ import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {
     UPDATED_AT, bookedAhead, daysRemaining, eventsInYear, formatDateline, goalStatus,
-    goalStatusLine, nextEvent, nextRace, officialAccount, parseIsoDate, patchesEarned, patchState, patchWall,
+    goalStatusLine, nextRace, officialAccount, parseIsoDate, patchesEarned, patchState, patchWall,
 } from "../src/lib/projection";
 import {PATCHES} from "../src/content/races";
 import type {RaceEvent} from "../src/lib/race";
@@ -637,31 +637,6 @@ describe("the next race for a sport", () => {
             }
         }
         expect(wrong.slice(0, 5)).toEqual([]);
-    });
-
-    /**
-     * THE HOME PAGE'S NEXT EVENT IS THE FIRST BOOKED RACE OF THE WHOLE WALL, in any sport and any
-     * year: the block counts down to a date and promises no kilometres to a goal, so the goal
-     * year's scope rule (`eventsInYear`) must not apply. Both halves are pinned: a race in a
-     * later year is found when nothing is booked this year, and the sooner of two sports wins
-     * whichever sport it is. Delete the scope-free read (pass `eventsInYear` instead) and the
-     * 2027 case goes null.
-     */
-    it("finds the first booked race of the whole wall, in any sport and any year", () => {
-        const wall = [
-            ...CALENDAR,
-            ev({name: "next-year", date: "2027-02-01", sport: "running"}),
-        ];
-        expect(nextEvent("2026-06-15", wall)?.event.name, "the soonest of both sports").toBe("ride-next");
-        expect(nextEvent("2026-06-15", wall)?.daysAway).toBe(5);
-        expect(nextEvent("2026-06-25", wall)?.event.name, "a running race, because it is sooner").toBe("run-next");
-        expect(nextEvent("2026-09-02", wall)?.event.name, "nothing booked this year, so the next year's").toBe("next-year");
-    });
-
-    it("finds no next event when nothing is booked, which is an ordinary day", () => {
-        expect(nextEvent("2026-12-31", CALENDAR)).toBeNull();
-        expect(nextEvent("2026-06-15", [])).toBeNull();
-        expect(nextEvent("not-a-date", CALENDAR)).toBeNull();
     });
 
     it("counts the patches already earned, which is what the card offers instead", () => {

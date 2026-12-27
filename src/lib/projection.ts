@@ -990,14 +990,3 @@ export function nextRaceLine(next: NextRace | null, earned: number): string {
     if (next.daysAway < DAYS_BEFORE_WEEKS) return NEXT_RACE.in_days.replace("{days}", String(next.daysAway))
     return NEXT_RACE.in_weeks.replace("{weeks}", String(Math.floor(next.daysAway / 7)))
 }
-
-/**
- * THE NEXT RACE IN ANY SPORT AND ANY YEAR — the home page's "Next event" card. It is the
- * first booked entry of the WHOLE wall, for the reason {@link nextRace} is the first of a
- * sport's: one ordering, so the card and the wall cannot disagree about which race is next.
- * Unlike `nextRace` it is not scoped to the goal year, because this card counts down to a
- * date on the calendar and promises no kilometres to any goal.
- */
-export function nextEvent(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): NextRace | null {
-    return firstBooked(patchWall(undefined, iso, events), iso)
-}
