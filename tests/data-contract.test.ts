@@ -356,7 +356,7 @@ describe("EVENTS", () => {
      * which races are is a property of the data, and the rule is not.
      */
     it("never carries a finishing time for a race that has not started", () => {
-        // No `toBeGreaterThan(0)` on the subset — see the note in tests/patch-wall.test.ts.
+        // No `toBeGreaterThan(0)` on the subset — see the note in tests/race-state.test.ts.
         // `timed` is legitimately empty every January, and a red suite blocks the
         // deploy. The loop asserts a property OF each timed event; zero of them is a true
         // state of the calendar, not a broken test.
@@ -870,7 +870,7 @@ describe("where every published figure comes from", () => {
          *
          * THE MARKDOWN TWINS RATHER THAN THE HTML, because a figure is a bare string in one and is
          * wrapped in per-component attributes in the other. They are the same numbers;
-         * `tests/patch-wall.test.ts` holds the wall to the same modules.
+         * `tests/training-page.test.ts` holds the pages to the same modules.
          */
         const km = (n: number) => n.toFixed(2);
         const has = (path: string) => path in SOURCE_OF_RECORD;
@@ -898,8 +898,14 @@ describe("where every published figure comes from", () => {
         if (PROGRESS_SOURCE_OF_RECORD.running_km) expected.add(String(stravaProgress.running_km));
 
         const unexplained: string[] = [];
-        for (const file of ["dist/patches.md", "dist/patches/cycling.md", "dist/patches/running.md", "dist/llms.txt"]) {
-            const text = readFileSync(file, "utf8");
+        const twins = readdirSync("dist/training").filter((f) => f.endsWith(".md")).map((f) => `dist/training/${f}`);
+        expect(twins.length, "no year has a markdown twin").toBeGreaterThan(0);
+        for (const file of ["dist/training.md", ...twins, "dist/llms.txt"]) {
+            // a twin also prints sums (a week, a year, a whole tour, the stop between two parts), which are no
+            // race's field and are held in training-page.test.ts: only a race's own lines are read here
+            const tours = EVENTS.flatMap((e) => e.tour === undefined ? [] : [`- **${e.tour}**`]);
+            const text = readFileSync(file, "utf8").split("\n")
+                .filter((l) => file === "dist/llms.txt" || /^(- \*\*| +- (Part|Day) )/.test(l) && !tours.some((t) => l.startsWith(t))).join("\n");
             const figures = [
                 ...[...text.matchAll(/\b(\d+(?:\.\d+)?) km\b/g)].map(([, value]) => value),
                 ...[...text.matchAll(/\b(\d+:\d{2}:\d{2})\b/g)].map(([, value]) => value),

@@ -1,155 +1,174 @@
 /**
- * THE TRAINING'S OWN PROSE: every string `/training` prints, and the four the goal card spends on
- * the week it leads with.
+ * THE WORDS OF THE TRAINING PAGES, one page for each year. The figures are all derived in
+ * `src/lib/training-year.ts`; a `{name}` in a string is where one goes.
  *
- * THE HOME PAGE IS THE SECOND READER AND IT ARRIVED WITH PLAN 047, which is why the heading above
- * no longer says "the spine's". A goal card leads with the week and its one control opens
- * `/training/<sport>`, so the card is quoting this page rather than describing itself — and a
- * sentence about weeks belongs where the weeks are described. The four are grouped at the foot of
- * the type below, each saying what it costs and why it is worded as it is.
- *
- * WHAT IS DELIBERATELY NOT HERE is the same half `PATCHES` leaves out next door. There is no
- * list of weeks — that is `src/data/weeks/`, written by a script — and no figure, no count and
- * no state flag: whether a week has happened is derived from the calendar every build
- * (`seasonSpine` in `src/lib/season.ts`), and how far it went is summed from its sessions. A
- * figure typed here would be a second home nothing could see, because a rendered page matches
- * its own snapshot whatever it says.
- *
- * THERE ARE NO PER-SPORT HEADINGS EITHER, for `src/content/races.ts`'s reason: a sport is
- * called what {@link Goal.goal_name} calls it, in one place, so this page cannot name a sport
- * something the goal card does not.
- *
- * `uno.config.ts` DOES NOT READ THIS MODULE and must not be made to. `src/lib/icons.ts` is what
- * drags a content module into that graph, and it pulls in only the modules that DECLARE AN
- * ICON. This page declares none — the spine is bars and figures, and its filter row is the
- * wall's own unmarked chip — so this module stays out of the jiti graph by having nothing that
- * graph wants. Give a string here an icon id and it joins it; read the constraint above
- * `PATCHES` before doing so.
- */
-
-import type {Goal} from "../lib/goal"
-import type {PATCHES} from "./races"
-
-/**
- * The spine at `/training`, and the two per-sport pages beside it.
- *
- * THE HEADING IS HALF OF A PAIR THAT DOES NOT EXIST YET. `tests/build-output.test.ts` asserts
- * that a control's visible label is the heading of the page it opens — the defect it was
- * written for is a reader pressing "My cycling events" and landing on a page headed "Cycling
- * patches". Plan 047 puts a control on the home page pointing here, and {@link control} is the
- * string it will wear: ONE string at both ends, which is what makes the break impossible rather
- * than merely corrected. It is the heading of the sport pages today and gains its second reader
- * then; see {@link PATCHES} and `NEXT_RACE.control`, which are the same arrangement one page over.
- *
- * "TRAINING" RATHER THAN "SESSIONS" OR "VOLUME", and that is the reader's word rather than the
- * system's. `src/data/weeks/` stores sessions and this module renders their totals, but nobody
- * describes their year as a set of sessions; they describe it as training. A name that only
- * makes sense once you know how the data is stored is a name every reader has to be taught.
- *
- * WHY THE LEDE NAMES THE SCALE. A bar whose length means nothing until you know what it is
- * measured against is a decoration, and this one is measured against the busiest week of the
- * year rather than against a target — the page has no target, which is exactly what separates
- * it from a goal card. It names the outline for the reason {@link PATCHES}'s lede names the
- * Finisher Patch: a treatment that means "this has not happened" has to be given its meaning
- * somewhere, and a rule ("weeks that have not happened") stays true in January and in December
- * where a description of what is currently on screen would not.
- *
- * AND IT NAMES WHERE A RACE SITS, because that is the one thing about this page a reader could
- * otherwise get wrong in the expensive direction. A race is a Strava activity, so its
- * kilometres are already inside its week's bar; a reader who took the bib as an addition would
- * double count exactly the way the header of `src/lib/projection.ts` refuses to.
- *
- * AND IT NAMES THE PULSE, for the outline's reason: the dot on one row is the Now card's live
- * indicator worn by the week in progress, and a treatment that means "this one is still moving"
- * has to be given that meaning somewhere a reader meets before the rows. "In progress" rather
- * than a sport's own verb, because the sentence is printed on the running page too — and it
- * is true of the row on the Monday its bar is still empty, which is the day the dot earns its
- * place: without it that row is drawn exactly like a rest week.
+ * KEEP THIS MODULE OUT OF THE `uno.config.ts` GRAPH, as `./races.ts` is not: nothing here is an icon,
+ * and nothing in that graph needs a training word.
  */
 export const TRAINING: {
     heading: string
-    /** `{sport}` is the goal's own name, lowercased. See the note above — one string, two ends. */
-    control: string
-    lede: string
-    description_all: string
-    description_sport: string
-    all_label: string
-    filter_label: string
-    /** The spine card's own heading. `{year}` is the calendar year the page draws. */
-    spine_heading: string
+    /** After the heading, for a screen reader and the page's title: every year page has the same h1. */
+    heading_year: string
     /**
-     * THE YEAR IN ONE SENTENCE. `{km}` is the distance, `{unit}` the goals' own unit and
-     * `{races}` the part of that distance ridden in races.
-     *
-     * "OF IT", NEVER "PLUS", AND THE PREPOSITION IS THE WHOLE CLAIM. A race is a Strava
-     * activity, so its kilometres are already inside the weeks this figure sums; a sentence
-     * adding the two would double count, which is the class the header of
-     * `src/lib/projection.ts` refuses at length. `seasonTotals` makes it true by construction
-     * rather than by arithmetic that happens to agree — read its note before rewording this.
+     * What a search result and a link preview say, one sentence for each page. `/training/` has its own,
+     * because this year has a second address. No figure and no year stands in one: a preview is kept for
+     * months, and the page's title names the year.
      */
-    summary_distance: string
-    /** `{count}` sessions and `{time}` moving. There is a singular because a January has one. */
-    summary_effort: string
-    summary_effort_one: string
-    /**
-     * THE COLUMN HEADING OVER A WEEK'S SESSION COUNT. A heading rather than a unit repeated on
-     * every row, which is {@link PATCHES.time_head}'s argument applied to a longer column: the
-     * spine is fifty-two rows, so a word on each of them is fifty-two copies of a fact stated
-     * once at the top.
-     */
-    sessions_head: string
-    /**
-     * THE COLUMN HEADING OVER A WEEK'S MOVING TIME, AND IT IS DELIBERATELY NOT
-     * {@link PATCHES.time_head}. That string heads a bib's ledger, where the figure under it is
-     * a RESULT — a race clock, to the second, that a rider was placed by. This one heads an
-     * accumulation of a dozen sessions to the nearest minute. Two captions that happen to be
-     * the same word are not one string: coupling them would mean that rewording the bib's
-     * ledger reworded this page, and the two are answering different questions.
-     */
-    time_head: string
-    /**
-     * WHAT A WEEK THAT HAS NOT HAPPENED PRINTS, and it is the whole reason the outline is
-     * legible. The treatment says "nothing here yet" in shape; SC 1.4.1 does not accept a
-     * treatment as the only carrier, and the ambiguity is real rather than theoretical — a
-     * REST week and a week still ahead both draw an empty bar, and only the word tells them
-     * apart. `Booked` was the obvious borrow from the bib beside it and is wrong: a race is
-     * booked because somebody entered it, and nobody books a week.
-     */
+    description_now: string
+    description: string
+    description_no_race: string
+    sports: Record<"ride" | "run" | "swim", string>
+    /** In place of the sports, for a year with no session, goal or race: "A year of my training, week by week." */
+    sports_none: string
+    unit: string
+    /** The three sports as a chart row names them: "Ride", where a goal is called "Cycling". */
+    lanes: Record<"ride" | "run" | "swim", string>
+    year_nav: string
+    nav_this_year: string
+    nav_booked: string
+    totals_label: string
+    none: string
+    none_in: string
+    /** A goal missed by a year that is over. The other three goal lines are `YEAR_SO_FAR`'s. */
+    under_goal: string
+    /** Every `past_*` line stands beside "Past years" and says how this year compares with the last. */
+    past_label: string
+    past_none: string
+    past_ended: string
+    past_stands: string
+    past_more: string
+    past_less: string
+    /** A year under way is held against the same day a year before, never against the whole of it. */
+    past_ahead: string
+    past_behind: string
+    past_by: string
+    past_of: string
+    past_list: string
+    goal_label: string
+    week_link: string
+    week_nothing: string
+    week_of: string
+    span: string
+    next_event: string
+    sport_switch: string
+    months_label: string
+    scale_one: string
+    scale_two: string
+    striped: string
+    full_bar: string
+    event_part: string
     ahead_label: string
-    /**
-     * WHAT THE MARKDOWN TWIN PRINTS ON THE WEEK IN PROGRESS, where the page draws the pulse. A
-     * document has no dot and no `aria-current`, so the one row whose figures will move by
-     * tomorrow needs a word — beside the span, because that is the part of the line that says
-     * WHEN. Lower-case, because it sits inside a parenthesis the span already opened.
-     */
-    current_label: string
-    /**
-     * A WEEK'S SPAN IN THE MARKDOWN TWIN, `{from}` to `{to}`, AS ISO DAYS.
-     *
-     * THE PAGE DOES NOT PRINT A SPAN AT ALL — `shortDate` in `src/lib/season.ts` records why —
-     * and the document does, which is the two renderings answering to their own readers rather
-     * than a divergence. A reader of the page has fifty-two rows in order and a lede saying a
-     * bar is a week; a machine quoting one line out of the document has neither, so the line
-     * has to carry both ends and carry them unambiguously.
-     */
-    week_span: string
+    tag_patch: string
+    tag_dnf: string
+    tag_booked: string
+    finisher: string
+    patch_label: string
+    mark_ride: string
+    mark_run: string
+    elapsed: string
+    results: string
+    strava: string
+    show_days: string
+    show_parts: string
+    day: string
+    day_date: string
+    part: string
+    day_part: string
+    rest_day: string
+    stop_after: string
+    pace_name: string
+    pace_say: string
+    pace_wait: string
+    pace_wait_note: string
+    pace_wait_bar: string
+    halves: string
+    average_pace: string
+    speed_name: string
+    speed_say: string
+    average_speed: string
+    extremes: string
+    stop_word: string
+    stop_list: string
+    stop_say: string
+    rest_word: string
+    rest_say: string
+    /** What the strip's script adds: it says the strip can be used only where the script made it so. */
+    scrub_hint: string
 } = {
     heading: "My training",
-    control: "My {sport} training",
-    lede: "One bar a week, drawn against the busiest week of the year. The outlines are weeks "
-        + "that have not happened, the pulse is the week in progress, and every race sits on the "
-        + "week it was ridden in rather than beside it.",
-    description_all: "Every week of Calvin's training year, drawn as one bar each, with the races on it.",
-    description_sport: "Every week of Calvin's {sport} year, drawn as one bar each, with the races on it.",
-    all_label: "All",
-    filter_label: "Filter by sport",
-    spine_heading: "{year} week by week",
-    summary_distance: "{km} {unit} this year, {races} of it in races.",
-    summary_effort: "{count} sessions, {time} moving.",
-    summary_effort_one: "1 session, {time} moving.",
-    sessions_head: "Sessions",
-    time_head: "Moving",
+    heading_year: ", {year}",
+    description_now: "My training this year, week by week: my {sports}, how far my goals are, and my races.",
+    description: "Training for {races}: my {sports}, week by week, race by race.",
+    description_no_race: "A year of my {sports}, week by week.",
+    sports: {ride: "rides", run: "runs", swim: "swims"},
+    sports_none: "training",
+    unit: "km",
+    lanes: {ride: "Ride", run: "Run", swim: "Swim"},
+    year_nav: "Year",
+    nav_this_year: "this year",
+    nav_booked: "booked",
+    totals_label: "{year} totals",
+    none: "none",
+    none_in: "none in {year}",
+    under_goal: "{km} {unit} under the {goal} {unit} goal",
+    past_label: "Past years",
+    past_none: "{year}: none",
+    past_ended: "{year} ended at {km}",
+    past_stands: "{year} stands at {km}",
+    past_more: "{km} more than in {year}",
+    past_less: "{km} less than in {year}",
+    past_ahead: "{km} ahead of {year}",
+    past_behind: "{km} behind {year}",
+    past_by: "{year}, by {day}",
+    past_of: "{km} of {goal}",
+    past_list: "{sport}, earlier years, with the goal where there was one",
+    goal_label: "goal",
+    week_link: "This week",
+    week_nothing: "nothing yet",
+    week_of: "{week} of {year}",
+    span: "{from} to {to}",
+    next_event: "Next event · {when}",
+    sport_switch: "Sport",
+    months_label: "{year} by month",
+    scale_one: "Months and weeks share one scale",
+    scale_two: "Months and weeks share one scale; ride and run each have their own",
+    striped: "striped: the event itself",
+    full_bar: "full bar: {month}, {km}",
+    event_part: "{km} of it the event",
     ahead_label: "Ahead",
-    current_label: "in progress",
-    week_span: "{from} to {to}",
+    tag_patch: "patch: {event}",
+    tag_dnf: "race: {event} · DNF",
+    tag_booked: "race: {event} · Booked",
+    finisher: "finisher patch",
+    patch_label: "Finisher patch: {event}, {distance}, {country}, a {mark} mark",
+    mark_ride: "cyclist",
+    mark_run: "runner",
+    elapsed: "elapsed",
+    results: "Results",
+    strava: "Strava",
+    show_days: "Show each day, with its Strava link",
+    show_parts: "Show each part, with its Strava link",
+    day: "Day {n}",
+    day_date: "Day {n} · {date}",
+    part: "Part {n}",
+    day_part: "Day {n}, part {m}",
+    rest_day: "rest day",
+    stop_after: "Stop after part {n}",
+    pace_name: "Pace per km",
+    pace_say: "Pace per km: {list}",
+    pace_wait: "Pace per km, elapsed; km 1 includes the wait at the start: {list}",
+    pace_wait_note: "Km 1, {pace}, includes the start wait",
+    pace_wait_bar: "{bar}, with the wait at the start",
+    halves: "1st half {first} · 2nd half {second}",
+    average_pace: "average elapsed {pace}",
+    speed_name: "Moving speed per {n} km",
+    speed_say: "Speed while moving, km/h, per {n} km. {list}",
+    average_speed: "average moving {speed} km/h",
+    extremes: "slowest {slow} · fastest {fast}",
+    stop_word: "Stop",
+    stop_list: "stopped for {time}",
+    stop_say: "Stopped between the two recordings, {time}",
+    rest_word: "Rest",
+    rest_say: "Rest day, {date}",
+    scrub_hint: "Slide to read each {part}",
 }

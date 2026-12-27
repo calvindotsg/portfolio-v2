@@ -6,7 +6,7 @@ import {builtPages} from "./helpers/pages";
 import {decl, isStateful, pageCss, parseRules} from "./helpers/css";
 
 /**
- * THE PAGE HEADER: ONE COMPONENT, FOUR CONSUMERS, AND TWO DELIBERATE EXCEPTIONS.
+ * THE PAGE HEADER: ONE COMPONENT, AND ONE DELIBERATE EXCEPTION.
  *
  * `/design` and the wall's three routes each drew their own way back before this, and only one
  * of the four also carried a theme toggle — so a reader who arrived on the wall from a search
@@ -23,11 +23,9 @@ import {decl, isStateful, pageCss, parseRules} from "./helpers/css";
  * the element exists, its parent is the body, it is not inside `main`, and it precedes `main`
  * in document order.
  *
- * THE TWO PAGES WITHOUT ONE ARE ASSERTED AS FACTS ABOUT THOSE PAGES, not skipped. The home
- * page's `<main>` has a measured height budget with zero slack and its chrome lives in the
- * intro card; the 404's way back IS its content. Writing them as a named pair means a THIRD
- * bare page fails here rather than passing as one more exemption — the same shape the two
- * 404 exemptions in `tests/build-output.test.ts` are written in.
+ * THE PAGE WITHOUT ONE IS ASSERTED AS A FACT ABOUT THAT PAGE, not skipped: the home page's chrome
+ * lives in its who block. The 404's header holds the theme button and nothing else, because its way
+ * back IS its content. A second bare page fails here rather than passing as one more exemption.
  *
  * THE TOGGLE'S BOX IS READ FROM THE SHEET RATHER THAN NAMED, and the reason has since been
  * paid out rather than merely anticipated. Phrasing it as "wears the chip, not the plate" would
@@ -41,15 +39,17 @@ import {decl, isStateful, pageCss, parseRules} from "./helpers/css";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
-/** The two pages that carry no header, and why. Asserted, so a third one fails. */
-const BARE = ["dist/index.html", "dist/404.html"];
+/** The one page that carries no header, and why. Asserted, so a second one fails. */
+const BARE = ["dist/index.html"];
+/** The one whose header is the theme button alone: its way back is its content. */
+const THEME_ONLY = "dist/404.html";
 
 const headerOf = (page: string) => {
     const {document} = parseHTML(read(page));
     return {document, headers: [...document.querySelectorAll("header")]};
 };
 
-describe("the page header is one component, on every page but two", () => {
+describe("the page header is one component, on every page but the home page", () => {
     it("puts exactly one header on every page that is not deliberately bare", () => {
         const pages = builtPages();
         expect(pages.length, "no built pages — every assertion here would be vacuous")
@@ -64,18 +64,19 @@ describe("the page header is one component, on every page but two", () => {
         for (const page of headed) {
             const {headers} = headerOf(page);
             expect(headers.length, `${page} carries ${headers.length} headers. A page has one or, `
-                + "if it is one of the two named exceptions, none").toBe(1);
+                + "if it is the one named exception, none").toBe(1);
         }
     });
 
-    it("leaves the home page and the 404 bare, as facts about those two pages", () => {
+    it("leaves the home page bare, and gives the 404 the theme button alone", () => {
         for (const page of BARE) {
             const {headers} = headerOf(page);
-            expect(headers.length, `${page} has grown a header. The home page's <main> has a `
-                + "measured height budget with zero slack and its chrome is the intro card; the "
-                + "404's way back is its content. If a third page should be bare, it needs its own "
-                + "reason here rather than being added to a list").toBe(0);
+            expect(headers.length, `${page} has grown a header. The home page's chrome is its who `
+                + "block. If another page should be bare, it needs its own reason here").toBe(0);
         }
+        const {headers: [only], document} = headerOf(THEME_ONLY);
+        expect([...only.querySelectorAll("a, button")].map((e) => e.id)).toEqual(["theme-toggle"]);
+        expect(document.querySelector('main a[href="/"]'), "its way back is its content").toBeTruthy();
     });
 
     /**
@@ -130,7 +131,7 @@ describe("the page header is one component, on every page but two", () => {
      * finds.
      */
     it("puts the toggle in the header's own icon box, whatever that box is called", () => {
-        const rules = parseRules(pageCss("dist/patches/index.html"));
+        const rules = parseRules(pageCss("dist/training/index.html"));
         const glyphBox = rules.filter((r) =>
             !r.nested
             && /border-color:\s*color-mix\([^)]*var\(--text\)/.test(r.body)
@@ -190,7 +191,7 @@ describe("the page header is one component, on every page but two", () => {
     it("declares no box on anything inside the header", () => {
         const FORBIDDEN = ["width", "height", "min-width", "min-height", "max-width", "max-height",
             "padding", "border"];
-        const rules = parseRules(pageCss("dist/patches/index.html"));
+        const rules = parseRules(pageCss("dist/training/index.html"));
         const local = rules.filter((r) => r.selectors.some((s) => /\.page-head(-actions)?\b/.test(s)));
         expect(local.length, "no rule reaches .page-head at all — this component's styles are not "
             + "in the sheet, so the assertion below is vacuous").toBeGreaterThan(0);

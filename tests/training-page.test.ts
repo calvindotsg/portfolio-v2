@@ -1,432 +1,281 @@
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
+import {PATCHES} from "../src/content/races";
 import {TRAINING} from "../src/content/training";
-import {GOALS} from "../src/lib/goal";
-import {kmFromMetres} from "../src/lib/race";
+import {GOAL_YEAR} from "../src/data/goals";
+import {EVENTS} from "../src/data/races";
+import {WEEKS} from "../src/data/weeks";
+import {accountsOf} from "../src/lib/event-view";
 import {PALETTE, valueIn} from "../src/lib/palette";
-import {
-    groupSpine, hoursMinutes, seasonSpine, seasonTotals, seasonUnit, seasonWeekKeys, shortDate,
-} from "../src/lib/season";
-import {renderTrainingSpine} from "../src/lib/training-doc";
+import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
+import {describeYear, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
+import type {TrainingWeek} from "../src/lib/training";
 import {contrast} from "./helpers/contrast";
-import {decl, pageCss, parseRules} from "./helpers/css";
 
 /**
- * WHAT THIS SUITE IS FOR: the spine as it actually ships, read out of `dist/`.
+ * WHAT THIS SUITE IS FOR: the training pages, one for each year. The first half asks the model, with
+ * its own small calendars, the questions a page looks right without: whose year a day belongs to, and
+ * whether an event's kilometres were counted twice. The second half reads the built pages and holds
+ * what they draw to that model on the page's own build date, so a figure that is right in the model and
+ * never reaches an element is a failure.
  *
- * A GREEN BUILD IS NOT EVIDENCE THAT ANYTHING WAS DRAWN. `tests/season.test.ts` proves the merge
- * arithmetic and the calendar, and it can prove nothing about the page — it mocks both clocks, so
- * it may not look at a built page at all. Every assertion here reads the rendered HTML and the
- * stylesheet the page loads, because the whole class of defect between the two is a figure that
- * is computed correctly and never reaches an element.
- *
- * IT READS THE PAGE'S OWN `<meta name="build-date">` rather than today's clock, for the reason
- * `tests/patch-wall.test.ts` records: comparing a page built yesterday against today's calendar is
- * a red suite on correct code, and a red suite blocks the deploy.
- *
- * THE CONTRAST ARM IS HERE AND NOT IN A COLOUR FILE because the polarity is the one thing about
- * this drawing that can be inverted without anything looking broken: a bar whose track stands
- * further from the card than its fill reads as FULL when it is empty. Three ratios say it —
- * dominance, quiet track, findable boundary — and they are the three the home page's own bar is
- * held to, asserted again here rather than assumed from a shared token name.
+ * What only a browser can see (a bar with no width, the order on a phone) is `scripts/gate/browser.mjs`.
  */
 
-const read = (p: string) => readFileSync(p, "utf8");
+const session = (id: string, day: string, km: number, sport_type = "Run") =>
+    ({id, sport_type, start_local: day, metres: km * 1000, moving_seconds: 60, elapsed_seconds: 60});
+const weeksOf = (sessions: Record<string, ReturnType<typeof session>[]>): ReadonlyMap<string, TrainingWeek> =>
+    new Map(Object.entries(sessions).map(([key, list]) => [key, {sessions: list}]));
+const race = (over: Partial<RaceEvent>): RaceEvent => ({
+    date: "2026-03-01", name: "A Race", sport: "running", country: "Singapore", elapsed_time: "1:00:00",
+    recordings: [{id: "1", metres: 10000, elapsed_time: "1:00:00"}], ...over,
+} as RaceEvent);
+const cell = (cells: readonly {lane: Lane, km?: string, eventKm?: string, eventWidth?: string, width: string}[], lane: Lane) =>
+    cells.find((c) => c.lane === lane)!;
+const at = {current: 2026, years: [2025, 2026, 2027]};
 
-const PAGES = ["dist/training/index.html", "dist/training/running/index.html", "dist/training/cycling/index.html"];
-const SPORT_OF: Record<string, "running" | "cycling" | undefined> = {
-    "dist/training/index.html": undefined,
-    "dist/training/running/index.html": "running",
-    "dist/training/cycling/index.html": "cycling",
-};
+describe("what a search result says of each year's page", () => {
+    it("names the year's two longest events, without their year or a name that holds a figure", () => {
+        const events = [
+            race({date: "2024-02-01", name: "Short One", recordings: [{id: "1", metres: 5000, elapsed_time: "1:00:00"}]}),
+            race({date: "2024-03-01", name: "Long One 2024", recordings: [{id: "2", metres: 90000, elapsed_time: "1:00:00"}]}),
+            race({date: "2024-01-01", name: "Middle One", recordings: [{id: "3", metres: 50000, elapsed_time: "1:00:00"}]}),
+            race({date: "2024-04-01", name: "Longest 100", recordings: [{id: "4", metres: 100000, elapsed_time: "1:00:00"}]}),
+        ];
+        const weeks = weeksOf({"2024-W01": [session("1", "2024-01-01", 5)]});
+        expect(describeYear(2024, false, {events, weeks})).toBe("Training for Middle One and Long One: my rides and runs, week by week, race by race.");
+        expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week.");
+    });
 
-/** Fails loudly rather than silently falling back to "today". See the suite's header. */
-const buildDateOf = (page: string): string => {
-    const found = /<meta name="build-date" content="(\d{4}-\d{2}-\d{2})"/.exec(read(page));
-    if (found === null) throw new Error(`${page} carries no <meta name="build-date">`);
-    return found[1];
-};
+    it("still reads as a sentence for a year with no session and no goal", () => {
+        const none = {weeks: weeksOf({})};
+        expect(describeYear(2035, false, {...none, events: [race({date: "2035-03-01", name: "A Race"})]}))
+            .toBe("Training for A Race: my runs, week by week, race by race.");
+        expect(describeYear(2035, false, {...none, events: []})).toBe("A year of my training, week by week.");
+    });
 
-const docOf = (page: string) => parseHTML(read(page)).document;
-const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
-
-describe("the training spine, as it ships", () => {
-    it("builds all three pages, each with its own heading", () => {
-        const headings = PAGES.map((page) => text(docOf(page).querySelector("h1")));
-        expect(headings[0]).toBe(TRAINING.heading);
-        for (const goal of GOALS) {
-            const page = `dist/training/${goal.sport}/index.html`;
-            expect(text(docOf(page).querySelector("h1")),
-                "a sport page must be headed with the very string plan 047's control will wear")
-                .toBe(TRAINING.control.replace("{sport}", goal.goal_name.toLowerCase()));
+    it("gives every page its own, with no figure in it, at a length a result shows", () => {
+        const said = ["dist/training/index.html", ...TRAINING_YEARS.map((year) => `dist/training/${year}/index.html`)]
+            .map((page) => parseHTML(readFileSync(page, "utf8")).document.querySelector('meta[name="description"]')!.getAttribute("content")!);
+        expect(new Set(said).size, said.join("\n")).toBe(said.length);
+        for (const line of said) {
+            expect(line).not.toMatch(/[\d{}]/);
+            expect(line.length, line).toBeGreaterThan(50);
+            expect(line.length, line).toBeLessThanOrEqual(160);
         }
-        expect(new Set(headings).size, "two of the three spines share a heading").toBe(PAGES.length);
+    });
+});
+
+describe("one year of training, from the sessions and the races", () => {
+    // Monday 28 December 2026 to Sunday 3 January 2027 is one ISO week in two years
+    const across = weeksOf({"2026-W53": [session("a", "2026-12-31", 10), session("b", "2027-01-01", 7)]});
+
+    it("links to this week only on the page of the year it is in", () => {
+        // in January, before the new goals are in, the page can still be last year's
+        const on = (iso: string) => trainingYear(2026, {...at, iso, weeks: across, events: []}).thisWeek?.href;
+        expect([on("2026-12-31"), on("2027-01-01"), on("2027-01-05")]).toEqual(["#w53", undefined, undefined]);
     });
 
-    it.each(PAGES)("draws one row per week of the year, in order (%s)", (page) => {
-        const iso = buildDateOf(page);
-        const year = Number(iso.slice(0, 4));
-        const expected = seasonWeekKeys(year);
-        expect(expected.length, "no weeks in the year — this assertion would be vacuous").toBeGreaterThan(50);
-
-        const rows = [...docOf(page).querySelectorAll(".spine-weeks > .spine-row")];
-        expect(rows.length, `${page} draws ${rows.length} week rows against ${expected.length} weeks in the year`)
-            .toBe(expected.length);
-        expect(rows.map((r) => text(r.querySelector(".spine-no"))),
-            "the rows are not the year's weeks in order")
-            .toEqual(expected.map((key) => key.slice(5)));
-        expect(rows.map((r) => r.querySelector(".spine-day")?.getAttribute("datetime")),
-            "each row must claim its own Monday as an instant a machine can read")
-            .toEqual(expected.map((key) => seasonSpine(year, SPORT_OF[page], iso)
-                .filter((row) => row.kind === "week").find((row) => row.key === key)!.monday));
+    it("counts a session in the year of its own day, never of its week", () => {
+        const old = trainingYear(2026, {...at, iso: "2026-12-31", weeks: across, events: []});
+        const now = trainingYear(2027, {...at, current: 2027, iso: "2027-01-01", weeks: across, events: []});
+        expect(old.totals.find((t) => t.lane === "run")!.km).toBe("10.0 km");
+        expect(now.totals.find((t) => t.lane === "run")!.km).toBe("7.0 km");
+        expect(cell(old.months[11].weeks.at(-1)!.cells, "run").km).toBe("10.0");
+        expect(cell(now.months[0].weeks[0].cells, "run").km).toBe("7.0");
     });
 
-    /**
-     * THE FIGURES ON THE PAGE ARE THE FIGURES THE MODULE DERIVED — every row, not a sample. A
-     * spot check passes on a page that renders one week's numbers into every row.
-     */
-    it.each(PAGES)("prints each week's own distance, session count and moving time (%s)", (page) => {
-        const iso = buildDateOf(page);
-        const sport = SPORT_OF[page];
-        const unit = seasonUnit(sport);
-        const weeks = seasonSpine(Number(iso.slice(0, 4)), sport, iso).filter((r) => r.kind === "week");
-        const rows = [...docOf(page).querySelectorAll(".spine-weeks > .spine-row")];
-        expect(rows).toHaveLength(weeks.length);
+    it("cuts This week at the year's own ends", () => {
+        const now = trainingYear(2027, {...at, current: 2027, iso: "2027-01-01", weeks: across, events: []});
+        expect(now.thisWeek).toEqual({href: "#w53", week: "W53 of 2026 · 1 to 3 Jan", words: "run 7.0 km"});
+        const old = trainingYear(2026, {...at, iso: "2026-12-31", weeks: across, events: []});
+        expect(old.thisWeek!.words).toBe("run 10.0 km");
+    });
 
-        let elapsed = 0;
-        let ahead = 0;
-        for (const [i, week] of weeks.entries()) {
-            const row = rows[i]!;
-            expect(text(row.querySelector(".spine-day"))).toBe(shortDate(week.monday));
-            if (week.ahead) {
-                ahead++;
-                expect(row.classList.contains("spine-row--ahead"), `${week.key} is ahead and is not drawn as one`)
-                    .toBe(true);
-                expect(row.querySelector(".spine-fill"), "a week that has not happened must draw no fill")
-                    .toBeNull();
-                expect(text(row.querySelector(".spine-ahead")),
-                    "the outline says 'not yet' in shape and SC 1.4.1 needs the word as well")
-                    .toBe(TRAINING.ahead_label);
-                expect(row.querySelector(".spine-km"), "an ahead week has no figures to print").toBeNull();
+    it("splits a week between two months, so the months hold every day once", () => {
+        const weeks = weeksOf({"2026-W31": [session("a", "2026-07-31", 5), session("b", "2026-08-01", 3)]});
+        const {months} = trainingYear(2026, {...at, iso: "2026-08-10", weeks, events: []});
+        expect(cell(months[6].cells, "run").km).toBe("5.0");
+        expect(cell(months[7].cells, "run").km).toBe("3.0");
+        expect(months[6].weeks.at(-1)!.label).toBe("W31 · 27 to 31 Jul");
+        expect(months[7].weeks[0].label).toBe("W31 · 1 to 2 Aug");
+    });
+
+    it("draws an event inside its bar and never adds it", () => {
+        const weeks = weeksOf({"2026-W09": [session("1", "2026-03-01", 10), session("2", "2026-02-28", 30)],
+            "2026-W10": [session("3", "2026-03-03", 10)]});
+        const {months, totals, striped} = trainingYear(2026, {...at, iso: "2026-04-01", weeks, events: [race({})]});
+        expect(cell(months[2].cells, "run")).toMatchObject({km: "20.0", eventKm: "10.0", eventWidth: "50.0"});
+        expect(totals.find((t) => t.lane === "run")!.km).toBe("50.0 km");
+        expect(striped).toBe(true);
+        const dnf = trainingYear(2026, {...at, iso: "2026-04-01", weeks, events: [race({outcome: "dnf"} as Partial<RaceEvent>)]});
+        expect(cell(dnf.months[2].cells, "run").eventKm, "only a finished event is striped").toBeUndefined();
+    });
+
+    it("tells a day nothing was done from a day still to come", () => {
+        const {months} = trainingYear(2026, {...at, iso: "2026-05-15", weeks: weeksOf({}), events: []});
+        expect([months[4].ahead, months[5].ahead]).toEqual([false, true]);
+        const weeks = months.flatMap((m) => m.weeks);
+        expect(weeks.filter((w) => w.current)).toHaveLength(1);
+        expect(weeks.find((w) => w.current)!.label).toBe("W20 · 11 to 17 May");
+        expect(weeks.findIndex((w) => w.ahead)).toBe(weeks.findIndex((w) => w.current) + 1);
+        const over = trainingYear(2025, {...at, iso: "2026-05-15", weeks: weeksOf({}), events: []});
+        expect(over.months.some((m) => m.open || m.weeks.some((w) => w.current)), "a year that is over has no now").toBe(false);
+        expect(over.thisWeek).toBeUndefined();
+    });
+
+    it("holds a year under way against the same day a year before, and a finished one against the whole of it", () => {
+        const weeks = weeksOf({"2025-W10": [session("a", "2025-03-05", 20)], "2025-W40": [session("b", "2025-10-01", 80)],
+            "2026-W10": [session("c", "2026-03-05", 50)]});
+        const said = (year: number, current: number, iso: string) =>
+            trainingYear(year, {...at, current, iso, weeks, events: []}).totals.find((t) => t.lane === "run")!.past!.sentence;
+        expect(said(2026, 2026, "2026-06-01")).toBe("30.0 km ahead of 2025");
+        expect(said(2026, 2026, "2026-11-01")).toBe("50.0 km behind 2025");
+        expect(said(2026, 2027, "2027-06-01")).toBe("50.0 km less than in 2025");
+    });
+
+    it("keeps every event on the page of the year its address names, and a tour once", () => {
+        for (const year of TRAINING_YEARS) {
+            const boxes = trainingYear(year).months.flatMap((m) => m.events);
+            const wanted = entriesOf(EVENTS).filter((e) => e.legs[0].date.startsWith(`${year}-`));
+            expect(new Set(boxes.map((e) => e.id)), `${year}`).toEqual(new Set(wanted.map((e) => raceAnchor(e.legs[0]))));
+            expect(boxes).toHaveLength(wanted.length);
+        }
+    });
+
+    it("adds its months up to its year, for every sport and every year on record", () => {
+        const metres = (year: number, lane: Lane) => [...WEEKS.values()].flatMap((w) => w.sessions)
+            .filter((s) => s.start_local.startsWith(`${year}-`) && ({ride: /Ride/, run: /Run/, swim: /Swim/})[lane].test(s.sport_type))
+            .reduce((sum, s) => sum + s.metres, 0);
+        let trained = 0;
+        for (const year of TRAINING_YEARS) for (const lane of LANES) {
+            const {months} = trainingYear(year);
+            const sum = months.reduce((n, m) => n + Number((cell(m.cells, lane).km ?? "0").replace(",", "")), 0);
+            const held = metres(year, lane) / 1000;
+            // each month prints a rounded-down tenth, so twelve of them may stand 1.2 km under the year
+            expect(sum, `${year} ${lane}`).toBeLessThanOrEqual(held + 1e-6);
+            expect(sum, `${year} ${lane}`).toBeGreaterThan(held - 1.2);
+            if (held > 0) trained++;
+        }
+        expect(trained, "no year holds any training").toBeGreaterThan(3);
+    });
+});
+
+const read = (p: string) => readFileSync(p, "utf8");
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DAY = /<meta name="build-date" content="(\d{4}-\d{2}-\d{2})"/.exec(read("dist/training/index.html"))![1];
+const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const docOf = (page: string) => parseHTML(read(page)).document;
+
+describe("the training pages as they ship", () => {
+    it("builds one page and one markdown twin for each year, and this year at /training/ too", () => {
+        for (const year of TRAINING_YEARS) for (const file of [`${year}/index.html`, `${year}.md`]) expect(existsSync(`dist/training/${file}`), file).toBe(true);
+        const here = text(docOf("dist/training/index.html").querySelector('.year-nav [aria-current="page"]'));
+        expect(here).toBe(`${GOAL_YEAR}${TRAINING.nav_this_year}`);
+    });
+
+    it.each(TRAINING_YEARS.map((y) => [y]))("draws every figure of %i from the model", (year) => {
+        const doc = docOf(`dist/training/${year}/index.html`);
+        const model = trainingYear(year, {iso: DAY});
+        const months = [...doc.querySelectorAll("details.month")];
+        expect(months.map((m) => text(m.querySelector("h2")))).toEqual(model.months.map((m) => m.name));
+        months.forEach((el, i) => {
+            const month = model.months[i];
+            const rows = [el.querySelector("summary")!, ...el.querySelectorAll(".week")];
+            const wanted = [month, ...month.weeks];
+            expect(rows.length, `${month.id}: its weeks`).toBe(wanted.length);
+            rows.forEach((row, r) => {
+                const drawn = [...row.querySelectorAll(".cell")];
+                expect(drawn.map((c) => c.getAttribute("data-lane"))).toEqual([...LANES]);
+                drawn.forEach((c, k) => {
+                    const want = wanted[r].cells[k];
+                    const fill = c.querySelector(".fill")?.getAttribute("style");
+                    expect(fill, `${month.id} row ${r} ${want.lane}`).toBe(wanted[r].ahead ? undefined : `width:${want.width}%`);
+                    const words = wanted[r].ahead ? TRAINING.ahead_label : want.km ?? "·";
+                    expect(text(c.querySelector(".value"))).toContain(words);
+                });
+            });
+            expect(el.hasAttribute("open"), `${month.id}: open`).toBe(month.open);
+        });
+        for (const {lane, km, bar} of model.totals) {
+            const total = text(doc.querySelector(`.total[data-lane="${lane}"]`));
+            expect(total).toContain(km ?? TRAINING.none_in.replace("{year}", String(year)));
+            if (bar) expect(total).toContain(bar.line);
+        }
+    });
+
+    it.each(TRAINING_YEARS.map((y) => [y]))("gives every event of %i its box, and its word unless it is a patch", (year) => {
+        const doc = docOf(`dist/training/${year}/index.html`);
+        const word = {finished: undefined, booked: PATCHES.booked_label, dnf: PATCHES.dnf_result, cancelled: PATCHES.cancelled_label};
+        const boxes = trainingYear(year, {iso: DAY}).months.flatMap((m) => m.events);
+        expect([...doc.querySelectorAll("[data-event]")].map((e) => e.id)).toEqual(boxes.map((b) => b.id));
+        for (const {entry, id, state, lane} of boxes) {
+            const box = doc.getElementById(id)!;
+            expect(box.getAttribute("data-event"), id).toBe(lane);
+            expect(box.classList.contains("patch"), `${id} is ${state}`).toBe(state === "finished");
+            expect(text(box.querySelector(".word")) || undefined).toBe(word[state]);
+            for (const leg of entry.legs) expect(doc.getElementById(raceAnchor(leg))?.closest("[data-event]"), "a leg's own address lands on its tour").toBe(box);
+            if (state !== "finished" && state !== "dnf") continue;
+            for (const a of accountsOf(entry)) expect(text(box.querySelector(".accounts"))).toContain(`${a.distance}${a.clock ?? ""}`);
+        }
+    });
+
+    // Read off the page alone: the first leg may be cancelled, so its date says nothing about where the box stands.
+    it.each(TRAINING_YEARS.map((y) => [y]))("stands every event of %i under the month its own box prints", (year) => {
+        const doc = docOf(`dist/training/${year}/index.html`);
+        let month = "";
+        let boxes = 0;
+        for (const el of doc.querySelectorAll("details.month, [data-event]")) {
+            if (el.classList.contains("month")) {
+                month = el.id;
                 continue;
             }
-            elapsed++;
-            expect(row.classList.contains("spine-row--ahead")).toBe(false);
-            expect(text(row.querySelector(".spine-km")),
-                `${week.key} prints a distance the module did not derive`)
-                .toBe(`${kmFromMetres(week.totals.metres).toFixed(2)}${unit}`);
-            expect(text(row.querySelector(".spine-sessions")))
-                .toBe(`${week.totals.sessions}${TRAINING.sessions_head}`);
-            expect(text(row.querySelector(".spine-time")))
-                .toBe(`${hoursMinutes(week.totals.moving_seconds)}${TRAINING.time_head}`);
+            const printed = text(el.querySelector(".patch-date, .unearned-meta"));
+            const [, name] = /([A-Z]{3}) ?/i.exec(printed) ?? [];
+            const [, began] = /\b(\d{4})\b/.exec(printed) ?? [];
+            // a box whose first day is in a later year stays on the page its address names
+            const wanted = Number(began) === year
+                ? `${year}-${String(MONTHS.indexOf(name?.toLowerCase()) + 1).padStart(2, "0")}` : el.id.slice(0, 7);
+            expect(month, `${el.id} prints "${printed}"`).toBe(wanted);
+            boxes++;
         }
-        expect(elapsed, `${page} drew no elapsed week — the figure assertions are vacuous`).toBeGreaterThan(0);
-        expect(ahead, `${page} drew no week ahead — the outline assertions are vacuous`).toBeGreaterThan(0);
+        // a year may rightly draw none: a tour that began the year before stays on that year's page
+        const due = entriesOf(EVENTS).filter((e) => e.legs[0].date.startsWith(`${year}-`)).length;
+        expect(boxes, `boxes drawn on ${year}'s page`).toBe(due);
     });
 
-    /**
-     * THE WEEK IN PROGRESS WEARS THE NOW CARD'S LIVE INDICATOR, AND SAYS SO IN THE MARKUP. Three
-     * things, each asserted against the module rather than against the page's own claim: WHICH
-     * row is current (`seasonSpine`'s answer, from the page's own build date), that the row
-     * carries `aria-current="date"` and the dot, and that no other row carries either.
-     *
-     * THE DOT IS THE CARD'S DOT, asserted by class string rather than by looking similar: the
-     * indicator is one component, and a page that drew its own would be a second home for the
-     * treatment `/design` publishes once. The dot's own contrast is gated in
-     * tests/build-output.test.ts, on every page that draws one.
-     *
-     * THE ZERO CASE IS REAL AND IS NOT SKIPPED. For up to three days a year the build day sits
-     * on a week whose Monday is in the previous year, so this year's spine has no current week
-     * and must draw no indicator — the assertion that the marked set EQUALS the module's answer
-     * covers both branches, and the positive branch is what runs on every other day.
-     */
-    it.each(PAGES)("marks the week in progress with the live indicator, and no other (%s)", (page) => {
-        const iso = buildDateOf(page);
-        const sport = SPORT_OF[page];
-        const weeks = seasonSpine(Number(iso.slice(0, 4)), sport, iso).filter((r) => r.kind === "week");
-        const current = weeks.filter((w) => w.current).map((w) => w.key.slice(5));
-        expect(current.length, "the module marks more than one week as current").toBeLessThanOrEqual(1);
-
-        const rows = [...docOf(page).querySelectorAll(".spine-weeks > .spine-row")];
-        const marked = rows.filter((r) => r.getAttribute("aria-current") === "date");
-        expect(marked.map((r) => text(r.querySelector(".spine-no"))),
-            "the rows carrying aria-current are not the week the build day falls in")
-            .toEqual(current);
-        const dotted = rows.filter((r) => r.querySelector('[class*="status-live"]') !== null);
-        expect(dotted.map((r) => text(r.querySelector(".spine-no"))),
-            "the rows drawing the live dot are not the week the build day falls in")
-            .toEqual(current);
-
-        for (const row of marked) {
-            expect(row.classList.contains("spine-row--ahead"), "a week in progress has begun").toBe(false);
-            const dot = row.querySelector('[class*="status-live"]')!;
-            expect(dot.closest(".spine-day"), "the dot must trail the date, inside its own cell").not.toBeNull();
-            expect(text(row.querySelector(".spine-day")), "the dot must add no text to the date")
-                .toBe(shortDate(weeks.find((w) => w.current)!.monday));
-            const specimen = parseHTML(read("dist/design/index.html")).document.querySelector('[class*="status-live"]');
-            expect(specimen, "/design draws no live indicator, so there is nothing to be the same as").not.toBeNull();
-            expect(dot.getAttribute("class"), "the spine's dot must be the published specimen's dot — one component, not a copy")
-                .toBe(specimen!.getAttribute("class"));
-        }
-        // The other carrier of aria-current on this page is the filter row, and it is a
-        // different token; a week must never be marked as a page or a page as a date.
-        expect(docOf(page).querySelectorAll('.spine-weeks [aria-current="page"]')).toHaveLength(0);
-    });
-
-    /**
-     * THE BAR'S LENGTH IS THE DATA, so it is the one inline value on this page that has to be
-     * checked against the derivation rather than merely present. A fill of a constant width is a
-     * page that looks like a series and is not one.
-     */
-    it.each(PAGES)("gives each bar the length its own week earned, against the busiest (%s)", (page) => {
-        const iso = buildDateOf(page);
-        const sport = SPORT_OF[page];
-        const rows = seasonSpine(Number(iso.slice(0, 4)), sport, iso);
-        const totals = seasonTotals(rows, sport);
-        expect(totals.busiest_metres, "no week has any distance — the scale is vacuous").toBeGreaterThan(0);
-
-        const weeks = rows.filter((r) => r.kind === "week");
-        const drawn = [...docOf(page).querySelectorAll(".spine-weeks > .spine-row")];
-        const widths = new Set<string>();
-        for (const [i, week] of weeks.entries()) {
-            const fill = drawn[i]!.querySelector(".spine-fill");
-            if (week.ahead) continue;
-            expect(fill, `${week.key} has happened and draws no fill`).not.toBeNull();
-            const value = /--fill:\s*([\d.]+)%/.exec(fill!.getAttribute("style") ?? "")?.[1];
-            expect(value, `${week.key}'s fill carries no width`).toBeDefined();
-            widths.add(value!);
-            expect(Number(value), `${week.key}'s bar is not its share of the busiest week`)
-                .toBeCloseTo((week.totals.metres / totals.busiest_metres) * 100, 3);
-        }
-        expect(widths.size, "every bar is the same length — the page draws a series that is not one")
-            .toBeGreaterThan(3);
-        expect([...widths].map(Number).some((v) => v > 99.9),
-            "no bar reaches the scale, so nothing on the page is the busiest week").toBe(true);
-    });
-
-    it.each(PAGES)("prints the year the module summed, and never adds the races to it (%s)", (page) => {
-        const iso = buildDateOf(page);
-        const sport = SPORT_OF[page];
-        const unit = seasonUnit(sport);
-        const totals = seasonTotals(seasonSpine(Number(iso.slice(0, 4)), sport, iso), sport);
-        const summary = text(docOf(page).querySelector("[data-card] p"));
-
-        const km = kmFromMetres(totals.metres).toFixed(2);
-        const races = kmFromMetres(totals.race_metres).toFixed(2);
-        expect(summary).toContain(TRAINING.summary_distance
-            .replace("{km}", km).replace("{unit}", unit).replace("{races}", races));
-        expect(Number(races), "the races' share cannot exceed the year it is quoted out of")
-            .toBeLessThanOrEqual(Number(km));
-        expect(summary).toContain((totals.sessions === 1 ? TRAINING.summary_effort_one : TRAINING.summary_effort)
-            .replace("{count}", String(totals.sessions)).replace("{time}", hoursMinutes(totals.moving_seconds)));
-    });
-
-    it.each(PAGES)("hangs every race on the week it was ridden in (%s)", (page) => {
-        const iso = buildDateOf(page);
-        const sport = SPORT_OF[page];
-        const groups = groupSpine(seasonSpine(Number(iso.slice(0, 4)), sport, iso));
-        const expected = groups.filter((g) => g.races.length > 0);
-        expect(expected.length, `${page} expects no races — this assertion would be vacuous`).toBeGreaterThan(0);
-
-        const list = docOf(page).querySelector(".spine-weeks")!;
-        const children = [...list.children];
-        for (const group of expected) {
-            const at = children.findIndex((c) => text(c.querySelector(".spine-no")) === group.week.key.slice(5));
-            const after = children[at + 1];
-            expect(after?.classList.contains("spine-race"),
-                `${group.week.key} holds ${group.races.length} race(s) and the row after it is not their list`)
-                .toBe(true);
-            expect([...after!.querySelectorAll(".bib-cell .bib-name")].map((n) => text(n)),
-                `${group.week.key} draws the wrong races`)
-                .toEqual(group.races.map((r) => r.event.name));
+    it("works with no script: each month opens by itself, and one sport is chosen on a phone", () => {
+        for (const year of TRAINING_YEARS) {
+            const doc = docOf(`dist/training/${year}/index.html`);
+            const radios = [...doc.querySelectorAll('fieldset.sports input[type="radio"][name="sport"]')];
+            expect(radios.map((r) => r.getAttribute("value"))).toEqual([...LANES]);
+            expect(radios.filter((r) => r.hasAttribute("checked")).map((r) => r.getAttribute("value"))).toEqual([trainingYear(year, {iso: DAY}).opens]);
+            for (const r of radios) expect(text(doc.querySelector(`label[for="${r.id}"]`))).not.toBe("");
+            expect(doc.querySelector("[data-scrub][role=slider]"), "a slider is offered only once its script runs").toBeNull();
         }
     });
 
-    it.each(PAGES)("counts each chip's own page, and wears no plate anywhere (%s)", (page) => {
-        const doc = docOf(page);
-        const iso = buildDateOf(page);
-        const year = Number(iso.slice(0, 4));
-        const chips = [...doc.querySelectorAll(".training-filter .chip")];
-        expect(chips.length, "the sport chips are missing").toBe(GOALS.length + 1);
-
-        const counts = [seasonTotals(seasonSpine(year, undefined, iso)).sessions,
-                        ...GOALS.map((g) => seasonTotals(seasonSpine(year, g.sport, iso), g.sport).sessions)];
-        expect(chips.map((c) => text(c.querySelector(".training-filter-count"))),
-            "a chip promises a count the page it opens does not print")
-            .toEqual(counts.map(String));
-
-        const current = chips.filter((c) => c.getAttribute("aria-current") === "page");
-        expect(current, `${page} must mark exactly one chip as the page you are on`).toHaveLength(1);
-
-        expect(doc.querySelectorAll(".control-cta"),
-            "the plate is a card's SINGLE action and this page is a wall, not a card — every control "
-            + "here is chrome and wears a chip").toHaveLength(0);
-    });
-
-    /**
-     * THE POLARITY, MEASURED. Three ratios, and the first is the one a contrast checker cannot
-     * ask: whichever region stands further from the card is the one a reader takes for the mark.
-     */
-    it("draws the marked region as the mark, in both themes", () => {
-        const css = pageCss(PAGES[0]);
-        const rules = parseRules(css);
-        // UNCONDITIONAL RULES ONLY. `@media print` and `@media (forced-colors: active)` both
-        // repaint this bar with a literal, deliberately — see WeekRow.astro — and taking the last
-        // declaration in document order would ask this gate about paper.
-        const paints = (selector: string, prop: string, not?: string) => {
-            const hit = rules.filter((r) => !r.at && decl(r.body, prop)
-                && r.selectors.some((s) => s.includes(selector) && (not === undefined || !s.includes(not))));
-            expect(hit.length, `no unconditional rule paints ${prop} on ${selector}`).toBeGreaterThan(0);
-            return decl(hit[hit.length - 1]!.body, prop)!;
-        };
-        expect(paints(".spine-fill", "background-color"),
-            "the bar must own its fill colour rather than borrowing one").toContain("--progress-fill");
-        // The ahead variant is excluded by name: it deliberately paints the outline value rather
-        // than a track, and it is asserted as that value in its own test below.
-        expect(paints(".spine-bar", "background-color", "--ahead"),
-            "the bar must own its track colour").toContain("--progress-track");
-
-        const token = (name: string, theme: string) => {
-            const found = PALETTE.find((t) => t.token === name);
-            expect(found, `${name} is not in the theme blocks`).toBeDefined();
-            return valueIn(found!, theme);
-        };
-        for (const theme of ["light", "dark"]) {
-            const fill = token("--progress-fill", theme);
-            const track = token("--progress-track", theme);
-            const card = token("--card-background", theme);
-            const fillVsCard = contrast(fill, card);
-            const trackVsCard = contrast(track, card);
-            expect(fillVsCard,
-                `${theme}: fill ${fill} at ${fillVsCard.toFixed(2)}:1 must exceed track ${track} at `
-                + `${trackVsCard.toFixed(2)}:1, or the empty part of a week reads as the full part`)
-                .toBeGreaterThan(trackVsCard);
-            expect(trackVsCard, `${theme}: the track is ${trackVsCard.toFixed(2)}:1 against its card — too `
-                + "loud for the unmarked region of fifty-two rows").toBeLessThanOrEqual(2);
-            expect(contrast(fill, track),
-                `${theme}: the boundary between the two regions is ${contrast(fill, track).toFixed(2)}:1`)
-                .toBeGreaterThanOrEqual(3);
-        }
-    });
-
-    /**
-     * A WEEK AHEAD IS DRAWN IN THE VALUE A BIB NOT YET EARNED IS DRAWN IN — one rule, three
-     * objects. Asserted as the literal `color-mix` the bib and the chip both carry, because the
-     * whole claim is that they are the SAME value rather than two similar ones.
-     */
-    it("draws a week that has not happened exactly like a race not yet earned", () => {
-        const wall = pageCss("dist/patches/index.html");
-        const bib = /\.bib--booked[^{]*\{[^}]*border-color:\s*([^;}]+)/.exec(wall)?.[1]?.trim();
-        expect(bib, "the wall ships no booked-bib hairline, so this comparison would be vacuous").toBeTruthy();
-
-        const spine = /\.spine-row--ahead[^{]*\.spine-bar[^{]*\{[^}]*background-color:\s*([^;}]+)/
-            .exec(pageCss(PAGES[0]))?.[1]?.trim();
-        expect(spine, "the spine ships no outline for a week that has not happened").toBeTruthy();
-        expect(spine!.replace(/\s+/g, ""),
-            "the outline means 'not earned, not yet, nothing here' and it must mean it in one value")
-            .toBe(bib!.replace(/\s+/g, ""));
-    });
-
-    /**
-     * THE STACKED ARM TAKES OVER BEFORE THE FIVE-COLUMN ARM RUNS OUT OF ROOM FOR A FIGURE.
-     *
-     * THE DEFECT, MEASURED ON THE SHIPPED PAGE BEFORE THE ARM MOVED: at a 320px viewport at the
-     * default text size — the width SC 1.4.10 names — the km cell was 16px wide, `30.15` sat on
-     * three lines and `AHEAD` was five letters down the page, on every row. The five-column arm's
-     * fixed tracks and gaps cost more than the container had, `minmax(0, 1fr)` let the elastic
-     * track go to nothing, and `overflow-wrap: anywhere` did what it promises. The stacked arm
-     * was at 14em of the container's type and needed to be above ~17.4em; it is 18em.
-     *
-     * WHAT IS GATED IS THE RELATIONSHIP, READ OUT OF THE SHIPPED SHEET: the stacked arm's
-     * threshold must be at least what the five-column arm needs — its fixed `ch` tracks and its
-     * gaps, plus one figure — converted into the container's em, because a container query's
-     * `em` is the CONTAINER'S font and the row is set smaller in rem. Move a track width, the
-     * gap or the row's type size and this reddens until the threshold follows.
-     *
-     * TWO CONSTANTS ARE MEASUREMENTS AND ARE SAID SO. `CH_EM` is how wide a `0` is in the system
-     * stack this site sets, measured in Chromium as 0.617em; `FIGURE_EM` is the widest thing the
-     * km cell prints — `121.10` in tabular figures at the cell's tracking, or `AHEAD` in the
-     * eyebrow register — measured at 4.1em of the row's type. Neither can be read from CSS, and
-     * a browser is the only instrument that can re-derive them. The sweep that produced them:
-     * emulate 320–768px viewports at 16–40px roots on `/training` and count rows whose `.spine-km`
-     * or `.spine-ahead` box is taller than one line — the fix is right when that count is zero
-     * everywhere the five-column arm applies. Re-sweep when either arm moves.
-     *
-     * THE SPELLINGS ARE THE MINIFIER'S, for the reason tests/patch-wall.test.ts records: the
-     * source says `(max-width: 18em)` and the sheet says `(width<=18em)`; the source says
-     * `column-gap` and the sheet says `gap: <row> <column>`.
-     */
-    it("hands the row to the stacked arm before the five-column arm has less than a figure", () => {
-        const CH_EM = 0.617;
-        const FIGURE_EM = 4.1;
-        const rules = parseRules(pageCss(PAGES[0])).filter((r) => r.selectors.some((s) => /^\.spine-row\b/.test(s)));
-        const base = rules.find((r) => r.at === "" && decl(r.body, "font-size") !== undefined);
-        expect(base, "the row's base rule must set its own type size").toBeDefined();
-        const rowRem = /^([\d.]+)rem$/.exec(decl(base!.body, "font-size")!)?.[1];
-        expect(rowRem, "the row's type must be in rem, so its ratio to the container's em is knowable").toBeTruthy();
-        const gapDecl = decl(base!.body, "column-gap") ?? decl(base!.body, "gap")?.split(/\s+/).pop();
-        const gapEm = /^([\d.]+)em$/.exec(gapDecl ?? "")?.[1];
-        expect(gapEm, `the column gap must be in em of the row's type, got ${gapDecl}`).toBeTruthy();
-
-        const threshold = (at: string) => {
-            const m = /(?:max-width\s*:|width\s*<=)\s*([\d.]+)(\w+)/.exec(at);
-            expect(m, `"${at}" must carry a readable width threshold`).toBeTruthy();
-            expect(m![2], `"${at}" must be font-relative, or it stops moving with the reader's text`).toBe("em");
-            return Number(m![1]);
-        };
-        const arms = rules.filter((r) => /@container/.test(r.at) && decl(r.body, "grid-template-columns") !== undefined)
-            .map((r) => ({at: r.at, tracks: decl(r.body, "grid-template-columns")!.split(/\s+(?![^(]*\))/), threshold: threshold(r.at)}));
-        const five = arms.find((a) => a.tracks.length === 5);
-        const stacked = arms.find((a) => a.tracks.length === 2);
-        expect(five, "the five-column arm is missing").toBeDefined();
-        expect(stacked, "the stacked arm is missing").toBeDefined();
-        expect(stacked!.threshold, "the stacked arm must sit below the five-column one").toBeLessThan(five!.threshold);
-
-        const fixedCh = five!.tracks.map((t) => /^([\d.]+)ch$/.exec(t)?.[1]).filter(Boolean).map(Number);
-        expect(fixedCh.length, "the five-column arm must size its fixed tracks in ch").toBe(4);
-        const chSum = fixedCh.reduce((a, b) => a + b, 0);
-        const needsRowEm = chSum * CH_EM + (five!.tracks.length - 1) * Number(gapEm) + FIGURE_EM;
-        const needsContainerEm = needsRowEm * Number(rowRem);
-        expect(stacked!.threshold,
-            `the stacked arm hands over at ${stacked!.threshold}em of the container's type, but the five-column `
-            + `arm needs ${needsContainerEm.toFixed(2)}em (${chSum}ch of fixed tracks at ${CH_EM}em, four gaps at `
-            + `${gapEm}em and a ${FIGURE_EM}em figure, at a row set in ${rowRem}rem) — below that the km cell `
-            + "has less than a figure and breaks it character by character")
-            .toBeGreaterThanOrEqual(needsContainerEm);
-    });
-
-    /**
-     * THE TWIN IS THE PAGE, NOT A SUMMARY OF IT. Both are rendered from `seasonSpine`, so what is
-     * asserted is that the DOCUMENT carries the same figures — a document that restated a figure
-     * would match its own snapshot perfectly and say something else from the page beside it.
-     */
-    it.each(PAGES)("serves a markdown twin carrying the page's own figures (%s)", (page) => {
-        const sport = SPORT_OF[page];
-        const iso = buildDateOf(page);
-        const href = docOf(page)
-            .querySelector('link[rel="alternate"][type="text/markdown"]')?.getAttribute("href");
-        expect(href, `${page} announces no markdown twin`).toBe(sport === undefined ? "/training.md" : `/training/${sport}.md`);
-        const served = read(`dist${href}`);
-        expect(served, "the route and the renderer must produce one document").toBe(renderTrainingSpine(sport));
-
-        const weeks = seasonSpine(Number(iso.slice(0, 4)), sport, iso).filter((r) => r.kind === "week");
-        const lines = served.split("\n").filter((l) => l.startsWith("- "));
-        expect(lines, `${href} lists ${lines.length} weeks against ${weeks.length} on the page`)
-            .toHaveLength(weeks.length);
-        for (const [i, week] of weeks.entries()) {
-            expect(lines[i], `${href} and the page disagree about ${week.key}`).toContain(week.key);
-            if (week.ahead) {
-                expect(lines[i]).toContain(TRAINING.ahead_label);
-            } else {
-                expect(lines[i]).toContain(kmFromMetres(week.totals.metres).toFixed(2));
-                expect(lines[i]).toContain(hoursMinutes(week.totals.moving_seconds));
+    it("writes each year's months and events into its markdown", () => {
+        for (const year of TRAINING_YEARS) {
+            const md = read(`dist/training/${year}.md`);
+            const {months} = trainingYear(year, {iso: DAY});
+            for (const m of months) {
+                expect(md).toContain(`## ${m.name}: `);
+                for (const e of m.events) expect(md).toContain(`**${e.entry.name}**`);
+                for (const c of m.cells) if (c.km) expect(md).toContain(`${c.name} ${c.km} km`);
             }
-            // The document has no dot, so the week the page marks is the one line that says so.
-            expect(lines[i]!.includes(TRAINING.current_label),
-                `${href}: ${week.key} ${week.current ? "is in progress and does not say so" : "is not in progress and says it is"}`)
-                .toBe(week.current);
+            expect(md).not.toMatch(/undefined|NaN|\{[a-z]+\}/);
+        }
+        expect(read("dist/training.md")).toBe(read(`dist/training/${GOAL_YEAR}.md`));
+    });
+
+    it("draws each sport's bar at 3:1 on its page, in both themes", () => {
+        const colour = (token: string, theme: "light" | "dark") => valueIn(PALETTE.find((t) => t.token === token)!, theme);
+        for (const theme of ["light", "dark"] as const) for (const lane of LANES) {
+            const ratio = contrast(colour(`--chart-${lane}`, theme), colour("--background", theme));
+            expect(ratio, `${theme} ${lane}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
         }
     });
 });

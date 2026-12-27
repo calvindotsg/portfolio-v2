@@ -126,6 +126,31 @@ pins, and read the release's changelog entries for whether they touch THIS zone 
 record type or a provider this zone does not use is inert, and saying which is the useful part
 of the review.
 
+**Then run the DNS workflow by hand, as a dry run, before anyone merges a bump of the DNS tool.** The
+pull request's own checks prove the filters, and they skip the plan against the live zone whenever
+Dependabot itself pushed the head. Give no checksum: that input is what lets the run write.
+
+```bash
+gh pr view NUMBER --repo calvindotsg/portfolio-v2 --json headRefOid -q .headRefOid
+gh run list --repo calvindotsg/portfolio-v2 --workflow dns.yml --branch BOT_BRANCH --event workflow_dispatch --limit 5 --json databaseId,headSha,createdAt,status
+gh workflow run dns.yml --repo calvindotsg/portfolio-v2 --ref BOT_BRANCH
+```
+
+**GitHub lists the new run some seconds later, and until then the newest in the list is an OLD one,
+perhaps green.** Repeat the `gh run list` line until it shows an id that was not there before you started
+the run. Its `headSha` must be the head you are reviewing, from the first line; if it is not, the branch
+moved, so start again. Then wait for that run to end and read it:
+
+```bash
+gh run watch RUN_ID --repo calvindotsg/portfolio-v2 --exit-status
+gh run view RUN_ID --repo calvindotsg/portfolio-v2 --json headSha,conclusion,jobs -q '.headSha, .conclusion, (.jobs[] | .name + " " + .conclusion)'
+gh run view RUN_ID --repo calvindotsg/portfolio-v2 --log
+```
+
+Read two things in that run: the `plan` job says "No changes", and the `apply` job is SKIPPED. Anything
+else holds the merge. A clean dry run is no proof of a real write, so say that in the report. Done first
+on #445.
+
 **Do not read `cooldown` as "nothing newer than N days".** Observed on the first npm run: `astro`
 went `7.1.3 → 7.2.2` with `semver-minor-days: 7`, and 7.2.2 was three days old when the pull
 request opened. The behaviour is consistent with the cooldown gating on the release that sets the
@@ -218,12 +243,24 @@ release notes do not reliably state defaults.
   **Both pull requests are honestly green, because a check runs against its own base and nothing
   tests the pair.** This is the one failure the floor below cannot see: green is not a claim about
   what happens after the merge before it.
-  Merge one, comment `@dependabot rebase` on the next, and wait for its NEW run. If you have
+  Merge one, comment `@dependabot rebase` on the next, and wait for its NEW run.
+  **When the bot cannot rebase, because somebody else has pushed to its branch, rebuild the lockfile
+  from `main`'s side and never keep the bot branch's copy** (done first on #446):
+  1. Merge `origin/main` into the branch, then `git checkout origin/main -- pnpm-lock.yaml`.
+  2. In `package.json`, write the exact version the pull request proposes for each package it
+     bumps, and run `pnpm install --no-frozen-lockfile`. Without this pnpm takes whatever is newest in
+     the range, which nobody reviewed: on #446 Astro, UnoCSS, lint-staged and the parser all moved past the proposed version.
+  3. Put the pull request's ranges back in `package.json` and run the same command again.
+  4. Check that `git diff origin/main -- pnpm-lock.yaml` moves only what the pull request bumps, at the
+     versions it names, and that `pnpm install --frozen-lockfile` passes. Then run the change gate.
+
+  If you have
   already merged both, repair on a branch with `pnpm install --no-frozen-lockfile`, confirm
   `git diff pnpm-lock.yaml` restored entries and moved no version, then re-assert with
   `pnpm install --frozen-lockfile`. Measured here on 2026-08-17 (#162 then #163): `main` went red
   and no deploy shipped, because `needs: build` held.
-- **Never bump a pin by hand to "help".** The bot owns those lines.
+- **Never bump a pin by hand to "help".** The bot owns those lines. The exact versions in the lockfile
+  steps above are the bot's own, and they are gone again before the commit.
 - **Never commit to `main`.** Any fix you make gets a branch and a worktree, per `CONTRIBUTING.md`.
 
 ## Mechanics that bite

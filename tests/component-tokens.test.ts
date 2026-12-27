@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+
 import {describe, expect, it} from "vitest";
 
 import {COMPONENT_TOKENS} from "../src/lib/component-tokens";
@@ -49,7 +51,10 @@ const CARD = "share-card";
  * drawing's box in a form a consumer can lay out from. Every assertion below that reads the
  * shipped sheet skips them for that reason, and each gets its own describe block instead.
  */
-const NOT_A_CONTROL = [MARK, CARD];
+/** The two forms a race takes, by the class `EventPatch.astro` draws each with. */
+const RACES = {"finisher-patch": ".patch", "bib-booked": ".bib"};
+
+const NOT_A_CONTROL = [MARK, CARD, ...Object.keys(RACES)];
 
 describe("the published components are the worn kinds of control, and nothing else", () => {
     /**
@@ -203,6 +208,18 @@ describe("every published value is one the browser resolves", () => {
     });
 });
 
+describe("the two forms of a race", () => {
+    it.each(Object.entries(RACES))("publishes %s as its component draws it", (name, selector) => {
+        const source = readFileSync("src/components/EventPatch.astro", "utf8");
+        const rule = source.split(`\n    ${selector} {`)[1]!.split("\n    }")[0]!;
+        const tokens = COMPONENT_TOKENS[name]!;
+        expect(rule).toContain(`border-radius: ${tokens.rounded};`);
+        expect(rule).toContain(`color: var(${tokens.textColor!.replace("{colors.light-", "--").replace("}", "")});`);
+        if (tokens.padding) expect(rule).toContain(`padding: ${tokens.padding};`);
+        if (name === "finisher-patch") expect(rule).toContain("background-color: var(--patch-ground);");
+    });
+});
+
 describe("the brand mark's entry", () => {
     /** Its box is the ladder's largest step — the only size this system has drawn it at. */
     it("takes its box from the size ladder", () => {
@@ -247,7 +264,7 @@ describe("the share card's entry", () => {
 });
 
 describe("the group reaches the document", () => {
-    const doc = (): string => renderDesignDoc("full");
+    const doc = (): string => renderDesignDoc();
 
     /** One `components:` key, in the front matter, and no leftover omission claiming otherwise. */
     it("publishes the group and no longer declares it omitted", () => {

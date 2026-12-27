@@ -25,4 +25,4 @@ import {renderDesignDoc} from "../lib/design-doc"
  * question unanswered somewhere else.
  */
 export const GET: APIRoute = () =>
-    new Response(renderDesignDoc("full"), {headers: {"content-type": "text/markdown; charset=utf-8"}})
+    new Response(renderDesignDoc(), {headers: {"content-type": "text/markdown; charset=utf-8"}})

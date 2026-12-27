@@ -15,8 +15,9 @@
  *
  * THE STEP CHIPS ARE CSS ONLY. Each week has its own Earlier/Later week chip and its own
  * Earlier/Later race chip, and one generated `:has()` rule shows the ones that belong to the
- * checked week. A chip with nowhere to go is not drawn at all, rather than drawn disabled. They
- * are `aria-hidden`: the radio group already does what they do, by its own keys.
+ * checked week. THE FOUR CHIPS KEEP THEIR PLACES from week to week, so the page under them never
+ * moves: a greyed one stands wherever there is nowhere to go, as the decks' buttons do. They are
+ * `aria-hidden`: the radio group already does what they do, by its own keys.
  *
  * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THE LEGEND SAYS SO FIRST. A
  * ride week runs to ten times a run week, so one shared scale would flatten every run bar
@@ -32,12 +33,15 @@ import {PATCHES} from "../content/races";
 import {YEAR_SCRUB} from "../content/home";
 import {iconClass} from "../lib/icons";
 import {kmFromMetres} from "../lib/race";
-import {monthYear, scrubOpening, scrubWeeks, weekSpan} from "../lib/season";
+import {entriesOf} from "../lib/race";
+import {monthYear, scrubOpening, scrubWeeks, weekSpan, type WeekRace} from "../lib/season";
 import type {PatchState} from "../lib/projection";
+import {BUILD_DATE} from "../lib/today";
 
 const WEEKS_DRAWN = 52;
 const weeks = scrubWeeks(WEEKS_DRAWN);
 const opening = scrubOpening(weeks);
+const lastDay = weeks[weeks.length - 1].sunday;
 
 const busiest = (metres: number[]) => Math.max(0, ...metres);
 const rideMax = busiest(weeks.map((w) => w.ride_metres));
@@ -54,6 +58,21 @@ const STATE_WORD: Record<PatchState, string> = {
     cancelled: PATCHES.cancelled_label,
 };
 
+// A booked race whose first day has come is under way, the word the Next event deck uses for it.
+const wordOf = (r: WeekRace): string =>
+        r.state === "booked" && r.event.date < BUILD_DATE ? YEAR_SCRUB.under_way : STATE_WORD[r.state];
+// A tour is one event, so two of its legs in one week that ended alike are said once.
+const saidOf = (races: readonly WeekRace[]) => entriesOf(races.map((r) => r.event)).flatMap(({name, legs}) => {
+    const words = legs.map((leg) => wordOf(races.find((r) => r.event === leg)!));
+    return new Set(words).size === 1 ? [{name, word: words[0]}] : legs.map((leg, k) => ({name: leg.name, word: words[k]}));
+});
+
+// The busiest week of each sport prints its figure beside its bar, on the side with room for it.
+const ridePeak = rideMax === 0 ? -1 : weeks.findIndex((w) => w.ride_metres === rideMax);
+const runPeak = runMax === 0 ? -1 : weeks.findIndex((w) => w.run_metres === runMax);
+const peakOf = (i: number, at: number, max: number) => i === at
+        ? {"data-peak": `${Math.ceil(kmFromMetres(max))} ${YEAR_SCRUB.unit}`, "data-side": at < WEEKS_DRAWN / 4 ? "after" : "before"} : {};
+
 const raceWeeks = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
 const columns = weeks.map((w, i) => {
     const dates = weekSpan(w.monday, w.sunday, YEAR_SCRUB.dates);
@@ -67,6 +86,7 @@ const columns = weeks.map((w, i) => {
         up: height(w.ride_metres, rideMax),
         down: height(w.run_metres, runMax),
         mark: w.races.length === 0 ? null : w.races.some((r) => r.state === "finished") ? "fin" : "out",
+        said: saidOf(w.races),
         quiet: w.races.length > 0 || trained ? null : w.current ? YEAR_SCRUB.nothing_yet : YEAR_SCRUB.rest_week,
         earlierRace: [...raceWeeks].reverse().find((k) => k < i),
         laterRace: raceWeeks.find((k) => k > i),
@@ -94,8 +114,8 @@ const readoutRem = (width: number) => Math.max(...columns.map((c) => {
     const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
     const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
     const figRows = ride + run + 1 <= width ? 1 : Math.ceil(ride / width) + Math.ceil(run / width);
-    const race = c.week.races.length > 0
-        ? `${YEAR_SCRUB.race_week} ${c.week.races.map((r) => `${r.event.name}, ${STATE_WORD[r.state]}`).join("; ")}`
+    const race = c.said.length > 0
+        ? `${YEAR_SCRUB.race_week} ${c.said.map((r) => `${r.name}, ${r.word}`).join("; ")}`
         : c.quiet ?? "";
     return lines(c.title.length, 1.25, width) * 1.25 * 1.15 + 0.2 + figRows * 1.125 * 1.5
         + (race ? 0.2 + lines(race.length, 1, width) * 1.5 : 0);
@@ -122,16 +142,16 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                         <label class:list={["c", {now: c.week.current}]} for={`week-${c.i}`} style={`--i:${c.i}`}
                                data-week={c.week.key}>
                             <span class="rl">{c.mark && <i class={`rm ${c.mark}`}></i>}</span>
-                            <span class="up" style={`--h:${c.up}%`}></span>
+                            <span class="up" style={`--h:${c.up}%`} {...peakOf(c.i, ridePeak, rideMax)}></span>
                             <span class="ax"></span>
-                            <span class="dn" style={`--h:${c.down}%`}></span>
+                            <span class="dn" style={`--h:${c.down}%`} {...peakOf(c.i, runPeak, runMax)}></span>
                             <span class="rdo" id={`week-${c.i}-readout`}>
                                 <span class="wk">{c.title}</span><span class="sr-only">: </span>
                                 <span class="fig num"><span class="r">{YEAR_SCRUB.ride} <strong>{c.ride}</strong> {YEAR_SCRUB.unit}</span><span
                                         class="sr-only">, </span><span class="u">{YEAR_SCRUB.run} <strong>{c.run}</strong> {YEAR_SCRUB.unit}</span></span>
-                                {c.week.races.length > 0 && (
-                                        <Fragment><span class="sr-only">. </span><span class="race">{YEAR_SCRUB.race_week} {c.week.races.map((r, k) => (
-                                                <Fragment>{k > 0 && "; "}<strong>{r.event.name}</strong>, {STATE_WORD[r.state]}</Fragment>
+                                {c.said.length > 0 && (
+                                        <Fragment><span class="sr-only">. </span><span class="race">{YEAR_SCRUB.race_week} {c.said.map((r, k) => (
+                                                <Fragment>{k > 0 && "; "}<strong>{r.name}</strong>, {r.word}</Fragment>
                                         ))}</span></Fragment>
                                 )}
                                 {c.quiet && <Fragment><span class="sr-only">. </span><span class="race">{c.quiet}</span></Fragment>}
@@ -145,15 +165,19 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     <span class="rail" aria-hidden="true"><span class="thumb"></span></span>
     <div class="axl" aria-hidden="true" data-hint={YEAR_SCRUB.hint} data-hint-icon={iconClass(YEAR_SCRUB.hint_icon)}>
         <span>{monthYear(weeks[0].monday)}</span>
-        <span>{YEAR_SCRUB.axis_end}</span>
+        <span>{`${Number(lastDay.slice(8))} ${monthYear(lastDay)}`}</span>
     </div>
     <div class="step" aria-hidden="true">
+        <span class="st off p" aria-disabled="true">{YEAR_SCRUB.earlier_week}</span>
+        <span class="st off n" aria-disabled="true">{YEAR_SCRUB.later_week}</span>
+        <span class="st off rc p" aria-disabled="true">{YEAR_SCRUB.earlier_race}</span>
+        <span class="st off rc n" aria-disabled="true">{YEAR_SCRUB.later_race}</span>
         {columns.map((c) => (
                 <Fragment>
                     {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}>{YEAR_SCRUB.earlier_week}</label>}
+                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.later_week}</label>}
                     {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}>{YEAR_SCRUB.earlier_race}</label>}
                     {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.later_race}</label>}
-                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.later_week}</label>}
                 </Fragment>
         ))}
     </div>
@@ -427,7 +451,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     .legend {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.25rem 1rem;
+        gap: 0 1rem;
         font-size: 0.8125rem;
         color: var(--muted);
     }
@@ -503,13 +527,40 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .up {
+        position: relative;
         display: flex;
         align-items: flex-end;
     }
 
     .dn {
+        position: relative;
         display: flex;
         align-items: flex-start;
+    }
+
+    [data-peak]::after {
+        content: attr(data-peak);
+        position: absolute;
+        right: calc(100% + 3px);
+        white-space: nowrap;
+        font-size: 0.875rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        pointer-events: none;
+    }
+
+    [data-side="after"]::after {
+        right: auto;
+        left: calc(100% + 3px);
+    }
+
+    .up[data-peak]::after {
+        top: 0;
+    }
+
+    .dn[data-peak]::after {
+        bottom: 0;
     }
 
     /* each bar is the cell's own pseudo-element, so the cell holds no empty child box */
@@ -732,33 +783,71 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .step {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 7.75rem));
+        grid-auto-rows: minmax(2.75rem, auto);
         gap: 0.5rem;
     }
 
     .step .st {
         display: none;
+        justify-content: center;
+        text-align: center;
         text-transform: none;
         letter-spacing: normal;
         font-size: 0.875rem;
-        padding: 0 0.75rem;
+        font-weight: 600;
+        padding: 0 0.25rem;
     }
 
     .step .st.p {
-        order: 0;
+        grid-area: 1 / 1;
+    }
+
+    .step .st.n {
+        grid-area: 1 / 2;
     }
 
     .step .st.rc.p {
-        order: 1;
+        grid-area: 1 / 3;
     }
 
     .step .st.rc.n {
-        order: 2;
+        grid-area: 1 / 4;
     }
 
-    .step .st.n:not(.rc) {
-        order: 3;
+    /* the checked week's own chip covers the greyed one in its place */
+    .step .st:not(.off) {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* drawn like the chip whose place it keeps, and not one: it wears no hover and takes no press */
+    .step .st.off {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        line-height: 1rem;
+        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border-radius: 2px;
+        background-color: var(--background);
+        opacity: 0.35;
+        cursor: default;
+        pointer-events: none;
+    }
+
+    @container (max-width: 30rem) {
+        .step {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .step .st.rc.p {
+            grid-area: 2 / 1;
+        }
+
+        .step .st.rc.n {
+            grid-area: 2 / 2;
+        }
     }
 
     .sweep {
@@ -822,10 +911,22 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     @container (max-width: 30rem) {
         .rdo {
             grid-template-columns: minmax(0, 1fr);
+            row-gap: 0;
+        }
+
+        .rdo .race {
+            line-height: 1.3;
         }
 
         .ch {
             --room: max(7.5rem, var(--rdo-h, 0px));
+        }
+    }
+
+    /* the week and its figures share one baseline where they share a line */
+    @container (min-width: 30.01rem) {
+        .rdo {
+            align-items: baseline;
         }
     }
 
@@ -837,8 +938,44 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21) */
     @media (max-width: 40rem) {
-        .axl :global(.scrub-hint) {
+        .axl :global(.scrub-hint), .year-label, [data-peak]::after {
             font-size: 1rem;
+        }
+    }
+
+    /*
+     * FORCED COLOURS REPAINT EVERY BACKGROUND, AND EVERY MARK ON THIS CHART IS ONE. Up and down
+     * already say which sport a bar is, so both take the reader's own ink; the picked week takes
+     * their highlight.
+     */
+    @media (forced-colors: active) {
+        .up::before, .dn::before, .rm.fin, .ax, .thumb,
+        .legend .k-ride::before, .legend .k-run::before, .legend .k-fin::before {
+            forced-color-adjust: none;
+            background: CanvasText;
+            color: Canvas;
+        }
+
+        .thumb {
+            box-shadow: none;
+        }
+
+        input:checked + .c {
+            outline: 2px solid Highlight;
+        }
+
+        .step .st.off {
+            opacity: 1;
+            color: GrayText;
+            border-color: GrayText;
+        }
+    }
+
+    /* a page printed before its chart came into view prints the bars, not the room for them */
+    @media print {
+        .scrub.armed .up::before, .scrub.armed .dn::before {
+            transform: none;
+            animation: none;
         }
     }
 

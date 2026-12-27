@@ -81,13 +81,13 @@ const PADDING_SIDES = ["padding-top", "padding-right", "padding-bottom", "paddin
 /**
  * A BASE IS A SHORTCUT ANOTHER SHORTCUT COMPOSES, AND IT IS DERIVED RATHER THAN LISTED.
  *
- * `control-surface` and `chip-surface` are bases: nothing wears either directly, neither reaches
+ * `chip-surface` is a base: nothing wears it directly, it does not reach
  * the shipped stylesheet, and the Controls section of `src/content/design.ts` tells a reader not
- * to reach for them. Publishing them as components would advertise two identifiers that resolve
+ * to reach for them. Publishing it as a component would advertise an identifier that resolves
  * to no element on the site.
  *
  * The test for a base is that its NAME appears inside another shortcut's value, which is exactly
- * what composition looks like in this config. Deriving it means a third base — or a base
+ * what composition looks like in this config. Deriving it means a second base — or a base
  * promoted to a worn kind — needs no edit here, which a hand-kept exclusion list would.
  */
 function isBase(name: string): boolean {
@@ -211,13 +211,31 @@ function shareCard(): Record<string, string> {
 }
 
 /**
+ * THE TWO FORMS A RACE TAKES, as `src/components/EventPatch.astro` draws them: a finisher patch on its own
+ * ground, and an outline with a word on it. `tests/component-tokens.test.ts` holds each to that sheet.
+ */
+const RACES: Record<string, Record<string, string>> = {
+    "finisher-patch": {
+        backgroundColor: "{colors.light-patch-ground}",
+        textColor: "{colors.light-patch-ink}",
+        rounded: "3px",
+        padding: "1rem",
+    },
+    "bib-booked": {
+        textColor: "{colors.light-text}",
+        backgroundColor: "{colors.light-background}",
+        rounded: "2px",
+    },
+}
+
+/**
  * A generator over the site's own config with the icon safelist removed. Built ONCE: creating one
  * per component would load presetIcons' collections per call for an answer that cannot differ.
  */
 const generator = await createGenerator({...(unoConfig as Record<string, unknown>), safelist: []} as never)
 
 /**
- * EVERY PUBLISHED KIND OF CONTROL, PLUS THE BRAND MARK, AS THE FORMAT'S `components` GROUP.
+ * THE RACES, EVERY PUBLISHED KIND OF CONTROL, THE BRAND MARK AND THE SHARE CARD, AS THE FORMAT'S `components` GROUP.
  *
  * The names are `SHORTCUTS`' own keys minus the bases, so this list cannot fall out of step with
  * the engine: add a seventh kind and it appears here, rename one and the identifier follows.
@@ -231,7 +249,7 @@ export const COMPONENT_TOKENS: Readonly<Record<string, Readonly<Record<string, s
     await (async () => {
         const names = Object.keys(SHORTCUTS).filter((name) => !isBase(name))
         const {css} = await generator.generate(names.join(" "), {preflights: false})
-        const out: Record<string, Record<string, string>> = {}
+        const out: Record<string, Record<string, string>> = {...RACES}
         for (const name of names) out[name] = componentFrom(css, name, "light")
         out["brand-mark"] = brandMark()
         out["share-card"] = shareCard()

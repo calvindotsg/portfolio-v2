@@ -19,8 +19,7 @@ import {pageCss} from "./helpers/css";
  * nowhere to go is not drawn. Each is checked against `scrubWeeks`, the module the component
  * reads, with the page's own build date, so the page and the module must agree.
  *
- * IT READS THE PAGE'S OWN `<meta name="build-date">`, for the reason `tests/patch-wall.test.ts`
- * records: a page built yesterday compared against today's calendar is a red suite on correct code.
+ * IT READS THE PAGE'S OWN `<meta name="build-date">`, for one reason: a page built yesterday compared against today's calendar is a red suite on correct code.
  */
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -67,9 +66,12 @@ describe("the last 52 weeks, as the home page ships them", () => {
                 expect(readout, `week ${w.key} must print ${figure} km`).toContain(`${figure} ${YEAR_SCRUB.unit}`);
             }
             for (const race of w.races) {
-                const word = {finished: YEAR_SCRUB.finished, booked: PATCHES.booked_label,
+                const word = {finished: YEAR_SCRUB.finished, booked: race.event.date < buildDate() ? YEAR_SCRUB.under_way : PATCHES.booked_label,
                     dnf: PATCHES.dnf_result, cancelled: PATCHES.cancelled_label}[race.state];
-                expect(readout, `${race.event.name} must print its own state word`).toContain(`${race.event.name}, ${word}`);
+                // a tour's legs that ended alike are one event under the tour's name
+                const legs = w.races.filter((r) => race.event.tour !== undefined && r.event.tour === race.event.tour);
+                const name = legs.every((r) => r.state === race.state) ? race.event.tour ?? race.event.name : race.event.name;
+                expect(readout.split(`${name}, ${word}`).length - 1, `${name} must print its own state word, once`).toBe(1);
             }
             const trained = w.ride_metres + w.run_metres > 0;
             if (w.races.length === 0 && !trained) {
@@ -93,6 +95,9 @@ describe("the last 52 weeks, as the home page ships them", () => {
     });
 
     it("draws a step chip only where it has somewhere to go", () => {
+        // a greyed one keeps each place, and is no label: it can be pressed by nothing
+        expect([...scrub.querySelectorAll(".step .off")].map((c) => [c.tagName, text(c)])).toEqual(
+            [YEAR_SCRUB.earlier_week, YEAR_SCRUB.later_week, YEAR_SCRUB.earlier_race, YEAR_SCRUB.later_race].map((w) => ["SPAN", w]));
         const chips = [...scrub.querySelectorAll(".step label")];
         const target = (cls: string) => chips.find((c) => c.classList.contains(cls))?.getAttribute("for") ?? null;
         expect(target("p0"), "the oldest week has no earlier week").toBeNull();

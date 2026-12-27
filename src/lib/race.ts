@@ -32,7 +32,7 @@ export const stravaActivityUrl = (recording: Recording): string =>
  *
  * Every consumer wants the list rather than the optional, and normalising here is what
  * keeps `?? []` from being written at each of them. `hasRecording` in projection.ts asks
- * the length; `Patch.astro` asks the length AND iterates.
+ * the length; `EventPatch.astro` asks the length AND iterates.
  */
 export const recordingsOf = (event: RaceEvent): readonly Recording[] => event.recordings ?? [];
 
@@ -76,7 +76,7 @@ export const recordingKm = (recording: Recording): number => kmFromMetres(record
 /**
  * THE DISTANCE A BIB PRINTS FOR A RACE, whichever shape the race is: the recorded one where
  * there are recordings, the advertised one where there are none. Every consumer goes through
- * here — `Patch.astro`, `llms.txt`, the projection — so none of them has to know the shape.
+ * here — `EventPatch.astro`, `llms.txt`, the projection — so none of them has to know the shape.
  *
  * THE RECORDED FIGURE WINS WHEREVER BOTH EXIST, AND THAT PRECEDENCE IS NOW THE WHOLE
  * INVARIANT. {@link RaceEventCommon.advertised_km} used to be spelled `km?: never` on a
@@ -119,8 +119,55 @@ export const raceKm = (event: RaceEvent): number => {
  * wears it as its cell's `id`, and the home page's Next event cards link to it. The date
  * comes first so two editions of one race never share an address.
  */
-export const raceAnchor = (event: RaceEvent): string =>
+export const raceAnchor = (event: {date: string, name: string}): string =>
     `${event.date}-${event.name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+
+/** One event as a reader counts them: a race, or a tour with every leg of it, in date order. */
+export type Entry = {name: string, legs: readonly [RaceEvent, ...RaceEvent[]]}
+
+/**
+ * THE RACES GROUPED INTO EVENTS, in the order their first leg appears in `events`. A race with no
+ * {@link RaceEvent.tour} is an event of its own. Two editions of one race share a name and never
+ * an entry, because only `tour` joins legs.
+ */
+export function entriesOf(events: readonly RaceEvent[]): Entry[] {
+    const tours = new Map<string, RaceEvent[]>()
+    const groups: RaceEvent[][] = []
+    for (const event of events) {
+        const open = event.tour === undefined ? undefined : tours.get(event.tour)
+        if (open) {
+            open.push(event)
+            continue
+        }
+        const group = [event]
+        if (event.tour !== undefined) tours.set(event.tour, group)
+        groups.push(group)
+    }
+    return groups.map((group) => {
+        const legs = [...group].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        return {name: legs[0].tour ?? legs[0].name, legs: legs as [RaceEvent, ...RaceEvent[]]}
+    })
+}
+
+/**
+ * WHAT IS STILL ON of a booked event: its legs without the cancelled ones, or all of them when none is left.
+ *
+ * A TOUR'S FIRST LEG IS TWO THINGS, and only one of them survives a cancellation. Its ADDRESS, with the year
+ * whose page has it, is always the first leg's, so an old link still lands. EVERYTHING A READER SEES (dates,
+ * place, sport, distance, countdown, month, order) is the first leg still on.
+ */
+export const stillOn = (entry: Entry): Entry => {
+    const [first, ...rest] = entry.legs.filter((leg) => leg.outcome !== "cancelled")
+    return first ? {name: entry.name, legs: [first, ...rest]} : entry
+}
+
+/** An event's distance: its legs' metres summed and converted once, as {@link raceKm} does for one race. */
+export const entryKm = ({legs}: Entry): number => {
+    if (legs.length === 1) return raceKm(legs[0])
+    if (legs.some((leg) => recordingsOf(leg).length === 0)) return legs.reduce((km, leg) => km + raceKm(leg), 0)
+    const metres = legs.flatMap(recordingsOf).reduce((sum, r) => sum + r.metres, 0)
+    return kmFromMetres(Math.round(metres * 1e6) / 1e6)
+}
 
 /**
  * A race the site owner has entered — completed ones are in the past, booked ones
@@ -285,6 +332,17 @@ type RaceEventCommon = {
     /** ISO `YYYY-MM-DD`, the last day — multi-day events only. */
     end_date?: string
     name: string
+    /**
+     * THE ONE EVENT TWO OR MORE RACES ARE LEGS OF, as a reader calls it. Each leg keeps its own
+     * module, clock and address; the signed pages count and draw the tour once ({@link entriesOf}).
+     * Told, because two rides a day apart look the same in the data whether or not they were one trip.
+     */
+    tour?: string
+    /**
+     * The whole tour's clock, `H:MM:SS`, on its first leg: first start to last stop, nights and rest
+     * days included, as `elapsed_time` is for one race. No sum of the legs gives it.
+     */
+    tour_elapsed_time?: string
     sport: Sport
     /**
      * Where the race is, as a country name a reader would say out loud.

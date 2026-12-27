@@ -30,7 +30,7 @@
  */
 
 import {CAREER, NEXT_EVENT, YEAR_SCRUB} from "../content/home"
-import {NEXT_RACE, PATCHES} from "../content/races"
+import {NEXT_RACE} from "../content/races"
 import {LINKS, MARKDOWN_TWIN, NOT_FOUND, PAGE_HEADER} from "../content/site"
 import {GOALS} from "./goal"
 
@@ -49,8 +49,6 @@ export const ICON_IDS: readonly string[] = [
     ...GOALS.map((g) => g.goal_logo),
     ...CAREER.map((c) => c.icon),
     PAGE_HEADER.home_icon,
-    PATCHES.strava_icon,
-    PATCHES.official_icon,
     NEXT_RACE.icon,
     NOT_FOUND.home_icon,
     MARKDOWN_TWIN.link_icon,
@@ -81,3 +79,11 @@ export const ICON_IDS: readonly string[] = [
     "ri:sun-line",
     "ri:moon-line",
 ];
+
+/** The places he can be found, in the order the who block draws them. The CV's mark is not a brand's. */
+export const BRAND_MARKS: readonly string[] =
+    LINKS.filter((l) => /^https?:/.test(l.link)).map((l) => iconClass(l.logo))
+
+/** The census as the design system shows it: each mark once, the brands first and in their own order. */
+export const MARKS: readonly string[] =
+    [...BRAND_MARKS, ...[...new Set(ICON_IDS.map(iconClass))].filter((mark) => !BRAND_MARKS.includes(mark)).sort()]

@@ -1,0 +1,414 @@
+---
+/**
+ * HOW FAST AN EVENT WAS, ONE BAR FOR EACH KILOMETRE OR STRETCH. A taller bar is faster, the dashed
+ * line behind them is the average, and the fastest and slowest are named.
+ *
+ * WITHOUT THE SCRIPT IT IS A PICTURE WITH EVERY READING IN ITS LABEL. The script turns it into a
+ * slider: a finger, a mouse or an arrow key reads one bar at a time into the caption. Its rail, thumb
+ * and hint are drawn by the script alone, so the page never offers a control that does not work.
+ */
+import {TRAINING} from "../content/training";
+import {YEAR_SCRUB} from "../content/home";
+import {iconClass} from "../lib/icons";
+import type {StripView} from "../lib/event-view";
+
+type Props = {strip: StripView};
+const {strip} = Astro.props;
+const dense = strip.kind === "pace" && strip.bars.length > 10;
+// On narrow bars two named ones can stand closer than their figures are wide, so the figures lean apart.
+const [left, right] = strip.bars.filter((b) => b.tag);
+const close = dense && right !== undefined && right.column - left.column < 10;
+const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /, ""));
+---
+<div class:list={["strip", {dense}]} data-kind={strip.kind} style={`--cols:${strip.columns}`}>
+    <div class="caption"><span>{strip.caption}</span><span class="num">{strip.extremes}</span></div>
+    <div class:list={["grid tags num", {close}]} aria-hidden="true">{strip.bars.map((b) => b.tag && <span style={`grid-column:${b.column}`}>{b.tag}</span>)}</div>
+    <div class="grid bars" role="img" aria-label={strip.says} data-scrub={strip.name} data-hint={hint}>
+        {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
+        {strip.gaps.map((g) => <span class="gap" role="img" aria-label={g.says} style={`grid-column:${g.column}`}>{g.word}</span>)}
+        {strip.averageSpans.map((span) => <span class="average" aria-hidden="true" style={`grid-column:${span};--at:${strip.averageAt / 100}`}></span>)}
+    </div>
+    <div class="grid axis num" aria-hidden="true">{strip.axis.map((a) => (
+            <span class:list={{ends: a.words.length > 1}} style={`grid-column:${a.span}`}>{a.lead && <span class="lead">{a.lead}</span>}{
+                a.words.length > 1 ? a.words.map((w) => <span>{w}</span>) : a.words[0]
+            }</span>
+    ))}</div>
+    <div class="caption foot">{strip.foot.map((line, i) => <span class:list={["num", {mean: i === strip.foot.length - 1}]}>{line}</span>)}</div>
+    {strip.note && <div class="caption"><span>{strip.note}</span></div>}
+    <span class={`${iconClass(YEAR_SCRUB.hint_icon)} hint-icon`} hidden></span>
+</div>
+
+<style>
+    .strip {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        margin-top: 0.3rem;
+        padding-top: 0.45rem;
+        border-top: 1px dashed currentColor;
+        font-size: 0.7rem;
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .caption {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 0.5rem;
+        text-transform: uppercase;
+    }
+
+    .foot {
+        margin-top: 0.2rem;
+    }
+
+    .mean {
+        margin-left: auto;
+    }
+
+    .mean::before {
+        content: "";
+        display: inline-block;
+        width: 18px;
+        height: 1px;
+        margin-right: 0.45em;
+        vertical-align: 0.3em;
+        background: repeating-linear-gradient(90deg, var(--patch-meta) 0 4px, transparent 4px 7px);
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: var(--cols);
+        column-gap: 2px;
+        text-align: center;
+    }
+
+    [data-kind="pace"] .grid {
+        column-gap: 3px;
+    }
+
+    .strip.dense .grid {
+        column-gap: 1px;
+    }
+
+    .tags {
+        min-height: 0.8rem;
+        font-weight: 600;
+    }
+
+    .grid > span {
+        grid-row: 1;
+        white-space: nowrap;
+    }
+
+    .axis {
+        opacity: 0.85;
+    }
+
+    [data-kind="pace"] .axis {
+        opacity: 0.8;
+    }
+
+    [data-kind="speed"] .axis > span:not(:first-child) {
+        overflow: hidden;
+    }
+
+    /* a figure wider than its own bar stays centred on it */
+    .dense .tags > span, .dense .axis > span {
+        justify-self: center;
+        width: 0;
+        display: flex;
+        justify-content: center;
+    }
+
+    .dense .close > span:first-child {
+        justify-content: flex-end;
+    }
+
+    .dense .close > span:last-child {
+        justify-content: flex-start;
+    }
+
+    .ends {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .bars {
+        position: relative;
+        isolation: isolate;
+        align-items: end;
+        box-sizing: content-box;
+        height: 2.4rem;
+        padding-top: 0.35rem;
+        touch-action: pan-y;
+    }
+
+    [data-kind="pace"] .bars {
+        height: 2.6rem;
+        padding-top: 0.15rem;
+    }
+
+    .bars:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+    }
+
+    .bar {
+        grid-row: 1;
+        opacity: 0.5;
+        background-color: currentColor;
+    }
+
+    [data-kind="pace"] .bar {
+        opacity: 0.45;
+    }
+
+    .strip .bar[data-mark="fast"] {
+        opacity: 1;
+    }
+
+    .bars > .gap {
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed currentColor;
+        border-radius: 2px;
+        text-transform: uppercase;
+        letter-spacing: 0;
+    }
+
+    /* behind the bars, so it shows between them and through the paler ones */
+    .average {
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        bottom: calc(2.4rem * var(--at));
+        left: 0;
+        height: 1px;
+        background: repeating-linear-gradient(90deg, var(--patch-meta) 0 4px, transparent 4px 7px);
+        pointer-events: none;
+    }
+
+    [data-kind="pace"] .average {
+        bottom: calc(100% * var(--at));
+    }
+
+    @media (hover: hover) {
+        .bars[role="slider"], .strip :global(.rail) {
+            cursor: ew-resize;
+        }
+    }
+
+    /* while a bar is read the caption holds its one reading, over the words it replaces, so nothing
+       moves under the finger; the fastest and slowest figures step aside */
+    .strip:global([data-reading]) .bar {
+        opacity: 0.3;
+    }
+
+    .strip:global([data-reading]) .bar:global([data-on]) {
+        opacity: 1;
+    }
+
+    .strip:global([data-reading]) .tags {
+        visibility: hidden;
+    }
+
+    .strip :global(.readout) {
+        position: absolute;
+        inset: 0 0 auto;
+    }
+
+    /* 24 px tall, so the thumb is a fair target for a finger */
+    .strip :global(.rail) {
+        position: relative;
+        display: block;
+        height: 1.5rem;
+        touch-action: pan-y;
+    }
+
+    .strip :global(.rail::before) {
+        content: "";
+        position: absolute;
+        inset: 50% 0 auto;
+        border-top: 1px solid currentColor;
+        opacity: 0.45;
+    }
+
+    .strip :global(.thumb) {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin: -0.375rem 0 0 -0.375rem;
+        border-radius: 50%;
+        background-color: currentColor;
+        box-shadow: 0 0 0 2px var(--patch-ground);
+    }
+
+    .strip :global(.scrub-hint) {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-top: 0.3rem;
+        opacity: 0.85;
+    }
+
+    .hint-icon {
+        flex: none;
+        width: 1em;
+        height: 1em;
+    }
+
+    .hint-icon[hidden] {
+        display: none;
+    }
+
+    @container patch (max-width: 16rem) {
+        .lead {
+            display: none;
+        }
+    }
+
+    /* Chromium prints a line placed by its grid column at the top of the first page */
+    @media print {
+        .average {
+            grid-column: auto !important;
+        }
+    }
+</style>
+
+<script>
+    for (const strip of document.querySelectorAll<HTMLElement>("[data-scrub]")) {
+        const box = strip.parentElement!;
+        const caption = box.querySelector<HTMLElement>(".caption")!;
+        const bars = [...strip.querySelectorAll<HTMLElement>("[data-reads]")];
+        const kept = [...caption.children] as HTMLElement[];
+        const make = (cls: string, parent?: HTMLElement) => {
+            const el = document.createElement("span");
+            el.className = cls;
+            parent?.append(el);
+            return el;
+        };
+        const readout = make("readout num", caption);
+        readout.hidden = true;
+        // the whole list stays for a screen reader, beside the slider that reads one at a time
+        const list = make("sr-only");
+        list.textContent = strip.getAttribute("aria-label");
+        const rail = make("rail");
+        rail.setAttribute("aria-hidden", "true");
+        const thumb = make("thumb", rail);
+        strip.after(rail, list);
+        const hint = make("scrub-hint", box);
+        hint.setAttribute("aria-hidden", "true");
+        const icon = box.querySelector<HTMLElement>(".hint-icon")!;
+        icon.hidden = false;
+        hint.append(icon, strip.dataset.hint!);
+
+        strip.setAttribute("role", "slider");
+        strip.setAttribute("aria-label", strip.dataset.scrub!);
+        strip.setAttribute("aria-valuemin", "1");
+        strip.setAttribute("aria-valuemax", String(bars.length));
+        strip.tabIndex = 0;
+
+        let at = 0;
+        const place = () => {
+            const bar = bars[at].getBoundingClientRect();
+            thumb.style.left = `${bar.left + bar.width / 2 - rail.getBoundingClientRect().left}px`;
+            strip.setAttribute("aria-valuenow", String(at + 1));
+            strip.setAttribute("aria-valuetext", bars[at].dataset.reads!);
+        };
+        const show = (i: number) => {
+            at = Math.max(0, Math.min(bars.length - 1, i));
+            place();
+            bars.forEach((bar, k) => bar.toggleAttribute("data-on", k === at));
+            box.setAttribute("data-reading", "");
+            for (const el of kept) el.style.visibility = "hidden";
+            readout.hidden = false;
+            readout.textContent = bars[at].dataset.reads!;
+        };
+        const hide = () => {
+            box.removeAttribute("data-reading");
+            for (const el of kept) el.style.visibility = "";
+            readout.hidden = true;
+        };
+        const nearest = (x: number) => {
+            const far = bars.map((bar) => {
+                const r = bar.getBoundingClientRect();
+                return Math.abs(x - (r.left + r.width / 2));
+            });
+            return far.indexOf(Math.min(...far));
+        };
+        place();
+        new ResizeObserver(place).observe(strip);
+
+        /*
+         * THE STRIP AND ITS RAIL ARE ONE TARGET. A mouse reads on hover and drags past the ends. A
+         * finger reads on a tap or a sideways drag, and a drag that starts up or down scrolls the page.
+         */
+        const own = (el: Element | null) => el !== null && (strip.contains(el) || rail.contains(el));
+        let landed: {id: number, x: number, y: number} | undefined;
+        let drag: number | undefined;
+        for (const el of [strip, rail]) {
+            el.addEventListener("pointerdown", (e) => {
+                if (e.pointerType !== "mouse") {
+                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
+                    return;
+                }
+                e.preventDefault();
+                el.setPointerCapture(e.pointerId);
+                show(nearest(e.clientX));
+            });
+            el.addEventListener("pointermove", (e) => {
+                if (e.pointerType === "mouse") {
+                    if (el === strip || el.hasPointerCapture(e.pointerId)) show(nearest(e.clientX));
+                } else if (drag === e.pointerId) {
+                    show(nearest(e.clientX));
+                } else if (landed?.id === e.pointerId) {
+                    const dx = Math.abs(e.clientX - landed.x);
+                    const dy = Math.abs(e.clientY - landed.y);
+                    if (dx > 8 && dx > dy) {
+                        landed = undefined;
+                        drag = e.pointerId;
+                        el.setPointerCapture(e.pointerId);
+                        show(nearest(e.clientX));
+                    } else if (dy > 8) landed = undefined;
+                }
+            });
+            el.addEventListener("pointerup", (e) => {
+                if (landed?.id === e.pointerId) show(nearest(e.clientX));
+                landed = drag = undefined;
+            });
+            el.addEventListener("pointercancel", () => {
+                landed = drag = undefined;
+            });
+            // a mouse that leaves puts the caption back; a finger's reading stays until the next tap elsewhere
+            el.addEventListener("pointerleave", (e) => {
+                if (e.pointerType === "mouse" && document.activeElement !== strip
+                    && !own(document.elementFromPoint(e.clientX, e.clientY))) hide();
+            });
+        }
+        document.addEventListener("pointerdown", (e) => {
+            if (!own(e.target as Element)) hide();
+        });
+        strip.addEventListener("focus", () => show(at));
+        strip.addEventListener("blur", hide);
+        strip.addEventListener("keydown", (e) => {
+            const step = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key];
+            if (step) show(at + step);
+            else if (e.key === "Home") show(0);
+            else if (e.key === "End") show(bars.length - 1);
+            else if (e.key === "Escape") {
+                strip.blur();
+                return;
+            } else return;
+            e.preventDefault();
+        });
+    }
+</script>

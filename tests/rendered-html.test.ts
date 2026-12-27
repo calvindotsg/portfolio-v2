@@ -1,31 +1,26 @@
+import {eventCount, nextEvents, raceHref} from "../src/lib/finishes";
 import {readFileSync} from "node:fs";
 import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
 import {beforeAll, describe, expect, it} from "vitest";
 
+import EventPatch from "../src/components/EventPatch.astro";
 import Index from "../src/pages/index.astro";
-import EventsLink from "../src/components/EventsLink.astro";
 import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
 import {DESIGN_PAGE} from "../src/content/design";
-import {NEXT_RACE, PATCHES} from "../src/content/races";
-import {GOAL_YEAR} from "../src/data/goals";
+import {NEXT_RACE} from "../src/content/races";
+import {TRAINING} from "../src/content/training";
+import {GOAL_YEAR, goalsOf} from "../src/data/goals";
 import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
-import {bookedEvents, formatPatchDate, nextRaceLine} from "../src/lib/projection";
-import {raceAnchor} from "../src/lib/race";
+import {nextRaceLine} from "../src/lib/projection";
+import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
+import {eventBox, trainingYear} from "../src/lib/training-year";
 import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
 import {ICON_IDS, iconClass} from "../src/lib/icons";
 
 let doc: Document;
 let html: string;
-/**
- * THE PLATE, RENDERED ALONE. The home page draws `EventsLink` only while nothing is booked (with a
- * race booked, each Next event card is its own link), so its markup is asked of the component and
- * its stylesheet of the page that ships it today: home with nothing booked, else /design, whose
- * control specimen IS the component.
- */
-let plateDoc: Document;
-const PLATE_PAGE = bookedEvents().length === 0 ? "dist/index.html" : "dist/design/index.html";
 /** Decoded, whitespace-normalised visible text — assert content against this, not raw HTML. */
 let text: string;
 
@@ -33,14 +28,51 @@ beforeAll(async () => {
     const container = await AstroContainer.create();
     html = await container.renderToString(Index);
     doc = parseHTML(html).document as unknown as Document;
-    plateDoc = parseHTML(await container.renderToString(EventsLink, {props: {href: "/patches/", label: PATCHES.heading}}))
-        .document as unknown as Document;
 
     // Re-parse the markup inside a real body so textContent is reliable
     // regardless of any leading non-element content in the rendered string.
     const wrapper = parseHTML("<html><body></body></html>").document;
     wrapper.body.innerHTML = html;
     text = (wrapper.body.textContent ?? "").replace(/\s+/g, " ");
+});
+
+/**
+ * NO TOUR OF THREE LEGS IS ON RECORD, and none is booked, so the built pages cannot show that every
+ * leg's address reaches its box. A card links to the first leg, and an old link may name any of them.
+ */
+describe("the addresses a tour's box answers to", () => {
+    it.each([["finished", "2026-06-10"], ["booked", "2026-06-02"]])("are all of its legs', when it is %s", async (state, iso) => {
+        const legs = ["2026-06-01", "2026-06-02", "2026-06-03"].map((date, i) => ({
+            date, name: `Tour - ${i + 1}`, tour: "Tour", sport: "cycling", country: "Thailand",
+            ...(state === "finished" || i === 0 ? {elapsed_time: "1:00:00", recordings: [{id: String(i), metres: 90000, elapsed_time: "1:00:00"}]} : {advertised_km: 90}),
+        }) as RaceEvent);
+        const box = eventBox(entriesOf(legs)[0], iso);
+        expect(box.state).toBe(state);
+        const {document} = parseHTML(`<html><body>${await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}})}</body></html>`);
+        for (const leg of legs) {
+            const named = document.querySelectorAll(`[id="${raceAnchor(leg)}"]`);
+            expect(named.length, raceAnchor(leg)).toBe(1);
+            expect(named[0].closest("[data-event]")?.id).toBe(raceAnchor(legs[0]));
+        }
+    });
+
+    it("are where the home card leads when the first leg is cancelled, in the year before the next", async () => {
+        const leg = (date: string, name: string, over: Partial<RaceEvent> = {}) =>
+            ({date, name, tour: "Tour", sport: "cycling", country: "Thailand", advertised_km: 90, ...over}) as RaceEvent;
+        const events = [leg("2026-12-30", "Tour - 1", {outcome: "cancelled", sport: "running", country: "Malaysia"}), leg("2027-01-02", "Tour - 2"), leg("2027-01-03", "Tour - 3")];
+        const [card] = nextEvents("2026-12-20", events);
+        const [page, id] = raceHref(card.event).split("#");
+        const box = trainingYear(Number(page.split("/")[2]), {iso: "2026-12-20", current: 2026, years: [2026, 2027], events})
+            .months.flatMap((m) => m.events).find((b) => b.id === id);
+        expect(box?.state, `${page}#${id}`).toBe("booked");
+        expect([box?.lane, card.sport, card.country], "the box and the card tell the sport of a leg still on").toEqual(["ride", "cycling", "Thailand"]);
+        const {document} = parseHTML(`<html><body>${await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}})}</body></html>`);
+        const said = (document.querySelector(`[id="${id}"]`)?.textContent ?? "").replace(/\s+/g, " ");
+        expect(said, "the box and the card tell the same two legs").toContain("2 to 3 Jan 2027 · Thailand · 180.00 km");
+        expect(said).toContain("Booked");
+        expect([card.date, card.km, card.daysAway]).toEqual(["2–3 JAN 2027", 180, 13]);
+        for (const e of events) expect(document.querySelectorAll(`[id="${raceAnchor(e)}"]`).length, e.name).toBe(1);
+    });
 });
 
 /**
@@ -277,7 +309,9 @@ describe("page content", () => {
         const blockText = (block!.textContent ?? "").replace(/\s+/g, " ");
         expect(blockText).toContain(YEAR_SO_FAR.heading.replace("{year}", String(GOAL_YEAR)));
         expect(blockText).toContain(YEAR_SO_FAR.swim_name);
-        expect(blockText).toContain(YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)));
+        const swimGoal = goalsOf(GOAL_YEAR).swimming;
+        expect(blockText).toContain(swimGoal === undefined
+            ? YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)) : `/ ${swimGoal.total_goal} km`);
         for (const goal of GOALS) {
             const done = goal.raw_progress.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
             expect(blockText, `${goal.goal_name} must print its fraction`)
@@ -286,31 +320,31 @@ describe("page content", () => {
     });
 
     /**
-     * THE NEXT EVENT DECK: ONE CARD PER BOOKED RACE, EACH CARD ITS OWN LINK TO ITS BIB.
+     * THE NEXT EVENT DECK: ONE CARD PER BOOKED RACE, EACH CARD ITS OWN LINK TO ITS RACE.
      *
      * The signed mockup v12b draws every booked race as a card and the card as the link, so with a
-     * race booked this page carries NO plate: a card's border and the arrow on its last word are its
-     * signifier, and it opens the race's own bib on the wall (`raceAnchor`). With nothing booked the
-     * deck is gone and the plate (`EventsLink`, "My events") is the block's way to the wall, the
-     * orchestrator's choice of 20 December, so home keeps a direct way in. Either way the year
+     * race booked the block has no other link: a card's border and the arrow on its last word are its
+     * signifier, and it opens the race's own box on its year's page (`raceAnchor`). With nothing booked the
+     * deck is gone and a text link, "My training", is the block's way there. Either way the year
      * block's way to every week is a text link inside the block. The printed words are the
      * accessible name, so no aria-label may replace them.
      */
-    it("gives each booked race a card to its bib, or the plate when none is, and the year block a link to the spine", () => {
-        const booked = bookedEvents();
-        const cards = [...doc.querySelectorAll(".next-event .track > a")];
-        const plates = [...doc.querySelectorAll(".events-link")];
+    it("gives each booked race a card to its box, or a link when none is, and the year block a link to the spine", () => {
+        const booked = nextEvents();
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
+        const toTraining = [...doc.querySelectorAll(".events-link")];
         if (booked.length === 0) {
             expect(cards, "no cards with nothing booked").toHaveLength(0);
-            expect(plates.length, "one plate: the empty deck's way to the wall").toBe(1);
-            expect(plates[0].getAttribute("href")).toBe("/patches/");
-            expect((plates[0].textContent ?? "").replace(/\s+/g, " ").trim()).toBe(PATCHES.heading);
-            expect(plates[0].getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
-            expect(plates[0].closest(".next-event"), "the plate belongs to the next event block").toBeTruthy();
+            expect(toTraining.length, "one link: the empty deck's way to the training page").toBe(1);
+            expect(toTraining[0].getAttribute("href")).toBe("/training/");
+            expect((toTraining[0].textContent ?? "").replace(/\s+/g, " ").trim()).toBe(TRAINING.heading);
+            expect(toTraining[0].getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
+            expect(toTraining[0].closest('[data-deck="next-event"]'), "the link belongs to the next event block").toBeTruthy();
+            expect(toTraining[0].classList.contains("text-link")).toBe(true);
         } else {
-            expect(plates, "with a race booked the cards are the links, and no plate is drawn").toHaveLength(0);
-            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its bib")
-                .toEqual(booked.map((r) => `/patches/#${raceAnchor(r.event)}`));
+            expect(toTraining, "with a race booked the cards are the links").toHaveLength(0);
+            expect(cards.map((a) => a.getAttribute("href")), "one card per booked race, soonest first, each to its own race")
+                .toEqual(booked.map((r) => raceHref(r.event)));
             for (const card of cards) {
                 expect(card.getAttribute("aria-label"), "an aria-label would REPLACE the visible words").toBeNull();
                 expect(card.querySelector(".go[aria-hidden='true']"), "a card carries its arrow").toBeTruthy();
@@ -320,7 +354,7 @@ describe("page content", () => {
         const spine = doc.querySelector('.year a[href="/training/"]');
         expect(spine, "the year block must lead to the spine").toBeTruthy();
         expect((spine!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(YEAR_SO_FAR.link);
-        expect(spine!.classList.contains("text-link"), "a link beside words is a text link, not a second plate").toBe(true);
+        expect(spine!.classList.contains("text-link"), "a link beside words is a text link").toBe(true);
         expect(spine!.getAttribute("aria-label")).toBeNull();
     });
 
@@ -332,11 +366,11 @@ describe("page content", () => {
      * name alone; the countdown belongs to each card.
      */
     it("prints each card's place, countdown and race under the block's own heading", () => {
-        const heading = doc.querySelector(".next-event h2");
+        const heading = doc.querySelector('[data-deck="next-event"] h2');
         expect(heading, "the next event block must have its heading").toBeTruthy();
         expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
-        const booked = bookedEvents();
-        const cards = [...doc.querySelectorAll(".next-event .track > a")];
+        const booked = nextEvents();
+        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
         expect(cards).toHaveLength(booked.length);
         booked.forEach((r, i) => {
             const when = r.underWay ? NEXT_EVENT.under_way
@@ -346,9 +380,9 @@ describe("page content", () => {
             const said = (cards[i].textContent ?? "").replace(/\s+/g, " ").trim();
             const place = NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length));
             expect(said.startsWith(`${place} \u00b7 ${when}`), `card ${i + 1} reads: ${said}`).toBe(true);
-            expect(said).toContain(r.event.name);
-            expect(said).toContain(formatPatchDate(r.event));
-            expect(said).toContain(r.event.country);
+            expect(said).toContain(r.name);
+            expect(said).toContain(r.date);
+            expect(said).toContain(r.country);
         });
         if (booked.length === 0) expect(text).toContain(NEXT_EVENT.none);
     });
@@ -398,403 +432,33 @@ describe("page content", () => {
     });
 
     /**
-     * THIS REPLACES A BORDER-CONTRAST ASSERTION, and the replacement is not a relaxation.
-     *
-     * The chip identified itself as a control with a hairline border, which is a COLOUR,
-     * so SC 1.4.11 held it to 3:1 against the card — and the test that enforced it had to
-     * composite `color-mix(… var(--text) N%, transparent)` by hand, because the authored
-     * value reads as 18:1 before the alpha touches it. It caught two real failures: 32%
-     * composites to 2.13:1 in light and 2.81:1 in dark, 40% to 2.68:1 in light.
-     *
-     * The box is gone, so that obligation is gone with it — but the underlying question
-     * is not "is the border dark enough", it is "what tells a reader this is a control,
-     * other than colour". SC 1.4.1 is the one that never lapses, and the answer has to
-     * survive a phone, where there is no hover to reveal anything. So the chevron is now
-     * load-bearing rather than decorative, and this asserts it is there, that it is a
-     * shape rather than a word, and that no rule has quietly put a border back without
-     * the ratio check that a border needs.
+     * EVERY LINK THIS PAGE DRAWS WITH AN ARROW IS MORE THAN A COLOUR: it is underlined, it carries its
+     * arrow, and the arrow is painted in forced colours, where a mask would vanish.
      */
-    it("identifies the control by a shape, not by colour alone", () => {
-        const controls = [...plateDoc.querySelectorAll(".events-link")];
-        expect(controls.length, "no controls found — this assertion would be vacuous").toBe(1);
-
-        for (const control of controls) {
-            const glyph = control.querySelector(`span[class~="${iconClass(NEXT_RACE.icon)}"]`);
-            expect(glyph, "the control must ship its chevron").toBeTruthy();
-            expect(glyph?.getAttribute("aria-hidden"), "and the shape is decorative; the label carries the meaning")
-                .toBe("true");
-
-            // THE GLYPH WAS NEVER ENOUGH, WHICH IS WHY THIS CLAUSE EXISTS. The old version of
-            // this test called the glyph "the only cue there is" and passed on a build where two
-            // reviewers did not know the control could be clicked. Measured at 1024x600 on that
-            // build: the control and the figure line above it were both rgb(250,250,250) at 12px
-            // — a contrast ratio of 1.00:1 between a link and a sentence — with a 13px glyph the
-            // whole of the difference.
-            //
-            // THE IDIOM IT MUST WEAR IS `control-cta` NOW, NOT `text-link`, and the clause is
-            // kept rather than relaxed because the defect it names is unchanged: the control
-            // must be drawn as something other than the sentence beside it. What changed is
-            // which of the site's two answers it uses. `text-link` underlines a run of words;
-            // `control-cta` gives it the accent border, the offset plate and the press, which
-            // is a strictly larger delta from a line of prose than an underline is — a phone
-            // reader sees a box where before they saw one underlined line among three.
-            //
-            // Asserted on the ELEMENT, so moving the treatment into a different shortcut stays
-            // a deliberate edit rather than a silent loss. The DRAWING behind the name is
-            // asserted in tests/control-geometry.test.ts, which discovers this class from the
-            // plate-and-border signature in the sheet and would not find it if the surface
-            // were emptied out under it.
-            expect(control.classList.contains("control-cta"),
-                "the control must wear the site's styled-control idiom — a glyph alone did not tell "
-                + "two readers this was a link, and on a phone there is no hover to help")
-                .toBe(true);
+    it("draws each way on as an underlined link with its arrow, painted in forced colours too", () => {
+        const links = [...doc.querySelectorAll('a.text-link[href="/training/"]')];
+        expect(links.length, "the year block's link, and the empty Next event block's").toBe(nextEvents().length === 0 ? 2 : 1);
+        const css = parseRules(pageCss());
+        expect(css.some((r) => r.selectors.includes(".text-link") && !r.at && /underline/.test(decl(r.body, "text-decoration-line") ?? ""))).toBe(true);
+        for (const link of links) {
+            const arrow = link.querySelector(`span[class~="${iconClass(NEXT_RACE.icon)}"]`);
+            expect(arrow?.getAttribute("aria-hidden")).toBe("true");
+            const forced = css.filter((r) => (r.at ?? "").includes("forced-colors") && r.selectors.some((sel) => {
+                try {
+                    return arrow!.matches(structuralSelector(sel));
+                } catch {
+                    return false;
+                }
+            }));
+            const last = (prop: string) => forced.map((r) => decl(r.body, prop)).filter(Boolean).at(-1);
+            expect(last("forced-color-adjust")).toBe("none");
+            expect(last("background-color")).toMatch(/linktext/i);
         }
-
-        // A DRAWN EDGE IS BACK, SO THIS GATE ASKS THE QUESTION IT WAS ALWAYS REALLY ASKING.
-        //
-        // It used to forbid `border`, `border-color`, `border-width` and `outline` outright,
-        // on the stated grounds that "the box is gone, so the assertion that used to police
-        // SC 1.4.11 lives only in this file's history — if one returns, restore that too."
-        // One has returned, deliberately: the control is a plated box again. So this is that
-        // restoration rather than a relaxation, and it is stricter in the way that matters —
-        // a forbidden property can be reintroduced by any rule with any colour in it, where
-        // this pins the colour.
-        //
-        // `--accent` IS THE ONLY EDGE COLOUR ALLOWED, and the reason is that it is the only
-        // one whose contrast is measured anywhere: build-output.test.ts holds it at 3:1
-        // against the surface it sits on, in BOTH themes, which is exactly the SC 1.4.11
-        // obligation a drawn edge carries. A literal hex, a second token, or `currentColor`
-        // would all draw an edge no test has ever composited — which is the defect, not the
-        // border. `transparent`, `0` and `none` are edges that are not drawn and pass.
-        //
-        // The focus outline is held to the same rule and for a second reason: SC 2.4.11 makes
-        // a focus indicator's own contrast normative, and it is drawn against the card rather
-        // than against the control, so it needs a measured colour at least as much as the
-        // border does.
-        //
-        // WIDENED TO THE ELEMENT'S WHOLE CLASS LIST. Scoping this to `.events-link` rules alone
-        // was safe only while the control's treatment lived entirely under that class; it does
-        // not any more, so an edge added to the SHARED shortcut would land on both goal-card
-        // controls with this guard still green.
-        const guarded = /\.(events-link|control-cta|text-link)\b/;
-        const rules = parseRules(pageCss(PLATE_PAGE)).filter((r) => r.selectors.some((s) => guarded.test(s)));
-        expect(rules.length, "no rules for any of those classes — this assertion would be vacuous").toBeGreaterThan(0);
-        const UNDRAWN = /^(0|none|transparent)$/;
-        const MEASURED = /var\(\s*--accent\s*\)/;
-        let drawnEdges = 0;
-        for (const rule of rules) {
-            for (const prop of ["border", "border-color", "border-width", "outline", "outline-color"] as const) {
-                const value = decl(rule.body, prop);
-                if (value === undefined || UNDRAWN.test(value.trim())) continue;
-                // A width alone draws nothing without a colour, and UnoCSS emits the two as
-                // separate longhands — so `border-width` is only counted as an edge when the
-                // same rule names a colour for it.
-                if (prop === "border-width" && decl(rule.body, "border-color") === undefined) continue;
-                if (prop === "border-width") continue;
-                drawnEdges += 1;
-                expect(
-                    value,
-                    `${rule.selectors.join(",")} declares ${prop}: ${value} — a drawn edge on a control is an `
-                    + "identifying mark under SC 1.4.11 (and a focus indicator under SC 2.4.11), so it must be "
-                    + "painted with var(--accent), the one edge colour this suite composites and holds at 3:1",
-                ).toMatch(MEASURED);
-            }
-        }
-        expect(
-            drawnEdges,
-            "no drawn edge found on the control at all — the border and the focus outline are both "
-            + "gone, and this assertion has nothing left to police",
-        ).toBeGreaterThan(0);
-
-        // AND THE DECORATION MUST ACTUALLY SHIP. The class on the element proves intent; this
-        // proves the rule exists, which is a different claim — `underline` is blocklisted in
-        // uno.config.ts (as an English word — the idiom is explained in prose all over `src/`), and
-        // an over-broad block would silently empty the shortcut with every class check green.
-        //
-        // BOTH SPELLINGS, because which one ships is a minifier decision rather than an authored
-        // one: a `text-decoration` shorthand and a `text-decoration-line` longhand are the same
-        // declaration, and a gate that knew only one would go red on correct CSS.
-        //
-        // AND IT MUST BE UNCONDITIONAL. The first version of this probe accepted any matching
-        // rule, so a `:hover` decoration satisfied it — which is exactly the affordance this
-        // change exists to replace, since neither reader who reported the defect had a pointer.
-        //
-        // THE STATE TEST IS SHARED AND STRUCTURAL. It was a local list of pseudo-classes, and
-        // a held-press state spelled `[data-leaving]` walked straight through it: the shipped
-        // rule is `.control-cta[data-leaving],.control[data-leaving],.control:active,
-        // .control-cta:active`, so two of its four selectors carry no pseudo-class, `.every()`
-        // is false, and the whole rule read as UNCONDITIONAL here. Measured: moving
-        // `text-decoration-line` out of `.text-link` into that rule left this assertion green.
-        // `isStateful` asks whether everything in the selector is structure, which no future
-        // state can outrun. See tests/helpers/css.ts.
-        const decorated = rules.some((r) => {
-            if (r.selectors.every((sel) => isStateful(sel))) return false;
-            const v = decl(r.body, "text-decoration-line") ?? decl(r.body, "text-decoration");
-            return v !== undefined && /underline/i.test(v);
-        });
-        expect(decorated,
-            "no rule gives the control a text decoration — the blocklist entry for `underline` in "
-            + "uno.config.ts can empty the shortcut without breaking any class assertion, and the "
-            + "control then goes back to being drawn exactly like the sentence above it")
-            .toBe(true);
     });
 
-    /**
-     * FORCED COLOURS DELETE THE CHEVRON UNLESS SOMETHING OPTS IT OUT, and the chevron is the
-     * control's only non-colour cue — so without this the control is identified by colour
-     * alone, which is exactly what SC 1.4.1 forbids and exactly what NEXT_RACE.icon's comment
-     * claims the glyph prevents.
-     *
-     * The mechanism is presetIcons': an icon class paints its artwork as a mask over
-     * `background-color: currentColor`, and `background-color` is a forced property. Measured
-     * on the built page with the mode emulated, before the fix: glyph `rgb(255,255,255)` on a
-     * card of `rgb(255,255,255)` — a ratio of exactly 1. The old bordered chip survived because
-     * its BOX did; this control has no box, so it is a regression rather than an inherited gap.
-     *
-     * Asserted against the shipped stylesheet rather than in a browser because the suite has no
-     * browser — and this is the half that can rot silently. `parseRules` keeps at-rule context,
-     * which is the whole reason the guard can tell a forced-colours rule from an ordinary one.
-     */
-    it("keeps the control's chevron painted when forced colours override background-color", () => {
-        // MATCHED AGAINST THE GLYPH ITSELF, not against a pattern in a selector's text.
-        // The glyph carried `.events-link-go` while this was a text link; the icon-span
-        // allowlist in tests/control-geometry.test.ts admits a control's icon exactly its
-        // `i-` utility and `shrink-0`, so a class existing only to be styled is no longer
-        // available. The rule that repaints it is now the shared one in BasicLayout.astro
-        // and names no component at all — so the question has to be asked of the ELEMENT:
-        // does any forced-colours rule in this page's sheet reach this span. A text pattern
-        // answered "no" on a build where the glyph was correctly painted.
-        const chevron = plateDoc.querySelector(".events-link span[aria-hidden]");
-        expect(chevron, "the control has no decorative mark at all, so there is nothing to keep").toBeTruthy();
-
-        const forced = parseRules(pageCss(PLATE_PAGE)).filter(
-            (r) => (r.at ?? "").includes("forced-colors")
-                && r.selectors.some((sel) => {
-                    try {
-                        return chevron!.matches(structuralSelector(sel));
-                    } catch {
-                        return false;
-                    }
-                }),
-        );
-        expect(
-            forced.length,
-            "no forced-colors rule targets the chevron — an icon mask paints via background-color, "
-            + "which the mode overrides, so the glyph vanishes and the control is left identified "
-            + "by colour alone",
-        ).toBeGreaterThan(0);
-
-        // The LAST declaration among the matching rules, in both cases: these are several
-        // rules at different specificities now, and the first one is not what paints.
-        const effective = (prop: string) =>
-            forced.map((r) => decl(r.body, prop)).filter((v) => v !== undefined).at(-1);
-
-        expect(effective("forced-color-adjust"),
-            "the glyph must opt out of the override with forced-color-adjust: none").toBe("none");
-
-        const paint = effective("background-color") ?? effective("background");
-        // Case-INSENSITIVE, and that is not defensive: the minifier lowercases system colour
-        // keywords, so the sheet ships `linktext` however it was authored. A case-sensitive
-        // match here fails on correct CSS — which is how this assertion first went red.
-        expect(paint, "and it must name what it paints instead — a system colour, since tokens are discarded")
-            .toMatch(/linktext|canvastext|highlight/i);
-    });
-
-    /**
-     * The control is 24px on purpose and the number is font-relative, so the card can clip
-     * it if either becomes absolute. This is the CSS half of that; the geometry half is a
-     * browser sweep in the PR, since the suite has no layout engine.
-     */
-    /**
-     * THE CONTROL'S LABEL MUST BE ALLOWED TO BREAK, and this is the one assertion standing
-     * between the reader's text size and clipped ink.
-     *
-     * The control is a box of chrome — horizontal padding, a gap and a 1em mark — around words
-     * that come from data. As the root font-size rises the card gets NARROWER (its padding is
-     * font-relative too) while the words get wider, and at a 32px root the space left for the
-     * label is smaller than the word "running". A flex item cannot go below its min-content
-     * width, so without this the label is laid out at a whole word and overflows into a card
-     * that clips. Measured at 1024x797, ink lost past the card's right edge across root sizes
-     * 16/20/24/28/32/36/40: `0 0 0 0 0 12.7 42.2` px without it, `0` everywhere with it, and
-     * `0` everywhere for the run of words this control replaced — so it is a REGRESSION the
-     * declaration prevents rather than a limit it improves on.
-     *
-     * IT TAKES TWO DECLARATIONS AND THE FIRST IS THE ONE THAT IS EASY TO LOSE. A bare text node
-     * inside a flex container becomes an ANONYMOUS flex item, whose `min-width: auto` resolves
-     * to a whole word and which no selector can reach. So the label is wrapped in an element
-     * for one reason: to be given `min-width: 0`. Without it `overflow-wrap` alone does not
-     * help, because the item is never offered a width narrower than a word in the first place —
-     * measured: the same `0 0 0 0 0 12.7 42.2` with `overflow-wrap` present and the wrapper
-     * absent.
-     *
-     * Both are asserted, and the wrapper is asserted as an ELEMENT rather than as a rule,
-     * because deleting the `<span>` and leaving the CSS behind is the edit that looks harmless.
-     *
-     * There is no layout engine here, so this cannot measure the clipping — it asserts the two
-     * declarations that prevent it, which is the half that can rot silently in a stylesheet.
-     */
-    it("lets the control's label break rather than clip when the reader enlarges their text", () => {
-        for (const control of plateDoc.querySelectorAll(".events-link")) {
-            const label = control.querySelector(".events-link-label");
-            expect(
-                label?.textContent?.trim(),
-                "the label must sit in its own element — a bare text node is an anonymous flex item, "
-                + "whose min-width resolves to a whole word and which no rule can reach",
-            ).toBeTruthy();
-        }
-
-        const rules = parseRules(pageCss(PLATE_PAGE))
-            .filter((r) => r.selectors.some((s) => /\.(events-link|events-link-label|control-cta)\b/.test(s)));
-        expect(rules.length, "no control rules — this assertion would be vacuous").toBeGreaterThan(0);
-
-        expect(
-            rules.some((r) => (decl(r.body, "min-width") ?? "").trim() === "0"),
-            "the label element must declare min-width: 0. Without it a flex item is never offered a width "
-            + "narrower than its longest word, and at a 32px root that word is wider than the space the "
-            + "card leaves — so the label spills into a card that clips it",
-        ).toBe(true);
-
-        const breaks = rules.map((r) => decl(r.body, "overflow-wrap") ?? decl(r.body, "word-break")).filter(Boolean);
-        expect(
-            breaks.some((v) => /\b(break-word|anywhere)\b/.test(v!)),
-            `the label is broken with "${breaks.join(", ") || "nothing"}" — a word that still does not fit `
-            + "the narrowed item has to be allowed to break, or it overflows the element that was just "
-            + "narrowed to make room for it",
-        ).toBe(true);
-
-        // AND ONCE IT BREAKS, ITS LINES MUST BE CENTRED TOO — the third declaration in the same
-        // rule, and the one whose absence nothing could see.
-        //
-        // The shortcut centres the control's two FLEX ITEMS. This span is not a box that shrinks
-        // to its words: it is the control's whole content width, so its text starts at the
-        // leading rail unless told otherwise. While the label is one line that is invisible;
-        // the moment it wraps, the control draws flush-left lines under a centred mark, which is
-        // the one arrangement that reads as neither centred nor packed.
-        //
-        // Measured across six viewports x seven root sizes: the label wraps in 15 of 42 per-card
-        // cells, and in every one the worst line's centre sat 24.4-61.1px off the control's
-        // centre while the mark sat at 0.00. A review panel found this; it is invisible at every
-        // default configuration and only appears under the text enlargement SC 1.4.4 requires,
-        // which is exactly why it needs an assertion rather than an eye.
-        const centred = rules.map((r) => decl(r.body, "text-align")).filter(Boolean);
-        expect(
-            centred.some((v) => v!.trim() === "center"),
-            `the control's label declares text-align "${centred.join(", ") || "nothing"}". The shortcut `
-            + "centres the flex items, not the text inside one of them, and this span is the control's "
-            + "full content width — so without this a wrapped label draws flush-left lines beneath a "
-            + "centred mark",
-        ).toBe(true);
-    });
-
-    it("sizes the control in the reader's own text, never in device pixels", () => {
-        // READ EVERY CLASS THE ELEMENT WEARS, not just `.events-link`. The four properties this
-        // guards used to be declared under that one class; the box moved into the shared
-        // `control-cta` shortcut and this filter did not follow it, which left the assertion
-        // scanning rules that no longer declare any of them — green, and blind. A reviewer
-        // demonstrated it rather than argued it: `text-xs` -> `text-[12px]` in the shortcut
-        // gives the label a device-pixel font-size that ignores the reader's browser setting,
-        // which is precisely the SC 1.4.4 failure this test is named for, and the suite stayed
-        // green. Nothing else covered it either — control-geometry's font-relative loop reads
-        // only the width and height axes, and its font-size comparison is icon-controls-only.
-        const scoped = /\.(events-link|events-link-label|control-cta)\b/;
-        const rules = parseRules(pageCss(PLATE_PAGE)).filter((r) => r.selectors.some((s) => scoped.test(s)));
-        expect(rules.length, "no control rules found — this assertion would be vacuous").toBeGreaterThan(0);
-
-        // AND THE SCOPE MUST STILL REACH THE PROPERTIES. The hole above was not an empty rule
-        // set — it was a non-empty set that happened to declare none of the four. So require
-        // that at least one in-scope rule declares at least one of them: the day the box moves
-        // again, this goes red instead of quietly certifying nothing.
-        const GUARDED = ["height", "min-height", "max-height", "font-size"] as const;
-        expect(
-            rules.some((r) => GUARDED.some((p) => decl(r.body, p) !== undefined)),
-            `no rule reaching the control declares any of ${GUARDED.join(", ")} — the box has moved out `
-            + "from under this assertion again and it is certifying nothing",
-        ).toBe(true);
-
-        for (const rule of rules) {
-            for (const prop of GUARDED) {
-                const value = decl(rule.body, prop);
-                if (value === undefined) continue;
-                expect(value, `${rule.selectors.join(",")} { ${prop}: ${value} } must be text-relative`)
-                    .not.toMatch(/\d\s*(px|pt|pc|in|cm|mm|q)\b/i);
-            }
-            expect(decl(rule.body, "height"), "a fixed height in a clipping card deletes text")
-                .toBeUndefined();
-        }
-
-        // AND ITS BOX MUST BE ITS WORDS. The control is a flex ITEM of the card's figures
-        // column, and a column stretches its items across the cross axis by default, so
-        // `inline-flex` on the anchor does not shrink-wrap it — the parent decides. Shipped
-        // without this it measured 182px wide at 1024 for 115px of ink, and 67px of empty
-        // card navigated when clicked. Nothing else in this suite can see that: the box is
-        // not text, so no ink assertion moves, and there is no layout engine here to catch
-        // it either. This is the CSS half; the geometry half is in the PR.
-        //
-        // ASSERT THE VALUE, NOT THE PRESENCE. `align-self: stretch` is a declaration too, and it
-        // is the DEFAULT — so a presence check passes on the exact edit it exists to forbid, and
-        // the 182px click target comes straight back with the suite green. Only the values that
-        // actually shrink-wrap the item count.
-        //
-        // THE DEFECT IS A TARGET A READER CANNOT SEE THE EDGES OF, WHICH IS NOT THE SAME AS A
-        // WIDE ONE — and the difference is the whole of why this assertion is now a disjunction
-        // rather than a single clause. What made 67px of blank card a defect was that nothing
-        // on screen said the card was where the link ended: the reader aimed at words and the
-        // box quietly extended past them. Shrink-wrapping was one fix for that. Drawing the box
-        // is the other, and it is the one this control now uses — a full-width, bordered,
-        // plated 48px bar whose edges are exactly where they appear to be. The rule is that a
-        // control's box must end where it appears to end, whichever fix gets it there.
-        // (This used to cite the bib as the same argument, back when the whole bib was the
-        // anchor. It is not one any more — a race can have more than one destination, so each
-        // is a line on the bib's stub — which makes the bib the OTHER fix, not this one.)
-        //
-        // SO THE ESCAPE HATCH IS NARROW ON PURPOSE. A stretched box qualifies only if the
-        // control's OWN rules draw a border, unconditionally — a `:hover` border is a
-        // signifier only for a reader who has a pointer, which is the precise defect the
-        // link-signifier gate in build-output.test.ts was written for after one accepted a
-        // hover rule as proof. Delete the border and this goes red rather than silently
-        // permitting the invisible 182px target again.
+    /** A column flex container stretches its items, so a link with no width of its own navigates on blank space. */
+    it("keeps a text link's box as wide as its words", () => {
         const SHRINK_WRAPS = ["start", "flex-start", "self-start", "baseline", "end", "flex-end", "center"];
-        const shrinkWraps = rules.some((r) => {
-            const align = decl(r.body, "align-self");
-            return (align !== undefined && SHRINK_WRAPS.includes(align.trim()))
-                || decl(r.body, "width") === "max-content"
-                || decl(r.body, "width") === "fit-content";
-        });
-        //
-        // READ FROM THE ELEMENT'S WHOLE CLASS LIST, not from `rules` above. `rules` is scoped
-        // to `.events-link`, and the border lives in the shared `control-cta` shortcut — so a
-        // check against `rules` would report "no border" on a control that visibly has one,
-        // which is how this assertion first went red on correct code.
-        // Shared, structural statefulness — same reason as the sibling walk above: the
-        // held-press rule merges `[data-leaving]` selectors into the same rule as `:active`,
-        // which flipped this `.every()` to false and made the rule read as permanent.
-        const drawnRules = parseRules(pageCss(PLATE_PAGE))
-            .filter((r) => r.selectors.some((s) => /\.(events-link|control-cta)\b/.test(s)));
-        const boxIsDrawn = drawnRules.some((r) => {
-            if (r.selectors.every((sel) => isStateful(sel))) return false;
-            if (r.at) return false;
-            const border = decl(r.body, "border-width") ?? decl(r.body, "border") ?? decl(r.body, "border-color");
-            return border !== undefined && !/^(0|none)$/.test(border.trim());
-        });
-        expect(
-            shrinkWraps || boxIsDrawn,
-            "the control's clickable box must either shrink-wrap to its words, or be DRAWN so a reader "
-            + "can see where it ends. Neither holds: no shrink-wrapping value, and no unconditional "
-            + "border on the control's own rules. `align-self: stretch` is the default and does not "
-            + "count, and a :hover border is not a border a phone reader ever sees",
-        ).toBe(true);
-
-        // AND THE SHARED IDIOM MUST SHRINK-WRAP TOO, which the assertion above cannot see.
-        //
-        // It reads `.events-link` rules, and this control keeps its own `align-self` in its scoped
-        // sheet — so the shortcut could lose the property entirely and every clause above would
-        // still pass. That is not hypothetical: the role cards' company link is a flex item of a
-        // column with no cross-axis control of its own, and before `self-start` was folded into
-        // `text-link` it presented 182px of navigating card for 45px of ink. A review panel found
-        // it by hand because nothing here was looking, and the mutation that removes `self-start`
-        // from the shortcut survived a full green run — twice.
-        //
-        // Asserted on the SHORTCUT's own rule, since that is what every future wearer inherits.
         const shared = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /\.text-link\b/.test(sel)));
         expect(shared.length, "no .text-link rule — this assertion would be vacuous").toBeGreaterThan(0);
         const sharedOptsOut = shared.some((r) => {
@@ -848,8 +512,8 @@ describe("page content", () => {
         }
         const arrow = doc.querySelector(`.year-link span[class~="${iconClass(NEXT_RACE.icon)}"]`);
         expect(arrow, "the year link's arrow").toBeTruthy();
-        if (bookedEvents().length > 0) {
-            const mark = doc.querySelector(".next-event-mark");
+        if (nextEvents().length > 0) {
+            const mark = doc.querySelector('[data-deck="next-event"] .ev-mark');
             expect(mark?.getAttribute("aria-hidden"), "the next event's sport mark is decorative beside its name").toBe("true");
         }
     });
@@ -1058,8 +722,13 @@ describe("control semantics", () => {
      * that lies about where it goes and no build notices.
      */
     it("gives anchors that share a destination the same accessible name", () => {
+        // THE ONE PAIR HE SIGNED: the year's link and the finishes' last card both open /training/, and
+        // each says in his words what the reader will find there. With no race booked, the next event block's
+        // one link opens it too, by the page's own name. Named whole, so any other name fails.
+        const names = ["Every year, week by week", ...(nextEvents().length > 0 ? [] : [TRAINING.heading]), `All ${eventCount()} events, on Training →`];
+        const signed = `/training/ is announced as ${names.map((n) => `"${n}"`).join(" and ")}`;
         expect(
-            destinationsWithSeveralNames(doc),
+            destinationsWithSeveralNames(doc).filter((d) => d !== signed),
             "one destination, one name: a screen reader user pulling up the page's links list sees one entry per anchor, and several names for one URL read as several places",
         ).toEqual([]);
     });
@@ -1139,12 +808,12 @@ describe("control semantics", () => {
     });
 
     it("keeps the theme toggle the page's only button, since it acts rather than navigates", () => {
-        // THE DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn the Next event deck one
-        // card at a time, drawn only with more than one race booked. They act on the deck and
+        // A DECK'S TWO BUTTONS ARE THE OTHER IN-PAGE ACTION: they turn that deck one card at a
+        // time, and Next event draws them only with more than one race booked. They act on the deck and
         // navigate nowhere, so they are buttons, and nothing else on the page may be one.
-        const deck = [...doc.querySelectorAll(".next-event button")];
-        expect(deck.map((b) => b.getAttribute("aria-controls")), "the deck's buttons drive its track")
-            .toEqual(bookedEvents().length > 1 ? ["ntrack", "ntrack"] : []);
+        const deck = [...doc.querySelectorAll(".deck button")];
+        expect(deck.map((b) => b.getAttribute("aria-controls")), "each deck's buttons drive its own track")
+            .toEqual([...(nextEvents().length > 1 ? ["next-event", "next-event"] : []), "latest-finish", "latest-finish"]);
         for (const b of deck) expect(b.getAttribute("type")).toBe("button");
         const buttons = [...doc.querySelectorAll("button")].filter((b) => !deck.includes(b));
         expect(buttons.map((b) => b.getAttribute("id")), "only the theme toggle and the deck perform an in-page action").toEqual(["theme-toggle"]);
@@ -1234,8 +903,8 @@ describe("the new-tab warning is on the two links that earn it, and no others", 
 
     it("is on no link on this page, and every new-tab link is in the social row", () => {
         // The Now card's explainer, the one link that announced a new tab here, went with the
-        // Now card (C2). The bib is on /patches and is asserted at component level in
-        // patch-wall.test.ts, where it is date-independent. So nothing here may announce it, and
+        // Now card (C2). The race's box is on its year's page and is asserted in
+        // training-page.test.ts. So nothing here may announce it, and
         // the only links that open a tab are the social row's, whose silence is the decision above.
         const announcing = [...doc.querySelectorAll("a")]
             .filter((a) => a.textContent?.includes(NEW_TAB_NOTICE));

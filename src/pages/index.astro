@@ -1,6 +1,7 @@
 ---
 import Layout from "../layouts/BasicLayout.astro";
 import IntroCard from "../components/IntroCard.astro";
+import LatestFinish from "../components/LatestFinish.astro";
 import NextEvent from "../components/NextEvent.astro";
 import YearSoFar from "../components/YearSoFar.astro";
 import Work from "../components/Work.astro";
@@ -11,15 +12,15 @@ import {formatDateline, UPDATED_AT} from "../lib/projection";
 /*
  * THE C2 HOME PAGE (design plan section 6.11; his pick of layout C2, record 826a80e8).
  *
- * TWO COLUMNS, THEN ONE BLOCK UNDER THEM. Who he is, then the next event, in the left column;
+ * TWO COLUMNS, THEN ONE BLOCK UNDER THEM. Who he is, then the next event and the latest finish, in the left column;
  * the year in the right; Work and Building below both. The three blocks are grid items placed by
  * area, as the signed mockup v12b draws them: "who year" over "ev year". The year spans both
  * rows, and the second row is `1fr`, so the who block is as tall as its own content and never
  * as tall as the year, which is how an earlier mock left 160px of empty page under its intro
  * (his miss of 28 November, about 10:52).
  *
- * THE HTML ORDER IS THE PHONE ORDER, everywhere: who, year, next event (the mockup's phone
- * order, his round 3). Desktop only places the three by area; it never moves markup, so a
+ * THE HTML ORDER IS THE PHONE ORDER, everywhere: who, year, next event and latest finish (the
+ * mockup's phone order, his round 3). Desktop only places the three by area; it never moves markup, so a
  * screen reader and a keyboard read the page in the order a phone shows it.
  *
  * NOTHING HERE HAS A HEIGHT. The old bento grid carried a measured height budget so it could
@@ -50,12 +51,13 @@ const dateline = formatDateline();
             </div>
             <div class="home-col g-ev">
                 <NextEvent/>
+                <LatestFinish/>
             </div>
         </div>
         <div class="home-below">
             <Work/>
             <p class="home-foot">
-                {dateline && <>Updated <time datetime={UPDATED_AT}>{dateline}</time> · </>}<a
+                {dateline && <><span>Updated <time datetime={UPDATED_AT}>{dateline}</time></span><span class="sep"> · </span></>}<a
                     href="/design/" class="text-link inline-flex items-center min-h-6">{DESIGN_PAGE.link_label}</a>
             </p>
         </div>
@@ -118,7 +120,15 @@ const dateline = formatDateline();
        label, stays at the body size where the screen is smallest. Labels keep their own size. */
     @media (max-width: 30rem) {
         .home-foot {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
             font-size: 1rem;
+        }
+
+        /* each footer fact takes its own line, so no dot is left at a line's end */
+        .home-foot .sep {
+            display: none;
         }
     }
 
@@ -132,7 +142,7 @@ const dateline = formatDateline();
         }
 
         .home-below {
-            padding: 1.75rem 1rem 2rem;
+            padding: 1rem 1rem 2rem;
         }
     }
 </style>

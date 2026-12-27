@@ -3,7 +3,8 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 
 import {LINKS} from "../src/content/site";
-import {bookedEvents} from "../src/lib/projection";
+import {latestFinishes, nextEvents} from "../src/lib/finishes";
+import {SHORTCUTS} from "../src/lib/shortcuts";
 import {appliesAt, decl, effectiveDecl, isKeyframeStep, pageCss, parseRules, px, ROOT_PX, type Rule, structuralSelector} from "./helpers/css";
 
 /**
@@ -41,347 +42,35 @@ const horizontalPadding = (body: string): number => {
 };
 
 /**
- * Every styled control must be ONE box. The plate is worn ONCE today — the Next event
- * block's way into the wall (C2 retired the intro card's plate and the goal cards'); the
- * figures below were measured when there were nine, and they are quoted as history rather
- * than as a count to re-derive.
+ * EVERY CONTROL IS ONE BOX, DECLARED ONCE, IN ITS SHORTCUT. Nine controls once rendered as five sizes,
+ * because one let its width follow its icon and another capped its height below its content. So the
+ * routes below walk every rule in the sheet that can reach a control, at any at-rule depth, and not
+ * only the one that is meant to.
  *
- * They were not one box, for as long as the surface existed: the eight anchors rendered
- * at four different widths (57.00, 59.59, 61.40, 62.00 px) because nothing
- * declared a width and `presetIcons` emits each icon at its artwork's aspect
- * ratio, so the icon's proportions leaked into the button's; and the theme
- * toggle rendered 60 x 40 from a second class whose max-width was below its own
- * content width, which squashed its 1em icon to 18px. Five distinct boxes over
- * nine elements. Nothing in the suite read a single box metric of any control, so
- * the whole defect class was invisible to it — `uno.config.ts` said as much.
+ * WHAT THIS FILE CANNOT PROVE: there is no layout engine here, so nothing measures a drawn box. A
+ * control squeezed by its row, or cut by an ancestor's overflow, needs a browser.
  *
- * THE CENTRAL INVARIANT, and the reason this file is shaped the way it is:
- * **exactly one rule in the whole stylesheet may declare a control's box, and it
- * is the top-level control rule.** An earlier version of this file asserted only
- * that that one rule was self-consistent, and a skeptic pass defeated it five
- * ways with the suite green every time — `md:w-max md:px-5` in the shortcut (a
- * media-query rule the parser skipped, reproducing the ragged 57/59.59/61.40/62
- * widths bit-for-bit above 768px), `h-16` added to the toggle ELEMENT, a scoped
- * `<style>` sizing `button.theme-toggle`, `w-2.5` on an icon span, and `hidden`
- * on the goal CTAs' icons. Policing one rule is not the same as policing the box;
- * the cascade has more than one way in, so the assertions below walk every rule
- * that matches a control at any at-rule depth.
+ * THREE ROUTES. This one holds what is true of the whole sheet. The next is the chip, the quiet
+ * surface. The last is the who block's row of links (`.who-links`), which is about a ROW: whether it
+ * wraps, and whether it can hold its column open.
  *
- * WHAT THIS FILE STILL CANNOT PROVE, stated so nobody trusts it further than it
- * goes. There is no layout engine (linkedom parses, it does not lay out), so
- * nothing here measures a rendered box. It therefore cannot see: a control shrunk
- * below its declared width by a flex parent (`flex-shrink` — which really did
- * shrink the two goal CTAs to 47.80px at lg, and is why `flex-shrink: 0` is
- * asserted rather than assumed); grid track sizing; a control clipped by an
- * ancestor's `overflow-hidden` (the cards all clip, and they do shear the controls
- * under text-only zoom — see the box rationale in `uno.config.ts`); or
- * anything about a rendered pixel. Browser measurement across breakpoints, themes
- * and root font-sizes is the other half of this and is not optional.
- *
- * It names NO control class of its own: the set is discovered from the surface's
- * own signature — the offset plate plus the accent border — so a rename stays
- * covered and a second divergent variant is caught rather than skipped.
- *
- * THERE ARE THREE ROUTES IN THIS FILE AND THEY ARE DELIBERATELY NOT COLLAPSED.
- * This one is the plate: an offset shadow on an `--accent` border, the mark for a
- * card's ONE action. Below it is the chip: a hairline at a fraction of the ink on
- * the page's own ground, for chrome. Below that is the Who block's strip (`.who-links`), which is
- * about a ROW rather than a surface — whether it wraps, and whether it can hold the
- * block's column open — and which reads the home page because that is where a
- * row of icon-sized boxes sits in a column.
- *
- * THE TWO KINDS OF PLATE, AND ONE OF THEM IS NOW EMPTY BY RULE. The partition is
- * kept, because it is what NOTICES the empty one filling again:
- *
- *   ICON CONTROLS   width and height both DECLARED LENGTHS, and identical across
- *                   every one of them. There are none, and there must be none: a
- *                   plated glyph box was worn nine times on one screen — six
- *                   destinations, the theme toggle and the two goal cards — which
- *                   drew six ways to LEAVE the site as loud as each card's one
- *                   action. An action names itself in WORDS, so a control that is
- *                   only a mark is a member of a set or a preference, i.e. a chip.
- *                   The floor below asserts this population is EMPTY rather than
- *                   leaving five loops to iterate over nothing.
- *   LABEL CONTROLS  height a declared length; width exactly `100%`, because the
- *                   label comes from data and grows with the reader's text, so any
- *                   length would be a guess that clips. One plate on the page this
- *                   route reads: the home page while nothing is booked, else /design.
- *
- * The partition is taken from the DECLARED WIDTH rather than from a class name, so
- * it inherits the discovery above and a rename cannot slip a third kind past it:
- * `100%` is a label control, and ANY OTHER ANSWER — a length, no width at all, a
- * `max-width` cap, `max-content`, `auto` — is an icon control and therefore a
- * failure, which is the original defect stated as a rule instead of as a count.
- * `w-max` plus padding is precisely how the eight anchors got four different widths.
- *
- * WHAT IS ASSERTED OF THE PLATE is the whole of what "one control" now means: the
- * same surface (that is the discovery signature), the same HEIGHT, the same border,
- * no cap on either axis, no other rule anywhere in the sheet touching the box — and
- * ONE PER CARD, which is the rule the vocabulary actually rests on and the only
- * form of it a count could not express.
- *
- * WHAT MOVED TO THE STRIP ROUTE is everything that presumes a fixed width: one
- * identical box across a row of them, centring on both axes, the content-box room
- * for a 1em glyph, `flex-shrink: 0`, and the row's own wrapping and minimum-width
- * arguments. Those were written for a row of icon-sized boxes in the intro card and
- * they are still about exactly that row; only the shortcut drawing the box changed.
- * A label control is a stretched item of a card's column, not an item of that
- * wrapping row, and it has no fixed width for a glyph to be measured against.
+ * A NOTE BELOW THAT SPEAKS OF A PLATE means the raised button the site had until December 2026.
  */
-describe("every styled control declares its box", () => {
-    const read = (p: string) => readFileSync(p, "utf8");
-    const css = pageCss();
-    /*
-     * THE PAGE THAT WEARS THE PLATE. The home page draws it only while nothing is booked: with a
-     * race booked, each Next event card is its own link (signed mockup v12b) and the plate stays
-     * home for the empty deck. `/design`'s control specimen wears it on every build, so this route
-     * reads that page then, and the same assertions hold on whichever page carries the plate.
-     */
-    const PAGE = bookedEvents().length === 0 ? "dist/index.html" : "dist/design/index.html";
-    const html = read(PAGE);
-    const {document} = parseHTML(html);
+describe("what every control stands on", () => {
+    const rules: Rule[] = parseRules(pageCss());
 
     /**
-     * The sheet split into rules, keeping at-rule depth AND the prelude so a
-     * failure can name the media query it came from. `build-output`'s `decl()`
-     * helper is attribute-order-based and at-rule-blind, so it can answer with a
-     * rule from inside a media query — not good enough here. Shared with
-     * `page-fit.test.ts` via `helpers/css`: both need to walk the whole cascade,
-     * and the pseudo-stripper in particular is too subtle to keep two copies of.
+     * The raised button is retired (December 2026): every way on is a text link or a card. A shortcut
+     * that casts a shadow brings it back.
      */
-    const rules: Rule[] = parseRules(css);
-
-    /** The surface signature: an offset plate whose colour resolves, on an accent border. */
-    const isControlRule = (r: Rule) =>
-        !r.nested
-        && /--un-shadow:\s*2px 2px 0/.test(r.body)
-        && /border-color:\s*var\(--accent\)/.test(r.body);
-
-    const controlClasses = [...new Set(
-        rules.filter(isControlRule)
-            .flatMap((r) => r.selectors)
-            .map(classOf)
-            .filter((s): s is string => Boolean(s)),
-    )];
-
-    const canonicalRule = (cls: string) =>
-        rules.find((r) => !r.nested && r.selectors.includes(`.${cls}`))!;
-
-    const boxOf = (cls: string) => {
-        const r = canonicalRule(cls);
-        return {
-            cls,
-            width: decl(r.body, "width"),
-            height: decl(r.body, "height"),
-            minHeight: decl(r.body, "min-height"),
-            maxWidth: decl(r.body, "max-width"),
-            maxHeight: decl(r.body, "max-height"),
-            padding: horizontalPadding(r.body),
-            borderWidth: decl(r.body, "border-width"),
-            fontSize: decl(r.body, "font-size"),
-            display: decl(r.body, "display"),
-            justify: decl(r.body, "justify-content"),
-            align: decl(r.body, "align-items"),
-            placeItems: decl(r.body, "place-items"),
-            flexShrink: decl(r.body, "flex-shrink"),
-            wraps: /\bwrap\b/.test(decl(r.body, "flex-wrap") ?? decl(r.body, "flex-flow") ?? ""),
-        };
-    };
-
-    const controlElements = () =>
-        [...document.querySelectorAll(controlClasses.map((c) => `.${c}`).join(","))];
-
-    /**
-     * The two kinds, split on the declared width and on nothing else. See the header.
-     * `FULL_BLEED` is written as an exact match rather than "not a length" so that a
-     * width this file has no opinion about — `auto`, `max-content`, a percentage that
-     * is not 100 — lands in `iconBoxes` and is failed by the declared-length assertion
-     * below, instead of being quietly waved through as a label control.
-     */
-    const FULL_BLEED = "100%";
-    const allBoxes = () => controlClasses.map(boxOf);
-    const iconBoxes = () => allBoxes().filter((b) => b.width !== FULL_BLEED);
-    const labelBoxes = () => allBoxes().filter((b) => b.width === FULL_BLEED);
-
-    /**
-     * A CONTROL'S HEIGHT IS A PIN OR A FLOOR, AND WHICH ONE IS DECIDED BY ITS KIND.
-     *
-     * An icon control holds a glyph the design picked the size of, so its height is a pin and
-     * a `min-height` beside it would be a second declared box — exactly the "declared twice"
-     * defect the cap loop at the foot of this file exists for.
-     *
-     * A label control holds words that come from data and grow with the reader's text, so its
-     * height must be a FLOOR. Measured on the built page at 1024x797 with a pinned height: ink
-     * lost past the card's right edge went 0 / 0 / 0 / 0 / 0 / 12.7 / 42.2px across root sizes
-     * 16 to 40, against 0 everywhere for the run of words this control replaced. A pinned box
-     * cannot take the extra lines a broken label needs, so it spills them into a clipping card.
-     * See EventsLink.astro, which carries the table and the `overflow-wrap` half of the fix.
-     *
-     * A FLOOR IS NOT A CAP, and that distinction is the whole reason this is allowed at all.
-     * The defect the header recounts is `max-h-[40px]` making the toggle 6px short and
-     * `max-w-[60px]` squashing its glyph to 18px: a cap makes a control SMALLER than its
-     * content and deforms it. A floor guarantees the size and lets the content exceed it, so
-     * it can only ever produce a target that is too big — which is not a failure mode this
-     * file has, and not one WCAG has either.
-     */
-    const declaredHeight = (b: ReturnType<typeof boxOf>) => b.height ?? b.minHeight;
-
-    const elementsOf = (boxes: ReturnType<typeof boxOf>[]) =>
-        [...document.querySelectorAll(boxes.map((b) => `.${b.cls}`).join(",") || "\\:none")];
-
-    const iconSpansOf = (control: Element) =>
-        [...control.querySelectorAll("span")]
-            .filter((s) => (s.getAttribute("class") ?? "").split(/\s+/).some((t) => /^i-/.test(t)));
-
-    it("finds the control surface at all, so the assertions below are not vacuous", () => {
-        expect(controlClasses.length, "no rule carries the offset-plate + accent-border signature").toBeGreaterThan(0);
-        const worn = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
-        for (const cls of controlClasses) {
-            expect(worn.has(cls), `.${cls} is styled as a control but no element wears it`).toBe(true);
-        }
-        /*
-         * THE PLATE IS SPENT ON A CARD'S ONE ACTION, AND THIS PAIR IS THAT RULE.
-         *
-         * The first half used to read "one icon control per social link, plus the theme
-         * toggle" — seven plated glyph boxes on the home page, against two label controls.
-         * That is the inversion this route now forbids rather than counts: six ways to LEAVE
-         * the site drawn exactly as loud as each card's one action, and louder than the way
-         * further into it. An action names itself in WORDS, so there is no plated box for a
-         * mark alone and the icon kind is empty by rule.
-         *
-         * ASSERTED AS ZERO RATHER THAN LEFT UNSAID, which is the whole reason the partition
-         * above survives the kind that used to fill it. `iconBoxes()` still finds any plated
-         * class whose width is not `100%` — an absolute length, `max-content`, `auto`, or no
-         * width at all — so this one line fails on a returning glyph plate, on a plate that
-         * has quietly stopped declaring a width, and on the `w-max` spelling that produced
-         * four different widths over eight anchors. It replaces five loops that would each
-         * have iterated over nothing.
-         *
-         * ONE PLATE ON THE PAGE. On the home page with nothing booked, the Next event block's
-         * `EventsLink` ("My events", to the whole wall) is its one plated control: the Who block's
-         * way into the wall is gone and the Year so far block's way out is a text link, not a
-         * plate. On `/design` it is the control specimen. That every plated control is the ONLY
-         * one in its block is asserted separately below — a count cannot see two plates in one
-         * block and one block with none.
-         */
-        expect(elementsOf(iconBoxes()).length, "a plated control draws a mark with no words. The plate is "
-            + "the mark for a card's ONE action and an action names itself: a control that is only a glyph "
-            + "is a member of a set or a preference, which is the quiet kind")
-            .toBe(0);
-        expect(elementsOf(labelBoxes()).length, `one label control on ${PAGE}: the empty Next event `
-            + "block's way into the wall, or the /design specimen")
-            .toBe(1);
-        // Belt and braces: the two kinds must ACCOUNT FOR every control, or a third
-        // kind could exist and be measured by neither of the groups below.
-        expect(iconBoxes().length + labelBoxes().length, "every discovered control class must fall into exactly one kind")
-            .toBe(controlClasses.length);
-        expect(elementsOf(iconBoxes()).length + elementsOf(labelBoxes()).length, "every control element must belong to a kind")
-            .toBe(controlElements().length);
+    it("draws no raised button", () => {
+        expect(Object.entries(SHORTCUTS).filter(([, value]) => /(^|[\s:])shadow(-|$|\s)/.test(value)).map(([name]) => name))
+            .toEqual([]);
+        expect(rules.filter((r) => /--un-shadow:/.test(r.body)).flatMap((r) => r.selectors).filter(classOf)).toEqual([]);
     });
 
     /**
-     * ONE PLATE PER CARD, WHICH IS THE RULE ITSELF RATHER THAN A COUNT OF TODAY'S WEARERS.
-     *
-     * A count rots: it moves with the copy, and it cannot tell "three plates on three cards"
-     * from "three plates on two cards and a card with none". Both halves are real failures
-     * and only the second one is the vocabulary drifting back — the home page shipped NINE
-     * plated controls, seven of them in a single card, which is exactly the shape this
-     * catches and a total never would.
-     *
-     * Scoped to a BLOCK because that is the unit the rule is written in. C2 has no `[data-card]`:
-     * its blocks are the `<section>`s and the `[data-grp]` wrappers, so the plate's nearest
-     * block is found with `closest("section, [data-grp]")`, and a control outside every block
-     * is caught by the floor above instead.
-     */
-    it("spends the plate once per card, which is what makes it a mark", () => {
-        const plated = elementsOf(labelBoxes());
-        expect(plated.length, "no plated controls — this assertion would be vacuous").toBeGreaterThan(0);
-
-        const perCard = new Map<Element, Element[]>();
-        for (const control of plated) {
-            const card = control.closest("section, [data-grp]");
-            expect(card, `a plated control sits outside every block: <${control.tagName.toLowerCase()} `
-                + `class="${control.getAttribute("class")}">`).not.toBeNull();
-            perCard.set(card!, [...(perCard.get(card!) ?? []), control]);
-        }
-        expect(
-            [...perCard.values()]
-                .filter((controls) => controls.length > 1)
-                .map((controls) => controls.map((c) => (c.textContent ?? "").replace(/\s+/g, " ").trim()).join(" + ")),
-            "a card draws the plate more than once. It is the mark for that card's ONE action; a second "
-            + "one on the same card means the card has two primary actions, which is the dilution this "
-            + "vocabulary was rebuilt to stop",
-        ).toEqual([]);
-    });
-
-    it("declares a real width and height, rather than capping a content-sized box", () => {
-        for (const box of iconBoxes()) {
-            expect(px(box.width), `.${box.cls} width must be a declared length, got ${box.width ?? "nothing"}`).not.toBeNull();
-        }
-        // A label control's width is its container's, and that is a declaration too — what
-        // it must never be is absent or capped, which is what leaves a box content-sized.
-        for (const box of labelBoxes()) {
-            expect(box.width, `.${box.cls} is a label control, so its width must be exactly ${FULL_BLEED}`).toBe(FULL_BLEED);
-        }
-        // An icon control pins its height; a label control floors it. Each must do exactly
-        // one of the two, so neither can quietly acquire the other and be sized by whichever
-        // wins — which is the "declared twice" defect one property along.
-        for (const box of iconBoxes()) {
-            expect(box.minHeight, `.${box.cls} is an icon control, so its height is a pin and must not also be floored`).toBeUndefined();
-        }
-        for (const box of labelBoxes()) {
-            expect(box.height, `.${box.cls} is a label control, so its height must be a FLOOR — a pinned height clips a label the reader has enlarged`).toBeUndefined();
-            expect(box.minHeight, `.${box.cls} must declare a min-height floor`).toBeDefined();
-        }
-        for (const box of allBoxes()) {
-            const h = declaredHeight(box);
-            expect(px(h), `.${box.cls} height must be a declared length, got ${h ?? "nothing"}`).not.toBeNull();
-            // A max-* cap instead of a real size is the original defect in both of
-            // its forms: it leaves the box content-sized, and it deforms the
-            // content when the cap bites (the toggle's 20px icon became 18px).
-            expect(box.maxWidth, `.${box.cls} must not cap its width; declare it`).toBeUndefined();
-            expect(box.maxHeight, `.${box.cls} must not cap its height; declare it`).toBeUndefined();
-        }
-    });
-
-    it("sizes that box in the reader's text, not in device pixels", () => {
-        // This box was in px, deliberately, and the reason was recorded at length:
-        // the cards' heights came from a page grid that did not grow with the root
-        // font size while every card clipped, so a control that grew under text-only
-        // zoom was simply sheared off — a 3rem box lost 16px to the card edge at
-        // 1440x900 at a 20px root where the px box lost nothing.
-        //
-        // That premise is gone. The grid's height budget and every breakpoint are
-        // font-relative now (see page-fit.test.ts), so the card grows with the text
-        // and the page scrolls instead of clipping: measured 0 ink lost anywhere from
-        // a 16px root to a 40px one. A px box under those conditions is no longer
-        // protective, it is just a tap target that shrinks relative to the type it
-        // sits beside — 64x48 against 40px text is a smaller target, in the reader's
-        // terms, than 64x48 against 16px text.
-        //
-        // At the default root size this is the same 64x48 that shipped: `w-16 h-12`
-        // resolves to exactly 4rem x 3rem. The target-size assertions above are
-        // unaffected and still measure 64 and 48.
-        // A label control's `100%` is exempt on this axis and only on this axis, because it
-        // is not a size at all — it is a deferral to the card, whose own width comes from a
-        // grid whose breakpoints are themselves font-relative (uno.config.ts). Its HEIGHT is
-        // held to the same rule as every other control, which is the axis a clipping card
-        // shears along and therefore the one this assertion exists for.
-        for (const box of allBoxes()) {
-            const axes = box.width === FULL_BLEED
-                ? [["height", declaredHeight(box)]] as const
-                : [["width", box.width], ["height", declaredHeight(box)]] as const;
-            for (const [axis, value] of axes) {
-                expect(
-                    value,
-                    `.${box.cls} ${axis} must be font-relative so the control keeps its size against the text beside it; found "${value}"`,
-                ).toMatch(/\d\s*r?em\b/);
-            }
-        }
-    });
-
-    /**
-     * A DECLARED `rem` IS ONLY THE READER'S TEXT WHILE THE ROOT FONT-SIZE IS THE READER'S.
+     * THE ROOT IS THE READER'S.
      *
      * Every assertion above about the box being "font-relative" reads the DECLARED UNIT and
      * stops there. That is a claim about the stylesheet, not about the rendered page, and one
@@ -413,226 +102,6 @@ describe("every styled control declares its box", () => {
         }
     });
 
-    /**
-     * THE ASSERTION THAT CARRIES THE OLD ONE'S DEFECT, now that width is allowed to differ.
-     *
-     * The single-box assertion above was written for the toggle rendering 60 x 40 beside
-     * anchors at 62 x 46, and the part of that which actually hurt was the HEIGHT: 40px was
-     * the one control to fail SC 2.5.5, and a row of controls that do not share a height
-     * reads as broken whatever their widths do. Width is now a legitimate axis of variation
-     * and height is not, so the invariant moves here rather than being weakened away.
-     *
-     * The border goes with it because it is half the surface: a control with the plate and a
-     * different border weight is a second visual object wearing the first one's mark, which
-     * is the same class of defect one level up from the box.
-     */
-    it("gives every control the same height and the same border, whatever its width", () => {
-        const boxes = allBoxes();
-        const heights = new Set(boxes.map((b) => declaredHeight(b)));
-        expect(
-            [...heights],
-            `controls resolve ${heights.size} different heights (${boxes.map((b) => `.${b.cls} ${declaredHeight(b)}`).join(", ")}) — `
-            + "one shared height is what the 40px-tall toggle failed, and it is the axis a card shears along",
-        ).toHaveLength(1);
-
-        const borders = new Set(boxes.map((b) => b.borderWidth ?? "0"));
-        expect(
-            [...borders],
-            `controls resolve ${borders.size} different border widths — the border is half the surface that identifies a control`,
-        ).toHaveLength(1);
-    });
-
-    it("meets the enhanced target size on both axes", () => {
-        // WCAG 2.2 SC 2.5.5 Target Size (Enhanced, AAA) is 44x44 CSS px; SC 2.5.8
-        // (Minimum, AA) asks only 24x24 and was never binding here, because the
-        // anchors already shipped 46px tall. 48 also lands exactly on Android's and
-        // Material's 48dp recommendation and above Apple's 44pt.
-        //
-        // DO NOT JUSTIFY 48 WITH "the 48-CSS-px finger Lighthouse's tap-target audit
-        // uses": that audit no longer exists. `tap-targets`, with its `FINGER_SIZE_PX = 48`,
-        // was deleted in Lighthouse v12.0.0 (commit acfd1fb5ea, 2024-04-01) and
-        // replaced by the axe-backed `target-size` audit, which measures bounding
-        // rects against 24px. So no shipping tool checks 48 — the AAA number 44 is
-        // the only threshold above the AA minimum that any of this is measured on.
-        // Height is the axis every control declares, so it is checked for every control.
-        for (const box of allBoxes()) {
-            expect(px(declaredHeight(box))!, `.${box.cls} is ${declaredHeight(box)} tall`).toBeGreaterThanOrEqual(44);
-        }
-        // Width only where a length is declared. A label control's width is its card's, and
-        // this file has no layout engine to resolve that — measured in the browser instead,
-        // at 182.00px inside the goal card at 1024x797, which is the narrowest card on the
-        // site. Do not convert that measurement into an assertion here: it would be reading
-        // a rendered number out of a file that cannot render, which is how a gate starts
-        // lying. The card's own width is gated by card-fill.test.ts and page-fit.test.ts.
-        for (const box of iconBoxes()) {
-            expect(px(box.width)!, `.${box.cls} is ${box.width} wide`).toBeGreaterThanOrEqual(44);
-        }
-    });
-
-    /**
-     * A LABEL CONTROL'S LABEL AND MARK ARE ONE LEGEND, CENTRED — and this assertion is the
-     * reverse of the one it replaces, so the reason is recorded rather than swapped.
-     *
-     * THE RETIRED CLAIM. "A label control puts its mark on the far edge … the label names the
-     * destination and the mark says the press leaves the card, so they are two statements and
-     * not one phrase. Centred together they read as a single run of words with a decoration
-     * after it — which is what the element looked like before it became a control." Every
-     * clause of that was reasoned at the lg card, where the control is 182px and `justify-
-     * content: space-between` opens a 41px gap, so the two arrangements draw nearly the same
-     * object and the argument was never tested against a case that could refute it.
-     *
-     * WHAT IT LOOKS LIKE WHERE IT WAS NOT TESTED. Below `lg` the page is one column and this
-     * card is as wide as the viewport, so the same rule strands the label at the left rail and
-     * the mark at the right one:
-     *
-     *     viewport   320    375    390    430    640    768   1024
-     *     control    254    309    324    364    558    304    182
-     *     gap        113    168    183    223    417    163     41
-     *
-     * A wide bordered box with a small label at the left rail and a lone glyph at the right is
-     * the silhouette of a select or a text field. So the retired claim's own premise — that
-     * this must not read as something it is not — is what overturns it: on a phone, "two
-     * statements at opposite ends" IS the wrong object, and the decoration-after-a-phrase risk
-     * it was guarding against belongs to an element with no box, which this one has.
-     *
-     * IT IS PAINT AND NOT GEOMETRY, which is why the change is safe to make on an assertion
-     * this old: `justify-content` distributes free space that already exists and cannot create
-     * or consume any. Measured across three viewports x seven root sizes, the control's box is
-     * identical in both builds at all 21 configurations, and ink lost past the card's clip edge
-     * is 0 in every cell of both.
-     *
-     * THE AUTO MARGIN THIS USED TO REQUIRE IS NOW FORBIDDEN, and it is the same declaration in
-     * both cases. Under `space-between` an auto inline-start margin was the only thing holding
-     * the mark on the trailing edge once the control wrapped (`justify-content` has nothing to
-     * distribute between when an item is alone on a line — measured, the mark landed at the LEFT
-     * padding edge from a 20px root upward). Under centring that identical declaration pushes
-     * the mark to the very rail the centring exists to move it off, so the assertion inverts
-     * with the design rather than being deleted.
-     */
-    it("centres a label control's legend on both axes, and lets nothing push its mark to a rail", () => {
-        expect(labelBoxes().length, "no label controls — every assertion here would be vacuous").toBeGreaterThan(0);
-        for (const box of labelBoxes()) {
-            expect(box.display, `.${box.cls} must lay its children out`).toMatch(/^(inline-)?(flex|grid)$/);
-            expect(
-                box.justify,
-                `.${box.cls} packs its children at "${box.justify}". The label and the mark are one legend: `
-                + "at 430px wide, pushing them apart parks a 12px glyph 223px from the words it belongs to and "
-                + "draws the silhouette of a select rather than of something to press",
-            ).toBe("center");
-            expect(
-                box.placeItems === "center" || box.align === "center",
-                `.${box.cls} must centre its children on the cross axis (got align=${box.align})`,
-            ).toBe(true);
-            // WRAPPING IS ANTI-CLIPPING AND NOTHING WAS GATING IT. It is half of the pair that
-            // keeps an enlarged label out of a card that clips — the height floor is the other
-            // half, and that one IS asserted above. Rebuilt with `flex-wrap` deleted from the
-            // shortcut and measured at 1024x797, a 32px root: the CONTROL is 402px tall on the
-            // cycling card and 434 on the running one, against 202 with wrapping; with a pinned
-            // height it was clipped outright. The previous version of this test read `flex-wrap`
-            // only to decide whether a further assertion applied, so deleting the token would
-            // have made that assertion vanish rather than fail.
-            //
-            // (418px is NOT "the cycling label" and is not a label at all: it does not
-            // reproduce by any route as one, it is a CONTROL height, and it comes from
-            // EventsLink.astro on origin/main where it was written as "the same label"
-            // without naming a card. Restating it here pins it to the one card it does not
-            // match.)
-            expect(
-                box.wraps,
-                `.${box.cls} must let its children wrap. A label comes from data and grows with the `
-                + "reader's text; with one line to fit it in, the control pushes the words sideways into a "
-                + "card that clips them",
-            ).toBe(true);
-        }
-
-        // AND NOTHING MAY RE-PACK THE MARK AGAINST A RAIL. An auto margin on a flex item absorbs
-        // the free space on whatever line the item lands on, so a single declaration anywhere in
-        // the sheet undoes the centring above on every wrapped line while `justify-content` still
-        // reads "center" and every assertion above stays green. That is not hypothetical — it is
-        // the declaration this control shipped with, for the arrangement this one replaces.
-        //
-        // Matched STRUCTURALLY against the built DOM rather than by selector text, because the
-        // rule that shipped named `[aria-hidden]` and the next one need not: what matters is
-        // whether it reaches something inside a label control.
-        const labelControls = new Set(elementsOf(labelBoxes()));
-        /**
-         * AN OVER-APPROXIMATION ON PURPOSE: every margin property that CAN carry an inline
-         * `auto`, and a value test that only asks whether the token appears.
-         *
-         * The first version of this listed the four longhands and compared the value with
-         * `=== "auto"`, and a review panel defeated it three ways, each of which re-pins the
-         * mark to a rail with all 290 tests green:
-         *
-         *   margin: 0 0 0 auto           the shorthand is never consulted — `decl` matches a
-         *                                property NAME at a boundary, and lightningcss ships
-         *                                the shorthand verbatim rather than expanding it
-         *   margin-inline: auto 0        same, one property along
-         *   margin-inline-start: auto !important   the ENUMERATED longhand, failing only the
-         *                                exact-value test — the minifier ships `auto!important`
-         *
-         * Measured on the third: the mark's inset goes from 231.5/120.5 back to 339/13 at a
-         * 430px viewport, which is verbatim the arrangement this component's own prose records
-         * as the pre-fix state.
-         *
-         * So both halves are widened. A margin SHORTHAND that mentions `auto` anywhere is
-         * treated as suspect even though `margin: auto` (all four sides) would centre rather
-         * than rail — nothing in this codebase needs an auto margin inside a control, so a
-         * false positive here costs a rewording and a false negative costs the defect back.
-         */
-        const AUTO_MARGIN = [
-            "margin", "margin-inline",
-            "margin-inline-start", "margin-inline-end", "margin-left", "margin-right",
-        ] as const;
-        const offenders: string[] = [];
-        for (const rule of rules) {
-            if (isKeyframeStep(rule)) continue;
-            const auto = AUTO_MARGIN.filter((p) => /(?:^|\s)auto(?:\s|$|!)/.test((decl(rule.body, p) ?? "").trim()));
-            if (!auto.length) continue;
-            for (const selector of rule.selectors) {
-                const structural = structuralSelector(selector);
-                if (!structural) continue;
-                for (const el of document.querySelectorAll(structural)) {
-                    const owner = (el as Element).closest(labelBoxes().map((b) => `.${b.cls}`).join(","));
-                    if (!owner || !labelControls.has(owner)) continue;
-                    offenders.push(`${rule.at ? `${rule.at} ` : ""}${selector} {${auto.join(", ")}: auto}`);
-                }
-            }
-        }
-        expect(
-            [...new Set(offenders)],
-            "an auto inline margin inside a label control absorbs the line's free space and pushes the item "
-            + "to a rail, which is the arrangement the centring above replaced — and it does so with "
-            + "justify-content still reading \"center\", so nothing else here would notice",
-        ).toEqual([]);
-    });
-
-    it("centres its icon with the container, and leaves room for the largest one", () => {
-        // A fixed reference, NOT the sheet's own widest icon: an earlier version
-        // took the yardstick from the same rules it was checking, so shrinking
-        // every icon shrank the yardstick with it and a 45% global shrink passed.
-        // presetIcons' contract for these collections is height 1em with width
-        // <= 1em (the artwork's aspect ratio), so 1em is the reference.
-        const ICON_REFERENCE_EM = 1;
-
-        // Icon controls only: every line below divides the DECLARED width, and a label
-        // control has none to divide. Its glyph is guarded instead by the icon-span
-        // allowlist further down, which is the assertion that does not need a box.
-        for (const box of iconBoxes()) {
-            expect(box.display, `.${box.cls} must lay its icon out, not rely on text alignment`).toMatch(/^(inline-)?(flex|grid)$/);
-            const centred = box.placeItems === "center" || (box.justify === "center" && box.align === "center");
-            expect(centred, `.${box.cls} must centre on both axes (got justify=${box.justify}, align=${box.align})`).toBe(true);
-
-            const fontPx = px(box.fontSize) ?? 16;
-            const border = px(box.borderWidth) ?? 0;
-            const content = px(box.width)! - 2 * border - 2 * box.padding;
-            expect(
-                content,
-                `.${box.cls} leaves ${content}px of content box for a ${ICON_REFERENCE_EM}em (${ICON_REFERENCE_EM * fontPx}px) icon`,
-            ).toBeGreaterThanOrEqual(ICON_REFERENCE_EM * fontPx);
-            expect(fontPx * ICON_REFERENCE_EM, `.${box.cls} renders its icon at ${fontPx * ICON_REFERENCE_EM}px — too small to read`).toBeGreaterThanOrEqual(16);
-        }
-    });
-
     it("keeps every icon utility at its declared aspect, height 1em", () => {
         // Guards the icon side of the contract the assertion above relies on, and
         // catches a presetIcons `scale`/`customizations` change that shrinks every
@@ -647,201 +116,16 @@ describe("every styled control declares its box", () => {
             expect(em, `${r.selectors[0]} width ${w} must not exceed 1em`).toBeLessThanOrEqual(1);
         }
     });
-
-    it("pins the box against a flex parent", () => {
-        // Icon controls only, and the asymmetry is the point. These sit in a wrapping row
-        // where a flex parent really did shrink two of them to 47.80px, so a declared width
-        // that can be overridden is not a declared width. A label control has no width to
-        // defend — it is asking for its container's — so `flex-shrink: 0` on one would be a
-        // declaration with nothing to say, and on a narrow card it would be the thing that
-        // pushes the control past the clip edge.
-        for (const box of iconBoxes()) {
-            expect(box.flexShrink, `.${box.cls} must not be shrinkable below its declared width`).toBe("0");
-        }
-    });
-
-    /**
-     * The assertion the five defeating mutations all needed. Every rule in the
-     * sheet that MATCHES a control element — at any at-rule depth, from any source
-     * including an Astro scoped `<style>` — must leave the box alone. Only the one
-     * canonical control rule may declare it.
-     */
-    it("lets no other rule anywhere in the sheet touch a control's box", () => {
-        const BOX_PROPS = [
-            "width", "height", "min-width", "min-height", "max-width", "max-height",
-            "padding", "padding-left", "padding-right", "padding-top", "padding-bottom",
-            "padding-inline", "padding-inline-start", "padding-inline-end", "padding-block",
-            "border-width", "border-left-width", "border-right-width", "border-top-width", "border-bottom-width",
-            "display", "flex", "flex-shrink", "flex-basis", "flex-grow", "aspect-ratio", "font-size", "zoom",
-            // `box-sizing` belongs here for the same reason a declared width does:
-            // border-box and content-box give one declaration two rendered boxes.
-            "box-sizing",
-            /*
-             * THE LAYOUT PROPERTIES BELONG HERE FOR THE SAME REASON THE BOX ONES DO, and
-             * leaving them out was a hole two review dimensions found independently.
-             *
-             * `boxOf()` reads `canonicalRule(cls)` — the FIRST top-level rule naming the
-             * shortcut class — so `display`, `justify`, `align` and `wraps` were resolved
-             * from one rule with nothing resolving the cascade around them. This walk is
-             * what polices the cascade, and it listed no layout property at all. So a
-             * `justify-content` in a media query, on the element as a utility, or in a
-             * component's scoped `<style>` won in the browser while the centring assertion
-             * above still read "center".
-             *
-             * That is not a hypothetical: the defect this control was changed to fix lives
-             * ENTIRELY below `lg`, which is exactly where a `@media (max-width: …)` override
-             * bites and exactly where a single-rule read cannot look. A skeptic rebuilt the
-             * pre-fix layout below `lg` with all 290 tests green.
-             */
-            "justify-content", "align-items", "place-items", "place-content",
-            "flex-wrap", "flex-flow", "flex-direction",
-            // `scale` and `zoom` are kept as a net for HAND-WRITTEN CSS only, and
-            // are dead against anything UnoCSS emits: generating from this config
-            // shows `scale-125`, `scale-[2]` and `zoom-150` all compile to
-            // `transform`, never to a bare `scale` or `zoom` longhand. `rotate` and
-            // `translate` are deliberately NOT here — they compile the same way, so
-            // adding them would repeat the mistake while catching nothing, and
-            // neither changes a box's size anyway. Scaling is handled below.
-            "scale", "zoom",
-        ];
-
-        /**
-         * Whether a rule scales a control, which no property name can answer.
-         *
-         * `scale` is in the list above and never fires, because UnoCSS compiles
-         * `scale-125` to a `transform`, not to the `scale` longhand. But adding
-         * `transform` to the list is wrong too, and measurably so: the emitted
-         * `transform` VALUE for `scale-125` is byte-identical to the one for the
-         * control's own `:active` press affordance — both are UnoCSS's full
-         * composite string, `translateX(var(--un-translate-x)) … scaleX(var(--un-scale-x))
-         * scaleY(var(--un-scale-y)) …`. Listing `transform` therefore reds the
-         * suite on a 3px press translate that changes no box at all.
-         *
-         * What actually differs is the custom property the utility sets, so that
-         * is what this reads: `--un-scale-*` bound to anything but 1. The second
-         * clause catches a hand-written `transform: scale(2)` in a scoped
-         * `<style>`, which goes through no custom property — the negative
-         * lookahead is what keeps the composite string from matching itself.
-         */
-        const scalesTheBox = (body: string) => {
-            const viaVar = (["--un-scale-x", "--un-scale-y", "--un-scale-z"] as const)
-                .some((v) => {
-                    const d = decl(body, v);
-                    return d !== undefined && parseFloat(d) !== 1;
-                });
-            const literal = /(?:^|[^-\w])(?:scale[XYZ]?|scale3d|matrix3d?)\s*\(\s*(?!var\(\s*--un-scale)/
-                .test(decl(body, "transform") ?? "");
-            return viaVar || literal;
-        };
-        const canonical = new Set(controlClasses.map((c) => canonicalRule(c)));
-        const controls = new Set(controlElements());
-        const offenders: string[] = [];
-
-        for (const rule of rules) {
-            if (canonical.has(rule)) continue;
-            // A `@keyframes` step's "selector" is an offset, not a selector. The
-            // `/[.#[]/` filter below rejects `from`, `to` and `100%` by accident
-            // rather than by design, and a FRACTIONAL stop defeats it — `33.3%`
-            // contains a dot, so it reaches querySelectorAll and throws
-            // `Unmatched selector: %`. That is a false red on the deploy gate,
-            // caused by adding perfectly legal CSS, so the skip is explicit.
-            if (isKeyframeStep(rule)) continue;
-            const declared = BOX_PROPS.filter((p) => decl(rule.body, p) !== undefined);
-            if (scalesTheBox(rule.body)) declared.push("transform (scaling)");
-            if (!declared.length) continue;
-            for (const selector of rule.selectors) {
-                // Only specific selectors: the preflight's universal and
-                // element-only reset rules legitimately set padding and
-                // border-width on everything.
-                if (!/[.#[]/.test(selector)) continue;
-                const structural = structuralSelector(selector);
-                if (!structural) continue;
-                // Deliberately not wrapped in try/catch: a selector this cannot
-                // parse must go red and be handled, because swallowing the throw
-                // is how this guard would become unable to fail.
-                for (const el of document.querySelectorAll(structural)) {
-                    if (!controls.has(el as Element)) continue;
-                    offenders.push(`${rule.at ? rule.at + " " : ""}${selector} {${declared.join(", ")}} matches <${(el as Element).tagName.toLowerCase()} class="${(el as Element).getAttribute("class")}">`);
-                }
-            }
-        }
-        // An inline `style` attribute is a route into the box that no amount of
-        // stylesheet reading can see, and it outranks every rule above. Cheap to
-        // close, so it is closed here rather than left as a documented limit.
-        for (const el of controls) {
-            const inline = (el as Element).getAttribute("style");
-            expect(
-                inline,
-                `<${(el as Element).tagName.toLowerCase()}> carries an inline style attribute (${inline}); it wins over the control rule and is invisible to every stylesheet assertion in this file`,
-            ).toBeNull();
-        }
-        for (const el of controls) {
-            for (const span of iconSpansOf(el as Element)) {
-                expect(
-                    span.getAttribute("style"),
-                    "a control's icon span carries an inline style attribute, which can deform the glyph inside a correctly-sized box",
-                ).toBeNull();
-            }
-        }
-
-        expect(
-            [...new Set(offenders)],
-            "only the control shortcut may declare a control's box — a media-query variant, an extra utility on the element, or a scoped <style> all reintroduce the ragged sizes with every other assertion here still green",
-        ).toEqual([]);
-    });
-
-    /**
-     * Same argument one level down. An icon span carries its glyph, its pin, and
-     * (for the toggle) the class that swaps it per theme — nothing else. An
-     * allowlist rather than a property scan, because `w-2.5` and `hidden` both
-     * defeated the property-free version, and the theme-icon rules legitimately
-     * set `display` on these very spans.
-     */
-    it("lets no utility resize or hide a control's icon", () => {
-        const ALLOWED = /^(i-[\w-]+|shrink-0|theme-icon-(light|dark))$/;
-        const offenders: string[] = [];
-        for (const control of controlElements()) {
-            const icons = iconSpansOf(control);
-            expect(icons.length, `a control renders no icon span: ${control.getAttribute("class")}`).toBeGreaterThan(0);
-            for (const icon of icons) {
-                const tokens = (icon.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
-                expect(tokens.some((t) => t === "shrink-0"), `${tokens.join(" ")} must be pinned, as the toggle's 1em icon rendered at 18px without it`).toBe(true);
-                for (const token of tokens) {
-                    if (!ALLOWED.test(token)) offenders.push(`${token} (on ${tokens.join(" ")})`);
-                }
-            }
-        }
-        expect(
-            [...new Set(offenders)],
-            "an icon span may carry only its glyph utility, shrink-0, and the theme-icon selector — anything else can resize or hide the glyph with the box still measuring correctly",
-        ).toEqual([]);
-    });
 });
 
 /**
- * THE SECOND KIND OF CONTROL, AND THE REASON IT NEEDS A ROUTE OF ITS OWN.
+ * THE CHIP.
  *
- * Everything above discovers a control by the PLATE'S signature — an offset shadow on an
- * `--accent` border. The chip has neither: it is a hairline at a fraction of the ink on the
- * page's own ground, deliberately quiet, because the plate is this site's mark for a page's
- * one action and a filter row is not one. So for as long as the chip existed it was invisible
- * here, and the whole of its box was a descendant selector in one page's scoped `<style>`
- * that no gate in this file could reach.
+ * The chip is found by its surface and not by its name: a hairline mixed from the ink, on an opaque page
+ * ground. A hard-coded `.chip` would certify a renamed shortcut by finding nothing. A booked race's bib
+ * has the same hairline and no ground, so it is not one, and an assertion below checks that.
  *
- * THE TWO ROUTES ARE NOT COLLAPSED, and that is deliberate rather than duplication. The kinds
- * have different contracts: a plate declares one shared height across every wearer and carries
- * a resolvable shadow, and a chip declares neither and must not. Merging them would mean
- * weakening whichever assertions the other kind cannot satisfy, which is how a gate stops
- * being about anything.
- *
- * IT IS KEYED ON THE SURFACE'S SIGNATURE RATHER THAN ON A CLASS NAME, exactly as the plate
- * route is. A hard-coded `.chip` would certify a renamed shortcut by finding nothing, which is
- * the vacuity this file's header spends most of its length on. The signature is the three
- * things that make this surface that surface: a border colour mixed from the ink, an opaque
- * page ground, and NO plate. The bib's own outline shares the first of those and is excluded
- * by the other two — checked, not assumed; see the calibration assertion below.
- *
- * IT READS THE WALL rather than the home page, and that stopped being the only place chips are
+ * IT READS THE TRAINING PAGE rather than the home page, and that stopped being the only place chips are
  * worn without becoming the wrong choice. When this route was written the home page carried
  * none, so pointing it at `dist/index.html` would have made every assertion below vacuous on
  * day one; the home page's row of destinations wears the same surface now, and it gets a route
@@ -849,9 +133,9 @@ describe("every styled control declares its box", () => {
  * inside a card that clips, and everything here is about the surface itself and resolves out of
  * the sheet, which is one document whichever page loads it.
  */
-describe("every chip declares its box, and wears no plate", () => {
+describe("every chip declares its box, and casts no shadow", () => {
     const read = (p: string) => readFileSync(p, "utf8");
-    const PAGE = "dist/patches/index.html";
+    const PAGE = "dist/training/index.html";
     const css = pageCss();
     const {document} = parseHTML(read(PAGE));
     const rules: Rule[] = parseRules(css);
@@ -928,10 +212,9 @@ describe("every chip declares its box, and wears no plate", () => {
             .toBe(chipClasses.length);
     });
 
-    it("wears no plate, which is the whole distinction from the other kind", () => {
+    it("casts no shadow, which is what keeps it quiet", () => {
         for (const box of allBoxes()) {
-            expect(box.shadow, `.${box.cls} carries a plate. That mark is reserved for a page's `
-                + "one action; a chip is chrome and spending the mark on it dilutes it")
+            expect(box.shadow, `.${box.cls} casts a shadow. A chip is chrome and stays quiet`)
                 .toBeUndefined();
         }
     });
@@ -1206,17 +489,17 @@ describe("the intro card's strip fits its column, whatever the reader's text siz
         ).not.toBeNull();
 
         // EVERY PINNED CHIP IS ACCOUNTED FOR: the destinations plus the preference, in two rows
-        // of the Who block, and outside it only the Next event deck's two buttons, which it
-        // draws with more than one race booked.
+        // of the Who block, and outside it only the two decks' buttons: Next event's, drawn
+        // with more than one race booked, and Latest finish's.
         const all = elementsOf(pinned());
         expect(
             all.filter((c) => c.closest(".who")).length,
             "a pinned chip sits in the Who block outside both the strip and the name's row",
         ).toBe(LINKS.length + 1);
         expect(
-            all.filter((c) => !c.closest(".who")).map((c) => c.closest(".next-event") ? "deck button" : `<${c.tagName.toLowerCase()} class="${c.getAttribute("class")}">`),
-            "outside the Who block, only the Next event deck's buttons may be pinned chips",
-        ).toEqual(Array(bookedEvents().length > 1 ? 2 : 0).fill("deck button"));
+            all.filter((c) => !c.closest(".who")).map((c) => c.closest(".deck") ? "deck button" : `<${c.tagName.toLowerCase()} class="${c.getAttribute("class")}">`),
+            "outside the Who block, only the decks' buttons may be pinned chips",
+        ).toEqual(Array((nextEvents().length > 1 ? 2 : 0) + (latestFinishes().length > 0 ? 2 : 0)).fill("deck button"));
     });
 
     /**

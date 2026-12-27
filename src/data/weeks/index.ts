@@ -10,7 +10,7 @@ import type {TrainingWeek} from "../../lib/training"
  * `tests/training.test.ts` holds every session in a file to the week the filename names.
  *
  * A MAP RATHER THAN AN ARRAY, because every consumer of this asks about a NAMED week: what is
- * `2026-W35`, what are the weeks of 2026, what does the spine draw at this position. An array
+ * `2026-W35`, what are the weeks of 2026, which weeks does a page draw. An array
  * would make each of those a scan, and the key would then have to be stored inside the module
  * to survive the collection — a second home for the fact the filename already carries.
  *

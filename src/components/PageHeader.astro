@@ -14,23 +14,8 @@ import {iconClass} from "../lib/icons";
  *
  * A FIFTH PAGE GETS THIS BY SETTING THE LAYOUT'S PROP. Do not draw a sixth way back by hand.
  *
- * EVERY ITEM IS A CHIP AND NOT A PLATE, which is the decision this whole component rests on.
- * The plate is this site's mark for a page's ONE action — the intro card's links out, a goal
- * card's way out — and `uno.config.ts` says so at length. Going home, switching theme and
- * fetching a markdown rendering are furniture: the chrome recedes so the page's own subject
- * stays the loudest thing on it, and the plate goes on meaning what the config says it means.
- * The wall settles it from the other side — it ships zero plated controls, so putting three on
- * it would have introduced the plate one rung above a row of sport chips drawn deliberately in
- * the bib's own two treatments.
- *
- * THE WAY BACK AND THE WAY OUT ARE ONE MIRRORED OBJECT, which is the argument this link
- * inherited from the wall and keeps. `EventsLink.astro` goes out to a sport's events and this
- * comes back; they were drawn alike by hand in two places once, in the same colour as the body
- * text around them, and they are drawn alike by construction now. WHAT CHANGED IS THE IDIOM,
- * not the pairing: the way back was a run of words with an underline, and it is a chip here.
- * The mirror still holds because both are shortcuts in one config rather than two hand-built
- * treatments — see `PAGE_HEADER.home_icon`, which is deliberately the arrow the way out
- * mirrors.
+ * EVERY ITEM IS A CHIP. Going home, switching theme and fetching a markdown rendering are furniture:
+ * the chrome recedes so the page's own subject stays the loudest thing on it.
  *
  * THE 1.5rem FLOOR IT USED TO CARRY IS SUPERSEDED RATHER THAN DROPPED, and the figures are
  * worth keeping because they are the reason the chip's own floor was set where it was. As a
@@ -55,13 +40,17 @@ import {iconClass} from "../lib/icons";
 interface Props {
     /** The markdown twin's URL, or undefined on a page that has none. */
     markdown?: string;
+    /** As wide as a training page, whose column is wider than the site's other text pages. */
+    wide?: boolean;
+    /** The theme toggle alone, for the 404, whose content is its way back. */
+    themeOnly?: boolean;
 }
 
-const {markdown} = Astro.props;
+const {markdown, wide = false, themeOnly = false} = Astro.props;
 ---
 
-<header class="page-head w-full max-w-4xl px-2 pt-2 sm:px-4 sm:pt-4 md:px-6 md:pt-6">
-    {/* EVERY LABEL IS WRAPPED, AND EventsLink.astro RECORDS AT LENGTH WHY. A bare text node in
+<header class:list={["page-head", {"theme-only": themeOnly}, {wide}]}>
+    {/* EVERY LABEL IS WRAPPED. A bare text node in
          a flex container is an ANONYMOUS flex item: its automatic minimum width is a whole
          word, and no selector can reach it to say otherwise. So the chip could not narrow past
          its longest word, and at 320px with a 40px root the markdown chip measured 305.8px
@@ -72,10 +61,10 @@ const {markdown} = Astro.props;
          which is the same break behaviour as `break-word` WITH the intrinsic minimum included —
          and the intrinsic minimum is the whole of what is wrong here. The wall's heading
          carries the same class for the same reason and its note records the measurement. */}
-    <a href="/" class="chip">
+    {!themeOnly && <a href="/" class="chip">
         <span class={`${iconClass(PAGE_HEADER.home_icon)} shrink-0`} aria-hidden="true"></span><span
             class="break-anywhere">{PAGE_HEADER.home_label}</span>
-    </a>
+    </a>}
     <div class="page-head-actions">
         {markdown && (
                 <a href={markdown} class="chip">
@@ -108,18 +97,36 @@ const {markdown} = Astro.props;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 0.5rem 1rem;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 56rem;
+        padding: 1.5rem 1.5rem 0;
     }
 
     /*
      * The two trailing items pack together rather than spreading, because they are one group —
-     * things you do WITH this page — while the way back is somewhere else entirely. The gap is
-     * tighter than the row's for the same reason.
+     * things you do WITH this page — while the way back is somewhere else entirely. The gap keeps
+     * 16px clear round the theme toggle.
      */
     .page-head-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.5rem;
+        gap: 1rem;
+    }
+
+    .theme-only {
+        justify-content: flex-end;
+    }
+
+    .wide {
+        max-width: 60rem;
+    }
+
+    @media (max-width: 40rem) {
+        .page-head {
+            padding: 1rem 1rem 0;
+        }
     }
 </style>

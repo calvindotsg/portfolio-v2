@@ -59,10 +59,8 @@ import {CAREER} from "../src/content/home";
  *   2. ENUMERATIONS — "these are the suites", "these are the shortcuts". Derive the
  *      real set from the code and require the document to name every member.
  *   3. COUNTS — "four shortcuts". Derive the number, then require the document to
- *      contain the phrase it belongs to, spelled out. This is the mechanism
- *      `tests/content.test.ts` already uses to keep `METADATA.description` naming
- *      each goal's target figure: everything around the phrase is free prose, the
- *      number is not. Parsing prose instead invites a gate that is right about
+ *      contain the phrase it belongs to, spelled out: everything around the phrase is
+ *      free prose, the number is not. Parsing prose instead invites a gate that is right about
  *      grammar and wrong about facts.
  *
  * Rationale, measurement and history are none of those and are deliberately left
@@ -412,6 +410,11 @@ describe("documentation, against the code it describes", () => {
     ];
 
     const NAMED_AS_ABSENT: readonly Excuse[] = [
+        {
+            name: "tests/patch-wall.test.ts",
+            where: ["plans/README.md"],
+            why: "the suite of the wall of bibs, which went with the wall; the plans index names it in dated audit findings",
+        },
         {
             name: "public/llms.txt",
             where: ["src/content/home.ts", "src/pages/llms.txt.ts", "tests/build-output.test.ts"],
@@ -930,7 +933,7 @@ describe("documentation, against the code it describes", () => {
      * and it put the cost of adding a suite on a document a reader of that suite never opens.
      *
      * SO THE EXPLANATION MOVED TO WHERE IT CANNOT DRIFT: beside the thing it explains. A reader
-     * asking what `patch-wall` is for opens `patch-wall.test.ts` and finds out. Nothing has to be
+     * asking what `race-state` is for opens `race-state.test.ts` and finds out. Nothing has to be
      * kept in step with anything, renaming a suite carries its own reason along with it, and a
      * suite added with no reason at all is RED rather than merely unmentioned — which is strictly
      * more than the old gate could see, since a README sentence could always name a suite without

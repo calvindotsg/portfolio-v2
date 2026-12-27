@@ -15,7 +15,7 @@ import {decl, isKeyframeStep, pageCss, parseRules, structuralSelector} from "./h
  * on every card, and this file held both, plus the heading space, the corner marks and the
  * clipping that went with them. The C2 home page has no grid areas of that kind and no
  * cards: two independent flex columns (`.home-col`) hold the blocks (`.who`,
- * `.next-event`, `.year`) and `.work` sits under both, each as tall as its content. The
+ * `.deck`, `.year`) and `.work` sits under both, each as tall as its content. The
  * band cannot exist, so the stretch and cap assertions went with it, as did the heading,
  * corner-mark and clipping ones that only the cards had.
  *
@@ -58,11 +58,11 @@ describe("nothing inside a home block is capped in a unit the reader's text size
     // The blocks, by the classes the components render. The Who block is found by the page's
     // one headline rather than by its class, so a rename of the class cannot make the
     // assertions below find nothing and pass.
-    const blocks = [...document.querySelectorAll("main .who, main .next-event, main .year, main .work")];
+    const blocks = [...document.querySelectorAll("main .who, main .deck, main .year, main .work")];
     const label = (el: Element) => `<${el.tagName.toLowerCase()} class="${el.getAttribute("class")?.slice(0, 48)}">`;
 
-    it("finds the four blocks and reaches them from the sheet, so nothing below is vacuous", () => {
-        expect(blocks.length, "expected the Who, Next event, Year and Work blocks under <main>").toBe(4);
+    it("finds the five blocks and reaches them from the sheet, so nothing below is vacuous", () => {
+        expect(blocks.length, "expected the Who, Next event, Latest finish, Year and Work blocks under <main>").toBe(5);
         expect(
             blocks.find((b) => b.querySelector("h1")),
             "the block holding the page's one headline must be one of the four",

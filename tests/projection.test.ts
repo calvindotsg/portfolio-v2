@@ -3,13 +3,13 @@ import {readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
-import {GOAL_YEAR, goalsOf, YEAR_GOALS} from "../src/data/goals";
+import {GOAL_YEAR, goalsOf, goalYearOn, YEAR_GOALS} from "../src/data/goals";
 import {type Goal, GOALS} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {
     UPDATED_AT, bookedAhead, daysRemaining, eventsInYear, formatDateline, goalStatus,
-    goalStatusLine, nextEvent, nextRace, officialAccount, parseIsoDate, patchesEarned, patchState, patchWall,
+    goalStatusLine, nextRace, officialAccount, parseIsoDate, patchesEarned, patchState, patchWall,
 } from "../src/lib/projection";
 import {PATCHES} from "../src/content/races";
 import type {RaceEvent} from "../src/lib/race";
@@ -98,7 +98,7 @@ describe("date handling", () => {
     });
 
     /**
-     * THE YEAR FOLLOWS THE BOT'S STAMP, AND A YEAR NOBODY SET TARGETS FOR IS REFUSED.
+     * THE YEAR FOLLOWS THE DATE AND THE BOT'S STAMP, AND A YEAR NOBODY SET TARGETS FOR IS REFUSED.
      *
      * This was a tripwire on a pinned constant, and it could not be cleared: the bot's January
      * pull request was red until the constant moved, and moving the constant was red until the
@@ -106,8 +106,8 @@ describe("date handling", () => {
      * expensive failure the tripwire was for, a fresh year's near-zero kilometres drawn against
      * last year's target, is refused where the target is looked up instead.
      */
-    it("takes the goal year from the stamp, and names the step when a year has no targets", () => {
-        expect(GOAL_YEAR).toBe(Number(UPDATED_AT.slice(0, 4)));
+    it("takes the goal year from the two clocks, and names the step when a year has no targets", () => {
+        expect(GOAL_YEAR).toBe(goalYearOn(BUILD_DATE, UPDATED_AT));
         const only2026 = {2026: YEAR_GOALS[2026]};
         expect(goalsOf(2026, only2026)).toBe(YEAR_GOALS[2026]);
         expect(() => goalsOf(2027, only2026)).toThrow(/add a 2027 entry to YEAR_GOALS in src\/data\/goals\.ts/);
@@ -242,11 +242,10 @@ describe("booked race distance", () => {
         // a 2024 race is out by YEAR and would be out even with no recording at all.
         //
         // RE-PINNED as the November tour and then the December marathon were recorded: both are
-        // out by the first mechanism like the rest. The September Kiprun is out the same way,
-        // though 27 July is before it. The Festive 500 (500.00, 24 to 31 December) is the one
-        // event still booked on this calendar, so it is the whole of the cycling figure.
+        // out by the first mechanism like the rest, and neither sport has anything booked left
+        // on this calendar. The September Kiprun is out the same way, though 27 July is before it.
         const events = eventsInYear(REFERENCE_YEAR);
-        expect(bookedAhead("cycling", "2026-07-27", events)).toBe(500);
+        expect(bookedAhead("cycling", "2026-07-27", events)).toBe(0);
         expect(bookedAhead("running", "2026-07-27", events)).toBe(0);
     });
 
@@ -286,7 +285,7 @@ describe("booked race distance", () => {
      * `bookedAhead` used to skip a race by asking `hasRecording`, which is complete only
      * while the wall has two states. A DNF that was RECORDED is skipped by that question
      * as a side effect; a DNF that was NOT is booked in full. Every DNF on the calendar
-     * today carries a recording, so the cross-consumer sweep in patch-wall.test.ts — which
+     * today carries a recording, so the cross-consumer sweep in race-state.test.ts — which
      * reads the live `EVENTS` — is GREEN on the defect and on the fix alike. That is why
      * this assertion pins its own fixture instead of leaning on the sweep.
      *
@@ -640,31 +639,6 @@ describe("the next race for a sport", () => {
         expect(wrong.slice(0, 5)).toEqual([]);
     });
 
-    /**
-     * THE HOME PAGE'S NEXT EVENT IS THE FIRST BOOKED RACE OF THE WHOLE WALL, in any sport and any
-     * year: the block counts down to a date and promises no kilometres to a goal, so the goal
-     * year's scope rule (`eventsInYear`) must not apply. Both halves are pinned: a race in a
-     * later year is found when nothing is booked this year, and the sooner of two sports wins
-     * whichever sport it is. Delete the scope-free read (pass `eventsInYear` instead) and the
-     * 2027 case goes null.
-     */
-    it("finds the first booked race of the whole wall, in any sport and any year", () => {
-        const wall = [
-            ...CALENDAR,
-            ev({name: "next-year", date: "2027-02-01", sport: "running"}),
-        ];
-        expect(nextEvent("2026-06-15", wall)?.event.name, "the soonest of both sports").toBe("ride-next");
-        expect(nextEvent("2026-06-15", wall)?.daysAway).toBe(5);
-        expect(nextEvent("2026-06-25", wall)?.event.name, "a running race, because it is sooner").toBe("run-next");
-        expect(nextEvent("2026-09-02", wall)?.event.name, "nothing booked this year, so the next year's").toBe("next-year");
-    });
-
-    it("finds no next event when nothing is booked, which is an ordinary day", () => {
-        expect(nextEvent("2026-12-31", CALENDAR)).toBeNull();
-        expect(nextEvent("2026-06-15", [])).toBeNull();
-        expect(nextEvent("not-a-date", CALENDAR)).toBeNull();
-    });
-
     it("counts the patches already earned, which is what the card offers instead", () => {
         expect(patchesEarned("cycling", "2026-06-15", CALENDAR)).toBe(1);
         expect(patchesEarned("cycling", "2026-01-01", CALENDAR)).toBe(0);
@@ -966,7 +940,7 @@ describe("the rendered page", () => {
 /**
  * THE ORGANISER'S ACCOUNT IS ONE OBJECT, AND THAT IS THE WHOLE CONTRACT.
  *
- * `Patch.astro` used to derive the figure and the clock's name as two adjacent `const`s, under
+ * The old wall's bib used to derive the figure and the clock's name as two adjacent `const`s, under
  * a comment arguing they must be read together: reading the time in one place and the word in
  * another is how a bib announces a gun time as a net one. That held while the bib was the only
  * consumer. The wall's markdown twin then derived the same pair for itself — one rule in two

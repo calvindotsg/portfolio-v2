@@ -10,9 +10,17 @@
  */
 
 import stravaProgress from "./strava-progress.json"
+import {BUILD_DATE} from "../lib/today"
 
 /** What one year asks of each sport. `progress_last_year` is null where there is nothing to compare. */
 type YearGoals = Record<"running" | "cycling", {total_goal: number, progress_last_year: number | null}>
+    & {
+        /**
+         * A swim target, in a year that has one. It is not a member of `RAW_GOALS` below because
+         * `Sport` is read off that list, and no race, wall page or training page is a swim.
+         */
+        swimming?: {total_goal: number}
+    }
 
 /**
  * THE TARGETS, BY YEAR. ADD THE NEW YEAR'S ENTRY BEFORE 1 JANUARY, on any day: an entry for a
@@ -36,7 +44,18 @@ export const YEAR_GOALS: Readonly<Record<number, YearGoals>> = {
     2027: {
         running: {total_goal: 1500, progress_last_year: null},
         cycling: {total_goal: 2500, progress_last_year: null},
+        swimming: {total_goal: 30},
     },
+}
+
+/**
+ * TARGETS OF YEARS THAT CLOSED BEFORE THE BOT KEPT THEM: a ride goal and no run goal. They are apart
+ * from {@link YEAR_GOALS} because that list says which years the site can count towards, and no build
+ * will ever switch to one of these. Read by the training pages only.
+ */
+export const PAST_GOALS: Readonly<Record<number, {cycling: {total_goal: number}}>> = {
+    2024: {cycling: {total_goal: 3000}},
+    2025: {cycling: {total_goal: 3000}},
 }
 
 /**
@@ -52,20 +71,36 @@ export function goalsOf(year: number, goals: Readonly<Record<number, YearGoals>>
 }
 
 /**
+ * WHICH YEAR THE GOALS ARE FOR, on the day `iso` with the bot's totals stamped `stamp`.
+ *
+ * THE DATE SWITCHES IT, as the signed home page for 1 January 2027 draws it: a build on that day
+ * shows the new year at nothing, whether or not the bot has run. The totals stay with the year
+ * they were counted in ({@link progressOf}), so last year's kilometres are never drawn against a
+ * new target.
+ *
+ * A YEAR NOBODY SET IS NOT SWITCHED TO BY THE DATE ALONE. The page then keeps the stamp's year,
+ * so a build for any other reason still ships. It stops when the bot's own totals reach that
+ * year, because {@link goalsOf} refuses it by name.
+ */
+export function goalYearOn(iso: string, stamp: string, goals: Readonly<Record<number, YearGoals>> = YEAR_GOALS): number {
+    const today = Number(iso.slice(0, 4))
+    const counted = Number(stamp.slice(0, 4))
+    return today > counted && goals[today] !== undefined ? today : counted
+}
+
+/** The bot's kilometres, or none when they were counted in a year before `year`. */
+export const progressOf = (km: number, year: number, stamp: string): number =>
+    (Number(stamp.slice(0, 4)) === year ? km : 0)
+
+/**
  * The calendar year every figure on this page is year-to-date against: the bot's km, the targets
  * above, and the races in `src/data/races/`.
- *
- * READ OFF THE BOT'S STAMP, NOT OFF A CLOCK. The totals and the year they belong to arrive in one
- * file, so the page moves to a new year when the kilometres do and never before. It was a constant
- * until 25 December 2026, and that could not roll over by itself: the bot's pull request failed
- * until the constant moved, and the pull request that moved it failed until the bot's landed.
- * What the constant protected still holds, because {@link goalsOf} refuses a year nobody set.
  *
  * ADD THE NEW YEAR'S RACES TOO, one module each, under `src/data/races/`, and DO NOT REMOVE LAST
  * YEAR'S: deleting a past race deletes a Finisher Patch that was earned. They cost the goal cards
  * nothing, since `eventsInYear` in projection.ts hands those only the races that START in this year.
  */
-export const GOAL_YEAR: number = Number(stravaProgress.updated_at.slice(0, 4))
+export const GOAL_YEAR: number = goalYearOn(BUILD_DATE, stravaProgress.updated_at)
 
 const targets = goalsOf(GOAL_YEAR)
 
@@ -103,7 +138,7 @@ type GoalSource = {
  */
 export const RAW_GOALS = [{
     ...targets.running,
-    current_progress: stravaProgress.running_km,
+    current_progress: progressOf(stravaProgress.running_km, GOAL_YEAR, stravaProgress.updated_at),
     goal_name: "Running",
     short_name: "Run",
     goal_logo: "ri:run-line",
@@ -111,7 +146,7 @@ export const RAW_GOALS = [{
     sport: "running"
 }, {
     ...targets.cycling,
-    current_progress: stravaProgress.cycling_km,
+    current_progress: progressOf(stravaProgress.cycling_km, GOAL_YEAR, stravaProgress.updated_at),
     goal_name: "Cycling",
     short_name: "Ride",
     goal_logo: "ri:riding-line",

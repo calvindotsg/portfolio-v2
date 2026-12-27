@@ -1,0 +1,62 @@
+---
+/**
+ * AN EVENT'S TITLE: its activity mark, its name, and the arrow that says the card is a link. One
+ * component, so one rule places the mark on every page: LEVEL WITH THE MIDDLE OF THE WHOLE TITLE,
+ * however many lines it takes (his words of 27 December, record 9c1a129c). A wrapped name starts
+ * under the name, not under the mark.
+ *
+ * THE ARROW RIDES ON THE NAME'S LAST CHARACTER, so it never wraps onto a line of its own. Only that
+ * one character shares its run: nothing breaks inside a nowrap run, not even the name's emergency
+ * break, so a whole word here ran a long one out of the card (Codex on #406).
+ */
+import {NEXT_EVENT} from "../content/home";
+import {goalForSport, type Sport} from "../lib/goal";
+import {iconClass} from "../lib/icons";
+
+type Props = {name: string, sport: Sport}
+const {name, sport} = Astro.props;
+const letters = [...new Intl.Segmenter("en", {granularity: "grapheme"}).segment(name)].map((g) => g.segment);
+const [stem, tail] = [letters.slice(0, -1).join(""), letters.at(-1)];
+---
+<p class="ev-title"><span class={`${iconClass(goalForSport(sport).goal_logo)} ev-mark`} data-sport={sport} aria-hidden="true"></span><span
+        class="ev-name">{stem}<span class="glue">{tail}<span class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span></span></p>
+
+<style>
+    .ev-title {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .ev-name {
+        min-width: 0;
+        overflow-wrap: break-word;
+        text-wrap: balance;
+    }
+
+    .ev-mark {
+        flex: none;
+        font-size: 1.25rem;
+    }
+
+    .ev-mark[data-sport="cycling"] {
+        color: var(--ev-mark, var(--sport-ride));
+    }
+
+    .ev-mark[data-sport="running"] {
+        color: var(--ev-mark, var(--sport-run));
+    }
+
+    .glue {
+        white-space: nowrap;
+    }
+
+    /* The site's shared inline-icon rule sets its drop onto the cap band; only the gap is its own. */
+    .go {
+        margin-left: 0.3em;
+    }
+</style>
