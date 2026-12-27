@@ -9,7 +9,15 @@ export const TRAINING: {
     heading: string
     /** After the heading, for a screen reader and the page's title: every year page has the same h1. */
     heading_year: string
+    /**
+     * What a search result and a link preview say, one sentence for each page. `/training/` has its own,
+     * because this year has a second address. No figure and no year stands in one: a preview is kept for
+     * months, and the page's title names the year.
+     */
+    description_now: string
     description: string
+    description_no_race: string
+    sports: Record<"ride" | "run" | "swim", string>
     unit: string
     /** The three sports as a chart row names them: "Ride", where a goal is called "Cycling". */
     lanes: Record<"ride" | "run" | "swim", string>
@@ -87,7 +95,10 @@ export const TRAINING: {
 } = {
     heading: "My training",
     heading_year: ", {year}",
-    description: "Every week of Calvin's training year, drawn as one bar each, with the races on it.",
+    description_now: "My training this year, week by week: my {sports}, how far my goals are, and my races.",
+    description: "Training for {races}: my {sports}, week by week, race by race.",
+    description_no_race: "A year of my {sports}, week by week.",
+    sports: {ride: "rides", run: "runs", swim: "swims"},
     unit: "km",
     lanes: {ride: "Ride", run: "Run", swim: "Swim"},
     year_nav: "Year",

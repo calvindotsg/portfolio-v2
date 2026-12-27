@@ -17,7 +17,7 @@ import {EVENTS} from "../data/races"
 import {GOAL_YEAR, PAST_GOALS, YEAR_GOALS} from "../data/goals"
 import {WEEKS} from "../data/weeks"
 import {patchState, type PatchState} from "./projection"
-import {entriesOf, kmFromMetres, raceAnchor, recordingsOf, type Entry, type RaceEvent} from "./race"
+import {entriesOf, kmFromMetres, raceAnchor, raceKm, recordingsOf, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {goalLine, tenthsText} from "./year-so-far"
 import {BUILD_DATE} from "./today"
@@ -224,6 +224,32 @@ const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "labe
     const [weekYear, week] = isoWeekKey(from).split("-")
     return Number(weekYear) === year ? {label: `${week} · ${spanWords(from, to)}`}
         : {label: TRAINING.week_of.replace("{week}", week).replace("{year}", weekYear), dates: spanWords(from, to)}
+}
+
+const listed = (words: readonly string[]): string =>
+    words.length < 2 ? words.join() : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`
+
+/**
+ * ONE SENTENCE ABOUT A YEAR'S PAGE, for its description: its two longest events, in the order they come,
+ * and the sports he did or has a goal for. An event's own year is dropped from its name, and an event
+ * whose name still holds a digit is passed over, so nothing in the sentence goes stale in a kept preview.
+ */
+export function describeYear(year: number, now = false, {events = EVENTS, weeks = WEEKS}: Pick<Inputs, "events" | "weeks"> = {}): string {
+    const sessions = sessionsOf(weeks)
+    const did = LANES.filter((lane) => metresIn(sessions, lane, `${year}-01-01`, `${year}-12-31`) > 0 || goalOf(lane, year) !== undefined)
+    const sports = listed(did.map((lane) => TRAINING.sports[lane]))
+    if (now) return TRAINING.description_now.replace("{sports}", sports)
+    const far = (entry: Entry) => entry.legs.reduce((sum, leg) => sum + raceKm(leg), 0)
+    const races = entriesOf(events)
+        .filter((entry) => eventYear(entry.legs[0]) === year)
+        .map((entry) => ({entry, name: entry.name.replace(` ${year}`, "")}))
+        .filter(({name}) => !/\d/.test(name))
+        .sort((a, b) => far(b.entry) - far(a.entry))
+        .slice(0, 2)
+        .sort((a, b) => (a.entry.legs[0].date < b.entry.legs[0].date ? -1 : 1))
+        .map(({name}) => name)
+    return (races.length === 0 ? TRAINING.description_no_race : TRAINING.description)
+        .replace("{races}", listed(races)).replace("{sports}", sports)
 }
 
 export type TrainingYear = {

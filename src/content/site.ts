@@ -22,14 +22,7 @@ import type {RaceEvent} from "../lib/race"
 import type {ABOUT_ME, WELCOME} from "./home"
 import type {PATCHES} from "./races"
 
-import {GOAL_YEAR, goalsOf} from "../data/goals"
 import {CAREER, FULL_NAME} from "./home"
-
-/** The year's two targets, read rather than typed: they move when `GOAL_YEAR` does, in one pull request. */
-const {cycling, running, swimming} = goalsOf(GOAL_YEAR)
-const goalWords = swimming === undefined
-    ? `${cycling.total_goal}km cycling and ${running.total_goal}km running`
-    : `${cycling.total_goal}km cycling, ${running.total_goal}km running and ${swimming.total_goal}km swimming`
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -404,6 +397,11 @@ export const METADATA: {
      * table behind the gate is `tests/helpers/arial-20px.ts`.
      */
     title: string
+    /**
+     * His own line, word for word, for search results and link previews. It holds no figure, because a
+     * preview can be kept for months after the page has changed. It names his job, which
+     * `tests/content.test.ts` holds to `CAREER`.
+     */
     description: string
     site_url: string
     name: string
@@ -446,7 +444,7 @@ export const METADATA: {
     email_obfuscated: string
 } = {
     title: `${FULL_NAME} — ${CAREER[0].job_name} | Road Cyclist`,
-    description: `Building things at a startup, probably cycling when you find me. Join my ${goalWords} goals this year.`,
+    description: "Calvin Loh, Singapore. Follow my journey here: Business Systems Analyst at HeyMax by day. Marathon training and road cycling by night.",
     site_url: "https://calvin.sg/",
     name: "Calvin",
     full_name: FULL_NAME,
