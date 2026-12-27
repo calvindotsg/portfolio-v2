@@ -119,8 +119,10 @@ const none = [
         margin: 0;
     }
 
+    /* a bib has room for a long title on three lines, so it keeps its size from 30 letters on */
     .bib {
         --ev-mark: var(--sport-ride);
+        --longest: 30;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         align-content: start;
@@ -255,6 +257,10 @@ const none = [
 
         .unearned, .bib {
             border-color: CanvasText;
+        }
+
+        .bib[data-event] {
+            --ev-mark: CanvasText;
         }
     }
 </style>

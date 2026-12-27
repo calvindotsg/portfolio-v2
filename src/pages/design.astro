@@ -154,7 +154,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                         <span class="design-name">{SAMPLES.wears_card}</span>
                                     </div>
                                     <div class="wears">
-                                        <div class="goals">{goals.map((goal) => <GoalSample {...goal}/>)}</div>
+                                        <div class="goals">{goals.map((goal) => <GoalSample {...goal} asDrawn/>)}</div>
                                         <span class="design-name">{SAMPLES.wears_chart}</span>
                                     </div>
                                     <div class="wears wears-row">
@@ -246,7 +246,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                 {key === "agents" && (<>
                     <ul class="files">
                         {FOR_AGENTS.map(({href, says}) => (
-                                <li><a class="text-link" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span class="text-sm">{says}</span></li>
+                                <li><a class="text-link break-anywhere" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span class="text-sm">{says}</span></li>
                         ))}
                     </ul>
                     <details>
@@ -896,6 +896,10 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         align-items: flex-start;
     }
 
+    .specimen > :global(.goal) {
+        gap: 0.4rem;
+    }
+
     .specimen > :global(.bib) {
         box-sizing: border-box;
     }
@@ -1032,6 +1036,10 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
     @media (forced-colors: active) {
         .design-swatch, .ink, .ground, .worn, .stack, .stack-plate {
             forced-color-adjust: none;
+        }
+
+        .worn :global(.pulse-dot) {
+            background-color: var(--status-live);
         }
     }
 </style>

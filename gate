@@ -26,7 +26,7 @@
 # (.github/workflows/gate.yml) runs them, and so does a local run on a Mac. A copy that differs from its
 # SHA256SUMS fails its own row. On Linux, a11y_check.mjs finds no Chromium by itself, so A11Y_CHROME is set
 # to the Playwright headless shell scripts/gate/hosted.sh installs, the same build the Mac runs.
-#   design lint: slop_lint.py over dist/ with DESIGN.md as its config. DESIGN.md's "Copy exemptions" and
+#   design lint: slop_lint.py over dist/ with design-lint.md as its config. That file's "Copy exemptions" and
 #     "Waivers" sections are authored in src/content/design.ts (LINT_EXCEPTIONS). A block finding fails;
 #     warn findings print and pass, as the skill's steps say.
 #   accessibility: a11y_check.mjs on every page in dist/, served on a loopback port, at its four sizes in

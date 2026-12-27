@@ -4,10 +4,11 @@
  * The figures are the page's to give. With no `at` the bar has no goal to mark: a dashed outline when the
  * sport has no goal, and the drawn mistake when `fill` is there.
  */
-type Props = {name: string, figure: string, sport?: string, fill?: string, at?: string, line?: string};
-const {name, figure, sport, fill, at, line} = Astro.props;
+type Props = {name: string, figure: string, sport?: string, fill?: string, at?: string, line?: string
+    /** In a sample of the palette, whose colours are its subject, so forced colours leave them. */ asDrawn?: boolean};
+const {name, figure, sport, fill, at, line, asDrawn = false} = Astro.props;
 ---
-<div class="goal">
+<div class:list={["goal", {"as-drawn": asDrawn}]}>
     <p class="goal-head"><b>{name}</b><span>{figure}</span></p>
     <div class:list={["goal-bar", {none: !fill}]} aria-hidden="true">
         {fill && at && <span class="goal-room" style={`width:${at}%`}></span>}
@@ -92,16 +93,16 @@ const {name, figure, sport, fill, at, line} = Astro.props;
     }
 
     @media (forced-colors: active) {
-        .goal-bar {
+        .goal:not(.as-drawn) .goal-bar {
             border: 1px solid CanvasText;
         }
 
-        .goal-fill[data-sport] {
+        .goal:not(.as-drawn) .goal-fill[data-sport] {
             forced-color-adjust: none;
             background-color: Highlight;
         }
 
-        .goal-tick {
+        .goal:not(.as-drawn) .goal-tick {
             forced-color-adjust: none;
             background-color: CanvasText;
         }

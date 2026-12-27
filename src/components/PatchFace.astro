@@ -39,7 +39,7 @@ const {title, distance, country, icon, says, lang, flag, legId} = Astro.props;
         align-items: center;
         gap: 3cqi;
         font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-        font-size: max(0.95rem, min(10cqi, calc(240cqi / var(--name))));
+        font-size: max(0.95rem, min(10cqi, calc(240cqi / min(var(--name), var(--longest, 100)))));
         font-weight: 800;
         line-height: 1.1;
     }
@@ -96,7 +96,7 @@ const {title, distance, country, icon, says, lang, flag, legId} = Astro.props;
     /* the mark is a mask filled by a background, which forced colours would take away */
     @media (forced-colors: active) {
         .mark {
-            background-color: currentColor;
+            forced-color-adjust: none;
         }
     }
 </style>

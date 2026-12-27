@@ -445,6 +445,27 @@ describe("the design system this site publishes", () => {
         expect(page, "a slot reached the page unfilled").not.toMatch(/\{(count|date|goal|done|percent|year|word)\}/);
     });
 
+    /** Forced colours replace a background, and a mark is one, so a booked race lost its runner there. */
+    it("keeps a race's mark, and the sample colours, in forced colours", () => {
+        const forced = parseRules(pageCss(DESIGN_PAGE_FILE)).filter((r) => (r.at ?? "").includes("forced-colors"));
+        const kept = (cls: RegExp) => forced.some((r) => r.selectors.some((s) => cls.test(s)) && decl(r.body, "forced-color-adjust") === "none");
+        expect(kept(/^\.mark\b/)).toBe(true);
+        expect(kept(/^\.worn\b/)).toBe(true);
+        expect(forced.some((r) => r.selectors.some((s) => /^\.bib\b.*\[data-event\]/.test(s)) && /canvastext/i.test(decl(r.body, "--ev-mark") ?? ""))).toBe(true);
+    });
+
+    /** Two named bars closer than their figures are wide: with large text the figures printed over each other. */
+    it("leans two close figures apart over the bars", () => {
+        const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
+        const tags = document.querySelector("#design-patch .lead .tags")!;
+        expect(tags.children.length).toBe(2);
+        expect(tags.classList.contains("close")).toBe(true);
+        const css = parseRules(pageCss(DESIGN_PAGE_FILE));
+        const leans = (end: string) => css.find((r) => r.selectors.some((s) => s.includes(".close") && s.includes(end)));
+        expect(decl(leans(":first-child")!.body, "justify-content")).toBe("flex-end");
+        expect(decl(leans(":last-child")!.body, "justify-content")).toBe("flex-start");
+    });
+
     /** The samples are races from the data, in the three states a reader meets, each with its word. */
     it("draws a finished race, a booked one and a DNF, and hides each drawn mistake from a listener", () => {
         const html = readFileSync(DESIGN_PAGE_FILE, "utf8");
