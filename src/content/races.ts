@@ -20,8 +20,6 @@
 // `src/data/races/index.ts`, which is about re-exporting the COLLECTOR and is untouched by
 // naming a type.
 import type {OfficialResult, RaceEvent} from "../lib/race"
-import type {NEW_TAB_NOTICE} from "./site"
-import type {Goal, goalForSport} from "../lib/goal"
 
 /**
  * THE WORDS FOR A RACE'S STATE AND ITS ACCOUNTS, read by the training pages, their markdown twins, the
@@ -80,11 +78,6 @@ export const PATCHES: {
  * wrapper went with the pill, so the row is the card's own content box now. Measured on the
  * built page: 182 at 1024, 201 at 1100, 214 from 1152 up; below lg the row is 254px or wider,
  * so 182 really is the floor.
- *
- * THE COUNTDOWN AND THE WAY OUT ARE TWO OBJECTS NOW, and that split is the point rather
- * than a layout detail. One element was reporting a figure AND navigating; each of these
- * does one job. The countdown is the card's fourth figure and is not interactive at all;
- * {@link control} is a quiet link that names where it goes.
  *
  * IT COUNTS IN WEEKS FROM A FORTNIGHT OUT. Two reasons, and the second is the load-bearing
  * one. A training block is written in weeks, and the line directly above this one already

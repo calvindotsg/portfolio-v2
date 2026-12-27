@@ -1,7 +1,7 @@
 import type {APIRoute} from "astro"
 import {DESIGN_PAGE} from "../content/design"
 import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
-import {NEXT_RACE, PATCHES} from "../content/races"
+import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {TRAINING_YEARS} from "../lib/training-year"
 import {LINKS, METADATA, PAGE_HEADER} from "../content/site"

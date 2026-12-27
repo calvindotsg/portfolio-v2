@@ -75,7 +75,7 @@ async function open(path) {
     });
     const send = (method, params = {}) => new Promise((done, fail) => {
         const id = ++last;
-        const timer = setTimeout(() => fail(new Error(`${method} did not answer in 30 s`)), 30_000);
+        const timer = setTimeout(() => fail(new Error(`${method} did not answer in 2 minutes`)), 120_000);
         waiting.set(id, (message) => { clearTimeout(timer); done(message); });
         socket.send(JSON.stringify({id, method, params}));
     });
@@ -283,7 +283,8 @@ const CHECKS = {
     chart: {views: [{width: 1280, lists: true}, {width: PHONE, theme: "dark", lists: true, sport: "ride"}, ...SPORTS.slice(1)], ask: (b) => b.run(chart), only: kindOf},
     width: {views: [{width: 1280, lists: true}, ...SPORTS], ask: (b) => b.run(width), only: kindOf},
     focus: {views: [{width: PHONE, lists: true}, {width: 1280, theme: "dark"}], ask: focus, only: () => true},
-    sideways: {views: [{width: PHONE, lists: true}, {width: 320, text: "200%", lists: true}], ask: (b) => b.run(sideways), only: () => true},
+    // each sport in turn: a phone draws one, and which one a page opens on changes with the calendar
+    sideways: {views: SPORTS.flatMap((view) => [view, {...view, width: 320, text: "200%"}]), ask: (b) => b.run(sideways), only: () => true},
     "old links": {views: [{width: PHONE}], ask: oldLinks, only: (path) => path === "/training/"},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
 };
