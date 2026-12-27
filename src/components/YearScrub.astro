@@ -19,10 +19,11 @@
  * moves: a greyed one stands wherever there is nowhere to go, as the decks' buttons do. They are
  * `aria-hidden`: the radio group already does what they do, by its own keys.
  *
- * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THE LEGEND SAYS SO FIRST. A
+ * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THAT WEEK'S BAR SAYS SO. A
  * ride week runs to ten times a run week, so one shared scale would flatten every run bar
- * into the axis. The legend states each maximum before the reader meets a bar (the Data
- * Visualization rule in `src/content/design.ts`).
+ * into the axis. Each sport's name and maximum stand on the bar that sets its scale (his pick
+ * 1198fa51, and the Data Visualization rule in `src/content/design.ts`); the key under the
+ * chart is for the race marks alone.
  *
  * THE DRAW-IN IS THE PAGE'S ONE AUTHORED MOMENT (his 2f766840): once, when half the chart is
  * in view, ending with a sweep onto the opening week. It exists only under
@@ -67,11 +68,13 @@ const saidOf = (races: readonly WeekRace[]) => entriesOf(races.map((r) => r.even
     return new Set(words).size === 1 ? [{name, word: words[0]}] : legs.map((leg, k) => ({name: leg.name, word: words[k]}));
 });
 
-// The busiest week of each sport prints its figure beside its bar, on the side with room for it.
+// The busiest week of each sport names the sport and its figure, toward the wider half of the chart.
 const ridePeak = rideMax === 0 ? -1 : weeks.findIndex((w) => w.ride_metres === rideMax);
 const runPeak = runMax === 0 ? -1 : weeks.findIndex((w) => w.run_metres === runMax);
-const peakOf = (i: number, at: number, max: number) => i === at
-        ? {"data-peak": `${Math.ceil(kmFromMetres(max))} ${YEAR_SCRUB.unit}`, "data-side": at < WEEKS_DRAWN / 4 ? "after" : "before"} : {};
+const peakOf = (i: number, at: number, max: number, words: string) => i === at ? {
+    "data-peak": words.replace("{max}", String(Math.ceil(kmFromMetres(max)))),
+    "data-side": at < WEEKS_DRAWN / 2 ? "after" : "before",
+} : {};
 
 const raceWeeks = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
 const columns = weeks.map((w, i) => {
@@ -106,7 +109,7 @@ const chipRule = columns.flatMap((c) => [
  * script never ran has only this, worked out here from the longest text of every week, one band
  * of container width at a time (rem, so it grows with the reader's text). It is deliberately
  * generous: each band is estimated at its narrowest width, with a wide letter and a tall line,
- * because too little room is text over the legend and too much is only space.
+ * because too little room is text over the heading and too much is only space.
  */
 const EM_PER_CHAR = 0.62;
 const lines = (chars: number, size: number, width: number) => Math.max(1, Math.ceil((chars * EM_PER_CHAR * size) / width));
@@ -127,12 +130,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 ---
 <fieldset class="scrub" id="scrub" data-moment="chart draw-in (2f766840)">
     <legend class="year-label">{YEAR_SCRUB.heading}</legend>
-    <div class="legend" aria-hidden="true">
-        <span class="k-ride">{YEAR_SCRUB.legend_ride.replace("{max}", String(Math.ceil(kmFromMetres(rideMax))))}</span>
-        <span class="k-run">{YEAR_SCRUB.legend_run.replace("{max}", String(Math.ceil(kmFromMetres(runMax))))}</span>
-        <span class="k-fin">{YEAR_SCRUB.legend_finished}</span>
-        <span class="k-out">{YEAR_SCRUB.legend_not_earned}</span>
-    </div>
     <div class="ch">
         <div class="cols">
             {columns.map((c) => (
@@ -142,9 +139,9 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                         <label class:list={["c", {now: c.week.current}]} for={`week-${c.i}`} style={`--i:${c.i}`}
                                data-week={c.week.key}>
                             <span class="rl">{c.mark && <i class={`rm ${c.mark}`}></i>}</span>
-                            <span class="up" style={`--h:${c.up}%`} {...peakOf(c.i, ridePeak, rideMax)}></span>
+                            <span class="up" style={`--h:${c.up}%`} {...peakOf(c.i, ridePeak, rideMax, YEAR_SCRUB.peak_ride)}></span>
                             <span class="ax"></span>
-                            <span class="dn" style={`--h:${c.down}%`} {...peakOf(c.i, runPeak, runMax)}></span>
+                            <span class="dn" style={`--h:${c.down}%`} {...peakOf(c.i, runPeak, runMax, YEAR_SCRUB.peak_run)}></span>
                             <span class="rdo" id={`week-${c.i}-readout`}>
                                 <span class="wk">{c.title}</span><span class="sr-only">: </span>
                                 <span class="fig num"><span class="r">{YEAR_SCRUB.ride} <strong>{c.ride}</strong> {YEAR_SCRUB.unit}</span><span
@@ -166,6 +163,10 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     <div class="axl" aria-hidden="true" data-hint={YEAR_SCRUB.hint} data-hint-icon={iconClass(YEAR_SCRUB.hint_icon)}>
         <span>{monthYear(weeks[0].monday)}</span>
         <span>{`${Number(lastDay.slice(8))} ${monthYear(lastDay)}`}</span>
+    </div>
+    <div class="legend" aria-hidden="true">
+        <span class="k-fin">{YEAR_SCRUB.legend_finished}</span>
+        <span class="k-out">{YEAR_SCRUB.legend_not_earned}</span>
     </div>
     <div class="step" aria-hidden="true">
         <span class="st off p" aria-disabled="true">{YEAR_SCRUB.earlier_week}</span>
@@ -447,19 +448,13 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         font-variant-numeric: tabular-nums;
     }
 
-    /* the legend in two rows: the bars, then the race marks */
+    /* the key of the race marks, under the chart: each sport is named on its own bar */
     .legend {
         display: flex;
         flex-wrap: wrap;
         gap: 0 1rem;
         font-size: 0.8125rem;
         color: var(--muted);
-    }
-
-    .legend::after {
-        content: "";
-        flex-basis: 100%;
-        order: 1;
     }
 
     .legend span::before {
@@ -469,18 +464,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         height: 0.6rem;
         margin-right: 0.3rem;
         vertical-align: -1px;
-    }
-
-    .legend .k-ride::before {
-        background: var(--chart-ride);
-    }
-
-    .legend .k-run::before {
-        background: var(--chart-run);
-    }
-
-    .legend .k-fin, .legend .k-out {
-        order: 2;
     }
 
     .legend .k-fin::before, .legend .k-out::before {
@@ -502,6 +485,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
      */
     .ch {
         --room: max(5.6rem, var(--rdo-h, 0px));
+        /* the run label's own line, under the bars */
+        --peak-room: 1.15rem;
         position: relative;
         padding-top: var(--room);
         overflow-x: clip;
@@ -512,6 +497,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         grid-template-columns: repeat(52, minmax(0, 1fr));
         gap: 1px;
         height: 7.5rem;
+        margin-bottom: var(--peak-room);
         touch-action: pan-y pinch-zoom;
     }
 
@@ -538,10 +524,16 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         align-items: flex-start;
     }
 
+    /*
+     * The label has no width of its own in the grid, so a named week is as wide as any other. Its
+     * words run toward the wider half. Where even that half is too narrow (large text on a phone) the
+     * ride label wraps beside its bar, never over it, and the run label, with nothing under it, moves
+     * back just enough to stay on the chart. `--from` is the week's left edge.
+     */
     [data-peak]::after {
+        --from: calc(var(--i) * (100cqw + 1px) / 52);
         content: attr(data-peak);
         position: absolute;
-        right: calc(100% + 3px);
         white-space: nowrap;
         font-size: 0.875rem;
         line-height: 1;
@@ -550,17 +542,36 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         pointer-events: none;
     }
 
-    [data-side="after"]::after {
-        right: auto;
-        left: calc(100% + 3px);
-    }
-
+    /* the ride label stands beside the top of its bar; the run label under its bar, over no other */
     .up[data-peak]::after {
         top: 0;
+        width: max-content;
+        white-space: normal;
+    }
+
+    .up[data-side="before"]::after {
+        right: calc(100% + 3px);
+        max-width: calc(var(--from) - 3px);
+        text-align: right;
+    }
+
+    .up[data-side="after"]::after {
+        left: calc(100% + 3px);
+        max-width: calc(100cqw - var(--from) - 100cqw / 52 - 3px);
     }
 
     .dn[data-peak]::after {
-        bottom: 0;
+        top: calc(100% + 0.25rem);
+    }
+
+    .dn[data-side="before"]::after {
+        right: 0;
+        transform: translateX(max(0px, 100% - var(--from) - (100cqw - 51px) / 52));
+    }
+
+    .dn[data-side="after"]::after {
+        left: 0;
+        transform: translateX(min(0px, 100cqw - var(--from) - 100%));
     }
 
     /* each bar is the cell's own pseudo-element, so the cell holds no empty child box */
@@ -616,13 +627,13 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     /*
      * The readout hangs from the bars' top and fills the room down from its top edge, so text
-     * longer than the room, with no script to measure it, rises over the legend rather than
+     * longer than the room, with no script to measure it, rises over the heading rather than
      * covering the bars. Only its text takes a press, as when it held no more than its text.
      */
     .rdo {
         display: none;
         position: absolute;
-        bottom: 7.5rem;
+        bottom: calc(7.5rem + var(--peak-room));
         left: 0;
         right: 0;
         min-height: var(--room);
@@ -867,7 +878,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         .scrub.armed.drawn .sweep {
             display: block;
             position: absolute;
-            bottom: 0;
+            bottom: var(--peak-room);
             left: 0;
             width: 100%;
             height: 7.5rem;
@@ -950,7 +961,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
      */
     @media (forced-colors: active) {
         .up::before, .dn::before, .rm.fin, .ax, .thumb,
-        .legend .k-ride::before, .legend .k-run::before, .legend .k-fin::before {
+        .legend .k-fin::before {
             forced-color-adjust: none;
             background: CanvasText;
             color: Canvas;
