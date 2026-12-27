@@ -169,8 +169,8 @@ export const CONTROLS: readonly {name: string, role: string}[] = [
 export const CARD_SPECIMEN_CAPTION = "The session on this card never happened. Every other "
     + "specimen here is the real thing; this one is invented, because a real session is a private "
     + "training record and publishing one to make a picture is a poor trade. What is real is "
-    + "everything except the facts: the card is drawn by the same function that renders the "
-    + "posted ones, in these tokens, at its true size, and it fills every slot the layout has. "
+    + "everything except the facts: the card has the layout of the posted ones, in these "
+    + "tokens, and it fills every slot that layout has. "
     + "It stays in the light theme when the rest of this page changes, because a card is an "
     + "image and an image does not re-tone once it has been posted."
 
@@ -230,7 +230,7 @@ export const SECTIONS = {
             "Hover needs a pointer: a phone never gets stuck on it.",
             "Focus is drawn on every device, apart from hover.",
             "A press snaps and holds until the page changes.",
-            "Every target is at least 44 px on both sides.",
+            "Every boxed control is at least 44 px on both sides.",
         ],
     },
     icons: {

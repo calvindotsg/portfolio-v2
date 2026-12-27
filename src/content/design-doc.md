@@ -127,7 +127,7 @@ The card and the text posted with it share only the session code and the publish
 
 ## Accessibility
 
-Every target is at least 44px on both sides. Each region a reader may skip to has its landmark, and
+Every boxed control is at least 44px on both sides. Each region a reader may skip to has its landmark, and
 the page's name is its one h1. Reading order equals visual order. Nothing depends on a colour
 surviving forced colours, and nothing a sighted reader can act on is hidden from the accessibility
 tree. A reader can double the text and nothing clips.
@@ -143,7 +143,7 @@ repository, not here: this file is for agents that draw the site, not for the li
 - Do print the word on every outline bib: Booked, DNF or Cancelled.
 - Do give every link a mark you can see: an underline, an arrow or a border.
 - Do keep one moving moment per page, in view when it opens, and none under reduced motion.
-- Do make every target at least 44px on both sides, and keep reading order equal to visual order.
+- Do make every boxed control at least 44px on both sides, and keep reading order equal to visual order.
 - Don't flood a patch's ground with an organiser's colour or logo.
 - Don't use accent or brand-ink for a status, or status-live for a control.
 - Don't draw a goal as a full bar with no mark, or split one bar by hue alone.

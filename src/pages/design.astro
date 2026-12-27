@@ -79,6 +79,9 @@ const CONTROL_SAMPLES: Record<string, {href: string, label: string, icon?: strin
 };
 
 const sections = Object.entries(SECTIONS) as [keyof typeof SECTIONS, Section][];
+/** A see-through colour is shown on the page ground of its own theme, or it vanishes on the other one. */
+const swatch = (value: string, theme: Parameters<typeof valueIn>[1]) =>
+    value.length === 9 ? `linear-gradient(${value}, ${value}) ${valueIn(token("--background"), theme)}` : value;
 const arrow = `${iconClass(NEXT_RACE.icon)} arrow shrink-0`;
 const chevron = "i-ri-arrow-right-s-line chevron shrink-0";
 const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARKS.length));
@@ -295,7 +298,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                                 <span class="ledger-value">
                                                     <span class:list={[{ink: name.endsWith("-on-ink")}]}
                                                           style={name.endsWith("-on-ink") ? `background:${valueIn(token("--text"), theme)}` : undefined}><span
-                                                            class="design-swatch" style={`background:${valueIn(values, theme)}`}></span></span>
+                                                            class="design-swatch" style={`background:${swatch(valueIn(values, theme), theme)}`}></span></span>
                                                     <span class="design-eyebrow ledger-theme">{theme}</span>
                                                     <span class="design-name hex">{valueIn(values, theme)}</span>
                                                 </span>
