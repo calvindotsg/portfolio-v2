@@ -148,7 +148,7 @@ const WIKI = ".devin/wiki.json";
  * 2026-07-31. The two had never met until plan 018.
  *
  * `plans/README.md` IS NOT A PROPOSAL and is deliberately not matched here. It is the
- * living index — its execution table and its baseline are claims about now, which is
+ * living index — its execution table is a claim about now, which is
  * exactly what these gates are for. The pattern is anchored to the `NNN-` prefix so the
  * distinction is structural rather than a judgement about a filename; a plan named any
  * other way is gated like ordinary prose, which is the safe default. Rename the file

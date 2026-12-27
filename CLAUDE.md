@@ -85,7 +85,7 @@ block above it before giving either consumer the other's list.
   `tests/docs-drift.test.ts` **discovers** its subjects (`liveDocs` walks the tree), so a document
   added today is gated the moment it lands. **Which gate applies depends on what kind of document it is**:
   - a **current-state** document (this file, `README.md`, `CONTRIBUTING.md`,
-    `scripts/README.md`, every comment under `src/`) may state facts and is gated for
+    `scripts/README.md`, `plans/README.md`, every comment under `src/`) may state facts and is gated for
     accuracy: a path, a `pnpm` script or a configured name in backticks must exist, and this file must
     name every shortcut and how many there are, by **canonical phrase**: the number spelled out,
     followed by the word `shortcuts`, derived from `uno.config.ts`. Never edit that number by hand
