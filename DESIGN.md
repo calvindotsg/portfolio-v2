@@ -66,13 +66,6 @@ components:
     textColor: "{colors.light-text}"
     backgroundColor: "{colors.light-background}"
     rounded: "2px"
-  control-cta:
-    backgroundColor: "{colors.light-background}"
-    textColor: "{colors.light-text}"
-    rounded: "0.5rem"
-    height: "3rem"
-    width: "100%"
-    padding: "0.25rem 0.75rem"
   text-link:
     textColor: "{colors.light-text}"
   chip:

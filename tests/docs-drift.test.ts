@@ -384,6 +384,11 @@ describe("documentation, against the code it describes", () => {
             why: "wrote the wall's markdown twin, and went with it; the plans index names a line of it in a dated record",
         },
         {
+            name: "EventsLink.astro",
+            where: ["plans/README.md"],
+            why: "drew the raised button, which the signed redesign has no place for; the plans index names a line of it in a dated finding",
+        },
+        {
             name: "constants.ts",
             where: ["plans/README.md", "tests/docs-drift.test.ts", "tests/rendered-html.test.ts"],
             why: "split into src/content/ and src/data/ by plan 021 and deleted. The plans index names it as that plan's own title and in its dated audit findings; this file names it in the rule's rationale; the rendered-HTML suite quotes what two past failures said, and repointing those would make the record false",

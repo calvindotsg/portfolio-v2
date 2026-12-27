@@ -81,13 +81,13 @@ const PADDING_SIDES = ["padding-top", "padding-right", "padding-bottom", "paddin
 /**
  * A BASE IS A SHORTCUT ANOTHER SHORTCUT COMPOSES, AND IT IS DERIVED RATHER THAN LISTED.
  *
- * `control-surface` and `chip-surface` are bases: nothing wears either directly, neither reaches
+ * `chip-surface` is a base: nothing wears it directly, it does not reach
  * the shipped stylesheet, and the Controls section of `src/content/design.ts` tells a reader not
- * to reach for them. Publishing them as components would advertise two identifiers that resolve
+ * to reach for them. Publishing it as a component would advertise an identifier that resolves
  * to no element on the site.
  *
  * The test for a base is that its NAME appears inside another shortcut's value, which is exactly
- * what composition looks like in this config. Deriving it means a third base — or a base
+ * what composition looks like in this config. Deriving it means a second base — or a base
  * promoted to a worn kind — needs no edit here, which a hand-kept exclusion list would.
  */
 function isBase(name: string): boolean {

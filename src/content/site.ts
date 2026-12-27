@@ -255,8 +255,7 @@ export const MARKDOWN_TWIN: {
  * site is small enough to list in full, and here it is.
  *
  * {@link home_icon} is deliberately the same glyph as {@link PAGE_HEADER.home_icon}: the two
- * are the site's only ways back, and drawing them alike is the same argument the wall's
- * back link makes about `EventsLink`. It still gets its OWN entry in `uno.config.ts`'s
+ * are the site's only ways back, and they are drawn alike. It still gets its OWN entry in `uno.config.ts`'s
  * safelist rather than riding on the wall's — the note there is explicit that relying on
  * another constant to have already emitted a class is how an icon ships as a zero-size
  * mask box behind a green build.
