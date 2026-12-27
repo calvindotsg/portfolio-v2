@@ -267,6 +267,18 @@ export const SECTIONS = {
     },
 } as const satisfies Record<string, Section>
 
+/**
+ * SECTIONS THE PAGE NO LONGER HAS, BY THE KEY EACH WAS PUBLISHED UNDER, and the section that holds the subject now.
+ * `#design-<key>` still lands: the page puts the old id on the part that answers it. Retire a section by moving its
+ * key here, never by dropping it.
+ */
+export const RETIRED_SECTIONS = {
+    data: "palette",
+    states: "controls",
+    access: "controls",
+    card: "agents",
+} as const satisfies Record<string, keyof typeof SECTIONS>
+
 /** The words round the samples. A `{slot}` is filled from the build, so no figure is typed here. */
 export const SAMPLES = {
     not_earned: "Not earned",

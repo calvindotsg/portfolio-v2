@@ -4,8 +4,8 @@ import {describe, expect, it} from "vitest";
 
 import unoConfig from "../uno.config";
 import {
-    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, LINT_EXCEPTIONS, NOT_WORN_YET, PAIRS, SAMPLES, SECTIONS,
-    THEMING, TOKEN_ROLES, VOICE, type Section,
+    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, LINT_EXCEPTIONS, NOT_WORN_YET, PAIRS, RETIRED_SECTIONS, SAMPLES,
+    SECTIONS, THEMING, TOKEN_ROLES, VOICE, type Section,
 } from "../src/content/design";
 import {
     guardrails, renderAgentBrief, renderDesignDoc, renderDesignTokens, renderLintSettings,
@@ -430,6 +430,23 @@ describe("the design system this site publishes", () => {
             + "is the DESIGN.md format's only hard error — a consumer rejects the whole file — so "
             + "DESIGN.md and /design.md would be unreadable to everything that reads them by "
             + "format rather than as prose").toEqual([]);
+    });
+
+    /**
+     * A SECTION'S ADDRESS OUTLIVES IT. These are the eleven the page published before the signed design,
+     * read off the live page and typed here, because a list derived from the code would forget with it.
+     */
+    it("still answers every address it has published, in the section that holds the subject now", () => {
+        const published = ["palette", "type", "mark", "controls", "icons", "status", "data", "states", "words", "access", "card"];
+        const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
+        const home = {...Object.fromEntries(Object.keys(SECTIONS).map((key) => [key, key])), ...RETIRED_SECTIONS} as Record<string, string>;
+        for (const key of [...published, ...Object.keys(home)]) {
+            const found = document.querySelectorAll(`[id="design-${key}"]`);
+            expect(found.length, `#design-${key}`).toBe(1);
+            expect(found[0].closest("section")?.id, `#design-${key}`).toBe(`design-${home[key]}`);
+            expect(found[0].parentElement?.closest("details") ?? null, `#design-${key} is inside a closed list`).toBeNull();
+            expect(found[0].textContent?.trim(), `#design-${key} lands on nothing`).toBeTruthy();
+        }
     });
 
     /** An authored line the page does not show is a rule nobody reads. */
