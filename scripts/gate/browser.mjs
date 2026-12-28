@@ -183,7 +183,8 @@ const width = `(() => { ${PAGE_TOOLS}
     }
     // a row of its own fills its block; a month's or week's channel runs up to its figure
     for (const row of document.querySelectorAll(".goal")) if (seen(row)) {
-        const room = box(row.parentElement).width;
+        // on the home page the block is the whole column, so a wrapper that shrinks with its bar is seen too
+        const room = box(row.closest(".so-far") ?? row.parentElement).width;
         if (box(row).width < room - 1) faults.push(name(row) + " is " + box(row).width.toFixed(0) + " of " + room.toFixed(0) + " px");
     }
     for (const row of document.querySelectorAll(".cell .channel")) if (seen(row)) {
@@ -203,19 +204,25 @@ const sideways = `(() => { ${PAGE_TOOLS}
     return {count: 1, faults};
 })()`;
 
+/**
+ * Two blocks a page leaves out by rule, each with the proof, read from another part of the page than the one that is
+ * gone: a year with one sport's figure has nothing to choose, and a year whose months are all ahead has no bar to head.
+ */
+const ABSENT = `{
+    ".sports": () => document.querySelectorAll(".total > .figure").length === 1,
+    ".columns": () => document.querySelector(".month") && !document.querySelector(".month > summary:not(.ahead)"),
+}`;
 /** The blocks of each page from the top of a phone, as signed. A "?" marks one that not every page has. */
-/** And two that a page leaves out by rule, with what says so: one sport has nothing to choose, and a year still to come has no bar to head. */
-const ABSENT = {".sports": ".months.solo", ".columns": ".months:not(:has(.cell))"};
 const ORDER = {
     home: [".g-who", ".g-year", ".g-ev", ".home-below"],
     training: [".page-head", "h1", ".year-nav", ".totals", "?.this-week", "?.up-next", ".sports", ".columns", ".month"],
 };
 const order = (blocks) => `(() => { ${PAGE_TOOLS}
-    const faults = [], at = [];
+    const faults = [], at = [], absent = ${ABSENT};
     for (const asked of ${JSON.stringify(blocks)}) {
         const s = asked.replace("?", ""), e = document.querySelector(s);
         if (e && seen(e)) at.push([s, e]);
-        else if (!e && document.querySelector(${JSON.stringify(ABSENT)}[s] ?? "no-such")) continue;
+        else if (!e && absent[s]?.()) continue;
         else if (e || s === asked) faults.push(s + (e ? " is hidden" : " is not on the page"));
     }
     for (let i = 1; i < at.length; i++) if (box(at[i][1]).top < box(at[i - 1][1]).bottom - 1) faults.push(at[i][0] + " starts above the end of " + at[i - 1][0]);
@@ -251,9 +258,11 @@ async function focus(browser) {
     faults.push(...await browser.run(`(() => { ${PAGE_TOOLS}
         const set = (e) => e.type === "radio" ? e.name : e.parentElement?.closest(".track");
         const sets = new Set((window.stops ?? []).map(set));
+        // a deck's button at that end of its row can do nothing, so it is not drawn (Deck.astro). Nothing else may be hidden in place
+        const atEnd = (e) => { const track = e.matches(".dk") && document.getElementById(e.getAttribute("aria-controls"));
+            return track && (Number(e.dataset.dir) < 0 ? track.scrollLeft <= 2 : track.scrollLeft >= track.scrollWidth - track.clientWidth - 2); };
         return [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex="0"]')]
-            // a button that can do nothing now is not drawn, and keeps its place (Deck.astro)
-            .filter((e) => seen(e) && getComputedStyle(e).visibility !== "hidden" && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
+            .filter((e) => seen(e) && !atEnd(e) && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
             .map((e) => name(e) + " is out of the keyboard's reach");
     })()`));
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};
@@ -293,20 +302,29 @@ const CHECKS = {
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
 };
 
-/** Each check's own faults, put on a good page. `on` keeps one to the page that has its subject. */
+/**
+ * Each check's own faults, put on a good page. `on` keeps one to the page that has its subject. `needs` names a subject
+ * that comes and goes: on 1 January this year has no bar yet, so the fault is put on the newest page that has one.
+ */
 const BARS = ".fill, .done";
+const DRAWN = '.fill:not([style^="width:0.0%"]), .done';
 const BREAKS = {
     chart: [
-        {what: "bars with no colour", css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
-        {what: "bars in their channel's grey", css: `:root { --track: #888 !important; } ${BARS} { background-color: #888 !important; }`},
-        {what: "bars gone from the page", js: `for (const e of document.querySelectorAll("${BARS}")) e.remove();`},
+        {what: "bars with no colour", needs: DRAWN, css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
+        {what: "bars in their channel's grey", needs: DRAWN, css: `:root { --track: #888 !important; } ${BARS} { background-color: #888 !important; }`},
+        {what: "bars gone from the page", needs: DRAWN, js: `for (const e of document.querySelectorAll("${BARS}")) e.remove();`},
         {what: "the 52 weeks' bars flat", css: ".cols .up::before, .cols .dn::before { transform: scaleY(0) !important; }", on: "/"},
-        {what: "stripes gone", css: ".event-part { background: none !important; }", on: "/training/"},
+        {what: "stripes gone", needs: ".event-part", css: ".event-part { background: none !important; }", on: "/training/"},
     ],
-    width: [{what: "half-width bars", css: ".goal { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"}],
+    width: [
+        {what: "half-width bars", css: ".goal { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"},
+        {what: "a home bar's wrapper at half", css: ".so-far-bar { width: 50% !important; }", on: "/"},
+    ],
     focus: [
         {what: "no outline", css: "* { outline: none !important; }"},
         {what: "nothing to Tab to", js: 'for (const e of document.querySelectorAll("a, button, input, summary, [tabindex]")) e.tabIndex = -1;'},
+        {what: "a link hidden in place", js: 'document.querySelector("main a[href]").style.visibility = "hidden";'},
+        {what: "both buttons of a deck hidden", css: ".dk { visibility: hidden !important; }", on: "/"},
     ],
     sideways: [
         {what: "wide blocks", css: "main > * { min-width: 420px !important; }"},
@@ -316,6 +334,8 @@ const BREAKS = {
     order: [
         {what: "blocks moved", css: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }"},
         {what: "blocks hidden", css: ".totals, .sports, .up-next, .months, .g-year { display: none !important; }"},
+        {what: "the column heads gone with their bars", js: 'for (const e of document.querySelectorAll(".columns, .cell")) e.remove();', on: "/training/"},
+        {what: "the sport switch gone", js: 'document.querySelector(".sports").remove(); document.querySelector(".months").classList.add("solo");', on: "/training/"},
     ],
 };
 
@@ -345,11 +365,19 @@ async function main() {
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
             console.log(`${id}: ${looked} looked at`);
             if (!process.argv.includes("--prove")) continue;
-            for (const {what, on, ...broken} of BREAKS[id]) for (const path of ["/", "/training/"].filter((p) => !on || p === on)) {
-                await show(browser, at + path, {...views[0], ...broken});
-                const {faults} = await ask(browser, path);
-                if (faults.length > 0) { passed++; console.log(`  ${what}, caught on ${path}: ${faults[0]}`); }
-                else failed.push(`${id} did not notice ${what} on ${path}`);
+            for (const {what, on, needs, ...broken} of BREAKS[id]) {
+                const asked = ["/", "/training/"].filter((p) => !on || p === on);
+                const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
+                const put = [];
+                for (const path of asked) if (!needs || await has(path)) put.push(path);
+                for (const path of pages.filter(only).reverse()) if (put.length < asked.length && !put.includes(path) && await has(path)) put.push(path);
+                if (put.length === 0) failed.push(`${id} has no page to put ${what} on`);
+                for (const path of put) {
+                    await show(browser, at + path, {...views[0], ...broken});
+                    const {faults} = await ask(browser, path);
+                    if (faults.length > 0) { passed++; console.log(`  ${what}, caught on ${path}: ${faults[0]}`); }
+                    else failed.push(`${id} did not notice ${what} on ${path}`);
+                }
             }
         }
     } finally {
