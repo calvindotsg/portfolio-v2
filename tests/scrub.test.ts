@@ -11,17 +11,21 @@ import {nearest, onSlide} from "../src/lib/scrub";
  */
 type Step = [type: string, x: number, over?: {y?: number, id?: number, kind?: string, button?: number, buttons?: number}];
 
-function slide(steps: Step[]) {
+function slide(steps: Step[], fingers = 1) {
     const {document, Event} = parseHTML("<html><body><i></i></body></html>");
     const rail = document.querySelector("i")! as unknown as HTMLElement;
     rail.setPointerCapture = () => {};
-    const picks: number[] = [], idle: number[] = [];
+    const picks: number[] = [], idle: number[] = [], held: boolean[] = [];
     const shut = onSlide([rail], {pick: (x) => picks.push(x), idle: (e) => idle.push(e.clientX)});
     for (const [type, x, {y = 0, id = 1, kind = "touch", button = 0, buttons = 1} = {}] of steps) {
         rail.dispatchEvent(Object.assign(new Event(`pointer${type}`, {bubbles: true, cancelable: true}),
             {clientX: x, clientY: y, pointerId: id, pointerType: kind, button, buttons}));
+        // the touchmove the browser sends beside each step
+        const touch = Object.assign(new Event("touchmove", {bubbles: true, cancelable: true}), {touches: Array(fingers)});
+        rail.dispatchEvent(touch);
+        held.push(touch.defaultPrevented);
     }
-    return {picks, idle, shut: [...shut]};
+    return {picks, idle, shut: [...shut], held};
 }
 const mouse = {kind: "mouse"};
 
@@ -51,5 +55,27 @@ describe("a slide along a chart", () => {
     it("means the bar whose middle is nearest", () => {
         const bars = [0, 10, 20].map((left) => ({getBoundingClientRect: () => ({left, width: 10})}) as Element);
         expect([-50, 9, 11, 24, 400].map((x) => nearest(bars, x))).toEqual([0, 0, 1, 2, 2]);
+    });
+});
+
+/**
+ * WebKit lets a slide that drifts down scroll the page under `pan-y` (bugs.webkit.org 232545), so `held` says which of
+ * the `touchmove`s that follow each step were stopped from scrolling.
+ */
+describe("a slide that drifts down", () => {
+    it("keeps the page still from the move that makes it a slide until the lift", () => {
+        expect(slide([["down", 10], ["move", 30], ["move", 36, {y: 80}], ["up", 40, {y: 90}]]).held).toEqual([false, true, true, false]);
+    });
+
+    it("leaves a move that starts downward to scroll the page", () => {
+        expect(slide([["down", 10], ["move", 12, {y: 40}], ["move", 60, {y: 60}]]).held).toEqual([false, false, false]);
+    });
+
+    it("leaves two fingers to pinch", () => {
+        expect(slide([["down", 10], ["move", 30], ["move", 60]], 2).held).toEqual([false, false, false]);
+    });
+
+    it("gives the page back when the browser takes the gesture", () => {
+        expect(slide([["down", 10], ["move", 30], ["cancel", 30], ["move", 60]]).held).toEqual([false, true, false, false]);
     });
 });

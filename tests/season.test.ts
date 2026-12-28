@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 
 import {EVENTS} from "../src/data/races";
 import {patchState} from "../src/lib/projection";
-import {recentWeeks, scrubWeeks} from "../src/lib/season";
+import {type RaceEvent} from "../src/lib/race";
+import {eventSteps, recentWeeks, scrubWeeks} from "../src/lib/season";
 
 /**
  * WHAT THIS SUITE IS FOR: the run of weeks behind the home page's 52-week chart. Its defects are
@@ -29,16 +30,32 @@ describe("the last weeks up to a day", () => {
         }
     });
 
-    it("puts each race on the week its first day falls in, once, in the state its patch has", () => {
+    it("puts each race on every week from its first day to its last, in the state its patch has", () => {
         const iso = "2026-12-27";
         const weeks = scrubWeeks(52, iso);
-        const drawn = weeks.flatMap((w) => w.races.map((r) => ({...r, week: w})));
-        const wanted = EVENTS.filter((e) => e.date >= weeks[0].monday && e.date <= weeks[51].sunday);
-        expect(drawn.map((r) => r.event.name + r.event.date).sort()).toEqual(wanted.map((e) => e.name + e.date).sort());
+        const wanted = EVENTS.filter((e) => (e.end_date ?? e.date) >= weeks[0].monday && e.date <= weeks[51].sunday);
         expect(wanted.length, "no race in the run").toBeGreaterThan(3);
-        for (const {event, state, week} of drawn) {
-            expect(event.date >= week.monday && event.date <= week.sunday, `${event.name} on ${week.key}`).toBe(true);
-            expect(state).toBe(patchState(event, iso));
+        for (const week of weeks) {
+            const on = wanted.filter((e) => e.date <= week.sunday && (e.end_date ?? e.date) >= week.monday);
+            expect(week.races.map((r) => r.event.name + r.event.date).sort(), week.key).toEqual(on.map((e) => e.name + e.date).sort());
+            for (const {event, state} of week.races) expect(state).toBe(patchState(event, iso));
         }
+    });
+
+    it("names an event of two weeks in both, and a booked one claims no finish in either", () => {
+        const long: RaceEvent = {date: "2026-11-07", end_date: "2026-11-15", name: "Long", advertised_km: 100, sport: "cycling", country: "Taiwan"};
+        const named = scrubWeeks(4, "2026-11-10", [long], new Map()).map((w) => [w.key, w.races.map((r) => r.state).join()]);
+        expect(named).toEqual([["2026-W43", ""], ["2026-W44", ""], ["2026-W45", "booked"], ["2026-W46", "booked"]]);
+    });
+
+    it("steps from event to event, so a second week of the same one is no new stop", () => {
+        const run = (date: string, name: string, end_date?: string): RaceEvent =>
+            ({date, end_date, name, advertised_km: 10, sport: "running", country: "Singapore"});
+        const weeks = scrubWeeks(5, "2026-11-29", [run("2026-10-31", "Before"), run("2026-11-07", "Long", "2026-11-15"), run("2026-11-22", "After")], new Map());
+        // the weeks, oldest first: Before, Long, Long, After, nothing
+        expect(eventSteps(weeks)).toEqual([
+            {earlier: undefined, later: 1}, {earlier: 0, later: 3}, {earlier: 0, later: 3},
+            {earlier: 1, later: undefined}, {earlier: 3, later: undefined},
+        ]);
     });
 });
