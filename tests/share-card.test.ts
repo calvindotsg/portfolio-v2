@@ -1,9 +1,11 @@
 import {readFileSync} from "node:fs";
+
+import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
 import {SPECIMEN} from "../src/data/bft/specimen";
 import {
-    BACK_SLUGS, CARD_PX, cardHtml, CHIP_CORNER, FRONT_SLUGS, PROVENANCE, PUBLISHER,
+    BACK_SLUGS, CARD_PX, CARD_SLOTS, cardHtml, CHIP_CORNER, FRONT_SLUGS, PROVENANCE, PUBLISHER,
     shareDescription, stationsOf, TYPE_FLOOR_PX, workedBy, type Session,
 } from "../src/lib/share-card";
 import {PALETTE, valueIn} from "../src/lib/palette";
@@ -228,11 +230,41 @@ describe("the share card", () => {
         expect(cardText(CARD)).not.toContain(PROVENANCE.movements);
     });
 
+    /**
+     * THE DAY'S CAP, WHICH A POSTED CARD PRINTS UNDER THE CREDIT ONLY WHEN THE WEEK PLAN HOLDS ONE.
+     * The words are the training wiki's renderer's, so the two cards say the same thing.
+     */
+    it("prints the day's cap under the credit, and no line where there is no cap", () => {
+        const capped = cardText(cardHtml({...SPECIMEN, plan: "as written on the day"}, {theme: "light"}));
+        expect(capped).toContain("Your plan: as written on the day");
+        expect(capped.indexOf("Your plan:")).toBeGreaterThan(capped.indexOf("\u2014"));
+        expect(cardText(cardHtml({...SPECIMEN, plan: undefined}, {theme: "light"}))).not.toContain("Your plan");
+    });
+
+    /** `/design` says what the card holds by showing it, so a slot the sample leaves empty is one a reader never sees. */
+    it("fills every slot the layout has in the sample", () => {
+        expect(CARD_SLOTS.length).toBeGreaterThan(5);
+        const {document} = parseHTML(`<main>${CARD}</main>`);
+        const empty = CARD_SLOTS.filter((slot) => {
+            const found = document.querySelector(`[data-slot="${slot}"]`);
+            return !found || (slot === "map" ? !found.querySelector("path") : !found.textContent?.trim());
+        });
+        expect(empty, "the sample leaves these slots of the card empty").toEqual([]);
+        const marked = new Set([...document.querySelectorAll("[data-slot]")].map((el) => el.getAttribute("data-slot")));
+        expect([...marked].sort()).toEqual([...CARD_SLOTS].sort());
+    });
+
+    /** No posted card prints a marker beside its counter. */
+    it("prints the sample's counter as the posted cards do", () => {
+        expect(SPECIMEN.progressionCounter).toMatch(/^\d+\/\d+$/);
+    });
+
     it("escapes every text field it prints", () => {
         const hostile: Session = {
             ...SPECIMEN,
             code: `<script>alert(1)</script>`,
             progressionCounter: `1 of "2" & 3`,
+            plan: `<script>alert(2)</script>`,
         };
         const html = cardHtml(hostile, {theme: "light"});
         expect(html, "/design embeds this with set:html, which does not escape")

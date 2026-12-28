@@ -92,6 +92,8 @@ export type Session = Shading & {
     code: string
     /** How far through the block this session is — `3 of 6`, optionally with a marker. */
     progressionCounter: string
+    /** The day's cap from the week's plan. Absent on a day the plan holds none, and the card then draws no line. */
+    plan?: string
     /** The coach's prose about what changed. Text-shaped, so it goes in the description. */
     progressionNote: string
     /** The target intensity as published. Free prose. */
@@ -283,6 +285,18 @@ const TYPE = {
 export const CARD_REGIONS = ["chip", "hero", "map", "footer"] as const
 
 /**
+ * EVERY SLOT THE LAYOUT HAS, TOP TO BOTTOM. Each is marked `data-slot` where it is drawn, and
+ * `tests/share-card.test.ts` fails when the `/design` sample leaves one empty.
+ */
+export const CARD_SLOTS = ["wordmark", "quote", "attribution", "plan", "map", "legend", "shading",
+    "code", "progression"] as const
+
+const slot = (name: (typeof CARD_SLOTS)[number]) => `data-slot="${name}"`
+
+/** The words before the cap, which are the training wiki's renderer's too. */
+const PLAN_LABEL = "Your plan"
+
+/**
  * 🔴 THE BRAND CHIP GOES TOP-RIGHT, AND THAT IS NOT A TASTE DECISION.
  *
  * Strava overlays its OWN chip on the TOP-LEFT of every activity photo — the sport type
@@ -425,7 +439,7 @@ function chip(ink: Ink, font: string): string {
     return `<div style="display:flex;justify-content:flex-end;align-items:flex-start">`
         + `<div style="display:inline-flex;align-items:center;gap:13px;background:${ink.ground};`
         + `padding:12px 22px 12px 17px;align-self:flex-end">${mark}`
-        + `<div style="font-family:${font};font-size:${TYPE.cite}px;font-weight:650;`
+        + `<div ${slot("wordmark")} style="font-family:${font};font-size:${TYPE.cite}px;font-weight:650;`
         + `letter-spacing:-0.01em;color:${ink.text}">${text(WORDMARK)}</div></div></div>`
 }
 
@@ -435,11 +449,16 @@ function hero(session: Session, ink: Ink, font: string): string {
     const quote = program?.quote ?? ""
     const says = program === null ? PUBLISHER : `${PUBLISHER}, on ${program.name}`
     return `<div style="display:flex;flex-direction:column;gap:14px">`
-        + `<div style="font-family:${font};font-size:${TYPE.quote}px;font-weight:700;`
+        + `<div ${slot("quote")} style="font-family:${font};font-size:${TYPE.quote}px;font-weight:700;`
         + `letter-spacing:-0.03em;line-height:1.1;color:${ink.text};text-wrap:pretty">`
         + `&ldquo;${text(quote)}&rdquo;</div>`
-        + `<div style="font-family:${font};font-size:${TYPE.cite}px;font-weight:600;`
-        + `color:${ink.ink}">&mdash; ${text(says)}</div></div>`
+        + `<div ${slot("attribution")} style="font-family:${font};font-size:${TYPE.cite}px;font-weight:600;`
+        + `color:${ink.ink}">&mdash; ${text(says)}</div>`
+        + (session.plan
+            ? `<div ${slot("plan")} style="font-family:${font};font-size:${TYPE.cite}px;font-weight:650;`
+                + `color:${ink.text};padding-top:6px">${PLAN_LABEL}: ${text(session.plan)}</div>`
+            : "")
+        + `</div>`
 }
 
 /** One legend entry: a swatch of the fill, and the word for what it means. */
@@ -462,16 +481,16 @@ function footer(session: Session, shading: Shading["shading"], ink: Ink, font: s
     return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;`
         + `border-top:1px solid ${ink.rule};padding-top:20px">`
         + `<div style="display:flex;flex-direction:column;gap:10px">`
-        + `<div style="display:flex;align-items:center;gap:20px">`
+        + `<div ${slot("legend")} style="display:flex;align-items:center;gap:20px">`
         + swatch(ink.ink, "worked", ink, font)
         + swatch(ink.track, "not worked", ink, font)
         + `</div>`
-        + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
+        + `<div ${slot("shading")} style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
         + `color:${dim(ink.text, 60)}">${text(PROVENANCE[shading])}</div></div>`
         + `<div style="text-align:right">`
-        + `<div style="font-family:${font};font-size:${TYPE.code}px;font-weight:750;`
+        + `<div ${slot("code")} style="font-family:${font};font-size:${TYPE.code}px;font-weight:750;`
         + `letter-spacing:-0.015em;color:${ink.text}">${text(session.code)}</div>`
-        + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
+        + `<div ${slot("progression")} style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
         + `color:${dim(ink.text, 62)};padding-top:6px">`
         + `${text(session.progressionCounter)}</div></div></div>`
 }
@@ -504,7 +523,7 @@ export function cardHtml(session: Session, options: {theme: string}): string {
         + `gap:${REGION_GAP_PX}px;font-family:${font}">`
         + chip(ink, font)
         + hero(session, ink, font)
-        + `<div style="flex-grow:1;display:flex;align-items:center;justify-content:center;`
+        + `<div ${slot("map")} style="flex-grow:1;display:flex;align-items:center;justify-content:center;`
         + `min-height:0">${map}</div>`
         + footer(session, shading, ink, font)
         + `</div>`

@@ -439,7 +439,7 @@ describe("the design system this site publishes", () => {
      * A section the page has now is also reached from the row of links under the lede.
      */
     it("still answers every address it has published, in the section that holds the subject now", () => {
-        const published = ["palette", "type", "mark", "controls", "icons", "status", "data", "states", "words", "access", "card"];
+        const published = ["palette", "type", "mark", "controls", "icons", "status", "data", "states", "words", "access"];
         const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
         const home = {...Object.fromEntries(Object.keys(SECTIONS).map((key) => [key, key])), ...RETIRED_SECTIONS} as Record<string, string>;
         for (const key of [...published, ...Object.keys(home)]) {
@@ -451,6 +451,41 @@ describe("the design system this site publishes", () => {
         }
         expect(Object.keys(SECTIONS), "no sections, so this would hold nothing").not.toEqual([]);
         expect(Object.keys(SECTIONS).filter((key) => !document.querySelector(`a[href="#design-${key}"]`)), "a section no link goes to").toEqual([]);
+    });
+
+    /**
+     * THE SHARE CARD IS AN AFTERTHOUGHT AT THE END, NOT A FILE FOR AGENTS. It stands alone after the last section,
+     * closed, with no heading and no chip in the list, and the address it was published under still lands on it.
+     */
+    it("keeps the share card last and closed, outside every section, at its old address", () => {
+        const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
+        const card = document.querySelector("#design-card")!;
+        expect(card.closest("section"), "the card is inside a section").toBeNull();
+        expect(card.closest("details"), "the address is inside the closed list").toBeNull();
+        expect(card.previousElementSibling?.id).toBe("design-agents");
+        expect(card.nextElementSibling).toBeNull();
+        expect(card.querySelector("h1, h2, h3")).toBeNull();
+        expect(document.querySelector('a[href="#design-card"]')).toBeNull();
+        expect(card.querySelector("p")?.textContent?.trim()).toBe(SAMPLES.card_line);
+        const fold = card.querySelector("details")!;
+        expect(fold.hasAttribute("open")).toBe(false);
+        expect(fold.querySelector("summary")?.textContent?.trim()).toBe("One more: the card I post with a BFT class");
+    });
+
+    it("captions the share card in two short sentences: invented, and posted cards quote the coach", () => {
+        const sentences = CARD_SPECIMEN_CAPTION.split(/(?<=\.)\s+/);
+        expect(sentences.length).toBe(2);
+        for (const sentence of sentences) expect(sentence.split(/\s+/).length, sentence).toBeLessThanOrEqual(12);
+        expect(sentences[0]).toContain("invented");
+        expect(sentences[1]).toContain("coach");
+    });
+
+    it("names the share card's parts and its plan line for an agent", () => {
+        const doc = readFileSync(DESIGN_DOC, "utf8");
+        const section = (doc.split("\n## Share Cards\n")[1]?.split("\n## ")[0] ?? "").replace(/\s+/g, " ");
+        for (const part of ["brand chip", "quote", "who said it", "Your plan:", "body map", "key", "shading", "session code", "counter"]) {
+            expect(section, part).toContain(part);
+        }
     });
 
     /** An agent building a chart or a card row from this document has to learn how each answers, gesture by gesture. */
