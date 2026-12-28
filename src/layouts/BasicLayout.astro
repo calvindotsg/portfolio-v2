@@ -444,13 +444,10 @@ const schema = {
      * AND FIVE FOR A FINISHER PATCH, an object that looks the same in both themes: --patch-ground,
      * --patch-ink, --patch-ride and --patch-run, plus --patch-booked, the hairline of an event not earned.
      *
-     * A PATCH IS DRAWN ON ONE OF TWO GROUNDS, and the sport colour has to follow the
-     * ground rather than the theme. A finished bib is inverted — its face is --text —
-     * so the mark on it needs the pale hue in the LIGHT theme. A booked bib has no
-     * face at all and its mark sits on the card, where the light theme needs the DEEP
-     * hue. Same sport, same theme, opposite value; the `-on-ink` half is always the
-     * other half of the pair, which is why the dark block below is the light block
-     * with each pair swapped and nothing else.
+     * A SPORT COLOUR FOLLOWS THE GROUND IT STANDS ON, NOT THE THEME. On the page it is deep in
+     * the light theme and pale in the dark one; on a surface filled with the text's ink it is the
+     * other way round, which is what the `-on-ink` half of each pair is for. A patch's ground never
+     * changes, so its two marks keep one value each.
      *
      * That is not a hypothetical trap. It is exactly how --brand-ink came to sit at
      * 2.77:1 on a dark face earlier in this project: a token chosen against the card

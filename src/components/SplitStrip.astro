@@ -119,7 +119,8 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     }
 
     /* a figure wider than its own bar stays centred on it */
-    .dense .tags > span, .dense .axis > span {
+    /* a figure takes no width, so at large text it stays over its own bar */
+    .tags > span, .dense .axis > span {
         justify-self: center;
         width: 0;
         display: flex;

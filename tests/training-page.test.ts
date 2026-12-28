@@ -211,11 +211,11 @@ describe("the training pages as they ship", () => {
         const word = {finished: PATCHES.finished_name, booked: PATCHES.booked_label, dnf: PATCHES.dnf_line, cancelled: PATCHES.cancelled_label};
         const boxes = trainingYear(year, {iso: DAY}).months.flatMap((m) => m.events);
         expect([...doc.querySelectorAll("[data-event]")].map((e) => e.id)).toEqual(boxes.map((b) => b.id));
-        for (const {entry, id, state, lane} of boxes) {
+        for (const {entry, id, state, underWay, lane} of boxes) {
             const box = doc.getElementById(id)!;
             expect(box.getAttribute("data-event"), id).toBe(lane);
             expect(box.classList.contains("patch"), `${id} is ${state}`).toBe(state === "finished");
-            expect(text(box.querySelector(".word, .patch-date b"))).toBe(word[state]);
+            expect(text(box.querySelector(".word, .patch-date b"))).toBe(underWay ? TRAINING.tag_under_way : word[state]);
             for (const leg of entry.legs) expect(doc.getElementById(raceAnchor(leg))?.closest("[data-event]"), "a leg's own address lands on its tour").toBe(box);
             if (state !== "finished" && state !== "dnf") continue;
             for (const a of accountsOf(entry)) expect(text(box.querySelector(".accounts"))).toContain(`${a.distance}${a.clock ?? ""}`);

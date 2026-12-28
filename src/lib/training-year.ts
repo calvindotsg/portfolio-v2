@@ -210,7 +210,7 @@ export type WeekPart = {
     cells: Cell[]
 }
 /** `entry` is the event with every leg; `drawn` is what its box tells, without the cancelled ones (`stillOn` in `./race.ts`). */
-export type EventBox = {entry: Entry, drawn: Entry, state: PatchState, lane: Lane, id: string}
+export type EventBox = {entry: Entry, drawn: Entry, state: PatchState, /** Booked still, and its first day is past. */ underWay: boolean, lane: Lane, id: string}
 export type Month = {name: string, id: string, ahead: boolean, open: boolean, cells: Cell[], weeks: WeekPart[], events: EventBox[]}
 
 /** A tour is booked while any leg of it is, finished when every leg that ran is, and otherwise its first exception. */
@@ -223,7 +223,8 @@ const entryLane = ({legs}: Pick<Entry, "legs">): Lane => (legs[0].sport === "cyc
 /** One entry as a box to draw. */
 export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox => {
     const drawn = stillOn(entry)
-    return {entry, drawn, state: entryState(entry, iso), lane: entryLane(drawn), id: entry.id}
+    const state = entryState(entry, iso)
+    return {entry, drawn, state, underWay: state === "booked" && drawn.legs[0].date < iso, lane: entryLane(drawn), id: entry.id}
 }
 
 const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "label" | "dates"> => {
@@ -364,11 +365,11 @@ export function trainingYear(year: number, {
             most: month !== undefined && done > 0 && byMonth[lane].indexOf(biggest(lane)) === month,
         }
     })
-    const tagsOf = (from: string, to: string): WeekPart["tags"] => boxes.flatMap(({drawn: entry, state, lane, id}) => {
+    const tagsOf = (from: string, to: string): WeekPart["tags"] => boxes.flatMap(({drawn: entry, state, underWay: begun, lane, id}) => {
         const end = entry.legs[entry.legs.length - 1]
         if (state === "cancelled" || entry.legs[0].date > to || (end.end_date ?? end.date) < from) return []
         const name = PATCH_LOOKS[id]?.short ?? PATCH_LOOKS[id]?.title ?? entry.name
-        const word = state === "dnf" ? PATCHES.dnf_result : entry.legs[0].date <= iso ? TRAINING.tag_under_way : PATCHES.booked_label
+        const word = state === "dnf" ? PATCHES.dnf_result : begun ? TRAINING.tag_under_way : PATCHES.booked_label
         return [{lane, text: state === "finished" ? name : TRAINING.tag_state.replace("{state}", word).replace("{event}", name)}]
     })
     const months = MONTHS.map((name, m): Month => {

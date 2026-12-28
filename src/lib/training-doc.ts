@@ -9,7 +9,7 @@
 import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {GOAL_YEAR} from "../data/goals"
-import {accountsOf, linksOf, partsOf} from "./event-view"
+import {accountsOf, linksOf, partsOf, patchDistance} from "./event-view"
 import {entryKm} from "./race"
 import {eventDates, trainingYear, type Cell, type EventBox} from "./training-year"
 
@@ -24,9 +24,11 @@ const cellWords = (cells: readonly Cell[]): string => {
         : `, ${TRAINING.event_part.replace("{km}", `${c.eventKm} ${TRAINING.unit}`)}`}`).join("; ")
 }
 
-function eventLines({drawn: entry, state}: EventBox): string[] {
+function eventLines({drawn: entry, state, underWay}: EventBox): string[] {
     const accounts = accountsOf(entry).map((a) => [a.source, a.distance, a.clock].filter(Boolean).join(" "))
-    const facts = [eventDates(entry), entry.legs[0].country, STATE[state],
+    // the event's own distance leads its patch, and is left out here where an account already says it
+    const own = state === "finished" && !accounts.some((a) => a.includes(patchDistance(entry))) ? [patchDistance(entry)] : []
+    const facts = [eventDates(entry), entry.legs[0].country, underWay ? TRAINING.tag_under_way : STATE[state], ...own,
         ...(state === "finished" || state === "dnf" ? accounts : [`${entryKm(entry).toFixed(2)} ${TRAINING.unit}`])]
     return [`- **${entry.name}** · ${facts.join(" · ")}`, ...linksOf(entry).map((l) => `  - [${l.name}](${l.href})`),
         ...(partsOf(entry)?.rows ?? []).map(({label, figures, link}) =>

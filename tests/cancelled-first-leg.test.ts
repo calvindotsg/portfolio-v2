@@ -111,6 +111,17 @@ describe("a year's page with a tour whose first leg is cancelled", () => {
         expect(patchDistance(drawn)).toBe("190 km");
     });
 
+    it("says one word for the event on each day: Booked to its first day, then Under way until its last", async () => {
+        const tour = [leg("2026-06-02", "Tour - one"), leg("2026-06-04", "Tour - two")];
+        for (const [iso, word] of [["2026-06-01", "Booked"], ["2026-06-02", "Booked"], ["2026-06-03", "Under way"]]) {
+            const {months} = model(tour, 2026, iso);
+            // the first leg has no result yet on 3 June, as on the morning after a stage
+            expect(months.flatMap((m) => m.weeks.flatMap((w) => w.tags.map((t) => t.text))), iso).toEqual([`${word}: Tour`]);
+            const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box: months.flatMap((m) => m.events)[0]}});
+            expect(parseHTML(`<html><body>${html}</body></html>`).document.querySelector(".word")!.textContent, iso).toBe(word);
+        }
+    });
+
     it.each(["row", "sample"] as const)("draws the leg still on in the event's own box: %s", async (form) => {
         const box = eventBox(entriesOf([off("2026-05-31"), leg("2026-06-02", "Tour - two")])[0], "2026-05-01");
         const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box, form}});

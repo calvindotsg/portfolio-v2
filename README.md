@@ -17,7 +17,7 @@ with every race I have entered.
 | Page | What is on it |
 | --- | --- |
 | [`/`](https://calvin.sg) | Who I am, my next race and the countdown to it, every race I have finished, my year so far in swimming, cycling and running with the last 52 weeks drawn under it, and my work and what I am building |
-| [`/training`](https://calvin.sg/training) | My training, one page a year from 2022: each sport's total and its goal, a bar for every month and week, and every race I have entered in the month it happened in. A finished race carries a patch; an outline is one still booked, or one I started and did not finish |
+| [`/training`](https://calvin.sg/training) | My training, one page a year from 2022: each sport's total and its goal, a bar for every month and week, and every race I have entered in the month it happened in. A finished race carries a patch; an outline is one still booked, one I started and did not finish, or one that was cancelled |
 | [`/design`](https://calvin.sg/design) | How this site is drawn. The colors, the text sizes, the controls and the marks, read live from the stylesheet the site ships |
 | [`/llms.txt`](https://calvin.sg/llms.txt) | The site as plain text for AI agents. `/training` and `/design` also have a markdown copy at the same path plus `.md`. So does each year's page under `/training` |
 

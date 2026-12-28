@@ -28,14 +28,14 @@ type Props = {
     /** `/design` draws the mistake beside the rule: a booked race without its word, a patch flooded with a brand's blue. */
     wrong?: boolean
 };
-const {box: {entry: whole, drawn: entry, state, lane, id}, form = "row", wrong = false} = Astro.props;
+const {box: {entry: whole, drawn: entry, state, underWay, lane, id}, form = "row", wrong = false} = Astro.props;
 const [first] = entry.legs;
 const look = PATCH_LOOKS[id];
 const distance = patchDistance(entry);
 const title = look?.native?.text ?? look?.title ?? entry.name;
 const strip = state === "finished" ? stripOf(entry) : undefined;
 const icon = iconClass(goalForSport(first.sport).goal_logo);
-const word = {finished: PATCHES.finished_name, booked: PATCHES.booked_label, dnf: PATCHES.dnf_line, cancelled: PATCHES.cancelled_label}[state];
+const word = underWay ? TRAINING.tag_under_way : {finished: PATCHES.finished_name, booked: PATCHES.booked_label, dnf: PATCHES.dnf_line, cancelled: PATCHES.cancelled_label}[state];
 const says = TRAINING.patch_label.replace("{event}", look?.native ? `${entry.name} (${title})` : title).replace("{distance}", distance)
     .replace("{country}", first.country).replace("{sport}", TRAINING.lanes[lane].toLowerCase());
 /* a source with nothing to show is named, so a true absence is never read as a forgotten link */
