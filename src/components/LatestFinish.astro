@@ -17,10 +17,10 @@ const finishes = latestFinishes();
 {finishes.length > 0 && <Deck id="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
       prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1} more>
     {finishes.map((f, i) => (
-            <a class="finish on-patch" href={f.href} data-sport={f.sport}>
+            <a class="deck-card finish on-patch" href={f.href} data-sport={f.sport}>
                 <EventTitle name={f.name} sport={f.sport}/>
-                <p class="lead">{f.result}</p>
-                <p class="rest">{f.place}<span class="sr-only"> · {NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</span></p>
+                <p class="card-lead">{f.result}</p>
+                <p class="card-rest">{f.place}<span class="sr-only"> · {NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</span></p>
                 {f.flag && <FlagLine flag={f.flag}/>}
             </a>
     ))}
@@ -31,12 +31,7 @@ const finishes = latestFinishes();
     .finish {
         --flag-lift: 0.1rem;
         container-type: inline-size;
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
         padding: 0.75rem calc(1rem + 1px) 0.875rem;
-        border-radius: 2px;
-        text-decoration: none;
     }
 
     .finish[data-sport="cycling"] {
@@ -47,15 +42,8 @@ const finishes = latestFinishes();
         --ev-mark: var(--patch-run);
     }
 
-    .lead, .rest {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .rest {
+    .card-rest {
         margin-bottom: 0.375rem;
-        font-size: 0.875rem;
-        line-height: 1.5;
         color: var(--patch-meta);
     }
 
@@ -75,25 +63,14 @@ const finishes = latestFinishes();
     }
 
     @media (hover: hover) {
-        .finish:hover :global(.ev-name) {
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-
         .all:hover {
             border-color: var(--text);
         }
     }
 
-    .finish:focus-visible, .all:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: -6px;
-    }
-
     @media (max-width: 40rem) {
-        .rest {
+        .card-rest {
             margin-bottom: 0.4375rem;
-            font-size: 1rem;
         }
     }
 

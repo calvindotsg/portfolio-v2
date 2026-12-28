@@ -148,7 +148,7 @@ describe("the deck as the home page ships it", () => {
     it("draws each finish in order with its name, result and place, then one card to every event", () => {
         const wanted = latestFinishes(DAY);
         expect(wanted.length).toBeGreaterThan(0);
-        expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".ev-name")), text(c.querySelector(".lead")), text(c.querySelector(".rest"))]))
+        expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".ev-name")), text(c.querySelector(".card-lead")), text(c.querySelector(".card-rest"))]))
             .toEqual(wanted.map((f, i) => [f.href, f.name, f.result, `${f.place} · ${i + 1} of ${wanted.length}`]));
         const track = document.querySelector("#latest-finish")!;
         expect(text(track.lastElementChild)).toBe(`All ${eventCount()} events, on Training →`);

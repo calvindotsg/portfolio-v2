@@ -32,10 +32,10 @@ const cards = booked.map((r, i) => ({
 <Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}
       prevLabel={NEXT_EVENT.prev_label} nextLabel={NEXT_EVENT.next_label} count={cards.length}>
     {cards.map((c) => (
-            <a class="ev" href={c.href}>
+            <a class="deck-card ev" href={c.href}>
                 <EventTitle name={c.name} sport={c.sport}/>
-                <p class="lead">{c.lead}</p>
-                <p class="rest">{c.rest}<span class="sr-only"> · {c.position}</span></p>
+                <p class="card-lead">{c.lead}</p>
+                <p class="card-rest">{c.rest}<span class="sr-only"> · {c.position}</span></p>
             </a>
     ))}
     <Fragment slot="empty">
@@ -46,51 +46,23 @@ const cards = booked.map((r, i) => ({
 
 <style>
     .ev {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
         padding: 0.75rem 1rem;
         border: 1px solid var(--hairline);
-        border-radius: 2px;
         color: var(--text);
-        text-decoration: none;
     }
 
     @media (hover: hover) {
         .ev:hover {
             border-color: var(--text);
         }
-
-        .ev:hover :global(.ev-name) {
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
     }
 
-    /* THE FOCUS MARK IS DRAWN INSIDE THE CARD. The track scrolls, so it clips on both axes, and
-       a card fills its width: a mark past the card's edge was cut away whole on a phone, which
-       gives the track no bottom padding (Codex on #406). */
-    .ev:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: -6px;
-    }
-
-    .lead, .rest, .next-event-none {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .rest {
-        font-size: 0.875rem;
-        line-height: 1.5;
+    .card-rest {
         color: var(--muted);
     }
 
-    /* On a phone it is read as running text, so it takes the body size there. */
-    @media (max-width: 40rem) {
-        .rest {
-            font-size: 1rem;
-        }
+    .next-event-none {
+        margin: 0;
     }
 
     @media (forced-colors: active) {

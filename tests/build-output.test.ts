@@ -3296,7 +3296,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
      * drawn inside the border instead: its offset is negative by at least its own width.
      */
     it("draws a deck card's focus ring inside the card", () => {
-        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])[^\s,]*:focus-visible/.test(sel))
+        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /\.track\s*>\s*a:focus-visible/.test(sel))
             && lastDecl(r.body, "outline") !== undefined);
         expect(rings.length, "no rule draws a focus ring on a deck card").toBeGreaterThan(0);
         for (const ring of rings) {

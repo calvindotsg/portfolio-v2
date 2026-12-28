@@ -175,6 +175,49 @@ const total = more ? count - 1 : count;
     }
 </script>
 
+<style is:global>
+    /* A CARD OF EITHER DECK, less what makes it its own: the box or the patch it stands on, and its colours. */
+    .deck-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        border-radius: 2px;
+        text-decoration: none;
+    }
+
+    .card-lead, .card-rest {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .card-rest {
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    @media (hover: hover) {
+        .deck-card:hover .ev-name {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+
+    /* THE FOCUS MARK IS DRAWN INSIDE THE CARD. The track scrolls, so it clips on both axes, and
+       a card fills its width: a mark past the card's edge was cut away whole on a phone, which
+       gives the track no bottom padding (Codex on #406). */
+    .track > a:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -6px;
+    }
+
+    /* On a phone it is read as running text, so it takes the body size there. */
+    @media (max-width: 40rem) {
+        .card-rest {
+            font-size: 1rem;
+        }
+    }
+</style>
+
 <style>
     .deck {
         display: flex;
