@@ -5,8 +5,10 @@
  * fastest and slowest are named.
  *
  * WITHOUT THE SCRIPT IT IS A PICTURE WITH EVERY READING IN ITS LABEL. The script turns it into a
- * slider: a finger, a mouse or an arrow key reads one bar at a time into the caption. Its rail, thumb
- * and hint are drawn by the script alone, so the page never offers a control that does not work.
+ * slider: a finger, a mouse or an arrow key reads one bar at a time into the caption, and holds it;
+ * a press elsewhere or Escape puts the caption back. A mouse also previews a bar by hovering, from
+ * the figures down to the rail (`onHover`). Its rail, thumb and hint are drawn by the script alone,
+ * so the page never offers a control that does not work.
  */
 import {TRAINING} from "../content/training";
 import {YEAR_SCRUB} from "../content/home";
@@ -25,7 +27,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     <div class="caption"><span>{strip.caption}</span><span class="num">{strip.extremes}</span></div>
     <div class:list={["grid tags num", {close}]} aria-hidden="true">{strip.bars.map((b) => b.tag && <span style={`grid-column:${b.column}`}>{b.tag}</span>)}</div>
     <div class="grid bars" role="img" aria-label={strip.says} data-scrub={strip.name} data-hint={hint}>
-        {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
+        {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-spoken={b.spoken} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
         {strip.gaps.map((g) => <span class="gap" role="img" aria-label={g.says} style={`grid-column:${g.column}`}>{g.word}</span>)}
         {strip.averageSpans.map((span) => <span class="average" aria-hidden="true" style={`grid-column:${span};--at:${strip.averageAt / 100}`}></span>)}
     </div>
@@ -264,7 +266,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 </style>
 
 <script>
-    import {nearest, onSlide, placeThumb} from "../lib/scrub";
+    import {nearest, onHover, onSlide, placeThumb} from "../lib/scrub";
 
     for (const strip of document.querySelectorAll<HTMLElement>("[data-scrub]")) {
         const box = strip.parentElement!;
@@ -298,49 +300,52 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         strip.setAttribute("aria-valuemax", String(bars.length));
         strip.tabIndex = 0;
 
+        // `at` is the slider's value, the picked bar; `held` says its reading stays up
         let at = 0;
-        const place = () => {
-            placeThumb(thumb, rail, bars[at]);
+        let held = false;
+        const keyed = () => document.activeElement === strip && strip.matches(":focus-visible");
+        const hover = onHover(box, box.querySelector(".tags")!, rail, bars, () => render());
+        // the one path to the drawing: the previewed bar, unless the keys hold the picked one
+        const render = () => {
+            const preview = keyed() ? undefined : hover.bar();
+            const shown = preview ?? at;
+            const reading = held || preview !== undefined;
+            placeThumb(thumb, rail, bars[shown]);
             strip.setAttribute("aria-valuenow", String(at + 1));
-            strip.setAttribute("aria-valuetext", bars[at].dataset.reads!);
+            strip.setAttribute("aria-valuetext", bars[at].dataset.spoken!);
+            bars.forEach((bar, k) => bar.toggleAttribute("data-on", reading && k === shown));
+            box.toggleAttribute("data-reading", reading);
+            for (const el of kept) el.style.visibility = reading ? "hidden" : "";
+            readout.hidden = !reading;
+            if (reading) readout.textContent = bars[shown].dataset.reads!;
         };
         const show = (i: number) => {
             at = Math.max(0, Math.min(bars.length - 1, i));
-            place();
-            bars.forEach((bar, k) => bar.toggleAttribute("data-on", k === at));
-            box.setAttribute("data-reading", "");
-            for (const el of kept) el.style.visibility = "hidden";
-            readout.hidden = false;
-            readout.textContent = bars[at].dataset.reads!;
+            held = true;
+            hover.drop();
+            render();
         };
         const hide = () => {
-            box.removeAttribute("data-reading");
-            for (const el of kept) el.style.visibility = "";
-            readout.hidden = true;
+            held = false;
+            render();
         };
-        const read = (x: number) => show(nearest(bars, x));
-        place();
-        new ResizeObserver(place).observe(strip);
+        render();
+        new ResizeObserver(() => {
+            hover.refresh();
+            render();
+        }).observe(strip);
 
         /*
-         * THE STRIP AND ITS RAIL ARE ONE TARGET, and the gesture is `onSlide`'s. A mouse also reads the strip on hover.
+         * THE STRIP AND ITS RAIL ARE ONE TARGET for a press and a slide, and the gesture is `onSlide`'s. What it picks
+         * stays until a press elsewhere or Escape, whether a mouse or a finger picked it.
          */
         const own = (el: Element | null) => el !== null && (strip.contains(el) || rail.contains(el));
-        onSlide([strip, rail], {
-            pick: read,
-            idle: (e) => {
-                if (e.pointerType === "mouse" && e.currentTarget === strip) read(e.clientX);
-            },
-        });
-        for (const el of [strip, rail]) {
-            // a mouse that leaves puts the caption back; a finger's reading stays until the next tap elsewhere
-            el.addEventListener("pointerleave", (e) => {
-                if (e.pointerType === "mouse" && document.activeElement !== strip
-                    && !own(document.elementFromPoint(e.clientX, e.clientY))) hide();
-            });
-        }
+        onSlide([strip, rail], {pick: (x) => show(nearest(bars, x))});
         document.addEventListener("pointerdown", (e) => {
             if (!own(e.target as Element)) hide();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") hide();
         });
         strip.addEventListener("focus", () => show(at));
         strip.addEventListener("blur", hide);

@@ -1,7 +1,7 @@
 /**
  * THE GESTURE OF A CHART THAT IS READ BY SLIDING, for the 52 weeks (`YearScrub.astro`) and an event's splits
- * (`SplitStrip.astro`): which bar a pointer means, where the thumb stands, and what counts as a slide. What a pick does is
- * each chart's own, because one is a set of radios and the other a slider.
+ * (`SplitStrip.astro`): which bar a pointer means, where the thumb stands, what a hover reads and what counts as a slide.
+ * What a pick does is each chart's own, because one is a set of radios and the other a slider.
  */
 
 const centre = (el: Element): number => {
@@ -20,17 +20,78 @@ export function placeThumb(thumb: HTMLElement, rail: Element, bar: Element): voi
     thumb.style.left = `${centre(bar) - rail.getBoundingClientRect().left}px`
 }
 
+/**
+ * WHAT A HOVER READS: the bar nearest in x, anywhere from the top of `top` to the foot of `bottom`, so the space above a
+ * short bar, the gaps and the rail all read. It is a preview: `bar` says it, `changed` says to draw again, and neither
+ * changes the pick. A mouse and a hovering pen read; a finger does not.
+ *
+ * THE READING HOLDS STILL while a button is down, and while the pointer is inside text selected in `box`, so words drawn
+ * in that space can be dragged over and copied.
+ *
+ * The place is worked out from the pointer's last position, so a page scrolled under a still mouse stays right. `drop`
+ * puts a preview away after a pick, until the pointer moves again.
+ */
+export function onHover(box: HTMLElement, top: Element, bottom: Element, bars: readonly Element[], changed: () => void) {
+    let read: number | undefined
+    let last: {x: number, y: number, down: boolean} | undefined
+
+    const inSelection = (x: number, y: number) => {
+        const selection = box.ownerDocument.getSelection?.()
+        if (!selection || selection.isCollapsed || !box.contains(selection.anchorNode)) return false
+        return Array.from(selection.getRangeAt(0).getClientRects())
+            .some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+    }
+    const look = () => {
+        if (!last || last.down) return
+        const {left, width, top: from} = top.getBoundingClientRect()
+        const inside = last.x >= left && last.x <= left + width && last.y >= from && last.y <= bottom.getBoundingClientRect().bottom
+        if (inside && inSelection(last.x, last.y)) return
+        read = inside ? nearest(bars, last.x) : undefined
+        changed()
+    }
+    const forget = () => {
+        last = read = undefined
+        changed()
+    }
+    const moved = (e: PointerEvent) => {
+        if (e.pointerType === "touch") return
+        last = {x: e.clientX, y: e.clientY, down: e.buttons !== 0}
+        look()
+    }
+    box.addEventListener("pointermove", moved)
+    box.addEventListener("pointerover", moved)
+    // the lift reads nothing by itself: a selection just dragged stays in view until the pointer moves
+    box.addEventListener("pointerup", () => {
+        if (last) last.down = false
+    })
+    box.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") forget()
+        else if (last) last.down = true
+    })
+    box.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "touch") return
+        // dragged out with the button down: the reading goes when the button does
+        if (e.buttons !== 0) box.ownerDocument.addEventListener("pointerup", forget, {once: true})
+        else forget()
+    })
+    window.addEventListener("scroll", look, {passive: true})
+
+    return {
+        bar: () => read,
+        drop: () => {
+            read = undefined
+        },
+        refresh: look,
+    }
+}
+
 type Slide = {
     /** A press, a slide or a tap means this place. */
     pick: (x: number) => void
     /** A press that is not this gesture's to take. */
     skip?: (e: PointerEvent) => boolean
-    /** A pointer moves with no slide under way: a mouse that hovers. */
-    idle?: (e: PointerEvent) => void
     /** A slide or a tap ended with a pick. */
     picked?: (e: PointerEvent) => void
-    /** The browser took the gesture back, to scroll the page. */
-    cancelled?: () => void
 }
 
 /**
@@ -51,7 +112,7 @@ type Slide = {
  * each `touchmove` of a slide under way is cancelled, by a listener that is not passive. One finger only: two still
  * pinch. A touch that starts downward is never grabbed, so it still scrolls.
  */
-export function onSlide(parts: readonly HTMLElement[], {pick, skip, idle, picked, cancelled}: Slide): Set<number> {
+export function onSlide(parts: readonly HTMLElement[], {pick, skip, picked}: Slide): Set<number> {
     const SLOP = 8
     const shut = new Set<number>()
     let sliding: number | undefined
@@ -92,7 +153,7 @@ export function onSlide(parts: readonly HTMLElement[], {pick, skip, idle, picked
                     landed = undefined
                     grab(e)
                 } else if (dy > SLOP) landed = undefined
-            } else idle?.(e)
+            }
         })
         // The lift is a pick for a slide as much as for a tap: it can land past the last move.
         el.addEventListener("pointerup", (e) => {
@@ -106,7 +167,6 @@ export function onSlide(parts: readonly HTMLElement[], {pick, skip, idle, picked
             shut.delete(e.pointerId)
             if (sliding === e.pointerId) sliding = undefined
             if (landed?.id === e.pointerId) landed = undefined
-            cancelled?.()
         })
     }
     return shut

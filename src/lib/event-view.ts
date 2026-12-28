@@ -114,8 +114,8 @@ export function patchDistance(entry: Entry): string {
 
 // ── the strip ────────────────────────────────────────────────────────────────────────────────
 
-/** One bar: `reads` is what the slider says on it, `column` its place in the grid, from 1. */
-export type StripBar = {reads: string, height: number, column: number, mark?: "fast" | "slow", tag?: string}
+/** One bar: `reads` is what the slider shows on it and `spoken` the same in full words, `column` its place in the grid, from 1. */
+export type StripBar = {reads: string, spoken: string, height: number, column: number, mark?: "fast" | "slow", tag?: string}
 export type StripView = {
     kind: "pace" | "speed"
     name: string
@@ -151,13 +151,23 @@ const marked = (bars: StripBar[], tags: {slow: boolean}, known: {fastest?: numbe
  */
 const share = (part: number): number => Math.round(part * 1000) / 10
 
+const inWords = new Intl.DurationFormat("en-GB", {style: "long"})
+/** "6:04" as it is said aloud: "6 minutes, 4 seconds". */
+const spokenPace = (pace: string): string => {
+    const total = seconds(pace)
+    return inWords.format({minutes: Math.floor(total / 60), seconds: total % 60})
+}
+// the start's wait is said of the first kilometre wherever its reading is
+const waited = (strip: PaceStrip, i: number, bar: string): string =>
+    strip.start_wait && i === 0 ? TRAINING.pace_wait_bar.replace("{bar}", bar) : bar
+
 function paceView(strip: PaceStrip): StripView {
     const kms = strip.bars.map((pace, i) => ({n: i + 1, pace}))
     const quickest = Math.min(...strip.bars.map(seconds))
     const bars = marked(strip.bars.map((pace, i) => {
-        const reads = `km ${i + 1} · ${pace}/km`
         return {
-            reads: strip.start_wait && i === 0 ? TRAINING.pace_wait_bar.replace("{bar}", reads) : reads,
+            reads: waited(strip, i, `km ${i + 1} · ${pace}/km`),
+            spoken: waited(strip, i, TRAINING.spoken_pace.replace("{n}", String(i + 1)).replace("{time}", spokenPace(pace))),
             height: share(quickest / seconds(pace)), column: i + 1, tag: pace,
         }
     }), {slow: strip.start_wait === undefined})
@@ -233,7 +243,9 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
             const a = k * strip.per_km + 1
             const b = Math.min(km, (k + 1) * strip.per_km)
             columns.push(`${b - a + 1}fr`)
-            bars.push({reads: `${stretch.reads} · km ${a} to ${b} · ${speed} km/h`, height: share(speed / quickest), column: columns.length, tag: String(speed)})
+            const distance = (a === b ? TRAINING.spoken_km : TRAINING.spoken_kms).replace("{a}", String(a)).replace("{b}", String(b))
+            const spoken = `${stretch.reads}, ${distance}, ${TRAINING.spoken_speed.replace("{speed}", String(speed))}`
+            bars.push({reads: `${stretch.reads} · km ${a} to ${b} · ${speed} km/h`, spoken, height: share(speed / quickest), column: columns.length, tag: String(speed)})
             return `km ${a} to ${b} ${speed} km/h`
         })
         says.push(`${stretch.says}: ${words.join(", ")}`)

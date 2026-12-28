@@ -104,6 +104,11 @@ export const TRAINING: {
     rest_say: string
     /** What the strip's script adds: it says the strip can be used only where the script made it so. */
     scrub_hint: string
+    /** A bar's reading as a screen reader says it on the slider: the printed one, with no abbreviation. */
+    spoken_pace: string
+    spoken_km: string
+    spoken_kms: string
+    spoken_speed: string
 } = {
     heading: "My training",
     heading_year: ", {year}",
@@ -186,4 +191,8 @@ export const TRAINING: {
     rest_word: "Rest",
     rest_say: "Rest day, {date}",
     scrub_hint: "Slide to read each {part}",
+    spoken_pace: "kilometre {n}, {time} per kilometre",
+    spoken_km: "kilometre {a}",
+    spoken_kms: "kilometres {a} to {b}",
+    spoken_speed: "{speed} kilometres an hour",
 }
