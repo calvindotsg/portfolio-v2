@@ -6,7 +6,8 @@ import {nearest, onSlide} from "../src/lib/scrub";
 /**
  * WHAT THIS SUITE IS FOR: the gesture both sliding charts share (`src/lib/scrub.ts`), step by step, on a bare rail.
  * `year-scrub.test.ts` runs the 52 weeks' whole script; an event's splits had no test of a press at all, and a second
- * finger used to take their thumb from the first.
+ * finger used to take their thumb from the first. Each case is what a hand does and the places it picks, so a change
+ * to the gesture shows here for both charts at once.
  */
 type Step = [type: string, x: number, over?: {y?: number, id?: number, kind?: string, button?: number, buttons?: number}];
 
