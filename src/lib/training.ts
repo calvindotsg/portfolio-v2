@@ -21,6 +21,7 @@
  * `./race.ts`). Storing a total would leave a stale figure behind on the next revision of any
  * of them; storing the sessions cannot.
  */
+import {MS_PER_DAY} from "./dates"
 import {kmFromMetres} from "./race"
 import type {Sport} from "./goal"
 
@@ -147,7 +148,7 @@ export const isoWeekKey = (startLocal: string): string => {
     const year = thursday.getUTCFullYear()
     const firstThursday = new Date(Date.UTC(year, 0, 4))
     firstThursday.setUTCDate(firstThursday.getUTCDate() - ((firstThursday.getUTCDay() + 6) % 7) + 3)
-    const week = 1 + Math.round((thursday.getTime() - firstThursday.getTime()) / (7 * 86400000))
+    const week = 1 + Math.round((thursday.getTime() - firstThursday.getTime()) / (7 * MS_PER_DAY))
     return `${year}-W${String(week).padStart(2, "0")}`
 }
 

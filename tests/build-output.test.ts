@@ -930,7 +930,7 @@ describe("dist/", () => {
         // Every link on either page whose words a build can print as a page's name: the way to the
         // training page from an empty Next event block, and the control samples. The year block's
         // link is his own sentence (record 7217bc7c), so it is not a name and is not read here.
-        const onHome = [...home.querySelectorAll(".events-link")];
+        const onHome = [...home.querySelectorAll('[data-deck="next-event"] .page-link')];
         expect(onHome.length, "the home page names the training page exactly when nothing is booked")
             .toBe(nextEvents().length === 0 ? 1 : 0);
         const specimens = [...design.querySelectorAll('#design-controls a.text-link[href="/training/"]')];
@@ -3296,7 +3296,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
      * drawn inside the border instead: its offset is negative by at least its own width.
      */
     it("draws a deck card's focus ring inside the card", () => {
-        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])[^\s,]*:focus-visible/.test(sel))
+        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /\.track\s*>\s*a:focus-visible/.test(sel))
             && lastDecl(r.body, "outline") !== undefined);
         expect(rings.length, "no rule draws a focus ring on a deck card").toBeGreaterThan(0);
         for (const ring of rings) {

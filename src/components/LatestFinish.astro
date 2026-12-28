@@ -1,28 +1,27 @@
 ---
 /**
  * THE LATEST FINISH DECK: every finished event as its Finisher Patch, latest first, then one card to
- * all of them. The patch is an object, so its ground and ink are the same in both themes; its edge,
- * its mark and its flag line are the event's own (`src/data/patch-looks.ts`).
+ * all of them. The patch is an object, so its ground and ink are the same in both themes. Its mark wears its
+ * sport's colour and its flag line the flag's own. The heading says "finish", so no card says it again.
  *
  * It is turned by hand. The chart's draw-in is this page's one moving moment.
  */
 import Deck from "./Deck.astro";
 import EventTitle from "./EventTitle.astro";
+import FlagLine from "./FlagLine.astro";
 import {LATEST_FINISH, NEXT_EVENT} from "../content/home";
 import {eventCount, latestFinishes} from "../lib/finishes";
 
 const finishes = latestFinishes();
 ---
 {finishes.length > 0 && <Deck id="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
-      prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1}>
+      prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1} more>
     {finishes.map((f, i) => (
-            <a class="finish" href={f.href} style={f.look && `--edge:${f.look.edge};--ev-mark:${f.look.mark}`}>
-                <p class="finish-place num">{NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</p>
+            <a class="deck-card finish on-patch" href={f.href} data-sport={f.sport}>
                 <EventTitle name={f.name} sport={f.sport}/>
-                <p class="finish-meta num">{f.meta}<span class="sr-only"> · {f.country}</span></p>
-                {f.flag && <span class:list={["flag", {apart: f.flag.apart}]} aria-hidden="true">{f.flag.bands.map((b) => (
-                        <i class:list={{edged: b.edged}} style={`background:${b.colour};flex:${b.share}`}></i>
-                ))}</span>}
+                <p class="card-lead">{f.result}</p>
+                <p class="card-rest">{f.place}<span class="sr-only"> · {NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</span></p>
+                {f.flag && <FlagLine flag={f.flag}/>}
             </a>
     ))}
     <a class="all" href="/training/">{LATEST_FINISH.all.replace("{n}", String(eventCount()))}</a>
@@ -30,59 +29,22 @@ const finishes = latestFinishes();
 
 <style>
     .finish {
-        --patch-meta: #D4D4D4;
+        --flag-lift: 0.1rem;
         container-type: inline-size;
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
         padding: 0.75rem calc(1rem + 1px) 0.875rem;
-        border-radius: 2px;
-        background: var(--patch-ground);
-        color: var(--patch-ink);
-        text-decoration: none;
-        /* the edge is drawn inside the card, so both decks share one column edge */
-        box-shadow: inset 0 0 0 2px var(--edge, var(--patch-meta));
     }
 
-    /* on the dark page a hairline keeps the patch's edge off a ground nearly its own colour */
-    :global(:root[data-theme="dark"]) .finish {
-        box-shadow: inset 0 0 0 1px #4A4A4A, inset 0 0 0 3px var(--edge, var(--patch-meta));
+    .finish[data-sport="cycling"] {
+        --ev-mark: var(--patch-ride);
     }
 
-    /* a race with no colours of its own yet: the mark takes the patch's ink */
-    .finish:not([style]) {
-        --ev-mark: var(--patch-ink);
+    .finish[data-sport="running"] {
+        --ev-mark: var(--patch-run);
     }
 
-    .finish-place {
-        margin: 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
+    .card-rest {
+        margin-bottom: 0.375rem;
         color: var(--patch-meta);
-    }
-
-    .finish-meta {
-        margin: 0 0 0.5rem;
-        color: var(--patch-meta);
-    }
-
-    .num {
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* the flag line sits on the card's foot, so cards of one deck end together */
-    .flag {
-        display: flex;
-        height: 0.25rem;
-        margin-top: auto;
-    }
-
-    .flag.apart {
-        column-gap: max(2px, 0.6cqi);
-    }
-
-    .flag .edged {
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
     }
 
     /* the end card is one link line, not a race: it keeps its own height */
@@ -92,7 +54,7 @@ const finishes = latestFinishes();
         align-items: center;
         justify-content: center;
         padding: 0.8rem 1rem;
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border: 1px solid var(--hairline);
         border-radius: 2px;
         color: var(--text);
         font-weight: 600;
@@ -101,36 +63,21 @@ const finishes = latestFinishes();
     }
 
     @media (hover: hover) {
-        .finish:hover :global(.ev-name) {
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-
         .all:hover {
             border-color: var(--text);
         }
     }
 
-    .finish:focus-visible, .all:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: -6px;
-    }
-
     @media (max-width: 40rem) {
-        .finish-place {
-            font-size: 1rem;
+        .card-rest {
+            margin-bottom: 0.4375rem;
         }
     }
 
-    /* forced colours drop the ground and the inner edge, so the patch takes a border; the flag keeps
-       its own colours, which are the fact it states */
+    /* forced colours drop the ground and the inner edge, so the patch takes a border */
     @media (forced-colors: active) {
         .finish {
             border: 2px solid CanvasText;
-        }
-
-        .flag {
-            forced-color-adjust: none;
         }
 
         .all {

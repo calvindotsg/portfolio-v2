@@ -10,6 +10,8 @@ import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {SPLITS, type PaceStrip, type SpeedStrip} from "../data/splits"
+import {daysBetween, plusDays} from "./dates"
+import {kmText} from "./distance"
 import {officialAccount} from "./projection"
 import {entryKm, raceKm, recordingKm, recordingsOf, stravaActivityUrl, type Entry, type RaceEvent} from "./race"
 import {eventDates, spanWords} from "./training-year"
@@ -17,10 +19,6 @@ import {eventDates, spanWords} from "./training-year"
 const seconds = (clock: string): number => clock.split(":").reduce((sum, part) => sum * 60 + Number(part), 0)
 const clockOf = (total: number): string =>
     `${Math.floor(total / 3600)}:${[Math.floor(total / 60) % 60, total % 60].map((n) => String(n).padStart(2, "0")).join(":")}`
-const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
-const dayAfter = (day: string, n: number): string =>
-    new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
-const kmText = (km: number): string => `${km.toFixed(2)} ${TRAINING.unit}`
 
 export type AccountRow = {source: string, distance: string, clock?: string}
 
@@ -59,7 +57,7 @@ const daysOf = ({legs}: Entry): Day[] => {
     if (legs.length === 1) return []
     const count = daysBetween(legs[0].date, legs[legs.length - 1].date) + 1
     return Array.from({length: count}, (_, i) => {
-        const date = dayAfter(legs[0].date, i)
+        const date = plusDays(legs[0].date, i)
         return {n: i + 1, date, leg: legs.find((leg) => leg.date === date)}
     })
 }
@@ -97,7 +95,7 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
             const what = (daily ? TRAINING.day : TRAINING.part).replace("{n}", String(i + 1))
             return [
                 {
-                    label: daily ? dayLabel(i + 1, dayAfter(first.date, i)) : what,
+                    label: daily ? dayLabel(i + 1, plusDays(first.date, i)) : what,
                     figures: figures(recordingKm(file), file.elapsed_time), link: link(what, stravaActivityUrl(file)),
                 },
                 ...(i === 0 && gap !== undefined ? [{label: TRAINING.stop_after.replace("{n}", "1"), figures: gap}] : []),
@@ -106,12 +104,12 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
     }
 }
 
-/** "1,022 KM": whole kilometres without decimals, and a race still to come as its organiser says it, "21.1 KM". */
+/** "1,022 km": whole kilometres without decimals, and a race still to come as its organiser says it, "21.1 km". */
 export function patchDistance(entry: Entry): string {
     const [first] = entry.legs
     const km = (entry.legs.length === 1 ? first.advertised_km : undefined) ?? entryKm(entry)
     return PATCH_LOOKS[entry.id]?.distance
-        ?? `${Number.isInteger(km) || recordingsOf(first).length === 0 ? km.toLocaleString("en-US") : km.toFixed(2)} ${TRAINING.unit.toUpperCase()}`
+        ?? (Number.isInteger(km) || recordingsOf(first).length === 0 ? `${km.toLocaleString("en-US")} ${TRAINING.unit}` : kmText(km))
 }
 
 // ── the strip ────────────────────────────────────────────────────────────────────────────────
@@ -137,38 +135,45 @@ export type StripView = {
     note?: string
 }
 
-const marked = (bars: StripBar[], tags: {slow: boolean}): StripBar[] => {
+const marked = (bars: StripBar[], tags: {slow: boolean}, known: {fastest?: number, slowest?: number} = {}): StripBar[] => {
     const heights = bars.map((b) => b.height)
-    const fast = heights.indexOf(Math.max(...heights))
-    const slow = heights.indexOf(Math.min(...heights))
+    const fast = known.fastest ? known.fastest - 1 : heights.indexOf(Math.max(...heights))
+    const slow = known.slowest ? known.slowest - 1 : heights.indexOf(Math.min(...heights))
     return bars.map(({tag, ...b}, i) => ({
         ...b, mark: i === fast ? "fast" : i === slow ? "slow" : undefined,
         tag: i === fast || (tags.slow && i === slow) ? tag : undefined,
     }))
 }
 
+/**
+ * EVERY BAR STARTS AT ZERO, so half as tall is half as fast. Pace is drawn as speed: faster is taller.
+ * A height is a share of the fastest bar, from the printed figures, in percent to one place.
+ */
+const share = (part: number): number => Math.round(part * 1000) / 10
+
 function paceView(strip: PaceStrip): StripView {
-    const kms = strip.bars.map(([pace], i) => ({n: i + 1, pace}))
-    const bars = marked(strip.bars.map(([pace, height], i) => {
+    const kms = strip.bars.map((pace, i) => ({n: i + 1, pace}))
+    const quickest = Math.min(...strip.bars.map(seconds))
+    const bars = marked(strip.bars.map((pace, i) => {
         const reads = `km ${i + 1} · ${pace}/km`
         return {
             reads: strip.start_wait && i === 0 ? TRAINING.pace_wait_bar.replace("{bar}", reads) : reads,
-            height, column: i + 1, tag: pace,
+            height: share(quickest / seconds(pace)), column: i + 1, tag: pace,
         }
     }), {slow: strip.start_wait === undefined})
-    const at = (mark: StripBar["mark"]) => strip.bars[bars.findIndex((b) => b.mark === mark)][0]
+    const at = (mark: StripBar["mark"]) => strip.bars[bars.findIndex((b) => b.mark === mark)]
     return {
         kind: "pace", name: TRAINING.pace_name, caption: TRAINING.pace_name,
         extremes: TRAINING.extremes.replace("{slow}", at("slow")).replace("{fast}", at("fast")),
         says: (strip.start_wait ? TRAINING.pace_wait : TRAINING.pace_say)
             .replace("{list}", kms.map(({n, pace}) => `km ${n} ${pace}`).join(", ")),
         columns: `repeat(${kms.length}, 1fr)`,
-        bars, gaps: [], averageAt: strip.average_at, averageSpans: ["1 / -1"],
+        bars, gaps: [], averageAt: share(quickest / seconds(strip.average)), averageSpans: ["1 / -1"],
         axis: kms.filter(({n}) => kms.length <= 10 || n === 1 || n % 10 === 0)
             .map(({n}) => ({span: String(n), words: [String(n)]})),
         foot: [TRAINING.halves.replace("{first}", strip.halves[0]).replace("{second}", strip.halves[1]),
             TRAINING.average_pace.replace("{pace}", strip.average)],
-        note: strip.start_wait && TRAINING.pace_wait_note.replace("{pace}", strip.bars[0][0]),
+        note: strip.start_wait && TRAINING.pace_wait_note.replace("{pace}", strip.bars[0]),
     }
 }
 
@@ -179,6 +184,7 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
     const daily = first.end_date !== undefined
     const breakdown = partsOf(entry)
     const plain = strip.parts.length === 1
+    const quickest = Math.max(...strip.parts.flatMap((part) => part.bars))
 
     // every stretch of the row in order: a part of the ride, or a day off between two of them
     type Stretch = {short: string, reads: string, says: string, part?: SpeedStrip["parts"][number], gap?: {word: string, says: string}}
@@ -193,7 +199,7 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
         })
         : parts.flatMap((part, i): Stretch[] => {
             const short = (daily ? TRAINING.day : TRAINING.part).replace("{n}", String(i + 1))
-            const date = spanWords(dayAfter(first.date, i), dayAfter(first.date, i))
+            const date = spanWords(plusDays(first.date, i), plusDays(first.date, i))
             const gap = !daily && i === 0 ? breakdown?.rows.find((r) => r.link === undefined)?.figures : undefined
             return [
                 {short, reads: daily ? `${short}, ${date}` : short, says: daily ? `${short} ${date}` : short, part},
@@ -223,11 +229,11 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
             return
         }
         const {km, bars: list} = stretch.part!
-        const words = list.map(([speed, height], k) => {
+        const words = list.map((speed, k) => {
             const a = k * strip.per_km + 1
             const b = Math.min(km, (k + 1) * strip.per_km)
             columns.push(`${b - a + 1}fr`)
-            bars.push({reads: `${stretch.reads} · km ${a} to ${b} · ${speed} km/h`, height, column: columns.length, tag: String(speed)})
+            bars.push({reads: `${stretch.reads} · km ${a} to ${b} · ${speed} km/h`, height: share(speed / quickest), column: columns.length, tag: String(speed)})
             return `km ${a} to ${b} ${speed} km/h`
         })
         says.push(`${stretch.says}: ${words.join(", ")}`)
@@ -237,13 +243,13 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
             : {span, words: [stretch.short]})
     })
     averageSpans.push(`${from} / ${columns.length + 1}`)
-    const done = marked(bars, {slow: true})
+    const done = marked(bars, {slow: true}, strip)
     const speedAt = (mark: StripBar["mark"]) => done.find((b) => b.mark === mark)?.tag ?? ""
     return {
         kind: "speed", name: TRAINING.speed_name.replace("{n}", n), caption: `${TRAINING.speed_name.replace("{n}", n)}, km/h`,
         extremes: TRAINING.extremes.replace("{slow}", speedAt("slow")).replace("{fast}", speedAt("fast")),
         says: TRAINING.speed_say.replace("{n}", n).replace("{list}", says.join("; ")),
-        columns: columns.join(" "), bars: done, gaps, averageAt: strip.average_at, averageSpans, axis,
+        columns: columns.join(" "), bars: done, gaps, averageAt: share(Number(strip.average) / quickest), averageSpans, axis,
         foot: [TRAINING.average_speed.replace("{speed}", strip.average)],
     }
 }

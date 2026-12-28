@@ -5,13 +5,12 @@
     "light-background": "#FAFAFA",
     "light-card-background": "#F5F5F5",
     "light-card-border": "#E5E5E5",
-    "light-shadow": "#A82334",
     "light-accent": "#A82334",
     "light-text": "#0B0B0B",
     "light-progress-fill": "#A82334",
     "light-progress-track": "#E3B3B8",
-    "light-status-live": "#A82334",
-    "light-status-halo": "#A82334",
+    "light-status-live": "#0B0B0B",
+    "light-status-halo": "#0B0B0B",
     "light-brand-ink": "#A82334",
     "light-sport-ride": "#A82334",
     "light-sport-ride-on-ink": "#F3A3AA",
@@ -27,17 +26,18 @@
     "light-swim-track": "#BDDCE1",
     "light-patch-ground": "#0A0A0A",
     "light-patch-ink": "#FFFFFF",
+    "light-patch-ride": "#E46A77",
+    "light-patch-run": "#5E97E8",
     "light-patch-booked": "#0B0B0B52",
     "dark-background": "#111111",
     "dark-card-background": "#171717",
     "dark-card-border": "#2C2C2C",
-    "dark-shadow": "#F3A3AA",
     "dark-accent": "#F9CDD3",
     "dark-text": "#FAFAFA",
     "dark-progress-fill": "#F9CDD3",
     "dark-progress-track": "#462F32",
-    "dark-status-live": "#F3A3AA",
-    "dark-status-halo": "#F9CDD3",
+    "dark-status-live": "#FAFAFA",
+    "dark-status-halo": "#FAFAFA",
     "dark-brand-ink": "#F3A3AA",
     "dark-sport-ride": "#F3A3AA",
     "dark-sport-ride-on-ink": "#A82334",
@@ -53,6 +53,8 @@
     "dark-swim-track": "#133B3B",
     "dark-patch-ground": "#0A0A0A",
     "dark-patch-ink": "#FFFFFF",
+    "dark-patch-ride": "#E46A77",
+    "dark-patch-run": "#5E97E8",
     "dark-patch-booked": "#FAFAFA52"
   },
   "components": {
@@ -143,7 +145,7 @@
     },
     {
       "section": "rounded",
-      "reason": "One radius, worn by the cards, and one two-pixel corner that is a bib's mark rather than a measurement. Neither is a scale."
+      "reason": "Three corners, each for one kind of thing: a card, a chip or outline, a finisher patch. They are not a scale."
     }
   ]
 }

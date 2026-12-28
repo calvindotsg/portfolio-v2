@@ -58,7 +58,7 @@ interface Props {
      * nothing else here would notice. `tests/page-header.test.ts` is what stands between that
      * and a merge.
      */
-    header?: boolean | "wide" | "theme";
+    header?: boolean | "theme";
     /** This page's own address, where another page is the same one: a path, such as `/training/`. */
     canonical?: string;
 }
@@ -342,7 +342,7 @@ const schema = {
 <body
         class:list={["bg-[var(--background)] md:min-h-screen flex flex-col items-center", header ? "justify-start" : "justify-center"]}
 >
-{header && <PageHeader markdown={markdown} wide={header === "wide" || header === "theme"} themeOnly={header === "theme"}/>}
+{header && <PageHeader markdown={markdown} themeOnly={header === "theme"}/>}
 <slot/>
 </body>
 </html>
@@ -390,6 +390,106 @@ const schema = {
         font-weight: 700 !important;
     }
 
+    /* EVERY SECTION HEADING ON THE SITE, in one place: its size, its weight and its ink. */
+    .section-heading {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--text);
+    }
+
+    /* A PATCH'S GROUND, worn by everything drawn as a Finisher Patch: the training page's, `/design`'s and
+       the home page's Latest finish cards. Its quieter ink, and the hairline that holds the edge of a ground
+       nearly the dark page's own colour, are written here and nowhere else. */
+    .on-patch {
+        --patch-meta: #D4D4D4;
+        background-color: var(--patch-ground);
+        color: var(--patch-ink);
+    }
+
+    :root[data-theme="dark"] .on-patch {
+        box-shadow: inset 0 0 0 1px #4A4A4A;
+    }
+
+    /* The line round a box that is not a patch: the text ink at 32%, in either theme. The chip carries its own
+       (`src/lib/shortcuts.ts`), because the published tokens are read from there. */
+    :root {
+        --hairline: color-mix(in srgb, var(--text) 32%, transparent);
+    }
+
+    /* A sport's bars and dots, said once: `--lane` is its colour in every chart. */
+    [data-lane="ride"], .goal:is([data-sport="ride"], [data-sport="cycling"]) {
+        --lane: var(--chart-ride);
+    }
+
+    [data-lane="run"], .goal:is([data-sport="run"], [data-sport="running"]) {
+        --lane: var(--chart-run);
+    }
+
+    [data-lane="swim"], .goal:is([data-sport="swim"], [data-sport="swimming"]) {
+        --lane: var(--chart-swim);
+    }
+
+    /* THE SLIDER UNDER A CHART: a rail, 24px tall so the thumb is a fair target for a finger.
+       A chart on its own ground says so with `--thumb-ring`. */
+    .rail {
+        position: relative;
+        display: block;
+        height: 1.5rem;
+        touch-action: pan-y pinch-zoom;
+    }
+
+    .rail::before {
+        content: "";
+        position: absolute;
+        inset: 50% 0 auto;
+        border-top: 1px solid currentColor;
+        opacity: 0.45;
+    }
+
+    .thumb {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin: -0.375rem 0 0 -0.375rem;
+        border-radius: 50%;
+        background-color: currentColor;
+        box-shadow: 0 0 0 2px var(--thumb-ring, var(--background));
+    }
+
+    /* A ROW THAT OPENS has one mark, a chevron that turns down, hung in the row's left edge. */
+    .turns {
+        position: relative;
+        min-height: 2.75rem;
+        padding: 0.2rem 0 0.2rem 1.1rem;
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .turns::-webkit-details-marker {
+        display: none;
+    }
+
+    .turns::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: calc(50% - 0.25rem);
+        box-sizing: border-box;
+        width: 0.5rem;
+        height: 0.5rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+    }
+
+    [open] > .turns::before {
+        transform: rotate(45deg);
+    }
+
     /* Theme Variables
      *
      * EVERY TOKEN BELOW IS PUBLISHED OUTSIDE THIS REPOSITORY, so renaming one costs more
@@ -402,10 +502,9 @@ const schema = {
      * that document leaves out on purpose), which is also the gate that catches a
      * token defined in one theme and forgotten in the other.
      *
-     * Seven roles, deliberately separate tokens even where several of them resolve
+     * Six roles, deliberately separate tokens even where several of them resolve
      * to the same hex today:
      *
-     *   --shadow          the offset plate cast by the portrait
      *   --accent          the interactive affordance: control border, hover ink
      *   --progress-fill   the *marked* region of a progress bar
      *   --progress-track  the unmarked remainder of that bar
@@ -420,13 +519,13 @@ const schema = {
      *   --sport-run       the running mark on a card
      *   --sport-run-on-ink    the same mark on ink
      *
-     * A PATCH IS DRAWN ON ONE OF TWO GROUNDS, and the sport colour has to follow the
-     * ground rather than the theme. A finished bib is inverted — its face is --text —
-     * so the mark on it needs the pale hue in the LIGHT theme. A booked bib has no
-     * face at all and its mark sits on the card, where the light theme needs the DEEP
-     * hue. Same sport, same theme, opposite value; the `-on-ink` half is always the
-     * other half of the pair, which is why the dark block below is the light block
-     * with each pair swapped and nothing else.
+     * AND FIVE FOR A FINISHER PATCH, an object that looks the same in both themes: --patch-ground,
+     * --patch-ink, --patch-ride and --patch-run, plus --patch-booked, the hairline of an event not earned.
+     *
+     * A SPORT COLOUR FOLLOWS THE GROUND IT STANDS ON, NOT THE THEME. On the page it is deep in
+     * the light theme and pale in the dark one; on a surface filled with the text's ink it is the
+     * other way round, which is what the `-on-ink` half of each pair is for. A patch's ground never
+     * changes, so its two marks keep one value each.
      *
      * That is not a hypothetical trap. It is exactly how --brand-ink came to sit at
      * 2.77:1 on a dark face earlier in this project: a token chosen against the card
@@ -461,8 +560,8 @@ const schema = {
      * a shade of the same brand red in both themes instead of inverting into a
      * different colour.
      *
-     * The bar used to paint --shadow, so re-toning the plate silently re-toned
-     * the data. Two colours matching in this palette is a coincidence of this
+     * The bar once shared a token with another part of the page, so re-toning that part
+     * silently re-toned the data. Two colours matching in this palette is a coincidence of this
      * palette, not a constraint — collapsing them would rebuild that coupling
      * under a different name.
      *
@@ -509,13 +608,12 @@ const schema = {
         --background: #FAFAFA; /* grey-50 */
         --card-background: #F5F5F5; /* grey-100 */
         --card-border: #E5E5E5; /* grey-200 */
-        --shadow: #A82334; /* primary-600 */
         --accent: #A82334; /* primary-600 */
         --text: #0B0B0B; /* darkslate-900 */
         --progress-fill: #A82334; /* primary-600 */
         --progress-track: #E3B3B8; /* primary-150 */
-        --status-live: #A82334; /* primary-600 */
-        --status-halo: #A82334; /* primary-600 */
+        --status-live: #0B0B0B; /* darkslate-900 — the text ink: red would say ride */
+        --status-halo: #0B0B0B; /* darkslate-900 */
         --brand-ink: #A82334; /* primary-600 — 6.52:1 on the card */
         --sport-ride: #A82334; /* primary-600 — deep, for the card */
         --sport-ride-on-ink: #F3A3AA; /* primary-200 — pale, for the inverted bib face */
@@ -531,6 +629,8 @@ const schema = {
         --swim-track: #BDDCE1; /* pale aqua */
         --patch-ground: #0A0A0A; /* a patch is an object: its ground is the same in both themes */
         --patch-ink: #FFFFFF; /* the words on that ground */
+        --patch-ride: #E46A77; /* a rider on that ground */
+        --patch-run: #5E97E8; /* a runner on that ground */
         --patch-booked: #0B0B0B52; /* the text ink at 32%: the outline of a race not earned */
     }
 
@@ -538,13 +638,12 @@ const schema = {
         --background: #111111; /* darkslate-700 */
         --card-background: #171717; /* darkslate-500 */
         --card-border: #2C2C2C; /* darkslate-100 */
-        --shadow: #F3A3AA; /* primary-200 */
         --accent: #F9CDD3; /* primary-100 */
         --text: #FAFAFA; /* grey-50 */
         --progress-fill: #F9CDD3; /* primary-100 */
         --progress-track: #462F32; /* primary-800 */
-        --status-live: #F3A3AA; /* primary-200 */
-        --status-halo: #F9CDD3; /* primary-100 */
+        --status-live: #FAFAFA; /* grey-50 — the text ink: red would say ride */
+        --status-halo: #FAFAFA; /* grey-50 */
         --brand-ink: #F3A3AA; /* primary-200 — 9.08:1 on the card */
         --sport-ride: #F3A3AA; /* primary-200 — pale, for the card */
         --sport-ride-on-ink: #A82334; /* primary-600 — deep, for the inverted bib face */
@@ -560,6 +659,8 @@ const schema = {
         --swim-track: #133B3B; /* deep aqua */
         --patch-ground: #0A0A0A; /* a patch is an object: its ground is the same in both themes */
         --patch-ink: #FFFFFF; /* the words on that ground */
+        --patch-ride: #E46A77; /* a rider on that ground */
+        --patch-run: #5E97E8; /* a runner on that ground */
         --patch-booked: #FAFAFA52; /* the text ink at 32%: the outline of a race not earned */
     }
 

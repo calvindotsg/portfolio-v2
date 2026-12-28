@@ -26,7 +26,7 @@ const {year} = Astro.props;
 const title = `${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))} — ${METADATA.name}`;
 const markdown = year === GOAL_YEAR ? "/training.md" : `/training/${year}.md`;
 ---
-<Layout title={title} description={describeYear(year, Astro.params.year === undefined)} markdown={markdown} header="wide"
+<Layout title={title} description={describeYear(year, Astro.params.year === undefined)} markdown={markdown} header
         canonical={year === GOAL_YEAR ? "/training/" : undefined}>
     <TrainingYear year={year}/>
 </Layout>

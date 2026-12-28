@@ -3,6 +3,7 @@ import {join, relative, resolve} from "node:path";
 import ts from "typescript";
 import {describe, expect, it} from "vitest";
 
+import {PATCH_LOOKS} from "../src/data/patch-looks";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {GOALS} from "../src/lib/goal";
@@ -878,7 +879,10 @@ describe("where every published figure comes from", () => {
 
         for (const race of EVENTS) {
             if (has("recordings.metres") || has("advertised_km")) expected.add(km(raceKm(race)));
-            if (has("advertised_km") && race.advertised_km !== undefined) expected.add(km(race.advertised_km));
+            if (has("advertised_km") && race.advertised_km !== undefined) {
+                expected.add(km(race.advertised_km));
+                expected.add(String(race.advertised_km));  // a patch leads with whole kilometres, "1,022 km"
+            }
             if (has("elapsed_time") && race.elapsed_time) expected.add(race.elapsed_time);
             if (has("official.net_time") && race.official?.net_time) expected.add(race.official.net_time);
             if (has("official.gun_time") && race.official?.gun_time) expected.add(race.official.gun_time);
@@ -897,6 +901,11 @@ describe("where every published figure comes from", () => {
         if (PROGRESS_SOURCE_OF_RECORD.cycling_km) expected.add(String(stravaProgress.cycling_km));
         if (PROGRESS_SOURCE_OF_RECORD.running_km) expected.add(String(stravaProgress.running_km));
 
+        // the distance on an event's patch, as its organiser says it, where the race's own figure is another
+        for (const {distance} of Object.values(PATCH_LOOKS)) {
+            if (distance !== undefined) expected.add(distance.replace(",", "").replace(" km", ""));
+        }
+
         const unexplained: string[] = [];
         const twins = readdirSync("dist/training").filter((f) => f.endsWith(".md")).map((f) => `dist/training/${f}`);
         expect(twins.length, "no year has a markdown twin").toBeGreaterThan(0);
@@ -905,7 +914,8 @@ describe("where every published figure comes from", () => {
             // race's field and are held in training-page.test.ts: only a race's own lines are read here
             const tours = EVENTS.flatMap((e) => e.tour === undefined ? [] : [`- **${e.tour}**`]);
             const text = readFileSync(file, "utf8").split("\n")
-                .filter((l) => file === "dist/llms.txt" || /^(- \*\*| +- (Part|Day) )/.test(l) && !tours.some((t) => l.startsWith(t))).join("\n");
+                .filter((l) => file === "dist/llms.txt" || /^(- \*\*| +- (Part|Day) )/.test(l) && !tours.some((t) => l.startsWith(t))).join("\n")
+                .replace(/(\d),(?=\d{3}\b)/g, "$1");
             const figures = [
                 ...[...text.matchAll(/\b(\d+(?:\.\d+)?) km\b/g)].map(([, value]) => value),
                 ...[...text.matchAll(/\b(\d+:\d{2}:\d{2})\b/g)].map(([, value]) => value),

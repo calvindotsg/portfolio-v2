@@ -1,5 +1,5 @@
 /**
- * "{YEAR} SO FAR", AS ROWS TO DRAW: swimming, cycling, running, each against its goal.
+ * "{YEAR} SO FAR", AS ROWS TO DRAW: ride, run and swim, each against its goal.
  *
  * Pure, so a test can ask for either side of midnight on 1 January: the year, the goals and the
  * kilometres are arguments, and only the defaults read this build.
@@ -9,13 +9,15 @@
  * same place inside it. In a year with nothing past its goal the tick is the right edge.
  */
 import {YEAR_SO_FAR} from "../content/home"
+import {TRAINING} from "../content/training"
 import {GOAL_YEAR, goalsOf} from "../data/goals"
 import {WEEKS} from "../data/weeks"
+import {tenthsOf, tenthsText} from "./distance"
 import {goalForSport} from "./goal"
 import type {TrainingWeek} from "./training"
 
 export type YearRow = {
-    sport: "swimming" | "cycling" | "running"
+    sport: "cycling" | "running" | "swimming"
     name: string
     /** Absent in a year with no goal for this sport. */
     goal?: {
@@ -31,19 +33,21 @@ export type YearRow = {
     }
 }
 
-const tenthsOf = (km: number): number => Math.floor(km * 10 + 1e-9)
-/** Tenths of a kilometre as printed, "1,182.2". */
-export const tenthsText = (tenths: number): string =>
-    (tenths / 10).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1})
-/** A whole number of kilometres prints with no decimal: "2,500 km to the 2,500 km goal". */
+/** A whole number of kilometres prints with no decimal: "2,500 km to go". */
 const short = (tenths: number): string => tenths % 10 === 0 ? (tenths / 10).toLocaleString("en-US") : tenthsText(tenths)
 
 /** How far a total stands from its goal, in words; `open` is the line for a goal not reached. */
-export function goalLine(done: number, goal: number, open: string, unit: string): string {
+export function goalLine(done: number, goal: number, words: {open: string, past: string, met: string}, unit: string): string {
     const left = goal * 10 - done
-    return (left < 0 ? YEAR_SO_FAR.past_goal : left === 0 ? YEAR_SO_FAR.met_goal : open)
+    return (left < 0 ? words.past : left === 0 ? words.met : words.open)
         .replace("{km}", short(Math.abs(left))).replace("{goal}", goal.toLocaleString("en-US")).replaceAll("{unit}", unit)
 }
+
+/**
+ * How much of its row a goal bar fills, in percent to one place. ANY TOTAL OVER NOTHING FILLS SOME OF IT: the first
+ * kilometre of a year rounds to 0.0 of its goal, and "0.0" is the one fill `GoalBar.astro` draws no bar for.
+ */
+export const goalFill = (share: number, total: number): string => (total > 0 ? Math.max(0.1, share * 100) : 0).toFixed(1)
 
 /** What was swum in a calendar year, from the stored sessions: Strava's `Swim`, by its local day. */
 export function swumKm(year: number, weeks: ReadonlyMap<string, TrainingWeek> = WEEKS): number {
@@ -73,22 +77,22 @@ const thisYear = (): YearFigures => {
 
 export function yearRows({goals, km}: YearFigures = thisYear()): YearRow[] {
     const sports = [
-        {sport: "swimming", name: YEAR_SO_FAR.swim_name, unit: "km", goal: goals.swimming, km: km.swimming},
-        ...(["cycling", "running"] as const).map((sport) => ({
-            sport, name: goalForSport(sport).goal_name, unit: goalForSport(sport).measurable_unit, goal: goals[sport], km: km[sport],
-        })),
+        {sport: "cycling", name: TRAINING.lanes.ride, goal: goals.cycling, km: km.cycling},
+        {sport: "running", name: TRAINING.lanes.run, goal: goals.running, km: km.running},
+        {sport: "swimming", name: TRAINING.lanes.swim, goal: goals.swimming, km: km.swimming},
     ] as const
     const scale = Math.max(1, ...sports.map((s) => s.goal === undefined ? 0 : s.km / s.goal))
-    return sports.map(({sport, name, unit, goal, km: done}) => {
+    return sports.map(({sport, name, goal, km: done}) => {
         if (goal === undefined) return {sport, name}
         const target = goal.toLocaleString("en-US")
+        const unit = TRAINING.unit
         return {
             sport, name,
             goal: {
                 done: tenthsText(tenthsOf(done)), target, unit,
-                fill: (done / goal / scale * 100).toFixed(1),
+                fill: goalFill(done / goal / scale, done),
                 at: (100 / scale).toFixed(1),
-                line: goalLine(tenthsOf(done), goal, YEAR_SO_FAR.to_goal, unit),
+                line: goalLine(tenthsOf(done), goal, {open: YEAR_SO_FAR.to_goal, past: YEAR_SO_FAR.past_goal, met: YEAR_SO_FAR.met_goal}, unit),
             },
         }
     })

@@ -35,14 +35,15 @@ import {formatDateline} from "../lib/projection";
 import {entriesOf, raceAnchor} from "../lib/race";
 import {CARD_PX, cardHtml} from "../lib/share-card";
 import {eventBox, trainingYear} from "../lib/training-year";
-import {yearRows} from "../lib/year-so-far";
+import {goalLine, yearRows} from "../lib/year-so-far";
 
 /** The race the signed page leads with: a finish with its splits and two accounts. */
 const LEAD = "2026-12-06-byd-singapore-international-marathon";
 const boxes = entriesOf(EVENTS).map((entry) => eventBox(entry));
 const lead = boxes.find((box) => box.id === LEAD);
 if (!lead) throw new Error(`/design leads with the race ${LEAD}, and src/data/races has none at that address.`);
-const soonest = nextEvents()[0];
+// a race under way says so, and this sample is of one still to start
+const soonest = nextEvents().find((race) => !race.underWay);
 const booked = soonest && boxes.find((box) => box.id === raceAnchor(soonest.event));
 const dnf = boxes.filter((box) => box.state === "dnf").at(-1);
 
@@ -66,8 +67,10 @@ const past = trainingYear(PAST).totals.find((total) => total.lane === "run");
 if (!past?.km || !past.bar) throw new Error(`/design draws the running goal of ${PAST}, and that year has none.`);
 const pastDone = past.km.replace(` ${TRAINING.unit}`, "");
 const pastGoal = goalsOf(PAST).running.total_goal.toLocaleString("en-US");
+const pastLine = goalLine(Math.round(Number(pastDone.replaceAll(",", "")) * 10), goalsOf(PAST).running.total_goal,
+    {open: YEAR_SO_FAR.to_goal, past: YEAR_SO_FAR.past_goal, met: YEAR_SO_FAR.met_goal}, TRAINING.unit);
 const pastRow = {
-    sport: "running", name: goalForSport("running").goal_name, fill: past.bar.fill,
+    sport: "running", name: TRAINING.lanes.run, fill: past.bar.fill,
     figure: `${pastDone} / ${pastGoal} ${TRAINING.unit}`,
 };
 
@@ -93,27 +96,30 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
     <main class="design">
         <div class="intro">
             <h1 class="text-3xl font-bold m-0 break-anywhere">{DESIGN_PAGE.heading}</h1>
-            <p class="lede text-sm m-0">{DESIGN_PAGE.lede}</p>
+            <p class="lede m-0">{DESIGN_PAGE.lede}</p>
         </div>
-        {sections.map(([key, section]) => (<>
+        <nav class="index" aria-label={DESIGN_PAGE.index_label}>
+            {sections.map(([to, {heading}]) => <a href={`#design-${to}`} class="chip"><span class="break-anywhere">{heading}</span></a>)}
+        </nav>
+        {sections.map(([key, section]) => (
             <section id={`design-${key}`} class:list={["part", {ruled: key !== "patch"}]} aria-labelledby={`design-${key}-h`}>
-                <h2 id={`design-${key}-h`} class="text-xl font-bold mt-0 mb-4">{section.heading}</h2>
-                <p class="lede text-sm mt-0 mb-4">{ledeOf(section)}</p>
+                <h2 id={`design-${key}-h`} class="section-heading">{section.heading}</h2>
+                <p class="lede mt-0 mb-4">{ledeOf(section)}</p>
 
                 {key === "patch" && (<>
                     <div class="lead"><EventPatch box={lead}/></div>
                     <h3 class="sub">{SAMPLES.not_earned}</h3>
-                    <div class="two">
+                    <div class="states">
                         {booked && <figure class="state">
-                            <EventPatch box={booked} form="bib"/>
-                            <figcaption class="text-sm">{SAMPLES.booked}</figcaption>
+                            <EventPatch box={booked} form="sample"/>
+                            <figcaption>{SAMPLES.booked}</figcaption>
                         </figure>}
                         {dnf && <figure class="state">
                             <EventPatch box={dnf}/>
-                            <figcaption class="text-sm">{SAMPLES.dnf}</figcaption>
+                            <figcaption>{SAMPLES.dnf}</figcaption>
                         </figure>}
                     </div>
-                    {section.rules?.map((rule) => <p class="rule text-sm">{rule}</p>)}
+                    {section.rules?.map((rule) => <p class="rule">{rule}</p>)}
                 </>)}
 
                 {key === "mark" && (
@@ -141,11 +147,11 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                     <div class="region">
                                         <dt class="region-key"><span class="design-swatch" style={`background:var(${region.token})`}></span><span
                                                 class="design-name">{region.token}</span></dt>
-                                        <dd class="m-0 text-sm">{region.says}</dd>
+                                        <dd class="m-0">{region.says}</dd>
                                     </div>
                             ))}
                         </dl>
-                        <p class="lede text-sm m-0">{MARK_READING.replace("{percent}", String(Math.round(markFill() * 100)))}</p>
+                        <p class="lede m-0">{MARK_READING.replace("{percent}", String(Math.round(markFill() * 100)))}</p>
                     </div>
                 )}
 
@@ -188,11 +194,11 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                             if (!sample) throw new Error(`/design has no sample for the control "${name}". Add one to CONTROL_SAMPLES.`);
                             return (
                                     <li class="design-row">
-                                        <a href={sample.href} class:list={[name, {"text-sm": name === "text-link"}]}>{sample.icon
+                                        <a href={sample.href} class={name}>{sample.icon
                                             ? <><span class={`${iconClass(sample.icon)} shrink-0`} aria-hidden="true"></span><span class="sr-only">{sample.label}</span></>
                                             : name === "chip" ? <span class="break-anywhere">{sample.label}</span> : sample.label}</a>
                                         <span class="design-name">{name}</span>
-                                        <span class="text-sm">{role}</span>
+                                        <span class="role">{role}</span>
                                     </li>
                             );
                         })}
@@ -218,16 +224,16 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                                 <figure class:list={["sample", {wrong}]}>
                                                     <p class="tag">{wrong ? DESIGN_PAGE.dont_label : DESIGN_PAGE.do_label}</p>
                                                     <div class="specimen" aria-hidden={wrong ? "true" : undefined}>
-                                                        {pair === "ground" && <EventPatch box={lead} form="face" wrong={wrong}/>}
-                                                        {pair === "outline" && <EventPatch box={booked ?? {...lead, state: "booked"}} form="bib" wrong={wrong}/>}
+                                                        {pair === "ground" && <EventPatch box={lead} form="sample" wrong={wrong}/>}
+                                                        {pair === "outline" && <EventPatch box={booked ?? {...lead, state: "booked"}} form="sample" wrong={wrong}/>}
                                                         {pair === "goal" && <GoalSample {...pastRow} at={wrong ? undefined : past.bar!.at}
-                                                                                        line={wrong ? undefined : past.bar!.line}/>}
-                                                        {pair === "link" && <p class="text-sm m-0">{SAMPLES.link_lead} {wrong ? YEAR_SO_FAR.link
+                                                                                        line={wrong ? undefined : pastLine}/>}
+                                                        {pair === "link" && <p class="m-0">{SAMPLES.link_lead} {wrong ? YEAR_SO_FAR.link
                                                             : <a class="text-link" href="/training/">{YEAR_SO_FAR.link}<span class={arrow} aria-hidden="true"></span></a>}</p>}
                                                         {pair === "live" && !wrong && <p class="live">{TRAINING.week_link}<Pulse still/></p>}
                                                         {pair === "live" && wrong && <p class="live"><Pulse still/>{TRAINING.week_link}<Pulse still/>{SAMPLES.live_wrong}</p>}
                                                     </div>
-                                                    <figcaption class="text-sm">{(wrong ? words.wrong : words.right)
+                                                    <figcaption>{(wrong ? words.wrong : words.right)
                                                         .replace("{goal}", pastGoal).replace("{done}", pastDone)}</figcaption>
                                                 </figure>
                                         ))}
@@ -241,9 +247,9 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                     <ul class="voice">
                         {VOICE.rows.map(({before, now, why}) => (
                                 <li>
-                                    <p class="was text-sm"><span class="key">{VOICE.before_label}</span><span>{before}</span></p>
+                                    <p class="was"><span class="key">{VOICE.before_label}</span><span>{before}</span></p>
                                     <p class="is"><span class="key">{VOICE.now_label}</span><span>{now.map((line) => <span class="line">{line}</span>)}</span></p>
-                                    <p class="why text-sm">{why}</p>
+                                    <p class="why">{why}</p>
                                 </li>
                         ))}
                     </ul>
@@ -252,7 +258,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                 {key === "agents" && (<>
                     <ul class="files">
                         {FOR_AGENTS.map(({href, says}) => (
-                                <li><a class="text-link break-anywhere" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span class="text-sm">{says}</span></li>
+                                <li><a class="text-link break-anywhere" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span>{says}</span></li>
                         ))}
                     </ul>
                     <details id={retired("card")}>
@@ -265,14 +271,14 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                     <foreignObject width={CARD_PX} height={CARD_PX} set:html={cardHtml(SPECIMEN, {theme: "light"})}></foreignObject>
                                 </svg>
                             </div>
-                            <figcaption class="lede text-sm">{CARD_SPECIMEN_CAPTION}</figcaption>
+                            <figcaption class="lede">{CARD_SPECIMEN_CAPTION}</figcaption>
                         </figure>
                     </details>
                 </>)}
 
-                {key === "type" && section.rules?.map((rule) => <p class="rule text-sm">{rule}</p>)}
+                {key === "type" && section.rules?.map((rule) => <p class="rule">{rule}</p>)}
                 {key !== "type" && key !== "patch" && section.rules && (
-                    <ul id={RULES_ID[key]} class="rules text-sm">{section.rules.map((rule) => <li>{rule}</li>)}</ul>
+                    <ul id={RULES_ID[key]} class="rules">{section.rules.map((rule) => <li>{rule}</li>)}</ul>
                 )}
 
                 {key === "palette" && (
@@ -288,7 +294,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                                         <span class="stack-pair"><span class="design-eyebrow">{theme}</span><span
                                                                 class="design-name hex">{valueIn(values, theme)}</span></span>
                                                 ))}
-                                                <span class="stack-role text-sm">{role}</span>
+                                                <span class="stack-role">{role}</span>
                                             </p>
                                     ))}</div>
                             ))}
@@ -307,19 +313,14 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                                 </span>
                                         ))}
                                         <span class="design-name ledger-token">{name}</span>
-                                        <span class="ledger-role text-sm">{role}</span>
+                                        <span class="ledger-role">{role}</span>
                                     </div>
                             ))}
                         </div>
                     </details>
                 )}
             </section>
-            {key === "patch" && (
-                <nav class="index" aria-label={DESIGN_PAGE.index_label}>
-                    {sections.map(([to, {heading}]) => <a href={`#design-${to}`} class="chip"><span class="break-anywhere">{heading}</span></a>)}
-                </nav>
-            )}
-        </>))}
+        ))}
     </main>
 </Layout>
 
@@ -330,7 +331,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         gap: 1rem;
         box-sizing: border-box;
         width: 100%;
-        max-width: 56rem;
+        max-width: 60rem;
         margin: auto;
         padding: 1.5rem;
         color: var(--text);
@@ -368,10 +369,15 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
     .part {
         min-width: 0;
-        padding-top: 0.25rem;
+        margin-top: 1.75rem;
+    }
+
+    .part > .section-heading {
+        margin-bottom: 0.75rem;
     }
 
     .ruled {
+        margin-top: 0;
         padding-top: 1.75rem;
         border-top: 1px solid var(--card-border);
     }
@@ -406,6 +412,12 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         }
     }
 
+    /* one over the other at full width, as they stand on a training page */
+    .states {
+        display: grid;
+        gap: 1.5rem;
+    }
+
     .state {
         display: flex;
         flex-direction: column;
@@ -414,13 +426,8 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
     .state > :global(article) {
         box-sizing: border-box;
-        flex: 1;
         margin: 0;
         padding: 1rem;
-    }
-
-    .state > :global(.unearned) {
-        justify-content: space-between;
     }
 
     .index {
@@ -454,10 +461,10 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
     .design-eyebrow {
         margin: 0;
-        font-size: 0.625rem;
+        font-size: 0.75rem;
         font-weight: 700;
         line-height: 1rem;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
     }
 
@@ -539,7 +546,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         }
 
         .region-key .design-name, .design-row .design-name {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
         }
     }
 
@@ -560,13 +567,13 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
     }
 
     .worn .tag {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
     }
 
     .worn .design-name {
         padding: 0;
         border: 0;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         color: var(--muted);
     }
 
@@ -574,7 +581,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         margin: 0;
         font-size: 0.75rem;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
     }
 
@@ -811,7 +818,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         align-self: center;
     }
 
-    .design-row > .text-sm:last-child {
+    .role {
         flex: 1 1 16rem;
         max-width: 60ch;
     }
@@ -856,20 +863,22 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         }
     }
 
+    /* the marks are one more than rows of four hold, so each name stands beside its mark and the rows are short */
     @media (min-width: 56rem) {
         .marks {
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0.75rem;
+            gap: 0.75rem 0.5rem;
         }
 
         .marks li {
-            display: flex;
-            flex-direction: column;
-            gap: 0.4rem;
+            grid-template-columns: 1.5rem minmax(0, 1fr);
+            gap: 0.5rem;
         }
+    }
 
-        .marks .design-name {
-            font-size: 0.8rem;
+    @media (min-width: 40rem) {
+        .design-name {
+            font-size: 0.75rem;
         }
     }
 
@@ -880,7 +889,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
     }
 
     .pairs .sub {
-        margin: 0 0 0.6rem;
+        margin: 0 0 0.75rem;
     }
 
     .sample {
@@ -902,12 +911,14 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         align-items: flex-start;
     }
 
-    .specimen > :global(.goal) {
+    .specimen > :global(.goal-sample) {
         gap: 0.4rem;
     }
 
-    .specimen > :global(.bib) {
+    .specimen > :global(:is(.patch, .unearned)) {
         box-sizing: border-box;
+        width: 100%;
+        margin: 0;
     }
 
     .arrow {
@@ -947,7 +958,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
     .key {
         font-size: 0.75rem;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
     }
 
@@ -1012,7 +1023,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
             padding: 1rem;
         }
 
-        .design .text-sm:not(.ramp-words), .design .tag, .design .card, .worn .design-name {
+        .design .tag, .design .card, .worn .design-name {
             font-size: 1rem;
         }
 

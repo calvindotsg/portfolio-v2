@@ -94,20 +94,20 @@ export const LINKS: {
 }[] = [{
     // THE ORDER IS THE SIGNED HOME PAGE'S: Instagram, Strava, GitHub, Last.fm, LinkedIn, Telegram,
     // then the résumé. The row draws this list in order.
-    link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram Profile", short: "instagram"
+    link: "https://www.instagram.com/calvindotsg/", logo: "simple-icons:instagram", name: "Instagram", short: "instagram"
 }, {
-    link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava Profile", short: "strava"
+    link: STRAVA_PROFILE_URL, logo: "simple-icons:strava", name: "Strava", short: "strava"
 }, {
-    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "Github Profile", short: "github"
+    link: "https://github.com/calvindotsg/", logo: "simple-icons:github", name: "GitHub", short: "github"
 }, {
     // The one entry that is neither work nor sport. The rest of this list says what
     // Calvin does; this says what he listens to, and it is a RECORD rather than a feed,
     // which is the same shape as everything else this site publishes.
-    link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm Profile", short: "lastfm"
+    link: "https://last.fm/user/geektech510", logo: "simple-icons:lastdotfm", name: "Last.fm", short: "lastfm"
 }, {
-    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn Profile", short: "linkedin"
+    link: "https://www.linkedin.com/in/calvin-loh/", logo: "ri:linkedin-box-fill", name: "LinkedIn", short: "linkedin"
 }, {
-    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram Profile", short: "telegram"
+    link: "https://t.me/calvindotsg/", logo: "simple-icons:telegram", name: "Telegram", short: "telegram"
 }, {
     // "View", not "Download": the file opens in a tab rather than saving.
     link: "/resume.pdf", logo: "ri:file-pdf-2-line", name: "View résumé (PDF)", short: "resume"
@@ -192,12 +192,6 @@ export const THEME_TOGGLE: {
  * is the same break with a longer import. The header is site chrome, so its words live
  * with the site's copy, beside {@link THEME_TOGGLE} and {@link NOT_FOUND} — the other two
  * strings that belong to the frame rather than to any one page.
- *
- * {@link home_icon} is deliberately the same glyph as {@link NOT_FOUND.home_icon}, for the
- * reason that block gives: these are the site's ways back and drawing them alike is the
- * point. It still earns its OWN entry in the census in `src/lib/icons.ts` — relying on
- * another constant to have already emitted a class is how a mark ships as a zero-size mask
- * box behind a green build.
  */
 export const PAGE_HEADER: {
     /** The words on the way back. */
@@ -257,18 +251,11 @@ export const MARKDOWN_TWIN: {
  * THE COPY SAYS WHAT THE HEADING DOES NOT. "Page not found" already carries the apology,
  * so the line under it spends its words on the only thing a reader can act on — that this
  * site is small enough to list in full, and here it is.
- *
- * {@link home_icon} is deliberately the same glyph as {@link PAGE_HEADER.home_icon}: the two
- * are the site's only ways back, and they are drawn alike. It still gets its OWN entry in `uno.config.ts`'s
- * safelist rather than riding on the wall's — the note there is explicit that relying on
- * another constant to have already emitted a class is how an icon ships as a zero-size
- * mask box behind a green build.
  */
 export const NOT_FOUND: {
     /**
-     * THE STATUS CODE, DRAWN AS A RACE NUMBER. It is content rather than plumbing because
-     * it is the largest thing a reader sees — see the page's own note for why a bib is the
-     * right object for it. Nothing derives this from the response: the page is prerendered
+     * THE STATUS CODE, DRAWN AS A RACE NUMBER: a small tag over the words, which say what
+     * happened. See the page's own note for why a bib is the right object for it. Nothing derives this from the response: the page is prerendered
      * and the host decides the status, so these two agree by being written down once.
      */
     code: string
@@ -276,7 +263,6 @@ export const NOT_FOUND: {
     lede: string
     description: string
     home_label: string
-    home_icon: string
 } = {
     code: "404",
     heading: "Page not found",
@@ -291,10 +277,9 @@ export const NOT_FOUND: {
      * error page those three letters read as Domain Name System, and a reader who takes it
      * that way has been told their network is broken. The right word in the wrong venue.
      */
-    lede: "That number is not on the start list. The rest of the site is:",
+    lede: "That number is not on the start list. Try one of these:",
     description: "That page is not part of Calvin's site.",
     home_label: "Home",
-    home_icon: "ri:arrow-left-line"
 }
 
 /**

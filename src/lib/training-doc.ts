@@ -9,7 +9,8 @@
 import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {GOAL_YEAR} from "../data/goals"
-import {accountsOf, linksOf, partsOf} from "./event-view"
+import {kmText} from "./distance"
+import {accountsOf, linksOf, partsOf, patchDistance} from "./event-view"
 import {entryKm} from "./race"
 import {eventDates, trainingYear, type Cell, type EventBox} from "./training-year"
 
@@ -24,21 +25,23 @@ const cellWords = (cells: readonly Cell[]): string => {
         : `, ${TRAINING.event_part.replace("{km}", `${c.eventKm} ${TRAINING.unit}`)}`}`).join("; ")
 }
 
-function eventLines({drawn: entry, state}: EventBox): string[] {
+function eventLines({drawn: entry, state, underWay}: EventBox): string[] {
     const accounts = accountsOf(entry).map((a) => [a.source, a.distance, a.clock].filter(Boolean).join(" "))
-    const facts = [eventDates(entry), entry.legs[0].country, STATE[state],
-        ...(state === "finished" || state === "dnf" ? accounts : [`${entryKm(entry).toFixed(2)} ${TRAINING.unit}`])]
+    // the event's own distance leads its patch, and is left out here where an account already says it
+    const own = state === "finished" && !accounts.some((a) => a.includes(patchDistance(entry))) ? [patchDistance(entry)] : []
+    const facts = [eventDates(entry), entry.legs[0].country, underWay ? TRAINING.tag_under_way : STATE[state], ...own,
+        ...(state === "finished" || state === "dnf" ? accounts : [kmText(entryKm(entry))])]
     return [`- **${entry.name}** · ${facts.join(" · ")}`, ...linksOf(entry).map((l) => `  - [${l.name}](${l.href})`),
         ...(partsOf(entry)?.rows ?? []).map(({label, figures, link}) =>
             `  - ${label}: ${figures}${link === undefined ? "" : ` · [${link.name}](${link.href})`}`)]
 }
 
 export function renderTrainingYear(year: number = GOAL_YEAR): string {
-    const {totals, thisWeek, months} = trainingYear(year)
+    const {totals, totalsHeading, thisWeek, months} = trainingYear(year)
     return [
-        `# ${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))}`, "",
-        ...totals.flatMap(({name, km, bar, past}) => [
-            `- ${name}: ${[km ?? TRAINING.none_in.replace("{year}", String(year)), bar?.line, past?.sentence].filter(Boolean).join("; ")}`,
+        `# ${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))}`, "", `## ${totalsHeading}`, "",
+        ...totals.flatMap(({name, km, goal, bar, past}) => [
+            `- ${name}: ${[km ?? goal ?? TRAINING.none_in.replace("{year}", String(year)), bar?.line, past?.sentence].filter(Boolean).join("; ")}`,
             ...(past?.rows.map((r) => `  - ${r.when}: ${r.words}`) ?? []),
         ]),
         ...(thisWeek === undefined ? [] : ["", `${TRAINING.week_link}, ${thisWeek.week}: ${thisWeek.words}.`]),

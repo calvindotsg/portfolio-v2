@@ -1,8 +1,11 @@
+import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import GoalBar from "../src/components/GoalBar.astro";
 import {goalYearOn, progressOf, YEAR_GOALS} from "../src/data/goals";
 import {swumKm, yearRows} from "../src/lib/year-so-far";
 import type {TrainingWeek} from "../src/lib/training";
+import {trainingYear} from "../src/lib/training-year";
 
 /**
  * WHAT THIS SUITE IS FOR: the home page changes year with the calendar in Singapore, not with the bot.
@@ -37,7 +40,7 @@ describe("midnight on 1 January, in Singapore", () => {
         const page = await load("2026-12-31T15:59:59Z");
         expect(page.year).toBe(2026);
         expect(page.done.every((km) => km > 0)).toBe(true);
-        expect(page.rows[0].goal, "2026 has no swim goal").toBeUndefined();
+        expect(page.rows[2].goal, "2026 has no swim goal").toBeUndefined();
     });
 
     it("is 2027 at nothing from the first second, against the signed goals", async () => {
@@ -45,9 +48,9 @@ describe("midnight on 1 January, in Singapore", () => {
         expect(page.year).toBe(2027);
         expect(page.done).toEqual([0, 0]);
         expect(page.rows.map((r) => [r.sport, r.goal!.done, r.goal!.target, r.goal!.fill, r.goal!.at, r.goal!.line])).toEqual([
-            ["swimming", "0.0", "30", "0.0", "100.0", "30 km to the 30 km goal"],
-            ["cycling", "0.0", "2,500", "0.0", "100.0", "2,500 km to the 2,500 km goal"],
-            ["running", "0.0", "1,500", "0.0", "100.0", "1,500 km to the 1,500 km goal"],
+            ["cycling", "0.0", "2,500", "0.0", "100.0", "2,500 km to go"],
+            ["running", "0.0", "1,500", "0.0", "100.0", "1,500 km to go"],
+            ["swimming", "0.0", "30", "0.0", "100.0", "30 km to go"],
         ]);
     });
 });
@@ -73,18 +76,33 @@ describe("the bars' one scale", () => {
     });
 
     it("stretches only past a goal, and then every goal's tick stands at the same place", () => {
-        const [, ride, run] = rows(2500, 1200);
+        const [ride, run] = rows(2500, 1200);
         expect([ride.goal!.fill, ride.goal!.at]).toEqual(["25.0", "50.0"]);
-        expect([run.goal!.fill, run.goal!.at, run.goal!.line]).toEqual(["100.0", "50.0", "600 km past the 600 km goal"]);
-        expect(rows(2500, 600)[2].goal!.at, "a goal just met needs no room past it").toBe("100.0");
+        expect([run.goal!.fill, run.goal!.at, run.goal!.line]).toEqual(["100.0", "50.0", "600 km past the goal"]);
+        expect(rows(2500, 600)[1].goal!.at, "a goal just met needs no room past it").toBe("100.0");
+    });
+
+    /** The browser check found it: "1.0 km" stood over a channel with no bar, because 1 km of 5,000 rounds to 0.0 percent. */
+    it("draws a bar for any total over nothing, on the home page and the year's own page", async () => {
+        const drawn = async (fill: string, at: string) => {
+            const html = await (await AstroContainer.create()).renderToString(GoalBar, {props: {sport: "ride", fill, at}});
+            return /class="done"[^>]*style="width:max\(2px,/.test(html);
+        };
+        for (const [km, bar] of [[0, false], [0.04, true], [1, true], [2500, true]] as const) {
+            const home = rows(km, 0)[0].goal!;
+            expect(await drawn(home.fill, home.at), `home, ${km} km`).toBe(bar);
+            const weeks = new Map([["2026-W10", {sessions: [{id: "1", sport_type: "Ride", start_local: "2026-03-03", metres: km * 1000}]} as unknown as TrainingWeek]]);
+            const own = trainingYear(2026, {current: 2026, iso: "2026-04-01", years: [2026], weeks, events: []}).totals[0].bar!;
+            expect(await drawn(own.fill, own.at), `training, ${km} km`).toBe(bar);
+        }
     });
 
     it("says a goal is met at the goal, not that nothing is left to it", () => {
-        expect(rows(5000.04, 600).slice(1).map((r) => r.goal!.line)).toEqual(["5,000 km goal met", "600 km goal met"]);
+        expect(rows(5000.04, 600).slice(0, 2).map((r) => r.goal!.line)).toEqual(["goal met", "goal met"]);
     });
 
     it("says what is left from the figure it prints", () => {
-        expect(rows(3817.87, 0)[1].goal).toMatchObject({done: "3,817.8", line: "1,182.2 km to the 5,000 km goal"});
+        expect(rows(3817.87, 0)[0].goal).toMatchObject({done: "3,817.8", line: "1,182.2 km to go"});
     });
 
     it("counts a year's swims by their own day", () => {

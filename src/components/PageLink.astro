@@ -1,0 +1,21 @@
+---
+/** A LINK ON A LINE OF ITS OWN TO ANOTHER PAGE: its words underlined, then the arrow every such link has. */
+import {NEXT_RACE} from "../content/races";
+import {iconClass} from "../lib/icons";
+
+type Props = {href: string, words: string, class?: string};
+const {href, words, class: name} = Astro.props;
+---
+<a href={href} class:list={["text-link", "page-link", name]}>{words}<span
+        class={`${iconClass(NEXT_RACE.icon)} shrink-0`} aria-hidden="true"></span></a>
+
+<style>
+    .page-link {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 2.75rem;
+        font-weight: 600;
+    }
+</style>

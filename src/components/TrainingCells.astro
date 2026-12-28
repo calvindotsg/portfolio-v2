@@ -3,23 +3,21 @@
  * THE THREE SPORTS OF ONE MONTH OR ONE WEEK, each a bar on its sport's own scale and its kilometres.
  * The striped part of a bar is an event he finished: it is inside the bar, never added to it.
  *
- * NOTHING DONE AND NOT YET HAPPENED ARE TWO PICTURES. A day that has passed keeps its grey channel
- * and prints a dot; a day to come is a hairline and prints the word.
+ * A TIME THAT HAS PASSED WITH NOTHING DONE keeps its grey channel and prints a dash. A time still to come has no
+ * cells at all: its row says `Ahead` once (`TrainingYear.astro`), so the two are never one picture.
  */
 import {TRAINING} from "../content/training";
 import type {Cell} from "../lib/training-year";
 
-type Props = {cells: readonly Cell[], ahead: boolean};
-const {cells, ahead} = Astro.props;
+type Props = {cells: readonly Cell[], /** The sports a wide screen leaves out: a phone's button still opens them. */ spare: readonly string[]};
+const {cells, spare} = Astro.props;
 ---
 {cells.map((c) => (
-        <span class="cell" data-lane={c.lane}>
-            {ahead ? <span class="channel hair" aria-hidden="true"></span>
-                    : <span class="channel" aria-hidden="true"><i class="fill" style={`width:${c.width}%`}>{c.eventWidth
-                            && <b class="event-part" style={`width:${c.eventWidth}%`}></b>}</i></span>}
-            <span class:list={["value", {most: c.most}]}><span class="sr-only">{c.name} </span>{
-                ahead ? <span class="to-come">{TRAINING.ahead_label}</span>
-                        : c.km === undefined ? <>·<span class="sr-only"> {TRAINING.none}</span></>
+        <span class="cell" data-lane={c.lane} data-spare={spare.includes(c.lane) || undefined}>
+            <span class="channel" aria-hidden="true"><i class="fill" style={`width:${c.width}%`}>{c.eventWidth
+                    && <b class="event-part" style={`width:${c.eventWidth}%`}></b>}</i></span>
+            <span class:list={["value", {"most": c.most}]}><span class="sr-only">{c.name} </span>{
+                c.km === undefined ? <>–<span class="sr-only"> {TRAINING.none}</span></>
                         : <>{c.km}<span class="sr-only"> {TRAINING.unit}{c.eventKm && `, ${TRAINING.event_part.replace("{km}", `${c.eventKm} ${TRAINING.unit}`)}`}</span></>
             }</span>
         </span>
@@ -28,7 +26,7 @@ const {cells, ahead} = Astro.props;
 <style>
     .cell {
         display: grid;
-        grid-template-columns: 1fr 4rem;
+        grid-template-columns: 1fr 3.25rem;
         gap: 0.5rem;
         align-items: center;
         min-width: 0;
@@ -42,26 +40,10 @@ const {cells, ahead} = Astro.props;
         background-color: var(--track);
     }
 
-    .hair {
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
-        background: none;
-    }
-
     .fill {
         display: block;
         height: 100%;
-    }
-
-    [data-lane="ride"] .fill {
-        background-color: var(--chart-ride);
-    }
-
-    [data-lane="run"] .fill {
-        background-color: var(--chart-run);
-    }
-
-    [data-lane="swim"] .fill {
-        background-color: var(--chart-swim);
+        background-color: var(--lane);
     }
 
     .event-part {
@@ -71,7 +53,7 @@ const {cells, ahead} = Astro.props;
     }
 
     .value {
-        font-size: 0.85rem;
+        font-size: 0.875rem;
         font-variant-numeric: tabular-nums;
         text-align: right;
     }
@@ -80,8 +62,10 @@ const {cells, ahead} = Astro.props;
         font-weight: 700;
     }
 
-    .to-come {
-        color: var(--muted);
+    @media (min-width: 40.01rem) {
+        .cell[data-spare] {
+            display: none;
+        }
     }
 
     @media (max-width: 40rem) {
@@ -95,7 +79,7 @@ const {cells, ahead} = Astro.props;
     }
 
     @media (forced-colors: active) {
-        .channel:not(.hair) {
+        .channel {
             outline: 1px solid CanvasText;
         }
 

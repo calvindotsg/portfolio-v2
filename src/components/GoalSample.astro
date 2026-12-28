@@ -1,25 +1,26 @@
 ---
 /**
  * ONE SPORT'S YEAR AGAINST ITS GOAL, as `/design` draws it: once in each theme, once right and once wrong.
- * The figures are the page's to give. With no `at` the bar has no goal to mark: a dashed outline when the
- * sport has no goal, and the drawn mistake when `fill` is there.
+ * The figures are the page's to give. A sport with no goal has its words and no bar.
+ * With a `fill` and no `at` it is the drawn mistake: a bar with nothing to say where its goal was.
  */
+import GoalBar from "./GoalBar.astro";
+
 type Props = {name: string, figure: string, sport?: string, fill?: string, at?: string, line?: string
     /** In a sample of the palette, whose colours are its subject, so forced colours leave them. */ asDrawn?: boolean};
 const {name, figure, sport, fill, at, line, asDrawn = false} = Astro.props;
 ---
-<div class:list={["goal", {"as-drawn": asDrawn}]}>
+<div class="goal-sample">
     <p class="goal-head"><b>{name}</b><span>{figure}</span></p>
-    <div class:list={["goal-bar", {none: !fill}]} aria-hidden="true">
-        {fill && at && <span class="goal-room" style={`width:${at}%`}></span>}
-        {fill && <span class="goal-fill" data-sport={sport} style={`width:${fill}%`}></span>}
-        {at && <span class="goal-tick" style={`left:${at}%`}></span>}
-    </div>
+    {fill && <GoalBar sport={sport ?? "ride"} fill={fill} at={at} asDrawn={asDrawn}/>}
     {line && <p class="goal-line" style={`width:${at}%`}>{line}</p>}
 </div>
 
 <style>
-    .goal {
+    .goal-sample {
+        --goal-height: 0.75rem;
+        --goal-over: 0.3rem;
+        --goal-corner: 1px;
         display: flex;
         flex-direction: column;
         gap: 0.3rem;
@@ -28,7 +29,7 @@ const {name, figure, sport, fill, at, line, asDrawn = false} = Astro.props;
         font-variant-numeric: tabular-nums;
     }
 
-    .goal p {
+    .goal-sample p {
         margin: 0;
     }
 
@@ -39,72 +40,14 @@ const {name, figure, sport, fill, at, line, asDrawn = false} = Astro.props;
         gap: 0 0.75rem;
     }
 
-    .goal-bar {
-        position: relative;
-        height: 0.75rem;
-    }
-
-    .none {
-        border: 1px dashed var(--muted);
-        border-radius: 1px;
-    }
-
-    .goal-room, .goal-fill {
-        position: absolute;
-        inset: 0 auto 0 0;
-        border-radius: 1px;
-    }
-
-    .goal-room {
-        background-color: var(--track);
-    }
-
-    .goal-fill {
-        background-color: var(--chart-ride);
-    }
-
-    .goal-fill[data-sport="running"] {
-        background-color: var(--chart-run);
-    }
-
-    .goal-fill[data-sport="swimming"] {
-        background-color: var(--chart-swim);
-    }
-
-    .goal-tick {
-        position: absolute;
-        top: -0.3rem;
-        bottom: -0.3rem;
-        width: 2px;
-        margin-left: -1px;
-        background-color: var(--text);
-        box-shadow: 0 0 0 1px var(--background);
-    }
-
     .goal-line {
         padding-top: 0.1rem;
         text-align: right;
     }
 
     @media (max-width: 40rem) {
-        .goal {
+        .goal-sample {
             font-size: 1rem;
-        }
-    }
-
-    @media (forced-colors: active) {
-        .goal:not(.as-drawn) .goal-bar {
-            border: 1px solid CanvasText;
-        }
-
-        .goal:not(.as-drawn) .goal-fill[data-sport] {
-            forced-color-adjust: none;
-            background-color: Highlight;
-        }
-
-        .goal:not(.as-drawn) .goal-tick {
-            forced-color-adjust: none;
-            background-color: CanvasText;
         }
     }
 </style>

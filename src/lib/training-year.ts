@@ -12,15 +12,16 @@
  * "THIS YEAR" IS {@link GOAL_YEAR}, the home page's year, so the two pages change over in one build.
  */
 import {TRAINING} from "../content/training"
-import {YEAR_SO_FAR} from "../content/home"
+import {PATCHES} from "../content/races"
 import {EVENTS} from "../data/races"
 import {GOAL_YEAR, PAST_GOALS, YEAR_GOALS} from "../data/goals"
 import {WEEKS} from "../data/weeks"
-import {nextEvents} from "./finishes"
+import {daysBetween, MONTHS, plusDays} from "./dates"
+import {tenthsOf, tenthsText} from "./distance"
 import {patchState, type PatchState} from "./projection"
 import {entriesOf, kmFromMetres, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
-import {goalLine, tenthsText} from "./year-so-far"
+import {goalFill, goalLine} from "./year-so-far"
 import {BUILD_DATE} from "./today"
 import {isoWeekKey, sportOf, type TrainingWeek} from "./training"
 
@@ -46,7 +47,7 @@ const sessionsOf = (weeks: ReadonlyMap<string, TrainingWeek>): Session[] =>
         .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
 
 /** Metres to tenths of a kilometre, rounded down as every distance on this site is. */
-const tenths = (metres: number): number => Math.floor(kmFromMetres(Math.round(metres * 1e6) / 1e6) * 10 + 1e-9)
+const tenths = (metres: number): number => tenthsOf(kmFromMetres(Math.round(metres * 1e6) / 1e6))
 
 const between = (sessions: readonly Session[], lane: Lane, from: string, to: string): Session[] =>
     sessions.filter((s) => s.lane === lane && s.day >= from && s.day <= to)
@@ -75,8 +76,6 @@ export type GoalBar = {
     /** Shares of the row in percent, to one place: what is done, and where the goal stands. */
     fill: string
     at: string
-    /** Percent still missing, in a year that is over: drawn as a dashed line. */
-    missed?: string
     line: string
 }
 
@@ -89,12 +88,13 @@ export type PastYears = {
     rows: {when: string, words: string}[]
 }
 
-export type YearTotal = {lane: Lane, name: string, km?: string, bar?: GoalBar, past?: PastYears}
+/** `goal`, in a year still to come: the figure that year has. A value that does not exist yet is not a zero. */
+export type YearTotal = {lane: Lane, name: string, km?: string, goal?: string, bar?: GoalBar, past?: PastYears}
 
 const pct = (share: number): string => (share * 100).toFixed(1)
 const km = (t: number): string => `${tenthsText(t)} ${TRAINING.unit}`
 const dayOfYear = (day: string): number =>
-    Math.round((Date.parse(day) - Date.parse(`${day.slice(0, 4)}-01-01`)) / 86_400_000)
+    daysBetween(`${day.slice(0, 4)}-01-01`, day)
 const daysIn = (year: number): number => dayOfYear(`${year}-12-31`) + 1
 
 /** Two labels closer than a line of text are moved apart, the lower one first, inside the chart. */
@@ -179,7 +179,6 @@ function pastYears(lane: Lane, year: number, first: number, closed: boolean, dat
 
 // ── months and weeks ─────────────────────────────────────────────────────────────────────────
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 /** "27 Dec". */
 const dayWords = (day: string): string => `${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`
 /** "21 to 27 Dec", "27 Jul to 2 Aug", or one day by itself. */
@@ -194,8 +193,6 @@ export const eventDates = ({legs}: Entry): string => {
     return `${legs[0].date.slice(0, 4) === to.slice(0, 4) ? spanWords(legs[0].date, to)
         : `${dayWords(legs[0].date)} ${legs[0].date.slice(0, 4)} to ${dayWords(to)}`} ${to.slice(0, 4)}`
 }
-const plusDays = (day: string, n: number): string =>
-    new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 /** Monday is 0. */
 const weekday = (day: string): number => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
 
@@ -212,7 +209,7 @@ export type WeekPart = {
     cells: Cell[]
 }
 /** `entry` is the event with every leg; `drawn` is what its box tells, without the cancelled ones (`stillOn` in `./race.ts`). */
-export type EventBox = {entry: Entry, drawn: Entry, state: PatchState, lane: Lane, id: string}
+export type EventBox = {entry: Entry, drawn: Entry, state: PatchState, /** Booked still, and its first day is past. */ underWay: boolean, lane: Lane, id: string}
 export type Month = {name: string, id: string, ahead: boolean, open: boolean, cells: Cell[], weeks: WeekPart[], events: EventBox[]}
 
 /** A tour is booked while any leg of it is, finished when every leg that ran is, and otherwise its first exception. */
@@ -225,7 +222,8 @@ const entryLane = ({legs}: Pick<Entry, "legs">): Lane => (legs[0].sport === "cyc
 /** One entry as a box to draw. */
 export const eventBox = (entry: Entry, iso: string = BUILD_DATE): EventBox => {
     const drawn = stillOn(entry)
-    return {entry, drawn, state: entryState(entry, iso), lane: entryLane(drawn), id: entry.id}
+    const state = entryState(entry, iso)
+    return {entry, drawn, state, underWay: state === "booked" && drawn.legs[0].date < iso, lane: entryLane(drawn), id: entry.id}
 }
 
 const weekLabel = (from: string, to: string, year: number): Pick<WeekPart, "label" | "dates"> => {
@@ -271,11 +269,19 @@ export type TrainingYear = {
     current: boolean
     nav: {year: number, href: string, note?: string, here: boolean}[]
     totals: YearTotal[]
+    /** "2026 so far", "2027 goals" or "2025 in all". */
+    totalsHeading: string
     thisWeek?: {href: string, week: string, words: string}
-    /** The sport a phone opens on. */
+    /** The sport a phone opens on: the one with the most events. */
     opens: Lane
-    lanes: {lane: Lane, name: string, full?: string}[]
-    key?: string
+    /**
+     * The sports this page draws a column for. `spare` is one with nothing done and no goal: a phone's button
+     * still opens it and a wide screen leaves it out. In a year with one sport there is only that one.
+     */
+    lanes: {lane: Lane, name: string, full?: string, events: string, spare: boolean}[]
+    /** Every month is still ahead, so the columns have nothing to head. */
+    empty: boolean
+    key?: {scale: string, each?: string}
     striped: boolean
     months: Month[]
 }
@@ -297,6 +303,7 @@ export function trainingYear(year: number, {
     const last = `${year}-12-31`
     const closed = year < current
     const underWay = year === current
+    const toCome = year > current
 
     // a box stands at the day it tells, unless that day is in another year than its address
     const dayOf = ({entry, drawn}: EventBox): string =>
@@ -315,18 +322,21 @@ export function trainingYear(year: number, {
         const goal = goalOf(lane, year)
         return goal === undefined ? 0 : tenths(yearMetres(lane)) / 10 / goal
     }))
-    const totals = (["swim", "ride", "run"] as const).map((lane): YearTotal => {
+    const totals = LANES.map((lane): YearTotal => {
         const done = tenths(yearMetres(lane))
         const goal = goalOf(lane, year)
         const share = goal === undefined ? 0 : done / 10 / goal / scale
         return {
             lane,
             name: TRAINING.lanes[lane],
-            km: done > 0 || goal !== undefined ? km(done) : undefined,
-            bar: goal === undefined ? undefined : {
-                fill: pct(share), at: pct(1 / scale),
-                missed: closed && done < goal * 10 ? pct(1 / scale - share) : undefined,
-                line: goalLine(done, goal, closed ? TRAINING.under_goal : YEAR_SO_FAR.to_goal, TRAINING.unit),
+            km: done > 0 || (goal !== undefined && !toCome) ? km(done) : undefined,
+            goal: toCome && goal !== undefined ? km(goal * 10).replace(".0", "") : undefined,
+            bar: goal === undefined || toCome ? undefined : {
+                fill: goalFill(share, yearMetres(lane)), at: pct(1 / scale),
+                line: goalLine(done, goal, {
+                    open: closed ? TRAINING.under_goal : done === 0 ? TRAINING.goal_line : TRAINING.to_goal,
+                    past: TRAINING.past_goal, met: TRAINING.met_goal,
+                }, TRAINING.unit),
             },
             past: pastYears(lane, year, years[0], closed, data),
         }
@@ -354,11 +364,12 @@ export function trainingYear(year: number, {
             most: month !== undefined && done > 0 && byMonth[lane].indexOf(biggest(lane)) === month,
         }
     })
-    const tagsOf = (from: string, to: string): WeekPart["tags"] => boxes.flatMap(({drawn: entry, state, lane, id}) => {
+    const tagsOf = (from: string, to: string): WeekPart["tags"] => boxes.flatMap(({drawn: entry, state, underWay: begun, lane, id}) => {
         const end = entry.legs[entry.legs.length - 1]
         if (state === "cancelled" || entry.legs[0].date > to || (end.end_date ?? end.date) < from) return []
-        const words = state === "finished" ? TRAINING.tag_patch : state === "dnf" ? TRAINING.tag_dnf : TRAINING.tag_booked
-        return [{lane, text: words.replace("{event}", PATCH_LOOKS[id]?.short ?? PATCH_LOOKS[id]?.title ?? entry.name)}]
+        const name = PATCH_LOOKS[id]?.short ?? PATCH_LOOKS[id]?.title ?? entry.name
+        const word = state === "dnf" ? PATCHES.dnf_result : begun ? TRAINING.tag_under_way : PATCHES.booked_label
+        return [{lane, text: state === "finished" ? name : TRAINING.tag_state.replace("{state}", word).replace("{event}", name)}]
     })
     const months = MONTHS.map((name, m): Month => {
         const head = `${year}-${String(m + 1).padStart(2, "0")}`
@@ -392,8 +403,11 @@ export function trainingYear(year: number, {
     const {label, dates} = weekLabel(from, to, year)
 
     const trained = LANES.filter((lane) => biggest(lane) > 0)
-    // the page's own next-event card names this one, so a phone opens on its sport
-    const nextUp = underWay ? nextEvents(iso, events)[0] : undefined
+    const wanted = LANES.filter((lane) => biggest(lane) > 0 || goalOf(lane, year) !== undefined)
+    // a year that is over with one sport in it has one column, and no buttons to choose by
+    const drawn: readonly Lane[] = closed && trained.length === 1 ? trained : LANES
+    const held = (lane: Lane) => boxes.filter((box) => box.lane === lane).length
+    const most = Math.max(...drawn.map(held))
     return {
         year,
         current: underWay,
@@ -402,6 +416,7 @@ export function trainingYear(year: number, {
             note: y === current ? TRAINING.nav_this_year : y > current ? TRAINING.nav_booked : undefined,
         })),
         totals,
+        totalsHeading: (closed ? TRAINING.totals_past : toCome ? TRAINING.totals_ahead : TRAINING.totals_now).replace("{year}", String(year)),
         // in January the page can still be last year's, until the new goals are in; it then has no such week
         thisWeek: underWay && first <= iso && iso <= last ? {
             href: `#${isoWeekKey(iso).slice(5).toLowerCase()}`,
@@ -409,13 +424,22 @@ export function trainingYear(year: number, {
             words: weekKm.length === 0 ? TRAINING.week_nothing
                 : weekKm.map(({lane, t}) => `${TRAINING.lanes[lane].toLowerCase()} ${km(t)}`).join(", "),
         } : undefined,
-        opens: (nextUp && entryLane(nextUp.entry)) ?? boxes[0]?.lane ?? "ride",
-        lanes: LANES.map((lane) => ({
+        opens: drawn.find((lane) => held(lane) === most)!,
+        lanes: drawn.map((lane) => ({
             lane, name: TRAINING.lanes[lane],
             full: biggest(lane) > 0 ? TRAINING.full_bar.replace("{month}", MONTHS[byMonth[lane].indexOf(biggest(lane))])
                 .replace("{km}", tenthsText(biggest(lane))) : undefined,
+            events: held(lane) === 0 ? TRAINING.events_none : held(lane) === 1 ? TRAINING.events_one
+                : TRAINING.events_many.replace("{n}", String(held(lane))),
+            // ride and run are the two columns of a year with nothing in it yet
+            spare: !(wanted.length === 0 ? ["ride", "run"] : wanted).includes(lane),
         })),
-        key: trained.length === 0 ? undefined : trained.length === 1 ? TRAINING.scale_one : TRAINING.scale_two,
+        empty: months.every((m) => m.ahead),
+        key: trained.length === 0 ? undefined : {
+            scale: TRAINING.scale,
+            each: trained.length === 1 ? undefined
+                : TRAINING.scale_each.replace("{sports}", listed(trained.map((lane) => TRAINING.lanes[lane].toLowerCase()))),
+        },
         striped: months.some((m) => m.cells.some((c) => c.eventWidth !== undefined)),
         months,
     }
