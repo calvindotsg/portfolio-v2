@@ -453,6 +453,17 @@ describe("the design system this site publishes", () => {
         expect(Object.keys(SECTIONS).filter((key) => !document.querySelector(`a[href="#design-${key}"]`)), "a section no link goes to").toEqual([]);
     });
 
+    /** An agent building a chart or a card row from this document has to learn how each answers, gesture by gesture. */
+    it("says what hover, slide, tap, keys and Esc each do on a chart and on the card row", () => {
+        const doc = readFileSync(DESIGN_DOC, "utf8");
+        for (const part of ["A chart you slide", "A row of cards"]) {
+            const entry = doc.split("\n- **").find((item) => item.startsWith(`${part}**`))?.split("\n\n")[0] ?? "";
+            for (const gesture of ["Hover", "Slide", "Tap", "Keys", "Esc"]) {
+                expect(entry, `${part}: nothing on ${gesture}`).toContain(`${gesture}: `);
+            }
+        }
+    });
+
     /** An authored line the page does not show is a rule nobody reads. The booked sample needs a booked race. */
     it("shows every authored line on the page", () => {
         const page = designPageText();

@@ -232,8 +232,19 @@ both, each with its own distance beside its own clock, and never divide across t
 - **Arrows for a row of cards or weeks**: for cards, two chip-icons with the place between them ("1 of 4"); for weeks,
   a chip with its word, back on the left and on at the right. A button that
   can do nothing is not drawn, and the keyboard goes to the other one.
+- **A chart you slide**: the last 52 weeks, and the splits on a finisher patch. A rail and a dot under the bars say it
+  can be slid. Hover: a mouse or pen reads the nearest bar, anywhere from the top of the reading area to the foot of
+  the rail, and picks nothing. Slide: a press on a bar or the rail picks it and follows the pointer; a mouse click
+  elsewhere in the area picks the bar being read; a finger that starts downward scrolls the page. Tap: a finger picks
+  the bar under it, and no focus ring is left. Keys: the arrows step one bar, Home and End go to the first and last.
+  Esc: on the splits, puts the caption back; the 52 weeks always have one week picked, and Esc does nothing there.
+- **A row of cards**: one card in view. Hover: only the card's name is underlined. Slide: a swipe, a trackpad or a
+  sideways wheel moves the row, and it stops on a card; one swipe moves one card. Tap: a button moves one card; a card
+  opens its page. Keys: the arrows scroll the focused row, Enter or Space presses a button. Esc: nothing. The place
+  ("1 of 4") is read aloud when it changes.
 - **State words**: Finished, Booked, Cancelled and DNF look the same: `text-sm`, 600, text ink, never in capitals.
-- **A row that opens**: one mark, a chevron that turns down.
+- **A row that opens**: one mark, a chevron that turns down. The row stays where it was pressed, unless the page ends
+  first. Print shows what is closed.
 - **One job, one part**: when two pages draw the same thing for the same job, they share one part, and sharing it
   changes no pixel. Look for a part that is here before you make a new one. Things that look alike but change for
   different reasons stay apart.
@@ -276,7 +287,8 @@ The card and the text posted with it share only the session code and the publish
 Every boxed control is at least 44px on both sides. Each region a reader may skip to has its landmark, and
 the page's name is its one h1. Reading order equals visual order. Nothing depends on a colour
 surviving forced colours, and nothing a sighted reader can act on is hidden from the accessibility
-tree. A reader can double the text and nothing clips.
+tree. A reader can double the text and nothing clips. A page brought back by Back shows the theme chosen since, the
+browser is told the theme (`color-scheme`), and with script off no button that needs it is drawn.
 
 The design lint's settings (copy exemptions, waivers, fonts) live in `design-lint.md` in the
 repository, not here: this file is for agents that draw the site, not for the lint.

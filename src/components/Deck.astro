@@ -35,7 +35,7 @@ const total = more ? count - 1 : count;
                 <span class={`${iconClass(NEXT_EVENT.prev_icon)} shrink-0`} aria-hidden="true"></span>
                 <span class="sr-only">{prevLabel}</span>
             </button>
-            <span class="place" aria-hidden="true" data-of={total} data-words={NEXT_EVENT.position} data-all={NEXT_EVENT.position_all}>{
+            <span class="place" aria-live="polite" aria-atomic="true" data-of={total} data-words={NEXT_EVENT.position} data-all={NEXT_EVENT.position_all}>{
                 NEXT_EVENT.position.replace("{n}", "1").replace("{total}", String(total))}</span>
             <button type="button" class="chip-icon dk" data-dir="1" aria-controls={id}>
                 <span class={`${iconClass(NEXT_EVENT.next_icon)} shrink-0`} aria-hidden="true"></span>
@@ -57,8 +57,10 @@ const total = more ? count - 1 : count;
             const max = track.scrollWidth - track.clientWidth - 2;
             if (at) {
                 const n = inView() + 1;
-                at.textContent = n > Number(at.dataset.of) ? at.dataset.all!
+                const words = n > Number(at.dataset.of) ? at.dataset.all!
                     : at.dataset.words!.replace("{n}", String(n)).replace("{total}", at.dataset.of!);
+                // written only when it changes: it is a live region, and each write is read out
+                if (at.textContent !== words) at.textContent = words;
             }
             for (const button of buttons) {
                 const back = Number(button.dataset.dir) < 0;
@@ -310,5 +312,7 @@ const total = more ? count - 1 : count;
         flex: 0 0 100%;
         min-width: 0;
         scroll-snap-align: start;
+        /* a hard swipe stops at the next card rather than running through the row */
+        scroll-snap-stop: always;
     }
 </style>

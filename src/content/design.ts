@@ -221,6 +221,8 @@ export const SECTIONS = {
             "Focus is drawn on every device, apart from hover.",
             "A press snaps and holds until the page changes.",
             "Every boxed control is at least 44 px on both sides.",
+            "A row that opens stays where you pressed it.",
+            "Charts you slide and card rows answer a mouse, a finger and the keys.",
         ],
     },
     icons: {
