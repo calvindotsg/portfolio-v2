@@ -930,7 +930,7 @@ describe("dist/", () => {
         // Every link on either page whose words a build can print as a page's name: the way to the
         // training page from an empty Next event block, and the control samples. The year block's
         // link is his own sentence (record 7217bc7c), so it is not a name and is not read here.
-        const onHome = [...home.querySelectorAll(".events-link")];
+        const onHome = [...home.querySelectorAll('[data-deck="next-event"] .page-link')];
         expect(onHome.length, "the home page names the training page exactly when nothing is booked")
             .toBe(nextEvents().length === 0 ? 1 : 0);
         const specimens = [...design.querySelectorAll('#design-controls a.text-link[href="/training/"]')];

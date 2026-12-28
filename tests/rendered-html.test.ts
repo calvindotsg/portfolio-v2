@@ -332,7 +332,7 @@ describe("page content", () => {
     it("gives each booked race a card to its box, or a link when none is, and the year block a link to the spine", () => {
         const booked = nextEvents();
         const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
-        const toTraining = [...doc.querySelectorAll(".events-link")];
+        const toTraining = [...doc.querySelectorAll('[data-deck="next-event"] .page-link')];
         if (booked.length === 0) {
             expect(cards, "no cards with nothing booked").toHaveLength(0);
             expect(toTraining.length, "one link: the empty deck's way to the training page").toBe(1);

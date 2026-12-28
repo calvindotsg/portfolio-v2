@@ -42,7 +42,8 @@ const LEAD = "2026-12-06-byd-singapore-international-marathon";
 const boxes = entriesOf(EVENTS).map((entry) => eventBox(entry));
 const lead = boxes.find((box) => box.id === LEAD);
 if (!lead) throw new Error(`/design leads with the race ${LEAD}, and src/data/races has none at that address.`);
-const soonest = nextEvents()[0];
+// a race under way says so, and this sample is of one still to start
+const soonest = nextEvents().find((race) => !race.underWay);
 const booked = soonest && boxes.find((box) => box.id === raceAnchor(soonest.event));
 const dnf = boxes.filter((box) => box.state === "dnf").at(-1);
 

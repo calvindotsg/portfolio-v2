@@ -386,7 +386,7 @@ block above it before giving either consumer the other's list.
   is checked, so the chart works with no script and from the keyboard. Its draw-in is the
   page's one authored moment, so nothing else on the site has an entrance. The link reads "Every year, week by week →", the owner's
   own words (record 7217bc7c, 14 December), and `/training` is headed differently; his
-  words win, and that link is not an `.events-link`, so the gate that pairs a control
+  words win, and that link is not in the next event block, so the gate that pairs a control
   with its destination's heading never reads it
 - **THE NEXT EVENT BLOCK IS A DECK WHILE RACES ARE BOOKED, AND ONE LINK WHEN NONE IS.**
   Each booked race is a card, soonest first. **`raceHref` in `src/lib/finishes.ts` is the one

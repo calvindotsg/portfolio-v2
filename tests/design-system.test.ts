@@ -500,7 +500,7 @@ describe("the design system this site publishes", () => {
         const states = [...document.querySelectorAll("#design-patch .state")].map((state) => state.textContent!);
         expect(states.some((words) => words.includes("DNF"))).toBe(true);
         const booked = [...document.querySelectorAll("#design-patch .state .unearned .word")].filter((word) => word.textContent === "Booked");
-        expect(booked.length, "one booked race, when there is one").toBe(nextEvents().length > 0 ? 1 : 0);
+        expect(booked.length, "one booked race, when there is one still to start").toBe(nextEvents().some((race) => !race.underWay) ? 1 : 0);
         const samples = [...document.querySelectorAll("#design-dos .specimen")];
         expect(samples.length).toBe(Object.keys(PAIRS).length * 2);
         expect(samples.map((sample) => sample.getAttribute("aria-hidden"))).toEqual(samples.map((_, i) => i % 2 ? "true" : null));
