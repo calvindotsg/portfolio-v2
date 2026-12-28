@@ -532,7 +532,7 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         content: attr(data-peak);
         position: absolute;
         white-space: nowrap;
-        font-size: 0.875rem;
+        font-size: var(--small);
         line-height: 1;
         font-variant-numeric: tabular-nums;
         color: var(--text);
@@ -696,7 +696,7 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
     }
 
     input:focus-visible + .c {
-        outline: 2px solid var(--accent);
+        outline: var(--ring);
         outline-offset: 2px;
     }
 
@@ -756,6 +756,7 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         display: flex;
         align-items: center;
         gap: 0.3rem;
+        font-size: var(--small);
     }
 
     @media (max-width: 56rem) {
@@ -905,13 +906,6 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
     @container (max-width: 16rem) {
         .ch {
             --room: max(14rem, var(--rdo-h, 0px));
-        }
-    }
-
-    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21) */
-    @media (max-width: 40rem) {
-        .axl :global(.scrub-hint), [data-peak]::after {
-            font-size: 1rem;
         }
     }
 

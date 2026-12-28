@@ -53,7 +53,7 @@ const {cells, spare} = Astro.props;
     }
 
     .value {
-        font-size: 0.875rem;
+        font-size: var(--small);
         font-variant-numeric: tabular-nums;
         text-align: right;
     }
@@ -71,10 +71,6 @@ const {cells, spare} = Astro.props;
     @media (max-width: 40rem) {
         .cell {
             grid-template-columns: 1fr 3.4rem;
-        }
-
-        .value {
-            font-size: 1rem;
         }
     }
 
