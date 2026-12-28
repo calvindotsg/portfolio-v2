@@ -3,10 +3,11 @@ import {describe, expect, it} from "vitest";
 import {GOAL_YEAR} from "../src/data/goals";
 import {GOALS, type Sport} from "../src/lib/goal";
 import {EVENTS} from "../src/data/races";
-import {raceKm, type RaceEvent} from "../src/lib/race";
+import {entriesOf, raceKm, type RaceEvent} from "../src/lib/race";
 import {
-    bookedAhead, formatPatchDate, nextRace, patchDateSegments, patchesEarned, patchState, patchWall, UPDATED_AT,
+    bookedAhead, nextRace, patchesEarned, patchState, patchWall, UPDATED_AT,
 } from "../src/lib/projection";
+import {eventDates} from "../src/lib/training-year";
 
 /**
  * WHAT STATE A RACE IS IN, WHAT ORDER RACES COME IN, AND HOW A DATE IS PRINTED. Every page that shows a
@@ -345,66 +346,13 @@ describe("the wall's order", () => {
     });
 });
 
-describe("a bib's date line", () => {
+describe("an event's dates in one line", () => {
     it("prints a single day, and collapses a span to what differs", () => {
-        expect(formatPatchDate(ev({date: "2026-07-12"}))).toBe("12 JUL 2026");
-        expect(formatPatchDate(ev({date: "2026-11-07", end_date: "2026-11-15"}))).toBe("7–15 NOV 2026");
-        expect(formatPatchDate(ev({date: "2026-11-30", end_date: "2026-12-02"}))).toBe("30 NOV – 2 DEC 2026");
-        expect(formatPatchDate(ev({date: "2026-12-30", end_date: "2027-01-02"}))).toBe("30 DEC 2026 – 2 JAN 2027");
-    });
-
-    it("collapses a span whose end equals its start, so end_date cannot print a fake range", () => {
-        expect(formatPatchDate(ev({date: "2026-07-12", end_date: "2026-07-12"}))).toBe("12 JUL 2026");
-    });
-
-    it("renders nothing rather than a guess when a date does not parse", () => {
-        expect(formatPatchDate(ev({date: "2026-13-01"}))).toBeNull();
-        expect(formatPatchDate(ev({date: "2026-07-12", end_date: "2026-07-01"})), "end before start").toBeNull();
-    });
-
-    it("formats every configured race, so no bib ships a blank date", () => {
-        for (const event of EVENTS) {
-            expect(formatPatchDate(event), `${event.name} has no printable date`).toBeTruthy();
-        }
-    });
-
-    /**
-     * `<time datetime>` names ONE instant and HTML has no interval form, so a tour
-     * wrapped in a single `<time>` would tell a machine that nine days of riding
-     * happened on the start date. The segments are how each endpoint gets to claim
-     * only itself; the dash claims nothing.
-     */
-    it("gives each endpoint of a span its own date, and the dash none", () => {
-        expect(patchDateSegments(ev({date: "2026-07-12"})))
-            .toEqual([{text: "12 JUL 2026", iso: "2026-07-12"}]);
-        expect(patchDateSegments(ev({date: "2026-11-07", end_date: "2026-11-15"})))
-            .toEqual([{text: "7", iso: "2026-11-07"}, {text: "–"}, {text: "15 NOV 2026", iso: "2026-11-15"}]);
-        expect(patchDateSegments(ev({date: "2026-11-30", end_date: "2026-12-02"})))
-            .toEqual([{text: "30 NOV", iso: "2026-11-30"}, {text: " – "}, {text: "2 DEC 2026", iso: "2026-12-02"}]);
-        expect(patchDateSegments(ev({date: "2026-12-30", end_date: "2027-01-02"})))
-            .toEqual([{text: "30 DEC 2026", iso: "2026-12-30"}, {text: " – "}, {text: "2 JAN 2027", iso: "2027-01-02"}]);
-        expect(patchDateSegments(ev({date: "2026-13-01"}))).toBeNull();
-    });
-
-    /**
-     * The drift this pair of representations invites, closed structurally: whatever a
-     * reader sees is the segments joined, so the range on screen cannot come to
-     * disagree with the dates a machine reads. Checked over every shape the calendar
-     * offers AND over the live fixture, since a new event could introduce a fourth.
-     */
-    it("keeps the printed line and the segments the same string, in every shape", () => {
-        const shapes = [
-            ev({date: "2026-07-12"}),
-            ev({date: "2026-07-12", end_date: "2026-07-12"}),
-            ev({date: "2026-11-07", end_date: "2026-11-15"}),
-            ev({date: "2026-11-30", end_date: "2026-12-02"}),
-            ev({date: "2026-12-30", end_date: "2027-01-02"}),
-            ev({date: "not-a-date"}),
-            ...EVENTS,
-        ];
-        for (const event of shapes) {
-            const joined = patchDateSegments(event)?.map((s) => s.text).join("") ?? null;
-            expect(joined, `${event.date}..${event.end_date ?? event.date}`).toBe(formatPatchDate(event));
-        }
+        const line = (over: Partial<RaceEvent>) => eventDates(entriesOf([ev(over)])[0]);
+        expect(line({date: "2026-07-12"})).toBe("12 Jul 2026");
+        expect(line({date: "2026-07-12", end_date: "2026-07-12"}), "a one-day span is a day").toBe("12 Jul 2026");
+        expect(line({date: "2026-11-07", end_date: "2026-11-15"})).toBe("7 to 15 Nov 2026");
+        expect(line({date: "2026-11-30", end_date: "2026-12-02"})).toBe("30 Nov to 2 Dec 2026");
+        expect(line({date: "2026-12-30", end_date: "2027-01-02"})).toBe("30 Dec 2026 to 2 Jan 2027");
     });
 });
