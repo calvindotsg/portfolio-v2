@@ -50,15 +50,16 @@ export function linksOf(entry: Entry): EventLink[] {
 }
 
 export type PartRow = {label: string, figures: string, link?: EventLink, /** A part of the day above it. */ inner?: true}
-type Day = {n: number, date: string, leg?: RaceEvent}
+/** A day with no `leg` is a rest day, unless the organiser cancelled the leg of that day. */
+type Day = {n: number, date: string, leg?: RaceEvent, cancelled: boolean}
 
 /** An event over several days: its days in order, the ones nobody rode among them. */
-const daysOf = ({legs}: Entry): Day[] => {
+const daysOf = ({legs, cancelled = []}: Entry): Day[] => {
     if (legs.length === 1) return []
     const count = daysBetween(legs[0].date, legs[legs.length - 1].date) + 1
     return Array.from({length: count}, (_, i) => {
         const date = plusDays(legs[0].date, i)
-        return {n: i + 1, date, leg: legs.find((leg) => leg.date === date)}
+        return {n: i + 1, date, leg: legs.find((leg) => leg.date === date), cancelled: cancelled.some((leg) => leg.date === date)}
     })
 }
 const dayLabel = (n: number, date: string) =>
@@ -73,8 +74,8 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
     const figures = (distance: number, clock?: string) => [kmText(distance), clock].filter(Boolean).join(" · ")
 
     const tour = daysOf(entry)
-    if (tour.length > 0) return {summary: TRAINING.show_days, rows: tour.flatMap(({n, date, leg}): PartRow[] => {
-        if (leg === undefined) return [{label: dayLabel(n, date), figures: TRAINING.rest_day}]
+    if (tour.length > 0) return {summary: TRAINING.show_days, rows: tour.flatMap(({n, date, leg, cancelled}): PartRow[] => {
+        if (leg === undefined) return [{label: dayLabel(n, date), figures: cancelled ? TRAINING.cancelled_day : TRAINING.rest_day}]
         const own = recordingsOf(leg)
         const whole = {label: dayLabel(n, date), figures: figures(raceKm(leg), leg.elapsed_time)}
         if (own.length === 1) return [{...whole, link: link(TRAINING.day.replace("{n}", String(n)), stravaActivityUrl(own[0]))}]
@@ -200,15 +201,17 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
     const quickest = Math.max(...strip.parts.flatMap((part) => part.bars))
 
     // every stretch of the row in order: a part of the ride, or a day off between two of them
-    type Stretch = {short: string, reads: string, says: string, part?: SpeedStrip["parts"][number], gap?: {word: string, says: string}}
+    type Stretch = {short: string, reads: string, says: string, part?: SpeedStrip["parts"][number], gap?: {word: string, says: string}, /** A grid track, where the word needs more than a rest day's. */ width?: string}
     const parts = [...strip.parts]
     const stretches: Stretch[] = plain
         ? [{short: "", reads: spanWords(first.date, first.date), says: spanWords(first.date, first.date), part: parts[0]}]
-        : tour.length > 0 ? tour.map(({n: day, date, leg}) => {
+        : tour.length > 0 ? tour.map(({n: day, date, leg, cancelled}): Stretch => {
             const short = leg === undefined ? spanWords(date, date) : TRAINING.day.replace("{n}", String(day))
-            return leg === undefined
-                ? {short, reads: "", says: `${short}, ${TRAINING.rest_day}`, gap: {word: TRAINING.rest_word, says: TRAINING.rest_say.replace("{date}", short)}}
-                : {short, reads: `${short}, ${spanWords(date, date)}`, says: `${short} ${spanWords(date, date)}`, part: parts.shift()}
+            if (leg !== undefined) return {short, reads: `${short}, ${spanWords(date, date)}`, says: `${short} ${spanWords(date, date)}`, part: parts.shift()}
+            return cancelled
+                ? {short, reads: "", says: `${short}, ${TRAINING.cancelled_day}`, width: "4.5rem",
+                    gap: {word: TRAINING.cancelled_word, says: TRAINING.cancelled_say.replace("{date}", short)}}
+                : {short, reads: "", says: `${short}, ${TRAINING.rest_day}`, gap: {word: TRAINING.rest_word, says: TRAINING.rest_say.replace("{date}", short)}}
         })
         : parts.flatMap((part, i): Stretch[] => {
             const short = (daily ? TRAINING.day : TRAINING.part).replace("{n}", String(i + 1))
@@ -234,7 +237,7 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
         const start = columns.length + 1
         if (stretch.gap !== undefined) {
             averageSpans.push(`${from} / ${start - 1}`)
-            columns.push("2.4rem")
+            columns.push(stretch.width ?? "2.4rem")
             gaps.push({column: start, ...stretch.gap})
             from = start + 2
             says.push(stretch.says)

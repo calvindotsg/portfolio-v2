@@ -126,7 +126,7 @@ export const raceAnchor = (event: {date: string, name: string}): string =>
  * One event as a reader counts them: a race, or a tour with every leg of it, in date order. `id` is its
  * address and the key of its own colours and strip, the first leg's {@link raceAnchor}, cancelled or not.
  */
-export type Entry = {id: string, name: string, legs: readonly [RaceEvent, ...RaceEvent[]]}
+export type Entry = {id: string, name: string, legs: readonly [RaceEvent, ...RaceEvent[]], /** The legs {@link stillOn} took out. */ cancelled?: readonly RaceEvent[]}
 
 /**
  * THE RACES GROUPED INTO EVENTS, in the order their first leg appears in `events`. A race with no
@@ -162,7 +162,8 @@ export function entriesOf(events: readonly RaceEvent[]): Entry[] {
  */
 export const stillOn = (entry: Entry): Entry => {
     const [first, ...rest] = entry.legs.filter((leg) => leg.outcome !== "cancelled")
-    return first ? {...entry, legs: [first, ...rest]} : entry
+    const cancelled = [...(entry.cancelled ?? []), ...entry.legs.filter((leg) => leg.outcome === "cancelled")]
+    return first ? {...entry, legs: [first, ...rest], cancelled} : entry
 }
 
 /** An event's distance: its legs' metres summed and converted once, as {@link raceKm} does for one race. */

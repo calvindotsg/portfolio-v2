@@ -7,6 +7,7 @@ import {FLAGS, PATCH_LOOKS} from "../src/data/patch-looks";
 import {eventCount, latestFinishes, nextEvents, raceHref} from "../src/lib/finishes";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {decl, pageCss, parseRules} from "./helpers/css";
+import {legPages} from "./helpers/legs";
 
 /**
  * WHAT THIS SUITE IS FOR: the home page's Latest finish deck, and the address every race card opens.
@@ -168,7 +169,9 @@ describe("the parts pages share", () => {
 describe("the address a race's card opens", () => {
     it("is its own box on its year's training page, whatever day it is", () => {
         expect(raceHref(race({date: "2024-08-04", name: "A Ride"}))).toBe("/training/2024/#2024-08-04-a-ride");
-        for (const event of EVENTS) {
+        // every tour opens at its first leg's link, and a later leg's own link holds too unless New Year falls between
+        for (const [event, year] of legPages(EVENTS)) {
+            if (!event.date.startsWith(year)) continue;
             const [path, id] = raceHref(event).split("#");
             const {document} = parseHTML(readFileSync(`dist${path}index.html`, "utf8"));
             expect(document.getElementById(id)?.closest("[data-event]"), `${event.name}: ${path}#${id}`).toBeTruthy();

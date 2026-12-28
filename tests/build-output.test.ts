@@ -16,6 +16,7 @@ import {patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
 import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
+import {legPages} from "./helpers/legs";
 import {builtPages, classTokens, cssChunks, ownPages} from "./helpers/pages";
 
 /**
@@ -3062,8 +3063,8 @@ describe("hashed assets are cached forever, and are hashed", () => {
             expect(to.get(`/patches${sport}.md`), `/patches${sport}.md`).toBe("/training.md");
         }
         const {document} = parseHTML(read("dist/training/index.html"));
-        for (const race of EVENTS) {
-            const id = raceAnchor(race), year = id.slice(0, 4);
+        for (const [race, year] of legPages(EVENTS)) {
+            const id = raceAnchor(race);
             expect(parseHTML(read(`dist/training/${year}/index.html`)).document.getElementById(id), id).toBeTruthy();
             expect(document.querySelector(`.year-item[href="/training/${year}/"]`) ?? document.getElementById(id), `/training/ knows no way to ${id}`).toBeTruthy();
         }
