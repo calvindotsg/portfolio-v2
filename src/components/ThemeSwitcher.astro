@@ -114,11 +114,11 @@ import {THEME_TOGGLE} from "../content/site";
         report();
         toggle.addEventListener("click", () => {
             const next = root.dataset.theme === "dark" ? "light" : "dark";
-            localStorage.setItem("theme", next);
             switchTheme(document, () => {
                 root.dataset.theme = next;
                 report();
             });
+            localStorage.setItem("theme", next);
         });
     }
 </script>
