@@ -879,7 +879,10 @@ describe("where every published figure comes from", () => {
 
         for (const race of EVENTS) {
             if (has("recordings.metres") || has("advertised_km")) expected.add(km(raceKm(race)));
-            if (has("advertised_km") && race.advertised_km !== undefined) expected.add(km(race.advertised_km));
+            if (has("advertised_km") && race.advertised_km !== undefined) {
+                expected.add(km(race.advertised_km));
+                expected.add(String(race.advertised_km));  // a patch leads with whole kilometres, "1,022 km"
+            }
             if (has("elapsed_time") && race.elapsed_time) expected.add(race.elapsed_time);
             if (has("official.net_time") && race.official?.net_time) expected.add(race.official.net_time);
             if (has("official.gun_time") && race.official?.gun_time) expected.add(race.official.gun_time);
