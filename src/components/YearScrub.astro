@@ -730,34 +730,8 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .rail {
-        position: relative;
-        display: block;
-        height: 1.5rem;
         margin-top: -0.45rem;
         color: var(--text);
-        touch-action: pan-y pinch-zoom;
-    }
-
-    .rail::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 50%;
-        border-top: 1px solid currentColor;
-        opacity: 0.45;
-    }
-
-    .thumb {
-        position: absolute;
-        top: 50%;
-        left: 0;
-        width: 0.75rem;
-        height: 0.75rem;
-        margin: -0.375rem 0 0 -0.375rem;
-        border-radius: 50%;
-        background: currentColor;
-        box-shadow: 0 0 0 2px var(--background);
     }
 
     @media (hover: hover) {
