@@ -2168,7 +2168,10 @@ describe("dist/index.html is prerendered", () => {
                 getItem: (k: string) => store.get(k) ?? null,
                 setItem: (k: string, v: string) => void store.set(k, v),
             };
-            for (const src of syncing) new Function("document", "localStorage", src)(stub, storage);
+            // the script also reads the system's theme and listens for a choice made elsewhere
+            const system = {matches: theme === "dark", addEventListener: () => {}};
+            const window = {matchMedia: () => system, addEventListener: () => {}};
+            for (const src of syncing) new Function("document", "localStorage", "window", src)(stub, storage, window);
             const button = stub.querySelector("#theme-toggle")!;
             const state = () => ({
                 theme: stub.querySelector("html")?.getAttribute("data-theme"),

@@ -329,7 +329,8 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
             const stray = known ? shut.has(id) : shut.size > 0;
             if ((picked || stray) && e.detail > 0) {
                 e.preventDefault();
-                input(labels[checked()]).focus({preventScroll: true});
+                // drawn with no focus mark: the finger that picked the week did not ask for the keys' one
+                input(labels[checked()]).focus({preventScroll: true, focusVisible: false});
             }
             if (stray && known) shut.delete(id);
             else if (stray) shut.clear();

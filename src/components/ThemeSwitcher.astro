@@ -77,6 +77,11 @@ import {THEME_TOGGLE} from "../content/site";
 <style is:global>
     /* data-theme is always "light" or "dark" (set pre-paint in BasicLayout);
        the descendant selector outranks presetIcons' display:inline-block. */
+    /* With no script it can do nothing, so it is not drawn until the script marks it; its box is kept. */
+    .theme-toggle:not([data-live]) {
+        visibility: hidden;
+    }
+
     .theme-toggle .theme-icon-dark {
         display: none;
     }
@@ -102,7 +107,7 @@ import {THEME_TOGGLE} from "../content/site";
 </style>
 
 <script>
-    import {switchTheme} from "../lib/theme";
+    import {switchTheme, themeFor} from "../lib/theme";
 
     const toggle = document.getElementById("theme-toggle");
     if (toggle) {
@@ -111,14 +116,30 @@ import {THEME_TOGGLE} from "../content/site";
         // corrects the server's guess for a visitor whose stored or system
         // preference is dark.
         const report = () => toggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+        const show = (theme: string) => switchTheme(document, () => {
+            root.dataset.theme = theme;
+            report();
+        });
         report();
+        toggle.setAttribute("data-live", "");
         toggle.addEventListener("click", () => {
             const next = root.dataset.theme === "dark" ? "light" : "dark";
-            switchTheme(document, () => {
-                root.dataset.theme = next;
-                report();
-            });
+            show(next);
             localStorage.setItem("theme", next);
         });
+        // THE CHOICE CAN CHANGE WHILE THIS PAGE STANDS: Back brings back a page as it was left, another
+        // window chooses, or the system turns dark with nothing chosen. Read it again the way the
+        // script in <head> does.
+        const system = window.matchMedia("(prefers-color-scheme: dark)");
+        const reread = () => {
+            const theme = themeFor(localStorage.getItem("theme"), system.matches);
+            if (theme !== root.dataset.theme) show(theme);
+            else report();
+        };
+        window.addEventListener("pageshow", (event) => {
+            if (event.persisted) reread();
+        });
+        window.addEventListener("storage", reread);
+        system.addEventListener("change", reread);
     }
 </script>

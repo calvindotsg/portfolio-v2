@@ -370,10 +370,17 @@ const schema = {
      * so it wins only by coming later in the built sheet. tests/build-output.test.ts asserts
      * that rather than trusting the injection order, which is Astro's to change.
      */
-    html {
-        /* a reload restores the reader's place without creeping: Chrome's scroll anchoring moved
-           it 12px down each time */
+    /*
+     * SCROLL ANCHORING IS OFF ON EVERY BOX, NOT ON THE ROOT ALONE. With it on, a reload creeps a few
+     * pixels off the reader's place. The property is not inherited, and Chrome takes an anchor from
+     * the out-of-flow boxes of the page whatever their ancestors say: set on `html` alone, it anchored
+     * to a screen-reader label under an opening row and scrolled the row away, by up to 447px.
+     */
+    *, ::before, ::after {
         overflow-anchor: none;
+    }
+
+    html {
         -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 18%, transparent);
     }
 
@@ -614,6 +621,7 @@ const schema = {
      * text and 3:1 as a mark, unrounded, and the same test asserts that.
      */
     :root[data-theme='light'] {
+        color-scheme: light; /* the browser draws its own parts, such as scrollbars, to suit the theme */
         --background: #FAFAFA; /* grey-50 */
         --card-background: #F5F5F5; /* grey-100 */
         --card-border: #E5E5E5; /* grey-200 */
@@ -644,6 +652,7 @@ const schema = {
     }
 
     :root[data-theme='dark'] {
+        color-scheme: dark;
         --background: #111111; /* darkslate-700 */
         --card-background: #171717; /* darkslate-500 */
         --card-border: #2C2C2C; /* darkslate-100 */
@@ -686,6 +695,13 @@ const schema = {
     @media print {
         :root {
             print-color-adjust: exact;
+        }
+
+        /* and what is closed, or a printed year lists only the months left open */
+        details::details-content {
+            display: block;
+            content-visibility: visible;
+            block-size: auto;
         }
     }
 
