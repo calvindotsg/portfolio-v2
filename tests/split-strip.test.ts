@@ -62,7 +62,13 @@ const visit = () => {
     const fire = (el: Element, type: string, x: number, y = 30, {kind = "mouse", buttons = 0, button = 0} = {}) => {
         const e = new DomEvent(type, {bubbles: true, cancelable: true});
         Object.assign(e, {clientX: x, clientY: y, pointerType: kind, pointerId: 1, button, buttons, detail: 1});
-        el.dispatchEvent(e as unknown as Event);
+        return el.dispatchEvent(e as unknown as Event);
+    };
+    /** Focus taken off the strip, where it has it. */
+    const blur = () => {
+        if (active !== strip) return;
+        active = null;
+        strip.dispatchEvent(new DomEvent("blur") as unknown as Event);
     };
     /** The part of the strip's box drawn at a height: the figures' row, the bars, the gap under them, or the rail. */
     const partAt = (y: number) => y < 10 ? box.querySelector(".tags")! : y < 45 ? strip : y < 50 ? box : rail;
@@ -100,7 +106,7 @@ const visit = () => {
     const thumb = () => (parseFloat(box.querySelector<HTMLElement>(".thumb")!.style.left) - 5) / 10;
     const value = () => Number(strip.getAttribute("aria-valuenow")) - 1;
     const lit = () => bars.findIndex((b) => b.hasAttribute("data-on"));
-    return {strip, box, rail, fire, partAt, hover, leave, focus, resize, select, key, scroll, reads, thumb, value, lit};
+    return {strip, box, rail, fire, partAt, hover, leave, focus, blur, resize, select, key, scroll, reads, thumb, value, lit};
 };
 
 describe("an event's splits under a mouse", () => {
@@ -184,6 +190,87 @@ describe("an event's splits under a mouse", () => {
         click(held, 4);
         press(held, "elsewhere", {button});
         expect(held.reads()).toBe(4);
+    });
+
+    /** Focus where a press leaves it, as a browser moves it: onto the strip, or off it. */
+    const moveFocus = (v: ReturnType<typeof visit>, to: Element) => {
+        if (to === v.strip) v.focus(false);
+        else v.blur();
+    };
+    /**
+     * A press and lift on a part of the chart or on the page, with the focus it moves: a mouse moves it as the button
+     * lands, unless the press was cancelled; a finger moves it after the lift.
+     */
+    const tap = (v: ReturnType<typeof visit>, el: Element, {kind = "mouse", button = 0, x = 65, y = 30} = {}) => {
+        const cancelled = !v.fire(el, "pointerdown", x, y, {kind, button, buttons: 1});
+        if (kind === "mouse" && !cancelled) moveFocus(v, el);
+        v.fire(el, "pointerup", x, y, {kind, button});
+        if (kind === "touch") moveFocus(v, el);
+    };
+    const keptBy = {
+        "a mouse": (v: ReturnType<typeof visit>) => {
+            click(v, 4);
+            v.leave();
+        },
+        "the keys": (v: ReturnType<typeof visit>) => {
+            v.focus();
+            for (let i = 0; i < 4; i++) v.key("ArrowRight");
+        },
+        "a finger": (v: ReturnType<typeof visit>) => tap(v, v.strip, {kind: "touch", x: 45}),
+    };
+
+    describe.each(Object.keys(keptBy) as (keyof typeof keptBy)[])("a bar kept by %s", (by) => {
+        it.each([2, 1])("outlives a press of button %i on the bars and then one off them", (button) => {
+            const v = visit();
+            keptBy[by](v);
+            tap(v, v.strip, {button, x: 45});
+            tap(v, v.partAt(5), {button, y: 5});
+            tap(v, v.strip.ownerDocument.body, {button, x: 5000, y: 5000});
+            v.leave();
+            expect(v.reads()).toBe(4);
+        });
+
+        it("outlives a mouse drag on the figures' row", () => {
+            const v = visit();
+            keptBy[by](v);
+            const tags = v.partAt(5);
+            v.fire(tags, "pointerdown", 15, 5, {buttons: 1});
+            moveFocus(v, tags);
+            v.fire(tags, "pointermove", 65, 5, {buttons: 1});
+            v.select(true);
+            v.fire(tags, "pointerup", 65, 5);
+            v.fire(tags, "click", 65, 5);
+            v.leave();
+            expect(v.reads()).toBe(4);
+        });
+    });
+
+    it("keeps the bar a finger taps on the rail while the strip has focus", () => {
+        const v = visit();
+        keptBy["a finger"](v);
+        tap(v, v.rail, {kind: "touch", x: 75, y: 55});
+        expect(v.reads()).toBe(7);
+    });
+
+    it("lets a held bar go as the keys leave the strip, after a press too", () => {
+        const v = visit();
+        keptBy["a finger"](v);
+        const e = new DomEvent("keydown", {bubbles: true});
+        Object.assign(e, {key: "Tab"});
+        v.strip.dispatchEvent(e as unknown as Event);
+        v.blur();
+        expect(v.reads()).toBe("caption");
+    });
+
+    it("picks nothing on a click below the rail, on the words of its axis", () => {
+        const v = visit();
+        click(v, 4);
+        v.hover(6, 80);
+        v.fire(v.box, "pointerdown", 65, 80, {buttons: 1});
+        v.fire(v.box, "pointerup", 65, 80);
+        v.fire(v.box, "click", 65, 80);
+        v.leave();
+        expect([v.reads(), v.value()]).toEqual(["caption", 4]);
     });
 
     it("still lets a held bar go on a finger's tap on the figures' row, as before", () => {

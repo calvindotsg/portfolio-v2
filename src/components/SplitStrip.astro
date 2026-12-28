@@ -340,10 +340,18 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
          * stays until a press elsewhere or Escape, whether a mouse or a finger picked it. Elsewhere is, for a mouse,
          * outside what a hover reads (`covers`), and for a finger or a pen, off the strip and the rail. Another button
          * than the main one changes nothing: it can focus the slider, so only the keys' focus shows the reading.
+         *
+         * A PRESS MOVES FOCUS TOO, and `pointerdown` has judged it already. So a `blur` lets the reading go only where
+         * a key moved the focus: `pressed` says a pointer was the last thing used.
          */
+        let pressed = false;
         const own = (el: Element | null) => el !== null && (strip.contains(el) || rail.contains(el));
         onSlide([strip, rail], {pick: (x) => show(nearest(bars, x))});
+        document.addEventListener("keydown", () => {
+            pressed = false;
+        }, {capture: true});
         document.addEventListener("pointerdown", (e) => {
+            pressed = true;
             const elsewhere = e.pointerType === "mouse" ? !hover.covers(e.clientX, e.clientY) : !own(e.target as Element);
             if (e.button === 0 && elsewhere) hide();
         });
@@ -355,7 +363,9 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         strip.addEventListener("focus", () => {
             if (keyed()) show(at);
         });
-        strip.addEventListener("blur", hide);
+        strip.addEventListener("blur", () => {
+            if (!pressed) hide();
+        });
         strip.addEventListener("keydown", (e) => {
             const step = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key];
             if (step) show(at + step);

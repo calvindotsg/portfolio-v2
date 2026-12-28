@@ -300,10 +300,9 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
             pick(to);
         });
         // :focus-visible can turn on or off with focus kept: a key pressed after a chip click gave
-        // a radio focus, or a pointer pressed elsewhere. A page shown again may sit under a moved pointer.
+        // a radio focus, or a pointer pressed elsewhere. A restored page may bring back another checked radio.
         document.addEventListener("keydown", later, {capture: true});
         document.addEventListener("pointerdown", later, {capture: true});
-        document.addEventListener("visibilitychange", later);
         window.addEventListener("pageshow", later);
         /*
          * ONE PATH OWNS A TOUCH'S PICK. The browser follows a tap with its own click, held on the

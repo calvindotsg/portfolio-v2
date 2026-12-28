@@ -395,9 +395,8 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             top = to;
             window.dispatchEvent(new DomEvent("scroll") as unknown as Event);
         };
-        // a page event with no pointer, key or focus in it (pageshow, visibilitychange)
-        const page = (type: string) => (type === "visibilitychange" ? document : window)
-            .dispatchEvent(new DomEvent(type) as unknown as Event);
+        // a page event with no pointer, key or focus in it (pageshow)
+        const page = (type: string) => window.dispatchEvent(new DomEvent(type) as unknown as Event);
         return {document, labels, fire, picked, thumb, hover, shown, key, view, scrub, resize, focused, moved, tall, room, scroll, src,
             chip, press, page, poke, nativeClick};
     };
@@ -441,6 +440,13 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         click(v, v.document.querySelector("#scrub .ch")!, 20);
         v.hover(null);
         expect([v.picked(), v.shown(), v.thumb()]).toEqual([20, 20, "205px"]);
+    });
+
+    it("picks nothing on a click below the rail, on the words of the chart's axis", () => {
+        const v = visit();
+        const before = v.picked();
+        click(v, v.document.querySelector("#scrub")!, 20, 240);
+        expect(v.picked()).toBe(before);
     });
 
     it("neither picks nor clears on a press that selects the readout's words", () => {
@@ -661,6 +667,8 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         {input: "mouse", event: "out, with no move", run: (v, o, k) => (v.hover(k), v.hover(null), o)},
         {input: "mouse", event: "down", run: (v, o, k) => (v.fire(up(v, k), "pointerdown", k * 10 + 5), k)},
         {input: "mouse", event: "up, after a drag", run: (v, o, k, j) => {
+            // a mouse rests on a third week before the press, so a preview is there for the drag to end
+            v.hover(j + 3);
             v.fire(up(v, k), "pointerdown", k * 10 + 5);
             v.fire(up(v, k), "pointermove", j * 10 + 5);
             v.fire(up(v, k), "pointerup", j * 10 + 5, "mouse", 0, 0, 0);
@@ -804,8 +812,12 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, k), "pointercancel", k * 10 + 5, "touch");
             return o;
         }},
-        {input: "page", event: "pageshow (back to the page, pointer elsewhere)", run: (v, o, k) => (v.hover(k), v.page("pageshow"), k)},
-        {input: "page", event: "visibilitychange (tab shown again)", run: (v, o, k) => (v.hover(k), v.page("visibilitychange"), k)},
+        {input: "page", event: "pageshow (restored with another week checked)", run: (v, o, k) => {
+            // a browser restores a radio with no `change`
+            (v.document.getElementById(v.labels[k].htmlFor) as HTMLInputElement).checked = true;
+            v.page("pageshow");
+            return k;
+        }},
         {input: "keyboard", event: "page scroll under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.scroll(), o)},
         {input: "keyboard", event: "resize under a hovering pointer", run: (v, o, k) => (v.key(o), v.hover(k), v.resize(12), o)},
     ];
