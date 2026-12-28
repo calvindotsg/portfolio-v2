@@ -49,14 +49,14 @@ describe("what a search result says of each year's page", () => {
         ];
         const weeks = weeksOf({"2024-W01": [session("1", "2024-01-01", 5)]});
         expect(describeYear(2024, false, {events, weeks})).toBe("Training for Middle One and Long One: my rides and runs, week by week, race by race.");
-        expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week.");
+        expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week, with how far I went.");
     });
 
     it("still reads as a sentence for a year with no session and no goal", () => {
         const none = {weeks: weeksOf({})};
         expect(describeYear(2035, false, {...none, events: [race({date: "2035-03-01", name: "A Race"})]}))
             .toBe("Training for A Race: my runs, week by week, race by race.");
-        expect(describeYear(2035, false, {...none, events: []})).toBe("A year of my training, week by week.");
+        expect(describeYear(2035, false, {...none, events: []})).toBe("A year of my training, week by week, with how far I went.");
     });
 
     it("gives every page its own, with no figure in it, at a length a result shows", () => {

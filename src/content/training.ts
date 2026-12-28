@@ -85,6 +85,7 @@ export const TRAINING: {
     part: string
     day_part: string
     rest_day: string
+    cancelled_day: string
     stop_after: string
     pace_name: string
     pace_say: string
@@ -102,6 +103,8 @@ export const TRAINING: {
     stop_say: string
     rest_word: string
     rest_say: string
+    cancelled_word: string
+    cancelled_say: string
     /** What the strip's script adds: it says the strip can be used only where the script made it so. */
     scrub_hint: string
     /** A bar's reading as a screen reader says it on the slider: the printed one, with no abbreviation. */
@@ -114,7 +117,7 @@ export const TRAINING: {
     heading_year: ", {year}",
     description_now: "My training this year, week by week: my {sports}, how far my goals are, and my races.",
     description: "Training for {races}: my {sports}, week by week, race by race.",
-    description_no_race: "A year of my {sports}, week by week.",
+    description_no_race: "A year of my {sports}, week by week, with how far I went.",
     sports: {ride: "rides", run: "runs", swim: "swims"},
     sports_none: "training",
     unit: "km",
@@ -173,6 +176,7 @@ export const TRAINING: {
     part: "Part {n}",
     day_part: "Day {n}, part {m}",
     rest_day: "rest day",
+    cancelled_day: "cancelled by the organiser",
     stop_after: "Stop after part {n}",
     pace_name: "Pace per km",
     pace_say: "Pace per km: {list}",
@@ -190,6 +194,8 @@ export const TRAINING: {
     stop_say: "Stopped between the two recordings, {time}",
     rest_word: "Rest",
     rest_say: "Rest day, {date}",
+    cancelled_word: "Cancelled",
+    cancelled_say: "Cancelled by the organiser, {date}",
     scrub_hint: "Slide to read each {part}",
     spoken_pace: "kilometre {n}, {time} per kilometre",
     spoken_km: "kilometre {a}",

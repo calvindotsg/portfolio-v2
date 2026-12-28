@@ -478,6 +478,8 @@ describe("the design system this site publishes", () => {
         for (const sentence of sentences) expect(sentence.split(/\s+/).length, sentence).toBeLessThanOrEqual(12);
         expect(sentences[0]).toContain("invented");
         expect(sentences[1]).toContain("coach");
+        // a week with no words from the coach quotes BFT's own line about the class
+        expect(sentences[1]).toContain("BFT");
     });
 
     it("names the share card's parts and its plan line for an agent", () => {

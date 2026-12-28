@@ -157,7 +157,7 @@ export const CONTROLS: readonly {name: string, role: string}[] = [
 ]
 
 /** THE ONE SAMPLE THAT IS INVENTED SAYS SO, on a page whose first line says every part is real. */
-export const CARD_SPECIMEN_CAPTION = "The session on this card is invented. Posted cards quote the coach."
+export const CARD_SPECIMEN_CAPTION = "The session on this card is invented. Posted cards quote the coach, or else BFT."
 
 export type Section = {
     /** The industry's word where there is one: a heading is what a reader searches for. */
