@@ -204,6 +204,8 @@ const sideways = `(() => { ${PAGE_TOOLS}
 })()`;
 
 /** The blocks of each page from the top of a phone, as signed. A "?" marks one that not every page has. */
+/** And two that a page leaves out by rule, with what says so: one sport has nothing to choose, and a year still to come has no bar to head. */
+const ABSENT = {".sports": ".months.solo", ".columns": ".months:not(:has(.cell))"};
 const ORDER = {
     home: [".g-who", ".g-year", ".g-ev", ".home-below"],
     training: [".page-head", "h1", ".year-nav", ".totals", "?.this-week", "?.up-next", ".sports", ".columns", ".month"],
@@ -213,6 +215,7 @@ const order = (blocks) => `(() => { ${PAGE_TOOLS}
     for (const asked of ${JSON.stringify(blocks)}) {
         const s = asked.replace("?", ""), e = document.querySelector(s);
         if (e && seen(e)) at.push([s, e]);
+        else if (!e && document.querySelector(${JSON.stringify(ABSENT)}[s] ?? "no-such")) continue;
         else if (e || s === asked) faults.push(s + (e ? " is hidden" : " is not on the page"));
     }
     for (let i = 1; i < at.length; i++) if (box(at[i][1]).top < box(at[i - 1][1]).bottom - 1) faults.push(at[i][0] + " starts above the end of " + at[i - 1][0]);
@@ -249,7 +252,8 @@ async function focus(browser) {
         const set = (e) => e.type === "radio" ? e.name : e.parentElement?.closest(".track");
         const sets = new Set((window.stops ?? []).map(set));
         return [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex="0"]')]
-            .filter((e) => seen(e) && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
+            // a button that can do nothing now is not drawn, and keeps its place (Deck.astro)
+            .filter((e) => seen(e) && getComputedStyle(e).visibility !== "hidden" && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
             .map((e) => name(e) + " is out of the keyboard's reach");
     })()`));
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};

@@ -474,7 +474,8 @@ describe("the design system this site publishes", () => {
         const kept = (cls: RegExp) => forced.some((r) => r.selectors.some((s) => cls.test(s)) && decl(r.body, "forced-color-adjust") === "none");
         expect(kept(/^\.mark\b/)).toBe(true);
         expect(kept(/^\.worn\b/)).toBe(true);
-        expect(forced.some((r) => r.selectors.some((s) => /^\.bib\b.*\[data-event\]/.test(s)) && /canvastext/i.test(decl(r.body, "--ev-mark") ?? ""))).toBe(true);
+        expect(kept(/^\.patch\b/)).toBe(true);
+        expect(forced.some((r) => r.selectors.some((s) => /^\.unearned\b/.test(s)) && /canvastext/i.test(decl(r.body, "border-color") ?? ""))).toBe(true);
     });
 
     /** Two named bars closer than their figures are wide: with large text the figures printed over each other. */
@@ -498,9 +499,8 @@ describe("the design system this site publishes", () => {
         expect(lead.querySelector(".accounts")).toBeTruthy();
         const states = [...document.querySelectorAll("#design-patch .state")].map((state) => state.textContent!);
         expect(states.some((words) => words.includes("DNF"))).toBe(true);
-        const bibs = [...document.querySelectorAll("#design-patch .bib .patch-date")].map((date) => date.textContent!);
-        expect(bibs.length, "one booked race, when there is one").toBe(nextEvents().length > 0 ? 1 : 0);
-        for (const words of bibs) expect(words).toMatch(/· Booked$/);
+        const booked = [...document.querySelectorAll("#design-patch .state .unearned .word")].filter((word) => word.textContent === "Booked");
+        expect(booked.length, "one booked race, when there is one").toBe(nextEvents().length > 0 ? 1 : 0);
         const samples = [...document.querySelectorAll("#design-dos .specimen")];
         expect(samples.length).toBe(Object.keys(PAIRS).length * 2);
         expect(samples.map((sample) => sample.getAttribute("aria-hidden"))).toEqual(samples.map((_, i) => i % 2 ? "true" : null));
@@ -686,7 +686,7 @@ describe("the design system this site publishes", () => {
 
         // A race and the share card are drawings of other things, each with lettering of its own.
         const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
-        for (const drawing of document.querySelectorAll("article, .share")) drawing.remove();
+        for (const drawing of document.querySelectorAll("article, .patch, .share")) drawing.remove();
         const worn = (selector: string) => {
             try {
                 return document.querySelector(selector) !== null;

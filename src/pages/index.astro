@@ -6,7 +6,9 @@ import NextEvent from "../components/NextEvent.astro";
 import YearSoFar from "../components/YearSoFar.astro";
 import Work from "../components/Work.astro";
 import {DESIGN_PAGE} from "../content/design";
+import {NEXT_EVENT} from "../content/home";
 import {METADATA} from "../content/site";
+import {iconClass} from "../lib/icons";
 import {formatDateline, UPDATED_AT} from "../lib/projection";
 
 /*
@@ -58,7 +60,8 @@ const dateline = formatDateline();
             <Work/>
             <p class="home-foot">
                 {dateline && <><span>Updated <time datetime={UPDATED_AT}>{dateline}</time></span><span class="sep"> · </span></>}<a
-                    href="/design/" class="text-link inline-flex items-center min-h-6">{DESIGN_PAGE.link_label}</a>
+                    href="/design/" class="text-link inline-flex items-center min-h-6">{DESIGN_PAGE.link_label}<span
+                    class={`${iconClass(NEXT_EVENT.go_icon)} shrink-0`} aria-hidden="true"></span></a>
             </p>
         </div>
     </main>
@@ -78,7 +81,7 @@ const dateline = formatDateline();
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         grid-template-areas: "who year" "ev year";
         grid-template-rows: auto 1fr;
-        gap: 1.5rem 3rem;
+        gap: 2rem 3rem;
         align-items: start;
         padding: 1.5rem;
         border-bottom: 1px solid var(--card-border);
@@ -87,7 +90,7 @@ const dateline = formatDateline();
     .home-col {
         display: flex;
         flex-direction: column;
-        gap: 1.5rem;
+        gap: 2rem;
         min-width: 0;
     }
 
@@ -137,12 +140,16 @@ const dateline = formatDateline();
             grid-template-columns: minmax(0, 1fr);
             grid-template-areas: "who" "year" "ev";
             grid-template-rows: none;
-            row-gap: 1.75rem;
+            row-gap: 1.5rem;
             padding: 1rem;
         }
 
+        .home-col {
+            gap: 1.5rem;
+        }
+
         .home-below {
-            padding: 1rem 1rem 2rem;
+            padding: 1.5rem 1rem 2rem;
         }
     }
 </style>

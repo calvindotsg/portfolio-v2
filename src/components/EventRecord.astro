@@ -2,7 +2,7 @@
 /**
  * WHAT WAS RECORDED OF ONE EVENT: each account of it, its links, and each day or part. A finisher
  * patch and a DNF box both draw it, so the rows and links are one drawing on both grounds; the ink is
- * inherited and `--record-quiet` and `--record-line` are what a ground may change.
+ * inherited and `--record-quiet` is what a ground may change.
  */
 import {accountsOf, linksOf, partsOf} from "../lib/event-view";
 import type {Entry} from "../lib/race";
@@ -34,7 +34,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         align-items: baseline;
         gap: 0.1rem 0.75rem;
         margin: 0.2rem 0 0;
-        letter-spacing: normal;
+        font-size: 0.875rem;
         font-variant-numeric: tabular-nums;
     }
 
@@ -43,9 +43,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
     }
 
     .source {
-        font-size: 0.8em;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 0.75rem;
         color: var(--record-quiet, inherit);
     }
 
@@ -54,7 +52,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         flex-wrap: wrap;
         column-gap: 1.5rem;
         margin: 0;
-        letter-spacing: normal;
+        font-size: 0.875rem;
     }
 
     .record-link {
@@ -64,7 +62,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         min-height: 2.75rem;
         color: inherit;
         text-decoration: underline;
-        text-decoration-color: var(--record-line, var(--accent));
+        text-decoration-color: currentColor;
         text-underline-offset: 3px;
     }
 
@@ -103,11 +101,18 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
     }
 
     .parts summary::before {
-        content: "▸";
+        content: "";
+        box-sizing: border-box;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-right: 0.5rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
     }
 
     .parts[open] summary::before {
-        content: "▾";
+        transform: rotate(45deg);
     }
 
     .parts ul {
@@ -124,7 +129,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         min-height: calc(28px + 0.2rem);
         /* the gap is the row's own: a margin at a column's break moves the next column down in WebKit */
         padding-bottom: 0.2rem;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         break-inside: avoid;
     }
 
@@ -148,7 +153,8 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
     }
 
     @media (min-width: 43.76rem) {
-        .parts ul {
+        /* a finisher patch keeps its list in its left column, one row under the other */
+        :global(.unearned) .parts ul {
             columns: 2;
             column-gap: 1.4rem;
             /* the last row's own gap ends the list, and is not room under it */
@@ -199,10 +205,6 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
             font-size: 0.94rem;
         }
 
-        .source {
-            font-size: 0.75em;
-            letter-spacing: 0;
-        }
     }
 
     /* large text: each account takes its own lines */

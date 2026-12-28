@@ -70,7 +70,7 @@ describe("the addresses a tour's box answers to", () => {
         const said = (document.querySelector(`[id="${id}"]`)?.textContent ?? "").replace(/\s+/g, " ");
         expect(said, "the box and the card tell the same two legs").toContain("2 to 3 Jan 2027 · Thailand · 180.00 km");
         expect(said).toContain("Booked");
-        expect([card.date, card.km, card.daysAway]).toEqual(["2–3 JAN 2027", 180, 13]);
+        expect([card.date, card.km, card.daysAway]).toEqual(["2 to 3 Jan 2027", 180, 13]);
         for (const e of events) expect(document.querySelectorAll(`[id="${raceAnchor(e)}"]`).length, e.name).toBe(1);
     });
 });
@@ -308,7 +308,7 @@ describe("page content", () => {
         expect(block, "no year block, so every assertion below would be vacuous").toBeTruthy();
         const blockText = (block!.textContent ?? "").replace(/\s+/g, " ");
         expect(blockText).toContain(YEAR_SO_FAR.heading.replace("{year}", String(GOAL_YEAR)));
-        expect(blockText).toContain(YEAR_SO_FAR.swim_name);
+        expect(blockText).toContain(TRAINING.lanes.swim);
         const swimGoal = goalsOf(GOAL_YEAR).swimming;
         expect(blockText).toContain(swimGoal === undefined
             ? YEAR_SO_FAR.swim_none.replace("{year}", String(GOAL_YEAR)) : `/ ${swimGoal.total_goal} km`);
@@ -365,7 +365,7 @@ describe("page content", () => {
      * would be a bot-triggered failed deploy the morning after any race. The heading is the block's
      * name alone; the countdown belongs to each card.
      */
-    it("prints each card's place, countdown and race under the block's own heading", () => {
+    it("prints each card's countdown, race and place under the block's own heading", () => {
         const heading = doc.querySelector('[data-deck="next-event"] h2');
         expect(heading, "the next event block must have its heading").toBeTruthy();
         expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
@@ -379,7 +379,8 @@ describe("page content", () => {
                         : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
             const said = (cards[i].textContent ?? "").replace(/\s+/g, " ").trim();
             const place = NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length));
-            expect(said.startsWith(`${place} \u00b7 ${when}`), `card ${i + 1} reads: ${said}`).toBe(true);
+            expect(said.toLowerCase(), `card ${i + 1} reads: ${said}`).toContain(`${when} \u00b7 ${r.date}`.toLowerCase());
+            expect(said.endsWith(place), `card ${i + 1} reads: ${said}`).toBe(true);
             expect(said).toContain(r.name);
             expect(said).toContain(r.date);
             expect(said).toContain(r.country);

@@ -1,4 +1,4 @@
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
@@ -37,7 +37,7 @@ describe("the finishes, from the race records", () => {
         const legs = [race({date: "2026-05-02", name: "Tour - two", tour: "Tour"}), race({date: "2026-05-01", name: "Tour - one", tour: "Tour"})];
         const [card, ...rest] = latestFinishes("2026-06-01", legs);
         expect(rest).toEqual([]);
-        expect([card.name, card.meta]).toEqual(["Tour", "1–2 MAY 2026 · 20.23 km"]);
+        expect([card.name, card.result, card.place]).toEqual(["Tour", "20.23 km", "1 to 2 May 2026 · Singapore"]);
         expect(card.href, "a tour opens its first leg").toContain("2026-05-01-tour-one");
         expect(latestFinishes("2026-06-01", [legs[0], {...legs[1], outcome: "dnf"} as RaceEvent])).toEqual([]);
         expect(eventCount([...legs, race({})]), "a tour counts as one event").toBe(2);
@@ -51,7 +51,7 @@ describe("the finishes, from the race records", () => {
     it("draws a booked tour once, counting down to its first leg", () => {
         const leg = (date: string, name: string) => ({date, name, tour: "Tour", sport: "cycling", country: "Thailand", advertised_km: 100}) as RaceEvent;
         const cards = nextEvents("2026-06-01", [leg("2026-06-11", "Tour - one"), leg("2026-06-12", "Tour - two")]);
-        expect(cards.map((c) => [c.name, c.date, c.km, c.daysAway])).toEqual([["Tour", "11–12 JUN 2026", 200, 10]]);
+        expect(cards.map((c) => [c.name, c.date, c.km, c.daysAway])).toEqual([["Tour", "11 to 12 Jun 2026", 200, 10]]);
     });
 
     it("counts down to a race of any sport and any year, the sooner one first", () => {
@@ -68,11 +68,11 @@ describe("the finishes, from the race records", () => {
             booked("2026-06-12", "Tour - two", {tour: "Tour"}),
         ];
         const cards = nextEvents("2026-06-11", [booked("2026-06-12", "Another"), ...tour]);
-        expect(cards.map((c) => [c.name, c.date, c.km, c.underWay])).toEqual([["Tour", "10–12 JUN 2026", 190, true], ["Another", "12 JUN 2026", 100, false]]);
+        expect(cards.map((c) => [c.name, c.date, c.km, c.underWay])).toEqual([["Tour", "10 to 12 Jun 2026", 190, true], ["Another", "12 Jun 2026", 100, false]]);
         expect(raceHref(cards[0].event), "it still opens the tour's first leg").toContain("#2026-06-10-tour-one");
         expect(cards[0].entry.legs).toHaveLength(2);
         const cut = [{...tour[0], outcome: "cancelled"} as RaceEvent, tour[1]];
-        expect(nextEvents("2026-06-11", cut).map((c) => [c.date, c.km, c.underWay]), "a cancelled leg never started").toEqual([["12 JUN 2026", 100, false]]);
+        expect(nextEvents("2026-06-11", cut).map((c) => [c.date, c.km, c.underWay]), "a cancelled leg never started").toEqual([["12 Jun 2026", 100, false]]);
         expect(nextEvents("2026-06-13", tour), "over").toEqual([]);
     });
 
@@ -83,14 +83,14 @@ describe("the finishes, from the race records", () => {
 
     it("prints a time only beside the organiser's own distance", () => {
         const [timed] = latestFinishes("2026-06-01", [race({advertised_km: 10, official: {net_time: "0:59:00"}} as Partial<RaceEvent>)]);
-        expect(timed.meta).toBe("1 MAR 2026 · 10.00 km · 0:59:00");
+        expect([timed.result, timed.place]).toEqual(["10.00 km · 0:59:00", "1 Mar 2026 · Singapore"]);
         const [untimed] = latestFinishes("2026-06-01", [race({})]);
-        expect(untimed.meta, "a recorded race prints its distance and no time").toBe("1 MAR 2026 · 10.11 km");
+        expect(untimed.result, "a recorded race prints its distance and no time").toBe("10.11 km");
     });
 
-    it("still draws a race with no colours and no flag of its own", () => {
+    it("still draws a race with no flag of its own", () => {
         const [card] = latestFinishes("2026-06-01", [race({country: "Nowhere"})]);
-        expect([card.look, card.flag]).toEqual([undefined, undefined]);
+        expect(card.flag).toBeUndefined();
     });
 
     it("keys every look to a race that exists, and has one for every finish on record", () => {
@@ -99,6 +99,32 @@ describe("the finishes, from the race records", () => {
         for (const [country, flag] of Object.entries(FLAGS)) {
             expect(EVENTS.some((e) => e.country === country), `a flag for ${country}, where no race was`).toBe(true);
             expect(flag.bands.length).toBeGreaterThan(1);
+        }
+    });
+});
+
+/** One patch, drawn in several places: a second copy of its flag or its two private colours would drift. */
+describe("the parts every patch shares", () => {
+    const sources = readdirSync("src", {recursive: true, encoding: "utf8"}).filter((f) => /\.(astro|ts|css)$/.test(f))
+        .map((f) => [f, readFileSync(`src/${f}`, "utf8")] as const);
+    const where = (what: RegExp) => sources.filter(([, code]) => what.test(code)).map(([f]) => f);
+
+    it("draws a flag's bands in one component", () => {
+        expect(where(/\.bands\b/), "draw a flag with FlagLine.astro").toEqual(["components/FlagLine.astro"]);
+    });
+
+    it("writes the patch's quieter ink and its dark hairline once", () => {
+        for (const colour of [/#D4D4D4/i, /#4A4A4A/i]) {
+            expect(sources.reduce((n, [, code]) => n + (code.match(new RegExp(colour, "gi")) ?? []).length, 0), `${colour}`).toBe(1);
+            expect(where(colour)).toEqual(["layouts/BasicLayout.astro"]);
+        }
+    });
+
+    it("stands every patch on that ground", () => {
+        for (const page of ["dist/index.html", "dist/training/2022/index.html", "dist/design/index.html"]) {
+            const patches = [...parseHTML(readFileSync(page, "utf8")).document.querySelectorAll(".patch, .finish")];
+            expect(patches.length, page).toBeGreaterThan(0);
+            expect(patches.filter((p) => !p.classList.contains("on-patch")), page).toEqual([]);
         }
     });
 });
@@ -119,11 +145,11 @@ describe("the deck as the home page ships it", () => {
     const text = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
     const cards = [...document.querySelectorAll('[data-deck="latest-finish"] a.finish')];
 
-    it("draws each finish in order with its place, name and line, then one card to every event", () => {
+    it("draws each finish in order with its name, result and place, then one card to every event", () => {
         const wanted = latestFinishes(DAY);
         expect(wanted.length).toBeGreaterThan(0);
-        expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".finish-place")), text(c.querySelector(".ev-name")), text(c.querySelector(".finish-meta"))]))
-            .toEqual(wanted.map((f, i) => [f.href, `${i + 1} of ${wanted.length}`, f.name, `${f.meta} · ${f.country}`]));
+        expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".ev-name")), text(c.querySelector(".lead")), text(c.querySelector(".rest"))]))
+            .toEqual(wanted.map((f, i) => [f.href, f.name, f.result, `${f.place} · ${i + 1} of ${wanted.length}`]));
         const track = document.querySelector("#latest-finish")!;
         expect(text(track.lastElementChild)).toBe(`All ${eventCount()} events, on Training →`);
         expect(track.lastElementChild!.getAttribute("href")).toBe("/training/");

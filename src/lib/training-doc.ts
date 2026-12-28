@@ -34,11 +34,11 @@ function eventLines({drawn: entry, state}: EventBox): string[] {
 }
 
 export function renderTrainingYear(year: number = GOAL_YEAR): string {
-    const {totals, thisWeek, months} = trainingYear(year)
+    const {totals, totalsHeading, thisWeek, months} = trainingYear(year)
     return [
-        `# ${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))}`, "",
-        ...totals.flatMap(({name, km, bar, past}) => [
-            `- ${name}: ${[km ?? TRAINING.none_in.replace("{year}", String(year)), bar?.line, past?.sentence].filter(Boolean).join("; ")}`,
+        `# ${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))}`, "", `## ${totalsHeading}`, "",
+        ...totals.flatMap(({name, km, goal, bar, past}) => [
+            `- ${name}: ${[km ?? goal ?? TRAINING.none_in.replace("{year}", String(year)), bar?.line, past?.sentence].filter(Boolean).join("; ")}`,
             ...(past?.rows.map((r) => `  - ${r.when}: ${r.words}`) ?? []),
         ]),
         ...(thisWeek === undefined ? [] : ["", `${TRAINING.week_link}, ${thisWeek.week}: ${thisWeek.words}.`]),

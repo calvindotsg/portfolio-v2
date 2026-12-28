@@ -23,19 +23,19 @@ const booked = nextEvents();
 const cards = booked.map((r, i) => ({
     href: raceHref(r.event),
     position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
-    when: countdown(r),
+    lead: [countdown(r).replace(/^./, (first) => first.toUpperCase()), r.date].join(" · "),
     name: r.name,
     sport: r.sport,
-    meta: [r.date, r.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
+    rest: [r.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
 }));
 ---
 <Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}
       prevLabel={NEXT_EVENT.prev_label} nextLabel={NEXT_EVENT.next_label} count={cards.length}>
     {cards.map((c) => (
             <a class="ev" href={c.href}>
-                <p class="next-event-label"><span class="num">{c.position}</span> · {c.when}</p>
                 <EventTitle name={c.name} sport={c.sport}/>
-                <p class="next-event-meta">{c.meta}</p>
+                <p class="lead">{c.lead}</p>
+                <p class="rest">{c.rest}<span class="sr-only"> · {c.position}</span></p>
             </a>
     ))}
     <Fragment slot="empty">
@@ -50,7 +50,7 @@ const cards = booked.map((r, i) => ({
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
-        padding: 0.75rem 1rem 0.5rem;
+        padding: 0.75rem 1rem;
         border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
         border-radius: 2px;
         color: var(--text);
@@ -76,28 +76,22 @@ const cards = booked.map((r, i) => ({
         outline-offset: -6px;
     }
 
-    .next-event-label {
+    .lead, .rest, .next-event-none {
         margin: 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rest {
+        font-size: 0.875rem;
+        line-height: 1.5;
         color: var(--muted);
     }
 
-    /* On a phone each card's place and countdown are read as running text, so they take the
-       body size there, as the signed mockup sets them. */
+    /* On a phone it is read as running text, so it takes the body size there. */
     @media (max-width: 40rem) {
-        .next-event-label {
+        .rest {
             font-size: 1rem;
         }
-    }
-
-    .num {
-        font-variant-numeric: tabular-nums;
-    }
-
-    .next-event-meta, .next-event-none {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
     }
 
     .events-link {
@@ -107,11 +101,6 @@ const cards = booked.map((r, i) => ({
         gap: 0.25rem;
         min-height: 2.75rem;
         font-weight: 600;
-    }
-
-    /* the card's foot, the same space under the last line as a finish card keeps */
-    .next-event-meta {
-        margin-bottom: 0.5rem;
     }
 
     @media (forced-colors: active) {

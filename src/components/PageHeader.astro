@@ -40,16 +40,14 @@ import {iconClass} from "../lib/icons";
 interface Props {
     /** The markdown twin's URL, or undefined on a page that has none. */
     markdown?: string;
-    /** As wide as a training page, whose column is wider than the site's other text pages. */
-    wide?: boolean;
     /** The theme toggle alone, for the 404, whose content is its way back. */
     themeOnly?: boolean;
 }
 
-const {markdown, wide = false, themeOnly = false} = Astro.props;
+const {markdown, themeOnly = false} = Astro.props;
 ---
 
-<header class:list={["page-head", {"theme-only": themeOnly}, {wide}]}>
+<header class:list={["page-head", {"theme-only": themeOnly}]}>
     {/* EVERY LABEL IS WRAPPED. A bare text node in
          a flex container is an ANONYMOUS flex item: its automatic minimum width is a whole
          word, and no selector can reach it to say otherwise. So the chip could not narrow past
@@ -100,7 +98,7 @@ const {markdown, wide = false, themeOnly = false} = Astro.props;
         gap: 0.5rem 1rem;
         box-sizing: border-box;
         width: 100%;
-        max-width: 56rem;
+        max-width: 60rem;
         padding: 1.5rem 1.5rem 0;
     }
 
@@ -118,10 +116,6 @@ const {markdown, wide = false, themeOnly = false} = Astro.props;
 
     .theme-only {
         justify-content: flex-end;
-    }
-
-    .wide {
-        max-width: 60rem;
     }
 
     @media (max-width: 40rem) {

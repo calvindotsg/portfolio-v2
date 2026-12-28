@@ -37,7 +37,7 @@ describe("midnight on 1 January, in Singapore", () => {
         const page = await load("2026-12-31T15:59:59Z");
         expect(page.year).toBe(2026);
         expect(page.done.every((km) => km > 0)).toBe(true);
-        expect(page.rows[0].goal, "2026 has no swim goal").toBeUndefined();
+        expect(page.rows[2].goal, "2026 has no swim goal").toBeUndefined();
     });
 
     it("is 2027 at nothing from the first second, against the signed goals", async () => {
@@ -45,9 +45,9 @@ describe("midnight on 1 January, in Singapore", () => {
         expect(page.year).toBe(2027);
         expect(page.done).toEqual([0, 0]);
         expect(page.rows.map((r) => [r.sport, r.goal!.done, r.goal!.target, r.goal!.fill, r.goal!.at, r.goal!.line])).toEqual([
-            ["swimming", "0.0", "30", "0.0", "100.0", "30 km to the 30 km goal"],
-            ["cycling", "0.0", "2,500", "0.0", "100.0", "2,500 km to the 2,500 km goal"],
-            ["running", "0.0", "1,500", "0.0", "100.0", "1,500 km to the 1,500 km goal"],
+            ["cycling", "0.0", "2,500", "0.0", "100.0", "2,500 km to go"],
+            ["running", "0.0", "1,500", "0.0", "100.0", "1,500 km to go"],
+            ["swimming", "0.0", "30", "0.0", "100.0", "30 km to go"],
         ]);
     });
 });
@@ -73,18 +73,18 @@ describe("the bars' one scale", () => {
     });
 
     it("stretches only past a goal, and then every goal's tick stands at the same place", () => {
-        const [, ride, run] = rows(2500, 1200);
+        const [ride, run] = rows(2500, 1200);
         expect([ride.goal!.fill, ride.goal!.at]).toEqual(["25.0", "50.0"]);
-        expect([run.goal!.fill, run.goal!.at, run.goal!.line]).toEqual(["100.0", "50.0", "600 km past the 600 km goal"]);
-        expect(rows(2500, 600)[2].goal!.at, "a goal just met needs no room past it").toBe("100.0");
+        expect([run.goal!.fill, run.goal!.at, run.goal!.line]).toEqual(["100.0", "50.0", "600 km past the goal"]);
+        expect(rows(2500, 600)[1].goal!.at, "a goal just met needs no room past it").toBe("100.0");
     });
 
     it("says a goal is met at the goal, not that nothing is left to it", () => {
-        expect(rows(5000.04, 600).slice(1).map((r) => r.goal!.line)).toEqual(["5,000 km goal met", "600 km goal met"]);
+        expect(rows(5000.04, 600).slice(0, 2).map((r) => r.goal!.line)).toEqual(["goal met", "goal met"]);
     });
 
     it("says what is left from the figure it prints", () => {
-        expect(rows(3817.87, 0)[1].goal).toMatchObject({done: "3,817.8", line: "1,182.2 km to the 5,000 km goal"});
+        expect(rows(3817.87, 0)[0].goal).toMatchObject({done: "3,817.8", line: "1,182.2 km to go"});
     });
 
     it("counts a year's swims by their own day", () => {

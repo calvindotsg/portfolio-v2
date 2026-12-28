@@ -3,8 +3,8 @@
  * THE YEAR'S THREE TOTALS, each against its goal, and under each the years before it.
  *
  * The bars share one scale, the share of the goal, as on the home page: a sport past its goal
- * stretches it and every goal's tick moves in together. While the year runs, the way to the goal is a
- * grey channel; in a year that is over, what was missed is a dashed line.
+ * stretches it and every goal's tick moves in together. The rest of a goal is one grey channel, in this
+ * year and in one that is over. A YEAR STILL TO COME HAS NO BAR: its figure is the goal itself.
  *
  * "PAST YEARS" OPENS A DRAWING AND A LIST OF THE SAME FIGURES. The drawing is hidden from a screen
  * reader because the list says all of it.
@@ -12,17 +12,17 @@
 import {TRAINING} from "../content/training";
 import type {YearTotal} from "../lib/training-year";
 
-type Props = {year: number, totals: readonly YearTotal[]};
-const {year, totals} = Astro.props;
+type Props = {year: number, heading: string, totals: readonly YearTotal[]};
+const {year, heading, totals} = Astro.props;
 ---
-<div class="totals" role="group" aria-label={TRAINING.totals_label.replace("{year}", String(year))}>
-    {totals.map(({lane, name, km, bar, past}) => (
-            <div class:list={["total", {opens: past}]} data-lane={lane}>
+<h2 class="section-heading" id="totals-h">{heading}</h2>
+<div class="totals" role="group" aria-labelledby="totals-h">
+    {totals.map(({lane, name, km, goal, bar, past}) => (
+            <div class:list={["total", {"opens": past, "bare": goal}]} data-lane={lane}>
                 <span><span class="dot" aria-hidden="true"></span>{name}</span>
-                {km === undefined ? <span class="quiet">{TRAINING.none_in.replace("{year}", String(year))}</span> : <b class="figure">{km}</b>}
+                {km ?? goal ? <b class="figure">{km ?? goal}</b> : <span class="quiet">{TRAINING.none_in.replace("{year}", String(year))}</span>}
                 {bar && <span class="goal" aria-hidden="true">
-                    {bar.missed === undefined ? <i class="room" style={`width:${bar.at}%`}></i>
-                            : <i class="missed" style={`left:${bar.fill}%;width:${bar.missed}%`}></i>}
+                    <i class="room" style={`width:${bar.at}%`}></i>
                     {Number(bar.fill) > 0 && <i class="done" style={`width:max(2px,${bar.fill}%)`}></i>}
                     <i class="tick" style={`left:min(${bar.at}%, 100% - 2px)`}></i>
                 </span>
@@ -54,7 +54,11 @@ const {year, totals} = Astro.props;
         display: flex;
         flex-direction: column;
         gap: 0.1rem;
-        border-top: 1px solid var(--card-border);
+    }
+
+    /* the first row has its heading over it, and no rule */
+    .total:first-child {
+        padding-top: 0;
     }
 
     .total {
@@ -70,6 +74,10 @@ const {year, totals} = Astro.props;
 
     .opens {
         padding-bottom: 0;
+    }
+
+    .bare .past {
+        margin-top: -0.25rem;
     }
 
     [data-lane="ride"] {
@@ -101,8 +109,10 @@ const {year, totals} = Astro.props;
         font-variant-numeric: tabular-nums;
     }
 
+    /* the year's own figures lead the page: nothing on it but the heading is as large */
     b.figure {
-        font-size: 1.25rem;
+        font-size: 1.875rem;
+        line-height: 1.2;
     }
 
     .goal {
@@ -122,12 +132,6 @@ const {year, totals} = Astro.props;
 
     .goal .done {
         background-color: var(--ink);
-    }
-
-    .goal .missed {
-        inset: 50% auto auto;
-        margin-top: -1px;
-        border-top: 2px dashed var(--muted);
     }
 
     .goal .tick {
@@ -182,15 +186,20 @@ const {year, totals} = Astro.props;
     }
 
     .past > summary::before {
-        content: "▸";
+        content: "";
         position: absolute;
         left: 0;
-        top: 50%;
-        transform: translateY(-50%);
+        top: calc(50% - 0.25rem);
+        box-sizing: border-box;
+        width: 0.5rem;
+        height: 0.5rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
     }
 
     .past[open] > summary::before {
-        content: "▾";
+        transform: rotate(45deg);
     }
 
     .past > summary:focus-visible {
@@ -260,7 +269,7 @@ const {year, totals} = Astro.props;
         display: flex;
         justify-content: space-between;
         margin: 0 3.25rem 0 0;
-        font-size: 0.8125rem;
+        font-size: 0.875rem;
         color: var(--muted);
     }
 

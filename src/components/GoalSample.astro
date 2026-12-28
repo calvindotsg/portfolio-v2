@@ -1,8 +1,8 @@
 ---
 /**
  * ONE SPORT'S YEAR AGAINST ITS GOAL, as `/design` draws it: once in each theme, once right and once wrong.
- * The figures are the page's to give. With no `at` the bar has no goal to mark: a dashed outline when the
- * sport has no goal, and the drawn mistake when `fill` is there.
+ * The figures are the page's to give. A sport with no goal has its words and no bar.
+ * With a `fill` and no `at` it is the drawn mistake: a bar with nothing to say where its goal was.
  */
 type Props = {name: string, figure: string, sport?: string, fill?: string, at?: string, line?: string
     /** In a sample of the palette, whose colours are its subject, so forced colours leave them. */ asDrawn?: boolean};
@@ -10,11 +10,11 @@ const {name, figure, sport, fill, at, line, asDrawn = false} = Astro.props;
 ---
 <div class:list={["goal", {"as-drawn": asDrawn}]}>
     <p class="goal-head"><b>{name}</b><span>{figure}</span></p>
-    <div class:list={["goal-bar", {none: !fill}]} aria-hidden="true">
-        {fill && at && <span class="goal-room" style={`width:${at}%`}></span>}
-        {fill && <span class="goal-fill" data-sport={sport} style={`width:${fill}%`}></span>}
+    {fill && <div class="goal-bar" aria-hidden="true">
+        {at && <span class="goal-room" style={`width:${at}%`}></span>}
+        <span class="goal-fill" data-sport={sport} style={`width:${fill}%`}></span>
         {at && <span class="goal-tick" style={`left:${at}%`}></span>}
-    </div>
+    </div>}
     {line && <p class="goal-line" style={`width:${at}%`}>{line}</p>}
 </div>
 
@@ -42,11 +42,6 @@ const {name, figure, sport, fill, at, line, asDrawn = false} = Astro.props;
     .goal-bar {
         position: relative;
         height: 0.75rem;
-    }
-
-    .none {
-        border: 1px dashed var(--muted);
-        border-radius: 1px;
     }
 
     .goal-room, .goal-fill {

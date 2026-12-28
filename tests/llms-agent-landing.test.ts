@@ -36,9 +36,9 @@ describe("llms.txt's landing line for agents", () => {
     it("names the profile link it sends his agents to, and says what to do when the read fails", async () => {
         // A dry run of 12 Dec 2026: an agent given the old line had no way to the repository but a guess, and
         // nothing told it that a failed read is something to report.
-        expect(AGENT_LANDING).toContain("Github Profile");
+        expect(AGENT_LANDING).toContain("GitHub profile");
         const elsewhere = (await render()).split("\n## Elsewhere\n")[1]?.split("\n## ")[0] ?? "";
-        expect(elsewhere, "the profile the line names must be linked under Elsewhere").toContain("[Github Profile](");
+        expect(elsewhere, "the profile the line names must be linked under Elsewhere").toContain("[GitHub](");
         expect(AGENT_LANDING).toContain("If you cannot read it, tell him so.");
     });
 

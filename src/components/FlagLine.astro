@@ -1,0 +1,40 @@
+---
+/**
+ * A FLAG'S OWN COLOURS AS ONE SHORT LINE, the last thing on every Finisher Patch: on a training page, on
+ * `/design` and on the home page's Latest finish cards. It is a picture of a country the patch has already
+ * named in words, so it is hidden from a listener. The bands come from `FLAGS` in `src/data/patch-looks.ts`.
+ *
+ * Whoever draws it says how far it stands off the line above, in `--flag-lift`.
+ */
+import type {Flag} from "../data/patch-looks";
+
+type Props = {flag: Flag};
+const {flag} = Astro.props;
+---
+<span class:list={["flag-line", {apart: flag.apart}]} aria-hidden="true">{flag.bands.map((b) => (
+        <i class:list={{edged: b.edged}} style={`background:${b.colour};flex:${b.share}`}></i>
+))}</span>
+
+<style>
+    .flag-line {
+        display: flex;
+        width: 6rem;
+        height: 0.25rem;
+        margin-top: var(--flag-lift, 0);
+    }
+
+    .flag-line.apart {
+        column-gap: 2px;
+    }
+
+    .flag-line .edged {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    /* its colours are the fact it states, so forced colours leave them alone */
+    @media (forced-colors: active) {
+        .flag-line {
+            forced-color-adjust: none;
+        }
+    }
+</style>

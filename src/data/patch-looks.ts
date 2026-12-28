@@ -1,17 +1,17 @@
 /**
- * EACH FINISHER PATCH'S OWN COLOURS: the edge and the mark the organiser's event wears, and the
- * flag line of the country it was held in. They are data about an event, not theme tokens: a patch is an
- * object and looks the same in both themes, as the signed home page and `/training` draw it.
+ * WHAT ONE FINISHER PATCH SAYS THAT ITS RACE DOES NOT: a shorter or native title, or the distance as the event
+ * itself puts it. And the flag line of each country.
  *
- * AN EVENT WITH NO ENTRY STILL GETS A PATCH, in the site's own ink, and a country with no flag gets no
+ * AN ORGANISER'S COLOURS ARE NOT HERE ON PURPOSE. On a patch red is a ride and blue is a run, as
+ * everywhere on the site, so a blue mark on a ride would say the wrong thing.
+ *
+ * AN EVENT WITH NO ENTRY STILL GETS A PATCH, with its own name and figure, and a country with no flag gets no
  * line. The calendar finishes a race by itself the morning after it, and that build must not stop.
  *
  * Keyed by the address of the event's first leg (`raceAnchor` in `src/lib/race.ts`);
  * `tests/latest-finish.test.ts` holds every key to a race that exists.
  */
 export type PatchLook = {
-    edge: string
-    mark: string
     /** The name on the patch where it is not the race's own: the patch has the year on its date line. */
     title?: string
     /** The event's name in its own language, drawn large. The race's name then goes on the date's side. */
@@ -23,18 +23,14 @@ export type PatchLook = {
 }
 
 export const PATCH_LOOKS: Readonly<Record<string, PatchLook>> = {
-    "2022-12-04-standard-chartered-singapore-half-marathon": {edge: "#0073DC", mark: "#00C100"},
-    "2023-05-07-ocbc-cycle-singapore": {edge: "#E22726", mark: "#E22726"},
-    "2024-08-04-pesta-sukan-round-island-bike-adventure": {edge: "#CC202E", mark: "#F69D1F"},
-    "2026-05-09-ocbc-cycle-singapore-virtual-ride": {edge: "#E22726", mark: "#E22726", distance: "100 KM"},
-    "2026-07-10-mbg-dcr-2026-phuket-to-krabi": {edge: "#359DDB", mark: "#359DDB", distance: "321 KM"},
-    "2026-07-29-garmin-run-virtual-challenge": {edge: "#009BD9", mark: "#009BD9", distance: "10 KM"},
-    "2026-08-02-pesta-sukan-round-island-bike-adventure": {edge: "#CC202E", mark: "#F69D1F", distance: "122 KM"},
-    "2026-09-27-the-kiprun-singapore-2026": {edge: "#FF20BE", mark: "#FF20BE", title: "The Kiprun Singapore"},
+    "2026-05-09-ocbc-cycle-singapore-virtual-ride": {distance: "100 km"},
+    "2026-07-10-mbg-dcr-2026-phuket-to-krabi": {distance: "321 km"},
+    "2026-07-29-garmin-run-virtual-challenge": {distance: "10 km"},
+    "2026-08-02-pesta-sukan-round-island-bike-adventure": {distance: "122 km"},
+    "2026-09-27-the-kiprun-singapore-2026": {title: "The Kiprun Singapore"},
     "2026-11-07-formosa-the-extended-cycling-de-taiwan": {
-        edge: "#2557DE", mark: "#F6C744", short: "Formosa", native: {text: "四極點大環島", lang: "zh-Hant"},
+        short: "Formosa", native: {text: "四極點大環島", lang: "zh-Hant"},
     },
-    "2026-12-06-byd-singapore-international-marathon": {edge: "#335FF6", mark: "#E34125", distance: "42.195 KM"},
 }
 
 /** One band of a flag line. `edged` gives a colour too dark for the patch's ground a hairline of its own. */

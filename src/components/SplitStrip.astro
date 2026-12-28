@@ -1,7 +1,8 @@
 ---
 /**
- * HOW FAST AN EVENT WAS, ONE BAR FOR EACH KILOMETRE OR STRETCH. A taller bar is faster, the dashed
- * line behind them is the average, and the fastest and slowest are named.
+ * HOW FAST AN EVENT WAS, ONE BAR FOR EACH KILOMETRE OR STRETCH. A taller bar is faster and every bar
+ * starts at zero, so half as tall is half as fast. The dashed line behind them is the average, and the
+ * fastest and slowest are named.
  *
  * WITHOUT THE SCRIPT IT IS A PICTURE WITH EVERY READING IN ITS LABEL. The script turns it into a
  * slider: a finger, a mouse or an arrow key reads one bar at a time into the caption. Its rail, thumb
@@ -46,7 +47,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         margin-top: 0.3rem;
         padding-top: 0.45rem;
         border-top: 1px dashed currentColor;
-        font-size: 0.7rem;
+        font-size: 0.75rem;
     }
 
     .num {
@@ -59,7 +60,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 0 0.5rem;
-        text-transform: uppercase;
+        font-size: 0.875rem;
     }
 
     .foot {
@@ -143,13 +144,14 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         isolation: isolate;
         align-items: end;
         box-sizing: content-box;
-        height: 2.4rem;
+        --tall: calc(var(--bar-height, 2.4rem) + 0.35rem);
+        height: var(--tall);
         padding-top: 0.35rem;
         touch-action: pan-y;
     }
 
     [data-kind="pace"] .bars {
-        height: 2.6rem;
+        --tall: var(--bar-height, 2.6rem);
         padding-top: 0.15rem;
     }
 
@@ -179,8 +181,6 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         justify-content: center;
         border: 1px dashed currentColor;
         border-radius: 2px;
-        text-transform: uppercase;
-        letter-spacing: 0;
     }
 
     /* behind the bars, so it shows between them and through the paler ones */
@@ -188,15 +188,11 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         position: absolute;
         z-index: -1;
         right: 0;
-        bottom: calc(2.4rem * var(--at));
+        bottom: calc(var(--tall) * var(--at));
         left: 0;
         height: 1px;
         background: repeating-linear-gradient(90deg, var(--patch-meta) 0 4px, transparent 4px 7px);
         pointer-events: none;
-    }
-
-    [data-kind="pace"] .average {
-        bottom: calc(100% * var(--at));
     }
 
     @media (hover: hover) {
@@ -268,6 +264,15 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 
     .hint-icon[hidden] {
         display: none;
+    }
+
+    /* beside the race's own words the strip needs no rule over it */
+    @media (min-width: 43.76rem) {
+        .strip {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
     }
 
     @container patch (max-width: 16rem) {

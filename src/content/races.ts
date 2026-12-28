@@ -42,11 +42,11 @@ export const PATCHES: {
     dnf_result: string
     /** The organiser called the race off, so that edition has no result of any kind. */
     cancelled_label: string
-    /** The outline of a race not earned, for a listener. */
-    bib_label: string
+    /** The result and what it is short for: the first line of the box of a race not finished. */
+    dnf_line: string
     /** What {@link dnf_result} is short for, where there is room or a listener: `llms.txt` and the twins. */
     dnf_name: string
-    /** What a finished race is called where nothing can be drawn. */
+    /** What a finished race says, on its patch and in the twins: what it means, never what it stands on. */
     finished_name: string
     /**
      * WHOSE ACCOUNT A ROW IS. Clock names (`NET`, `GUN`, `ELAPSED`) were drawn and fail on the distance: a
@@ -64,9 +64,9 @@ export const PATCHES: {
     booked_label: "Booked",
     dnf_result: "DNF",
     cancelled_label: "Cancelled",
-    bib_label: "{word} bib: {event}, {distance}, {country}",
+    dnf_line: "DNF, did not finish",
     dnf_name: "Did not finish",
-    finished_name: "Finisher Patch",
+    finished_name: "Finished",
     official_row: "Official",
     recorded_row: "Recorded",
     net_clock: "net",

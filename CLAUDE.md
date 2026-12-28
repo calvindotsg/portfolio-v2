@@ -16,16 +16,16 @@ what tells them apart is the word each one prints — `Booked`, `Cancelled` or `
 `patchState` in `projection.ts` and `EventPatch.astro`.
 
 **THAT OUTLINE IS ONE TREATMENT, AND THE TRAINING PAGE WEARS IT TOO.** A race that is not a patch
-stands in an outlined box with its word on it, and a month or week still to come is a hairline with
-the word `Ahead`. A day that has passed with nothing done keeps its grey channel and prints a dot, so
+stands in an outlined box with its word on it. A month or week still to come draws no bar and says
+`Ahead` once. A time that has passed with nothing done keeps its grey channel and prints a dash, so
 a rest week in March and a week in November are not one picture. See `TrainingCells.astro` and
 `EventPatch.astro`.
 
 **THE LIVE INDICATOR IS ONE COMPONENT.** `Pulse.astro` is a dot whose halo pulses three times when it
 first comes into view and then stops, which is his choice. The training page's This week link wears it,
-because it means "this one is live"; that week's own row further down wears the `still` form, and
-`/design` publishes it as Status Indicators. The row also carries `aria-current="date"`, the markup's
-own word for it. The halo moves only under `prefers-reduced-motion: no-preference`, and
+because it means "this one is live", and a page has one. That week's own row further down has no dot
+and carries `aria-current="date"`, the markup's own word for it. The dot wears the text's ink, because
+red says ride. `/design` publishes it as Status Indicators, with `still` ones in its samples. The halo moves only under `prefers-reduced-motion: no-preference`, and
 `tests/build-output.test.ts` refuses an unconditional rule. The home page's Now line does not wear it:
 that page's one moving moment is the 52-week chart's draw-in, and its label prints "to today".
 
@@ -376,7 +376,7 @@ block above it before giving either consumer the other's list.
   height rather than taking the year's. `tests/page-fit.test.ts` allows that track and
   still refuses `minmax(0, 1fr)`, whose floor is zero
 - **The right column is the YEAR, and it leads with the WEEK as well as the fraction.**
-  `components/YearSoFar.astro` draws "{year} so far" as a swim, cycling and running row
+  `components/YearSoFar.astro` draws "{year} so far" as a ride, run and swim row
   on one shared grey channel (`--track`) with each sport's `--chart-*` fill and a tick at the
   goal, then `components/YearScrub.astro`, the last 52 weeks with ride up and run down, then a text
   link to `/training/`. **All the bars share one scale, and it stretches when a sport
@@ -556,10 +556,11 @@ The entries below are the ones carrying non-obvious constraints:
   `pnpm test:update` writes them, and an edit by hand is lost. A new section, sample or token role that
   does not reach the page is red. **A section's key is a public address** (`#design-<key>`), so it does not
   follow its heading, and a retired one moves to `RETIRED_SECTIONS`, so its address still lands
-- **A race is drawn by one component, `EventPatch.astro`, in three forms**: the row on a training page,
-  the standalone patch and the booked bib on `/design`. A patch's ground, ink and booked hairline are
-  the tokens `--patch-ground`, `--patch-ink` and `--patch-booked`; the organiser's colour
-  comes from `look` in `EventPatch.astro`. The samples on `/design` are real races, picked from the data at build time
+- **A race is drawn by one component, `EventPatch.astro`, in two forms**: the row on a training page and
+  the sample on `/design`. A patch looks the same in both themes and wears no organiser's colour: its
+  ground, ink, marks and booked hairline are the `--patch-*` tokens. Whatever stands on that ground, the
+  home page's finish cards included, wears `.on-patch` (`BasicLayout.astro`) and draws its flag with
+  `FlagLine.astro`; `tests/latest-finish.test.ts` refuses a second copy of either. The samples on `/design` are real races, picked from the data at build time
 
 ## Plans
 

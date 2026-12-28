@@ -10,14 +10,13 @@ Every token is defined only under the two theme blocks, with no bare :root fallb
     <html data-theme="light">
     <html data-theme="dark">
 
-## Colors
+## Colours
 
 | Token | Role |
 |---|---|
 | `--background` | the page ground |
 | `--card-background` | a card's plate, one step off the ground |
 | `--card-border` | that plate's edge |
-| `--shadow` | the offset plate cast by the portrait |
 | `--accent` | what you can press: a focus ring, a hover |
 | `--text` | body ink |
 | `--progress-track` | the unmarked remainder of that bar |
@@ -33,6 +32,8 @@ Every token is defined only under the two theme blocks, with no bare :root fallb
 | `--track` | the empty channel a chart bar is drawn in |
 | `--patch-ground` | a finisher patch's own ground, the same in both themes |
 | `--patch-ink` | the words on a finisher patch |
+| `--patch-ride` | the rider mark on a finisher patch, the same in both themes |
+| `--patch-run` | the runner mark on a finisher patch, the same in both themes |
 | `--patch-booked` | the hairline round a race that is not earned |
 
 ## The stylesheet is a closed set
@@ -46,9 +47,9 @@ Guaranteed present: `text-link`, `chip`, `chip-icon`, `sr-only`,
 
 ## Controls
 
-- **`text-link`** — A link that is a run of words inside a sentence or a column of figures. A company name under Work.
-- **`chip`** — The quiet surface, holding a label that names it in a word. For getting somewhere and for setting a preference. Its label comes from data, so its box is floored rather than pinned. Every item in a page header.
-- **`chip-icon`** — That same quiet surface holding one mark, for a member of a set where the marks are the vocabulary, and for a preference. Its content is a glyph the design picked the size of, so its box is pinned. The links under the name, and the theme toggle.
+- **`text-link`** — A link that is a run of words, such as a company name under Work.
+- **`chip`** — A label in a quiet box that grows with it, such as Home in a page header.
+- **`chip-icon`** — One mark in a box of 44 px: the theme toggle, and the arrows on a row of cards.
 
 ## Iconography
 
@@ -59,8 +60,12 @@ The brand mark is a file: fetch `/brand/mark.svg`, never redraw it.
 ## Don't
 
 - Flood a patch's ground with an organiser's colour or logo.
+- Use a sport's colour for anything but that sport.
+- Draw a bar, a column or a box that holds nothing: say it in words once.
 - Use accent or brand-ink for a status, or status-live for a control.
 - Draw a goal as a full bar with no mark, or split one bar by hue alone.
-- Print an empty-data sentence where rows belong: draw the rows blank, like the sports with data.
+- Drop the empty months of a sport that has others: each keeps its row and prints a dash. A sport with none all year has no column.
+- Print a part's own name on it: no "Finisher patch" on a patch, no "Profile" on a link to one.
 - Type a hex, add a webfont, or bring in another icon family.
-- Let a label change between a control and the page it opens.
+- Let a link promise what its page does not show. It need not repeat the heading: say what the reader gets.
+- Cut a bar's scale: every bar starts at zero, so half as tall is half as much. Pace is drawn as speed.

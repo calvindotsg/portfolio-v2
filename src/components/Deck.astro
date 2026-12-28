@@ -6,8 +6,8 @@
  *
  * THE TWO BUTTONS NEED THE SCRIPT, SO THEY SHOW ONLY ONCE IT MARKS THE DECK `data-live`. Without
  * it a reader still has the track itself: a focusable region that scrolls by arrow keys, a swipe
- * or a wheel. At either end a button turns `aria-disabled` and keeps focus, rather than vanishing
- * from under it.
+ * or a wheel. THE PLACE IN THE ROW STANDS BETWEEN THE TWO BUTTONS that change it. A button that can do
+ * nothing is not drawn and its place is kept; when the one with focus stops working, focus goes to the other.
  */
 import {NEXT_EVENT} from "../content/home";
 import {iconClass} from "../lib/icons";
@@ -21,17 +21,22 @@ type Props = {
     nextLabel: string
     /** How many cards the slot holds. One card needs no buttons, and none draws no track. */
     count: number
+    /** The last card is a way to all of them, and not one of them. */
+    more?: boolean
 }
-const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
+const {id, heading, trackLabel, prevLabel, nextLabel, count, more = false} = Astro.props;
+const total = more ? count - 1 : count;
 ---
 <section class="deck" data-deck={id} aria-labelledby={`${id}-h`}>
     <div class="deck-head">
-        <h2 class="deck-label" id={`${id}-h`}>{heading}</h2>
+        <h2 class="section-heading deck-label" id={`${id}-h`}>{heading}</h2>
         {count > 1 && <>
             <button type="button" class="chip-icon dk" data-dir="-1" aria-controls={id}>
                 <span class={`${iconClass(NEXT_EVENT.prev_icon)} shrink-0`} aria-hidden="true"></span>
                 <span class="sr-only">{prevLabel}</span>
             </button>
+            <span class="place" aria-hidden="true" data-of={total} data-words={NEXT_EVENT.position} data-all={NEXT_EVENT.position_all}>{
+                NEXT_EVENT.position.replace("{n}", "1").replace("{total}", String(total))}</span>
             <button type="button" class="chip-icon dk" data-dir="1" aria-controls={id}>
                 <span class={`${iconClass(NEXT_EVENT.next_icon)} shrink-0`} aria-hidden="true"></span>
                 <span class="sr-only">{nextLabel}</span>
@@ -44,16 +49,24 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
 </section>
 
 <script>
-    /* The decks' buttons: one card per press; at either end a button is aria-disabled and
-       keeps focus (the signed mockup's v12 script). */
+    /* The decks' buttons: one card per press. */
     for (const track of document.querySelectorAll<HTMLElement>(".deck .track[id]")) {
         const buttons = [...document.querySelectorAll<HTMLButtonElement>(`.dk[aria-controls="${track.id}"]`)];
+        const at = track.closest(".deck")?.querySelector<HTMLElement>(".place");
         const update = (): void => {
             const max = track.scrollWidth - track.clientWidth - 2;
+            if (at) {
+                const n = inView() + 1;
+                at.textContent = n > Number(at.dataset.of) ? at.dataset.all!
+                    : at.dataset.words!.replace("{n}", String(n)).replace("{total}", at.dataset.of!);
+            }
             for (const button of buttons) {
                 const back = Number(button.dataset.dir) < 0;
                 button.setAttribute("aria-disabled", String(back ? track.scrollLeft <= 2 : track.scrollLeft >= max));
             }
+            // the button that just stopped working is not drawn: the keyboard goes to the other one
+            const gone = buttons.find((button) => button === document.activeElement && button.getAttribute("aria-disabled") === "true");
+            if (gone) buttons.find((button) => button !== gone)?.focus();
         };
         /* The card on show is the deck's one keyboard stop, so moving focus on after Next reaches
            that card rather than the first one, which scrolled the deck back (Codex on #406). The
@@ -166,38 +179,43 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
     .deck {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0.75rem;
         min-width: 0;
     }
 
-    /* The heading sits on the buttons' baseline, and the row keeps the buttons' 44px height
+    /* The row keeps the buttons' 44px height
        when the script has not revealed them, so the cards do not jump when it does. */
     .deck-head {
         min-height: 2.75rem;
         display: flex;
         /* the buttons take a second line only where the heading's longest word leaves no room */
         flex-wrap: wrap;
-        align-items: flex-end;
+        align-items: center;
         gap: 0.5rem;
     }
 
     .deck-label {
         flex: 1;
-        margin: 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--muted);
     }
 
-    /* On a phone the heading is read as running text, so it takes the body size there. */
-    @media (max-width: 40rem) {
-        .deck-label {
-            font-size: 1rem;
+    /* the row of booked events is as tall as its tallest card, which leaves a line under the short ones: the next heading takes it back */
+    @media (min-width: 26.5rem) {
+        .deck[data-deck="next-event"]:has(.dk) {
+            margin-bottom: -1rem;
         }
     }
 
+    .place {
+        min-width: 3.25rem;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        white-space: nowrap;
+        color: var(--muted);
+    }
+
     /* No buttons until the script that drives them has run (it sets `data-live`). */
-    .dk {
+    .dk, .deck:not([data-live]) .place {
         display: none;
     }
 
@@ -210,8 +228,7 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
     }
 
     .dk[aria-disabled="true"] {
-        opacity: 0.35;
-        cursor: default;
+        visibility: hidden;
     }
 
     /* A WHOLE-PIXEL TRACK, so its last stop shows the last card's whole border (mockup v12b:
@@ -221,7 +238,7 @@ const {id, heading, trackLabel, prevLabel, nextLabel, count} = Astro.props;
            the track, which clips only what it contains, and made a phone's page ten cards wide. */
         position: relative;
         display: flex;
-        align-items: stretch;
+        align-items: flex-start;
         gap: 0.5rem;
         width: round(down, 100%, 1px);
         overflow-x: auto;

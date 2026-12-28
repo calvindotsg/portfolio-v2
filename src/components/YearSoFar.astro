@@ -10,8 +10,8 @@
  * ONE SHARED GREY CHANNEL (`--track`) FOR ALL THREE ROWS, and only here. The rows sit side
  * by side on one scale of "share of this year's goal", so a per-sport tint on the channel
  * would add a second colour signal that says nothing the label does not (the orchestrator's
- * ruling on row 2867). The fill is the chart ink of each sport. A sport with no goal draws a
- * dashed outline and no fill, which is the "nothing here" outline the rest of the site uses.
+ * ruling on row 2867). The fill is the chart ink of each sport. A sport with no goal says so in
+ * words and has no bar.
  *
  * THE GOAL IS A TICK, AND THE LINE UNDER IT SAYS WHAT IS LEFT OR HOW FAR PAST. When a sport is past
  * its goal the scale stretches, so its bar runs on over the tick, and the grey channel ends at the
@@ -31,20 +31,18 @@ const rows = yearRows();
 ---
 <div class="year" data-grp="year">
     <section class:list={["so-far", {"so-far--three": rows.every((row) => row.goal)}]} aria-labelledby="so-far-h">
-        <h2 class="year-label" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", year)}</h2>
+        <h2 class="section-heading" id="so-far-h">{YEAR_SO_FAR.heading.replace("{year}", year)}</h2>
         {rows.map(({sport, name, goal}) => (
                 <div>
                     <p class="so-far-head"><span class="so-far-name">{name}</span>{goal
                             ? <span class="so-far-figure"><b>{goal.done}</b> / {goal.target} {goal.unit}</span>
                             : <span class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span>}</p>
-                    {goal
-                            ? <>
+                    {goal && <>
                                 <div class="so-far-bar" aria-hidden="true"><span class="so-far-room" style={`width:${goal.at}%`}></span><span
                                         class="so-far-fill" data-sport={sport} style={`width:${goal.fill}%`}></span><span class="so-far-tick"
                                         style={`left:min(${goal.at}%, 100% - 2px)`}></span></div>
                                 <p class="so-far-at" style={`width:${goal.at}%`}>{goal.line}</p>
-                            </>
-                            : <div class="so-far-bar so-far-bar--none" aria-hidden="true"></div>}
+                            </>}
                 </div>
         ))}
     </section>
@@ -57,10 +55,9 @@ const rows = yearRows();
     .year {
         display: flex;
         flex-direction: column;
-        gap: 1.25rem;
+        gap: 2rem;
     }
 
-    /* one column: the year block takes back the room it gives up beside the left column (design sign S23) */
     @media (max-width: 56rem) {
         .year {
             gap: 1.5rem;
@@ -73,13 +70,6 @@ const rows = yearRows();
         gap: 0.75rem;
     }
 
-    .year-label {
-        margin: 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--muted);
-    }
-
     .so-far-head {
         display: flex;
         flex-wrap: wrap;
@@ -90,12 +80,17 @@ const rows = yearRows();
     }
 
     .so-far-name {
-        font-size: 0.875rem;
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .so-far-figure {
         font-variant-numeric: tabular-nums;
+    }
+
+    /* the year's figures are the answer: larger than the words round them */
+    .so-far-figure b {
+        font-size: 1.25rem;
+        line-height: 1.2;
     }
 
     .so-far-muted {
@@ -152,15 +147,11 @@ const rows = yearRows();
         }
     }
 
-    /* a phone: every block heading is one size, and running text is 16px (design sign S21) */
+    /* a phone: running text is 16px (design sign S21) */
     @media (max-width: 40rem) {
-        .year-label, .so-far-at {
+        .so-far-at {
             font-size: 1rem;
         }
-    }
-
-    .so-far-bar--none {
-        border: 1px dashed var(--muted);
     }
 
     .so-far-fill {
@@ -186,7 +177,14 @@ const rows = yearRows();
         align-items: center;
         gap: 0.25rem;
         min-height: 2.75rem;
+        margin-top: -1.25rem;
         font-weight: 600;
+    }
+
+    @media (max-width: 56rem) {
+        .year-link {
+            margin-top: -0.75rem;
+        }
     }
 
     @media (forced-colors: active) {

@@ -129,10 +129,10 @@ export const PROJECTS: Project[] = [{
     description: "My AI agents keep it on the Karpathy LLM-wiki pattern: training first, now much more"
 }, {
     name: "Claude Code orchestrator",
-    description: "My private Claude Code setup: skills, hooks and an orchestrator that runs my coding sessions and asks me only what needs me"
+    description: "My private Claude Code setup, with an orchestrator that runs my sessions and asks only what needs me"
 }, {
     name: "mac-upkeep",
-    description: "My Mac’s upkeep in one CLI, no config: caches, updates, Brewfile and git sync on boot and weekly via launchd",
+    description: "One CLI, no config: caches, updates, Brewfile and git sync, on boot and weekly via launchd",
     repo_url: "https://github.com/calvindotsg/mac-upkeep"
 }]
 
@@ -246,8 +246,7 @@ export const WELCOME: {
 /**
  * THE WORD THE LIVE INDICATOR'S SPECIMEN WEARS ON `/design`. The Now card it once headed is
  * gone (the C2 home page, record 826a80e8); its status line and its link out to "what a /now
- * page is" went with it. The home page's own live line is `WORK.now_label` in the Work block,
- * which opens with this same word.
+ * page is" went with it. The home page's own live line is `WORK.now_label` in the Work block.
  */
 export const NOW: {
     heading: string
@@ -267,20 +266,18 @@ export const NOW: {
  */
 export const YEAR_SO_FAR: {
     heading: string
-    swim_name: string
     swim_none: string
-    /** Under a bar: what is left, or how far past. The bar's own end is the goal it names. */
+    /** Under a bar: what is left, or how far past. The goal's own figure stands over the bar. */
     to_goal: string
     past_goal: string
     met_goal: string
     link: string
 } = {
     heading: "{year} so far",
-    swim_name: "Swimming",
     swim_none: "no goal in {year}",
-    to_goal: "{km} {unit} to the {goal} {unit} goal",
-    past_goal: "{km} {unit} past the {goal} {unit} goal",
-    met_goal: "{goal} {unit} goal met",
+    to_goal: "{km} {unit} to go",
+    past_goal: "{km} {unit} past the goal",
+    met_goal: "goal met",
     link: "Every year, week by week",
 }
 
@@ -317,46 +314,44 @@ export const YEAR_SCRUB: {
     under_way: string
     hint: string
     hint_icon: string
-    earlier_week: string
-    later_week: string
-    earlier_race: string
-    later_race: string
+    step_week: string
+    step_event: string
 } = {
     heading: "The last 52 weeks",
     peak_ride: "Ride up to {max}\u00a0km",
     peak_run: "Run up to {max}\u00a0km",
-    legend_finished: "race finished",
-    legend_not_earned: "race not finished, cancelled or booked",
+    legend_finished: "event finished",
+    legend_not_earned: "event not finished, cancelled or booked",
     week: "W{n}, {dates}",
     this_week: "This week, {dates}",
     dates: "{from} to {to}",
     ride: "Ride",
     run: "Run",
     unit: "km",
-    race_week: "Race week:",
+    race_week: "Event week:",
     finished: "Finished",
     rest_week: "Rest week",
-    nothing_yet: "Nothing yet this week",
+    nothing_yet: "Nothing yet",
     under_way: "Under way",
     hint: "Slide to read each week",
     hint_icon: "ri:arrow-left-right-line",
-    earlier_week: "‹ Earlier week",
-    later_week: "Later week ›",
-    earlier_race: "‹ Earlier race",
-    later_race: "Later race ›",
+    step_week: "Week",
+    step_event: "Event",
 }
 
 /**
  * The races booked in ANY sport and ANY year, soonest first, one card each in the Next event
  * deck: a different question from a goal's next race (`nextRace` in `src/lib/projection.ts` is
- * one sport inside one goal year). A card reads "1 of 2 · in 95 days" as the signed mockup
- * v12b draws it, in days rather than weeks, because his ruling fce443b3 kept those words.
+ * one sport inside one goal year). A card reads "In 95 days", in days rather than weeks,
+ * because his ruling fce443b3 kept those words; its place in the row stands beside the buttons.
  * `prev_label` and `next_label` name the deck's two buttons; `go_icon` is the arrow glued to
  * a card's last word, the mark that says the card is a link.
  */
 export const NEXT_EVENT: {
     heading: string
     position: string
+    /** In place of the position on the last finish card, which is every event and not one. */
+    position_all: string
     in_days: string
     tomorrow: string
     today: string
@@ -371,6 +366,7 @@ export const NEXT_EVENT: {
 } = {
     heading: "Next event",
     position: "{n} of {total}",
+    position_all: "All",
     in_days: "in {days} days",
     tomorrow: "tomorrow",
     today: "today",
@@ -403,8 +399,7 @@ export const LATEST_FINISH: {
 }
 
 /**
- * The Work and Building block. "Now" heads the current role and wears the live indicator,
- * which is the Now card's job carried into Work, as the plan's section 6.4 merges them.
+ * The Work and Building block: the current role, then its dates, which end "to today".
  */
 export const WORK: {
     heading: string
@@ -413,7 +408,7 @@ export const WORK: {
     building_heading: string
 } = {
     heading: "Work",
-    now_label: "Now · {start} to today",
+    now_label: "{start} to today",
     before: "Before: {job}, ",
     building_heading: "Building",
 }

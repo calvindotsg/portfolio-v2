@@ -31,7 +31,7 @@
 
 import {CAREER, NEXT_EVENT, YEAR_SCRUB} from "../content/home"
 import {NEXT_RACE} from "../content/races"
-import {LINKS, MARKDOWN_TWIN, NOT_FOUND, PAGE_HEADER} from "../content/site"
+import {LINKS, MARKDOWN_TWIN, PAGE_HEADER} from "../content/site"
 import {GOALS} from "./goal"
 
 export const iconClass = (logo: string): string => `i-${logo.replace(":", "-")}`;
@@ -40,8 +40,8 @@ export const iconClass = (logo: string): string => `i-${logo.replace(":", "-")}`
  * Every Iconify id any page renders. Duplicates are left in rather than deduplicated: an
  * entry earns its place by naming the constant that reaches for it, so a constant relying on
  * ANOTHER constant having already listed the same id would ship a zero-size mask box the day
- * the other one changed — with correct markup and a green build. `NOT_FOUND.home_icon` and
- * `PAGE_HEADER.home_icon` resolve to the same class today and are both here for that reason.
+ * the other one changed — with correct markup and a green build. `NEXT_RACE.icon` and
+ * `NEXT_EVENT.go_icon` resolve to the same class today and are both here for that reason.
  * Consumers that need the set rather than the census dedupe at the point of use.
  */
 export const ICON_IDS: readonly string[] = [
@@ -50,7 +50,6 @@ export const ICON_IDS: readonly string[] = [
     ...CAREER.map((c) => c.icon),
     PAGE_HEADER.home_icon,
     NEXT_RACE.icon,
-    NOT_FOUND.home_icon,
     MARKDOWN_TWIN.link_icon,
     YEAR_SCRUB.hint_icon,
     NEXT_EVENT.prev_icon,

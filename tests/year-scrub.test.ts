@@ -95,10 +95,10 @@ describe("the last 52 weeks, as the home page ships them", () => {
     });
 
     it("draws a step chip only where it has somewhere to go", () => {
-        // a greyed one keeps each place, and is no label: it can be pressed by nothing
-        expect([...scrub.querySelectorAll(".step .off")].map((c) => [c.tagName, text(c)])).toEqual(
-            [YEAR_SCRUB.earlier_week, YEAR_SCRUB.later_week, YEAR_SCRUB.earlier_race, YEAR_SCRUB.later_race].map((w) => ["SPAN", w]));
+        // a step with nowhere to go is not drawn at all, not greyed
         const chips = [...scrub.querySelectorAll(".step label")];
+        expect([...scrub.querySelector(".step")!.children].filter((c) => c.tagName !== "LABEL"), "only chips stand in the row").toEqual([]);
+        expect(new Set(chips.map(text))).toEqual(new Set([YEAR_SCRUB.step_week, YEAR_SCRUB.step_event]));
         const target = (cls: string) => chips.find((c) => c.classList.contains(cls))?.getAttribute("for") ?? null;
         expect(target("p0"), "the oldest week has no earlier week").toBeNull();
         expect(target("n51"), "this week has no later week").toBeNull();

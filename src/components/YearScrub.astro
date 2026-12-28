@@ -15,8 +15,8 @@
  *
  * THE STEP CHIPS ARE CSS ONLY. Each week has its own Earlier/Later week chip and its own
  * Earlier/Later race chip, and one generated `:has()` rule shows the ones that belong to the
- * checked week. THE FOUR CHIPS KEEP THEIR PLACES from week to week, so the page under them never
- * moves: a greyed one stands wherever there is nowhere to go, as the decks' buttons do. They are
+ * checked week. THE FOUR CHIPS KEEP THEIR PLACES from week to week, back on the left and on at the
+ * right, so nothing moves under a finger; one with nowhere to go is not drawn, as in the decks. They are
  * `aria-hidden`: the radio group already does what they do, by its own keys.
  *
  * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THAT WEEK'S BAR SAYS SO. A
@@ -31,7 +31,7 @@
  * because the script is what arms it.
  */
 import {PATCHES} from "../content/races";
-import {YEAR_SCRUB} from "../content/home";
+import {NEXT_EVENT, YEAR_SCRUB} from "../content/home";
 import {iconClass} from "../lib/icons";
 import {kmFromMetres} from "../lib/race";
 import {entriesOf} from "../lib/race";
@@ -96,6 +96,9 @@ const columns = weeks.map((w, i) => {
     };
 });
 
+const backIcon = `${iconClass(NEXT_EVENT.prev_icon)} shrink-0`;
+const onIcon = `${iconClass(NEXT_EVENT.next_icon)} shrink-0`;
+
 // One rule shows the chips of the checked week; built here because it names every week.
 const chipRule = columns.flatMap((c) => [
     c.i > 0 ? `p${c.i}` : null,
@@ -114,22 +117,22 @@ const chipRule = columns.flatMap((c) => [
 const EM_PER_CHAR = 0.62;
 const lines = (chars: number, size: number, width: number) => Math.max(1, Math.ceil((chars * EM_PER_CHAR * size) / width));
 const readoutRem = (width: number) => Math.max(...columns.map((c) => {
-    const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
-    const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
+    const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR;
+    const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR;
     const figRows = ride + run + 1 <= width ? 1 : Math.ceil(ride / width) + Math.ceil(run / width);
     const race = c.said.length > 0
-        ? `${YEAR_SCRUB.race_week} ${c.said.map((r) => `${r.name}, ${r.word}`).join("; ")}`
+        ? `${YEAR_SCRUB.race_week} ${c.said.map((r) => `${r.name}, ${r.word}`).join(" · ")}`
         : c.quiet ?? "";
-    return lines(c.title.length, 1.25, width) * 1.25 * 1.15 + 0.2 + figRows * 1.125 * 1.5
-        + (race ? 0.2 + lines(race.length, 1, width) * 1.5 : 0);
+    return lines(c.title.length, 1, width) * 1.15 + figRows * 1.5
+        + (race ? lines(race.length, 1, width) * 1.5 : 0);
 }));
 const noScriptRoom = (base: number, width: number) =>
     `.scrub:not(.slide) .ch{--room:max(${base}rem,${Math.ceil(readoutRem(width) * 10) / 10}rem)}`;
 const BANDS = [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8];
-const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width:${w}rem){${noScriptRoom(w > 16 ? 7.5 : 14, w - 2)}}`).join("");
+const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width:${w}rem){${noScriptRoom(w > 16 ? 5.6 : 14, w - 2)}}`).join("");
 ---
 <fieldset class="scrub" id="scrub" data-moment="chart draw-in (2f766840)">
-    <legend class="year-label">{YEAR_SCRUB.heading}</legend>
+    <legend class="section-heading">{YEAR_SCRUB.heading}</legend>
     <div class="ch">
         <div class="cols">
             {columns.map((c) => (
@@ -147,8 +150,9 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                                 <span class="fig num"><span class="r">{YEAR_SCRUB.ride} <strong>{c.ride}</strong> {YEAR_SCRUB.unit}</span><span
                                         class="sr-only">, </span><span class="u">{YEAR_SCRUB.run} <strong>{c.run}</strong> {YEAR_SCRUB.unit}</span></span>
                                 {c.said.length > 0 && (
-                                        <Fragment><span class="sr-only">. </span><span class="race">{YEAR_SCRUB.race_week} {c.said.map((r, k) => (
-                                                <Fragment>{k > 0 && "; "}<strong>{r.name}</strong>, {r.word}</Fragment>
+                                        <Fragment><span class="sr-only">. </span><span class:list={["race", {two: c.said.length > 1}]}><span class="sr-only">{YEAR_SCRUB.race_week} </span>{c.said.map((r, k) => (
+                                                <Fragment>{k > 0 && " · "}<strong>{r.name}</strong>{r.word === YEAR_SCRUB.finished
+                                                        ? <span class="sr-only">, {r.word}</span> : `, ${r.word}`}</Fragment>
                                         ))}</span></Fragment>
                                 )}
                                 {c.quiet && <Fragment><span class="sr-only">. </span><span class="race">{c.quiet}</span></Fragment>}
@@ -169,16 +173,12 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         <span class="k-out">{YEAR_SCRUB.legend_not_earned}</span>
     </div>
     <div class="step" aria-hidden="true">
-        <span class="st off p" aria-disabled="true">{YEAR_SCRUB.earlier_week}</span>
-        <span class="st off n" aria-disabled="true">{YEAR_SCRUB.later_week}</span>
-        <span class="st off rc p" aria-disabled="true">{YEAR_SCRUB.earlier_race}</span>
-        <span class="st off rc n" aria-disabled="true">{YEAR_SCRUB.later_race}</span>
         {columns.map((c) => (
                 <Fragment>
-                    {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}>{YEAR_SCRUB.earlier_week}</label>}
-                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.later_week}</label>}
-                    {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}>{YEAR_SCRUB.earlier_race}</label>}
-                    {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.later_race}</label>}
+                    {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}><span class={backIcon} aria-hidden="true"></span>{YEAR_SCRUB.step_week}</label>}
+                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.step_week}<span class={onIcon} aria-hidden="true"></span></label>}
+                    {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}><span class={backIcon} aria-hidden="true"></span>{YEAR_SCRUB.step_event}</label>}
+                    {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.step_event}<span class={onIcon} aria-hidden="true"></span></label>}
                 </Fragment>
         ))}
     </div>
@@ -437,12 +437,10 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         margin: 0;
     }
 
-    .year-label {
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--muted);
+    /* a legend takes no part in the flex gap: its margin is the space under every section heading */
+    .scrub .section-heading {
+        margin-bottom: 0.75rem;
     }
-
 
     .num {
         font-variant-numeric: tabular-nums;
@@ -453,7 +451,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         display: flex;
         flex-wrap: wrap;
         gap: 0 1rem;
-        font-size: 0.8125rem;
+        font-size: 0.875rem;
         color: var(--muted);
     }
 
@@ -467,8 +465,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .legend .k-fin::before, .legend .k-out::before {
-        border-radius: 50%;
         box-sizing: border-box;
+        transform: rotate(45deg) scale(0.85);
     }
 
     .legend .k-fin::before {
@@ -484,7 +482,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
      * measured a taller one (a long race name on a narrow phone).
      */
     .ch {
-        --room: max(5.6rem, var(--rdo-h, 0px));
+        --room: max(3.5rem, var(--rdo-h, 0px));
         /* the run label's own line, under the bars */
         --peak-room: 1.15rem;
         position: relative;
@@ -602,13 +600,13 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         align-items: start;
     }
 
-    /* A race mark is filled only for a finish: the wall's "not earned" outline for the rest. */
+    /* An event's mark is a diamond, so a round dot means only "now". Filled is a finish, an outline is not. */
     .rm {
         display: block;
         width: min(0.5rem, 100%);
         aspect-ratio: 1;
-        border-radius: 50%;
         box-sizing: border-box;
+        transform: rotate(45deg) scale(0.85);
     }
 
     .rm.fin {
@@ -640,7 +638,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         grid-template-columns: minmax(0, 1fr) auto;
         align-content: start;
         align-items: end;
-        gap: 0.2rem 1rem;
+        gap: 0 1rem;
         cursor: default;
         pointer-events: none;
     }
@@ -650,7 +648,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .rdo .wk {
-        font-size: 1.25rem;
+        font-size: 1rem;
         font-weight: 700;
         line-height: 1.15;
     }
@@ -659,10 +657,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         display: flex;
         flex-wrap: wrap;
         gap: 0 1rem;
-    }
-
-    .rdo .fig strong {
-        font-size: 1.125rem;
     }
 
     .rdo .r {
@@ -680,6 +674,11 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     .rdo .race strong {
         color: var(--text);
+    }
+
+    /* two events in one week share the line */
+    .rdo .two {
+        font-size: 0.875rem;
     }
 
     input:checked + .c {
@@ -774,7 +773,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         justify-content: space-between;
         align-items: center;
         gap: 0.3rem 1rem;
-        font-size: 0.8125rem;
+        font-size: 0.875rem;
         color: var(--muted);
     }
 
@@ -795,61 +794,50 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     .step {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 7.75rem));
-        grid-auto-rows: minmax(2.75rem, auto);
+        grid-template-columns: auto auto 1fr auto auto;
+        grid-auto-rows: 2.75rem;
+        align-items: center;
         gap: 0.5rem;
     }
 
     .step .st {
         display: none;
-        justify-content: center;
-        text-align: center;
+        gap: 0.25rem;
+        padding: 0 0.75rem 0 0.5rem;
         text-transform: none;
         letter-spacing: normal;
         font-size: 0.875rem;
-        font-weight: 600;
-        padding: 0 0.25rem;
+        font-weight: 400;
+    }
+
+    .step .st > :global(span) {
+        font-size: 1.25rem;
+    }
+
+    .step .st.n {
+        grid-area: 1 / 5;
+        padding: 0 0.5rem 0 0.75rem;
     }
 
     .step .st.p {
         grid-area: 1 / 1;
     }
 
-    .step .st.n {
-        grid-area: 1 / 2;
-    }
-
     .step .st.rc.p {
-        grid-area: 1 / 3;
+        grid-area: 1 / 2;
     }
 
     .step .st.rc.n {
         grid-area: 1 / 4;
     }
 
-    /* the checked week's own chip covers the greyed one in its place */
-    .step .st:not(.off) {
-        position: relative;
-        z-index: 1;
-    }
-
-    /* drawn like the chip whose place it keeps, and not one: it wears no hover and takes no press */
-    .step .st.off {
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.75rem;
-        line-height: 1rem;
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
-        border-radius: 2px;
-        background-color: var(--background);
-        opacity: 0.35;
-        cursor: default;
-        pointer-events: none;
-    }
-
-    @container (max-width: 30rem) {
+    @container (max-width: 20rem) {
         .step {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: auto 1fr auto;
+        }
+
+        .step .st.n {
+            grid-area: 1 / 3;
         }
 
         .step .st.rc.p {
@@ -857,7 +845,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         }
 
         .step .st.rc.n {
-            grid-area: 2 / 2;
+            grid-area: 2 / 3;
         }
     }
 
@@ -926,11 +914,11 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         }
 
         .rdo .race {
-            line-height: 1.3;
+            line-height: 1.2;
         }
 
         .ch {
-            --room: max(7.5rem, var(--rdo-h, 0px));
+            --room: max(5.6rem, var(--rdo-h, 0px));
         }
     }
 
@@ -949,7 +937,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21) */
     @media (max-width: 40rem) {
-        .axl :global(.scrub-hint), .year-label, [data-peak]::after {
+        .axl :global(.scrub-hint), [data-peak]::after {
             font-size: 1rem;
         }
     }
@@ -973,12 +961,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
         input:checked + .c {
             outline: 2px solid Highlight;
-        }
-
-        .step .st.off {
-            opacity: 1;
-            color: GrayText;
-            border-color: GrayText;
         }
     }
 
