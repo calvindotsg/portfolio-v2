@@ -1,7 +1,9 @@
+import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {existsSync, readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
+import TrainingCells from "../src/components/TrainingCells.astro";
 import {PATCHES} from "../src/content/races";
 import {TRAINING} from "../src/content/training";
 import {GOAL_YEAR} from "../src/data/goals";
@@ -13,6 +15,7 @@ import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {describeYear, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
 import type {TrainingWeek} from "../src/lib/training";
 import {contrast} from "./helpers/contrast";
+import {decl, pageCss, parseRules} from "./helpers/css";
 
 /**
  * WHAT THIS SUITE IS FOR: the training pages, one for each year. The first half asks the model, with
@@ -168,6 +171,21 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const DAY = /<meta name="build-date" content="(\d{4}-\d{2}-\d{2})"/.exec(read("dist/training/index.html"))![1];
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const docOf = (page: string) => parseHTML(read(page)).document;
+
+/** 0.1 km beside a 250 km month is 0.0 percent of it: the page printed the figure over an empty channel. */
+describe("a bar too short for its scale", () => {
+    it("still has a bar to see, and a week with nothing done has none", async () => {
+        const weeks = weeksOf({"2026-W10": [session("a", "2026-03-02", 0.1), session("b", "2026-03-10", 250)]});
+        const all = trainingYear(2026, {...at, iso: "2026-04-01", weeks, events: []}).months[2].weeks.map((w) => w.cells.find((c) => c.lane === "run")!);
+        const cells = [all.find((c) => c.km === "0.1")!, all.find((c) => !c.km)!];
+        expect(cells.map((c) => c.width), "both round to nothing").toEqual(["0.0", "0.0"]);
+        const html = await (await AstroContainer.create()).renderToString(TrainingCells, {props: {cells, spare: []}});
+        const fills = [...parseHTML(`<html><body>${html}</body></html>`).document.querySelectorAll(".fill")];
+        expect(fills.map((f) => f.classList.contains("some"))).toEqual([true, false]);
+        const rule = parseRules(pageCss("dist/training/index.html")).find((r) => r.selectors.some((s) => s.startsWith(".some")));
+        expect(parseFloat(decl(rule?.body ?? "", "min-width") ?? "0")).toBeGreaterThanOrEqual(1);
+    });
+});
 
 describe("the training pages as they ship", () => {
     it("builds one page and one markdown twin for each year, and this year at /training/ too", () => {

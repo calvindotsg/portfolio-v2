@@ -14,7 +14,7 @@ const {cells, spare} = Astro.props;
 ---
 {cells.map((c) => (
         <span class="cell" data-lane={c.lane} data-spare={spare.includes(c.lane) || undefined}>
-            <span class="channel" aria-hidden="true"><i class="fill" style={`width:${c.width}%`}>{c.eventWidth
+            <span class="channel" aria-hidden="true"><i class:list={["fill", {"some": c.km}]} style={`width:${c.width}%`}>{c.eventWidth
                     && <b class="event-part" style={`width:${c.eventWidth}%`}></b>}</i></span>
             <span class:list={["value", {"most": c.most}]}><span class="sr-only">{c.name} </span>{
                 c.km === undefined ? <>–<span class="sr-only"> {TRAINING.none}</span></>
@@ -44,6 +44,11 @@ const {cells, spare} = Astro.props;
         display: block;
         height: 100%;
         background-color: var(--lane);
+    }
+
+    /* a short run beside a long month still has a bar to see */
+    .some {
+        min-width: 1px;
     }
 
     .event-part {
