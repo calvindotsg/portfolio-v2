@@ -264,6 +264,8 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 </style>
 
 <script>
+    import {nearest, onSlide, placeThumb} from "../lib/scrub";
+
     for (const strip of document.querySelectorAll<HTMLElement>("[data-scrub]")) {
         const box = strip.parentElement!;
         const caption = box.querySelector<HTMLElement>(".caption")!;
@@ -298,8 +300,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 
         let at = 0;
         const place = () => {
-            const bar = bars[at].getBoundingClientRect();
-            thumb.style.left = `${bar.left + bar.width / 2 - rail.getBoundingClientRect().left}px`;
+            placeThumb(thumb, rail, bars[at]);
             strip.setAttribute("aria-valuenow", String(at + 1));
             strip.setAttribute("aria-valuetext", bars[at].dataset.reads!);
         };
@@ -317,56 +318,21 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
             for (const el of kept) el.style.visibility = "";
             readout.hidden = true;
         };
-        const nearest = (x: number) => {
-            const far = bars.map((bar) => {
-                const r = bar.getBoundingClientRect();
-                return Math.abs(x - (r.left + r.width / 2));
-            });
-            return far.indexOf(Math.min(...far));
-        };
+        const read = (x: number) => show(nearest(bars, x));
         place();
         new ResizeObserver(place).observe(strip);
 
         /*
-         * THE STRIP AND ITS RAIL ARE ONE TARGET. A mouse reads on hover and drags past the ends. A
-         * finger reads on a tap or a sideways drag, and a drag that starts up or down scrolls the page.
+         * THE STRIP AND ITS RAIL ARE ONE TARGET, and the gesture is `onSlide`'s. A mouse also reads the strip on hover.
          */
         const own = (el: Element | null) => el !== null && (strip.contains(el) || rail.contains(el));
-        let landed: {id: number, x: number, y: number} | undefined;
-        let drag: number | undefined;
+        onSlide([strip, rail], {
+            pick: read,
+            idle: (e) => {
+                if (e.pointerType === "mouse" && e.currentTarget === strip) read(e.clientX);
+            },
+        });
         for (const el of [strip, rail]) {
-            el.addEventListener("pointerdown", (e) => {
-                if (e.pointerType !== "mouse") {
-                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
-                    return;
-                }
-                e.preventDefault();
-                el.setPointerCapture(e.pointerId);
-                show(nearest(e.clientX));
-            });
-            el.addEventListener("pointermove", (e) => {
-                if (e.pointerType === "mouse") {
-                    if (el === strip || el.hasPointerCapture(e.pointerId)) show(nearest(e.clientX));
-                } else if (drag === e.pointerId) {
-                    show(nearest(e.clientX));
-                } else if (landed?.id === e.pointerId) {
-                    const dx = Math.abs(e.clientX - landed.x);
-                    const dy = Math.abs(e.clientY - landed.y);
-                    if (dx > 8 && dx > dy) {
-                        landed = undefined;
-                        drag = e.pointerId;
-                        el.setPointerCapture(e.pointerId);
-                        show(nearest(e.clientX));
-                    } else if (dy > 8) landed = undefined;
-                }
-            });
-            el.addEventListener("pointerup", (e) => {
-                if (landed?.id === e.pointerId) show(nearest(e.clientX));
-                landed = drag = undefined;
-            });
-            el.addEventListener("pointercancel", () => {
-                landed = drag = undefined;
-            });
             // a mouse that leaves puts the caption back; a finger's reading stays until the next tap elsewhere
             el.addEventListener("pointerleave", (e) => {
                 if (e.pointerType === "mouse" && document.activeElement !== strip

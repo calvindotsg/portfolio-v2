@@ -122,6 +122,7 @@ describe("the parts pages share", () => {
         ["the chevron of a row that opens", /rotate\(-45deg\)/, ["layouts/BasicLayout.astro"]],
         ["a slider's rail", /border-top: 1px solid currentColor/, ["layouts/BasicLayout.astro"]],
         ["a slider's thumb", /margin: -0\.375rem 0 0 -0\.375rem/, ["layouts/BasicLayout.astro"]],
+        ["the gesture of a slider", /setPointerCapture\(/, ["lib/scrub.ts"]],
         ["a link on its own line to another page", /class.*text-link.{0,60}(page|events|year)-link/, ["components/PageLink.astro"]],
         ["the accent focus ring", /2px solid var\(--accent\)/, ["layouts/BasicLayout.astro"]],
         // a phone rule that does more than this keeps its own: `EventRecord.astro`, and the sport buttons, larger on a phone only

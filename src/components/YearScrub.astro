@@ -185,6 +185,8 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
 </fieldset>
 
 <script>
+    import {nearest, onSlide, placeThumb} from "../lib/scrub";
+
     /*
      * Two behaviours, both only drawing on top of the radios, which stay the control.
      *
@@ -252,27 +254,10 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
          * thumb. `later` waits a frame, for the events the browser sends before it has moved
          * `:hover`: a pointer crossing a boundary, and a page scrolled under a still pointer.
          */
-        const render = () => {
-            const box = labels[active()].getBoundingClientRect();
-            const r = rail.getBoundingClientRect();
-            thumb.style.left = `${box.left + box.width / 2 - r.left}px`;
-        };
+        const render = () => placeThumb(thumb, rail, labels[active()]);
         const later = () => requestAnimationFrame(render);
         later();
         sc.addEventListener("change", render);
-        const at = (x: number) => {
-            let best = 0;
-            let d = Infinity;
-            labels.forEach((l, k) => {
-                const r = l.getBoundingClientRect();
-                const c = Math.abs(x - (r.left + r.width / 2));
-                if (c < d) {
-                    d = c;
-                    best = k;
-                }
-            });
-            return best;
-        };
         const pick = (i: number) => {
             const el = input(labels[i]);
             if (!el.checked) {
@@ -314,19 +299,6 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         document.addEventListener("pointerdown", later, {capture: true});
         document.addEventListener("visibilitychange", later);
         window.addEventListener("pageshow", later);
-        // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
-        // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
-        let dragging: number | undefined;
-        const grab = (el: HTMLElement, e: PointerEvent) => {
-            dragging = e.pointerId;
-            el.setPointerCapture(e.pointerId);
-            pick(at(e.clientX));
-        };
-        // A touch or a pen may be the start of a vertical scroll, which the chart's `pan-y`
-        // hands to the browser (it then sends pointercancel). So it picks nothing on landing:
-        // a lift where it landed is a tap, and a move mostly sideways is a drag.
-        const SLOP = 8;
-        let landed: {id: number; x: number; y: number} | undefined;
         /*
          * ONE PATH OWNS A TOUCH'S PICK. The browser follows a tap with its own click, held on the
          * label the touch LANDED on, which would check that week again; on a narrow phone a week
@@ -336,11 +308,18 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
          * given is given to the picked week instead, so the keys go on from there.
          */
         let picked = false;
-        // The pointers whose press the gesture's owner shut out, by id: each one's own click is
-        // cancelled, whichever lifts first (Codex on #410). Only the chart's own presses add or
-        // drop an id. A click carries its pointer's id (MDN: a click is a PointerEvent); one with
-        // none, from an older browser, answers for all of them.
-        const shut = new Set<number>();
+        // The pointers shut out of a gesture another one owns, by id: each one's own click is
+        // cancelled, whichever lifts first (Codex on #410). A click carries its pointer's id (MDN: a
+        // click is a PointerEvent); one with none, from an older browser, answers for all of them.
+        const shut = onSlide([cols, rail], {
+            pick: (x) => pick(nearest(labels, x)),
+            skip: onReadout,
+            idle: render,
+            picked: (e) => {
+                if (e.pointerType !== "mouse") picked = true;
+            },
+            cancelled: later,
+        });
         cols.addEventListener("click", (e) => {
             const id = (e as PointerEvent).pointerId;
             const known = typeof id === "number" && id >= 0;
@@ -357,60 +336,8 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
             picked = false;
         }, {capture: true});
         for (const el of [cols, rail]) {
-            el.addEventListener("pointerdown", (e) => {
-                shut.delete(e.pointerId);
-                if (onReadout(e)) return;
-                // a right, middle or pen barrel press opens a menu or a link, never a pick
-                if (e.button !== 0) return;
-                // One pointer owns a gesture until it lifts: a second finger cannot take it over,
-                // and the click that follows a second pointer is cancelled like one after a pick,
-                // or the label it lands on would check its week under the drag (Codex on #410).
-                if (dragging !== undefined || landed) {
-                    shut.add(e.pointerId);
-                    return;
-                }
-                if (e.pointerType !== "mouse") {
-                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
-                    return;
-                }
-                e.preventDefault();
-                grab(el, e);
-            });
-            el.addEventListener("pointermove", (e) => {
-                if (dragging === e.pointerId) {
-                    // pointerup waits for the LAST button: the primary lifting ends the drag
-                    if (e.pointerType === "mouse" && (e.buttons & 1) === 0) dragging = undefined;
-                    else pick(at(e.clientX));
-                    return;
-                }
-                if (landed?.id === e.pointerId) {
-                    const dx = Math.abs(e.clientX - landed.x);
-                    const dy = Math.abs(e.clientY - landed.y);
-                    if (dx > SLOP && dx > dy) {
-                        landed = undefined;
-                        grab(el, e);
-                    } else if (dy > SLOP) landed = undefined;
-                    return;
-                }
-                render();
-            });
             el.addEventListener("pointerover", later);
             el.addEventListener("pointerout", later);
-            // The lift is a pick for a drag as much as for a tap: it can land past the last move.
-            el.addEventListener("pointerup", (e) => {
-                if (dragging !== e.pointerId && landed?.id !== e.pointerId) return;
-                dragging = undefined;
-                landed = undefined;
-                if (e.pointerType !== "mouse") picked = true;
-                pick(at(e.clientX));
-            });
-            el.addEventListener("pointercancel", (e) => {
-                // a cancelled pointer sends no click, so its id leaves the shut set here
-                shut.delete(e.pointerId);
-                if (dragging === e.pointerId) dragging = undefined;
-                if (landed?.id === e.pointerId) landed = undefined;
-                later();
-            });
         }
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
         // leave the thumb goes back to whatever the readout now shows.
