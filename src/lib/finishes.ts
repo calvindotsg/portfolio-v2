@@ -4,6 +4,7 @@
  * ONE FUNCTION KNOWS A RACE'S ADDRESS ({@link raceHref}): its place on its own year's training page.
  * That address holds on both sides of a new year, because this year's page is served there too.
  */
+import {kmText} from "./distance"
 import {NEXT_EVENT} from "../content/home"
 import {EVENTS} from "../data/races"
 import {FLAGS, type Flag} from "../data/patch-looks"
@@ -91,7 +92,7 @@ export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEv
                 href,
                 name: entry.name,
                 sport: first.sport,
-                result: [`${km.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})} km`, official?.time].filter(Boolean).join(" · "),
+                result: [kmText(km), official?.time].filter(Boolean).join(" · "),
                 place: `${eventDates(entry)} · ${first.country}`,
                 flag: FLAGS[first.country],
             }

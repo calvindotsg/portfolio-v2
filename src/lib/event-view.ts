@@ -11,6 +11,7 @@ import {TRAINING} from "../content/training"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {SPLITS, type PaceStrip, type SpeedStrip} from "../data/splits"
 import {daysBetween, plusDays} from "./dates"
+import {kmText} from "./distance"
 import {officialAccount} from "./projection"
 import {entryKm, raceKm, recordingKm, recordingsOf, stravaActivityUrl, type Entry, type RaceEvent} from "./race"
 import {eventDates, spanWords} from "./training-year"
@@ -18,7 +19,6 @@ import {eventDates, spanWords} from "./training-year"
 const seconds = (clock: string): number => clock.split(":").reduce((sum, part) => sum * 60 + Number(part), 0)
 const clockOf = (total: number): string =>
     `${Math.floor(total / 3600)}:${[Math.floor(total / 60) % 60, total % 60].map((n) => String(n).padStart(2, "0")).join(":")}`
-const kmText = (km: number): string => `${km.toFixed(2)} ${TRAINING.unit}`
 
 export type AccountRow = {source: string, distance: string, clock?: string}
 
@@ -109,7 +109,7 @@ export function patchDistance(entry: Entry): string {
     const [first] = entry.legs
     const km = (entry.legs.length === 1 ? first.advertised_km : undefined) ?? entryKm(entry)
     return PATCH_LOOKS[entry.id]?.distance
-        ?? `${Number.isInteger(km) || recordingsOf(first).length === 0 ? km.toLocaleString("en-US") : km.toFixed(2)} ${TRAINING.unit}`
+        ?? (Number.isInteger(km) || recordingsOf(first).length === 0 ? `${km.toLocaleString("en-US")} ${TRAINING.unit}` : kmText(km))
 }
 
 // ── the strip ────────────────────────────────────────────────────────────────────────────────

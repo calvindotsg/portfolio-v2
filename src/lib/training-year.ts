@@ -17,10 +17,11 @@ import {EVENTS} from "../data/races"
 import {GOAL_YEAR, PAST_GOALS, YEAR_GOALS} from "../data/goals"
 import {WEEKS} from "../data/weeks"
 import {daysBetween, MONTHS, plusDays} from "./dates"
+import {tenthsOf, tenthsText} from "./distance"
 import {patchState, type PatchState} from "./projection"
 import {entriesOf, kmFromMetres, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
-import {goalLine, tenthsText} from "./year-so-far"
+import {goalLine} from "./year-so-far"
 import {BUILD_DATE} from "./today"
 import {isoWeekKey, sportOf, type TrainingWeek} from "./training"
 
@@ -46,7 +47,7 @@ const sessionsOf = (weeks: ReadonlyMap<string, TrainingWeek>): Session[] =>
         .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
 
 /** Metres to tenths of a kilometre, rounded down as every distance on this site is. */
-const tenths = (metres: number): number => Math.floor(kmFromMetres(Math.round(metres * 1e6) / 1e6) * 10 + 1e-9)
+const tenths = (metres: number): number => tenthsOf(kmFromMetres(Math.round(metres * 1e6) / 1e6))
 
 const between = (sessions: readonly Session[], lane: Lane, from: string, to: string): Session[] =>
     sessions.filter((s) => s.lane === lane && s.day >= from && s.day <= to)

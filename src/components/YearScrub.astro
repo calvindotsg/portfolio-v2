@@ -32,6 +32,7 @@
  */
 import {PATCHES} from "../content/races";
 import {NEXT_EVENT, YEAR_SCRUB} from "../content/home";
+import {tenthsOf, tenthsText} from "../lib/distance";
 import {iconClass} from "../lib/icons";
 import {kmFromMetres} from "../lib/race";
 import {entriesOf} from "../lib/race";
@@ -48,9 +49,7 @@ const busiest = (metres: number[]) => Math.max(0, ...metres);
 const rideMax = busiest(weeks.map((w) => w.ride_metres));
 const runMax = busiest(weeks.map((w) => w.run_metres));
 const height = (metres: number, max: number) => (max === 0 ? 0 : (metres / max) * 100).toFixed(1);
-// The readout prints a tenth of a kilometre, floored as `kmFromMetres` floors: a week is
-// never shown longer than it was.
-const tenths = (metres: number) => (Math.floor(kmFromMetres(metres) * 10 + 1e-9) / 10).toFixed(1);
+const tenths = (metres: number) => tenthsText(tenthsOf(kmFromMetres(metres)));
 
 const STATE_WORD: Record<PatchState, string> = {
     finished: YEAR_SCRUB.finished,

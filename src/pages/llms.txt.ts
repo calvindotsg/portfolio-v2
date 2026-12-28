@@ -1,3 +1,4 @@
+import {kmText} from "../lib/distance"
 import type {APIRoute} from "astro"
 import {DESIGN_PAGE} from "../content/design"
 import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
@@ -115,8 +116,8 @@ export const GET: APIRoute = ({site}) => {
         const far = dnfWithNothingRecorded || patchState(event) === "cancelled"
             ? ""
             : patchState(event) === "dnf"
-                ? `, ${PATCHES.recorded_row.toLowerCase()} ${raceKm(event).toFixed(2)} km`
-                : `, ${raceKm(event).toFixed(2)} km`
+                ? `, ${PATCHES.recorded_row.toLowerCase()} ${kmText(raceKm(event))}`
+                : `, ${kmText(raceKm(event))}`
         return `- ${when} — ${event.name}${far}, ${event.country}${time}`
     }
     // "Has it happened" is `patchState`, NOT a date comparison — asking the site's own

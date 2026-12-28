@@ -15,6 +15,7 @@ import SplitStrip from "./SplitStrip.astro";
 import {PATCHES} from "../content/races";
 import {TRAINING} from "../content/training";
 import {FLAGS, PATCH_LOOKS} from "../data/patch-looks";
+import {kmText} from "../lib/distance";
 import {goalForSport} from "../lib/goal";
 import {iconClass} from "../lib/icons";
 import {entryKm, raceAnchor} from "../lib/race";
@@ -68,7 +69,7 @@ const own = {id: row ? id : undefined, "data-event": lane};
         <article class:list={["unearned", {dnf: state === "dnf"}]} {...own} data-none={state === "dnf" ? none : undefined}>
             {!wrong && <p class="word">{legIds.map((leg) => <span id={leg}></span>)}{word}</p>}
             <p class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{entry.name}</b></p>
-            <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : `${entryKm(entry).toFixed(2)} ${TRAINING.unit}`]
+            <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : kmText(entryKm(entry))]
                 .filter(Boolean).join(" · ")}</p>
             {state === "dnf" && <>
                 <div class="accounts-at"><EventRecord entry={entry} part="accounts"/></div>

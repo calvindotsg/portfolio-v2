@@ -12,6 +12,7 @@ import {YEAR_SO_FAR} from "../content/home"
 import {TRAINING} from "../content/training"
 import {GOAL_YEAR, goalsOf} from "../data/goals"
 import {WEEKS} from "../data/weeks"
+import {tenthsOf, tenthsText} from "./distance"
 import {goalForSport} from "./goal"
 import type {TrainingWeek} from "./training"
 
@@ -32,10 +33,6 @@ export type YearRow = {
     }
 }
 
-const tenthsOf = (km: number): number => Math.floor(km * 10 + 1e-9)
-/** Tenths of a kilometre as printed, "1,182.2". */
-export const tenthsText = (tenths: number): string =>
-    (tenths / 10).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1})
 /** A whole number of kilometres prints with no decimal: "2,500 km to go". */
 const short = (tenths: number): string => tenths % 10 === 0 ? (tenths / 10).toLocaleString("en-US") : tenthsText(tenths)
 

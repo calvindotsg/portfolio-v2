@@ -16,6 +16,7 @@ import EventTitle from "./EventTitle.astro";
 import {NEXT_EVENT} from "../content/home";
 import {NEXT_RACE} from "../content/races";
 import {TRAINING} from "../content/training";
+import {kmText} from "../lib/distance";
 import {countdown, nextEvents, raceHref} from "../lib/finishes";
 import {iconClass} from "../lib/icons";
 
@@ -26,7 +27,7 @@ const cards = booked.map((r, i) => ({
     lead: [countdown(r).replace(/^./, (first) => first.toUpperCase()), r.date].join(" · "),
     name: r.name,
     sport: r.sport,
-    rest: [r.country, Number.isFinite(r.km) ? `${r.km.toFixed(2)} km` : null].filter(Boolean).join(" · "),
+    rest: [r.country, Number.isFinite(r.km) ? kmText(r.km) : null].filter(Boolean).join(" · "),
 }));
 ---
 <Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}

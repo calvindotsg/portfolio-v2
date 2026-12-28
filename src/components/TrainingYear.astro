@@ -18,6 +18,7 @@ import TrainingCells from "./TrainingCells.astro";
 import TrainingTotals from "./TrainingTotals.astro";
 import {NEXT_EVENT} from "../content/home";
 import {TRAINING} from "../content/training";
+import {kmText} from "../lib/distance";
 import {countdown, nextEvents, raceHref} from "../lib/finishes";
 import {iconClass} from "../lib/icons";
 import {eventDates, trainingYear, type Cell} from "../lib/training-year";
@@ -54,7 +55,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     {next && <a class="up-next" href={nextHref}>
         <p class="up-next-when">{TRAINING.next_event.replace("{when}", countdown(next))}</p>
         <EventTitle name={next.name} sport={next.sport}/>
-        <p class="up-next-meta">{eventDates(next.entry)} · {next.country} · {next.km.toFixed(2)} {TRAINING.unit}</p>
+        <p class="up-next-meta">{eventDates(next.entry)} · {next.country} · {kmText(next.km)}</p>
     </a>}
 
     <section class:list={["months", {"solo": solo, "tri": columns === 3}]} aria-labelledby="months-h">
