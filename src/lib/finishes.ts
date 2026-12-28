@@ -7,7 +7,7 @@
 import {kmText} from "./distance"
 import {NEXT_EVENT} from "../content/home"
 import {EVENTS} from "../data/races"
-import {FLAGS, type Flag} from "../data/patch-looks"
+import {FLAGS, PATCH_LOOKS, type Flag} from "../data/patch-looks"
 import {countFrom, officialAccount, patchState, type NextRace} from "./projection"
 import {entriesOf, entryKm, raceAnchor, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {BUILD_DATE} from "./today"
@@ -73,17 +73,17 @@ export function nextEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[
 /**
  * EVERY FINISHED EVENT, THE LAST TO END FIRST, a tour as one card.
  *
- * THE DISTANCE IS THE ORGANISER'S WHERE THEY PUBLISHED ONE, and the recorded distance otherwise, as
- * the signed page prints it. THE TIME IS ONLY EVER THE ORGANISER'S, so a time never stands beside a
- * distance from another source (`OfficialResult` in `./race.ts`). The race's own patch has both
- * accounts: the 2026 tour of Taiwan reads 1,022.00 km here and its recorded 937.31 km there.
+ * THE DISTANCE IS THE EVENT'S OWN, as its finisher patch says it (`PATCH_LOOKS`) or as the organiser
+ * published it, and the recorded distance otherwise. THE TIME IS ONLY EVER THE ORGANISER'S, so a time
+ * never stands beside a distance from another source (`OfficialResult` in `./race.ts`). The race's own
+ * patch has both accounts: the 2026 tour of Taiwan reads 1,022.00 km here and its recorded 937.31 km there.
  */
 export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): FinishCard[] {
     return entriesOf(events)
-        .map((whole) => ({href: raceHref(whole.legs[0]), entry: stillOn(whole)}))
+        .map((whole) => ({whole, href: raceHref(whole.legs[0]), entry: stillOn(whole)}))
         .filter(({entry}) => finished(entry, iso))
         .sort(({entry: a}, {entry: b}) => (endOf(a) < endOf(b) ? 1 : endOf(a) > endOf(b) ? -1 : a.name < b.name ? -1 : 1))
-        .map(({href, entry}) => {
+        .map(({whole, href, entry}) => {
             const [first] = entry.legs
             const alone = entry.legs.length === 1
             const official = alone ? officialAccount(first) : undefined
@@ -92,7 +92,7 @@ export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEv
                 href,
                 name: entry.name,
                 sport: first.sport,
-                result: [kmText(km), official?.time].filter(Boolean).join(" · "),
+                result: [PATCH_LOOKS[raceAnchor(whole.legs[0])]?.distance ?? kmText(km), official?.time].filter(Boolean).join(" · "),
                 place: `${eventDates(entry)} · ${first.country}`,
                 flag: FLAGS[first.country],
             }

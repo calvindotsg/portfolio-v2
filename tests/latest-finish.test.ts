@@ -88,6 +88,15 @@ describe("the finishes, from the race records", () => {
         expect(untimed.result, "a recorded race prints its distance and no time").toBe("10.11 km");
     });
 
+    it("says the event's own distance where its patch does", () => {
+        const looks = Object.entries(PATCH_LOOKS).filter(([, {distance}]) => distance !== undefined);
+        expect(looks.length, "no such patch, so this holds nothing").toBeGreaterThan(0);
+        const cards = latestFinishes(DAY);
+        for (const [id, {distance}] of looks) {
+            expect(cards.find((c) => c.href.endsWith(`#${id}`))?.result.split(" · ")[0], id).toBe(distance);
+        }
+    });
+
     it("still draws a race with no flag of its own", () => {
         const [card] = latestFinishes("2026-06-01", [race({country: "Nowhere"})]);
         expect(card.flag).toBeUndefined();
