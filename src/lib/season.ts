@@ -1,5 +1,6 @@
 import {EVENTS} from "../data/races"
 import {WEEKS} from "../data/weeks"
+import {MONTHS, plusDays} from "./dates"
 import {type Sport} from "./goal"
 import {patchState, type PatchState} from "./projection"
 import {type RaceEvent} from "./race"
@@ -20,12 +21,6 @@ import {isoWeekKey, isoWeekMonday, sportOf, type TrainingWeek, type WeekTotals, 
  * collectors, which do not exist where that config is loaded. See the foot of
  * `src/data/races/index.ts`.
  */
-
-const MS_PER_DAY = 86_400_000
-
-/** `YYYY-MM-DD` plus `days`, as `YYYY-MM-DD`. UTC throughout, so no zone can shift a day. */
-const addDays = (iso: string, days: number): string =>
-    new Date(Date.parse(`${iso}T00:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10)
 
 /** One race, sitting on the week it was ridden in. */
 export type WeekRace = {
@@ -81,12 +76,12 @@ export function recentWeeks(
     const thisMonday = isoWeekMonday(isoWeekKey(iso))
     const run: RecentWeek[] = []
     for (let back = count - 1; back >= 0; back--) {
-        const monday = addDays(thisMonday, -7 * back)
+        const monday = plusDays(thisMonday, -7 * back)
         const key = isoWeekKey(monday)
         run.push({
             key,
             monday,
-            sunday: addDays(monday, 6),
+            sunday: plusDays(monday, 6),
             current: back === 0,
             totals: weekTotals(scopeWeek(weeks.get(key) ?? NO_WEEK, sport)),
         })
@@ -155,22 +150,6 @@ export const scrubOpening = (weeks: readonly ScrubWeek[]): number => {
     }
     return weeks.length - 1
 }
-
-/**
- * "AUG", THE SAME THREE UPPERCASE LETTERS A BIB'S DATE LINE PRINTS.
- *
- * THIS IS A SECOND COPY OF A LIST `./projection.ts` ALSO HOLDS, AND IT IS DECLARED RATHER THAN
- * HIDDEN. That module's `MONTHS_SHORT` is private and plan 046 puts the module out of scope, so
- * the choice was between duplicating twelve names and inventing a second date vocabulary for
- * this page. Twelve names is the cheaper of the two: the months of the Gregorian calendar are
- * not a decision this site makes, so this list cannot DRIFT from the other one the way two
- * derived figures can — it can only be wrong, and wrong is visible on the first row. A second
- * date idiom on a second page would be a real divergence, and `CLAUDE.md` records at length
- * what one object drawn two ways costs.
- *
- * WHAT IS OWED: fold both into one exported list the first time `./projection.ts` is in scope.
- */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 /** "May". */
 const monthWord = (iso: string): string => MONTHS[Number(iso.slice(5, 7)) - 1]

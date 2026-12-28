@@ -16,6 +16,7 @@ import {PATCHES} from "../content/races"
 import {EVENTS} from "../data/races"
 import {GOAL_YEAR, PAST_GOALS, YEAR_GOALS} from "../data/goals"
 import {WEEKS} from "../data/weeks"
+import {daysBetween, MONTHS, plusDays} from "./dates"
 import {patchState, type PatchState} from "./projection"
 import {entriesOf, kmFromMetres, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
@@ -92,7 +93,7 @@ export type YearTotal = {lane: Lane, name: string, km?: string, goal?: string, b
 const pct = (share: number): string => (share * 100).toFixed(1)
 const km = (t: number): string => `${tenthsText(t)} ${TRAINING.unit}`
 const dayOfYear = (day: string): number =>
-    Math.round((Date.parse(day) - Date.parse(`${day.slice(0, 4)}-01-01`)) / 86_400_000)
+    daysBetween(`${day.slice(0, 4)}-01-01`, day)
 const daysIn = (year: number): number => dayOfYear(`${year}-12-31`) + 1
 
 /** Two labels closer than a line of text are moved apart, the lower one first, inside the chart. */
@@ -177,7 +178,6 @@ function pastYears(lane: Lane, year: number, first: number, closed: boolean, dat
 
 // ── months and weeks ─────────────────────────────────────────────────────────────────────────
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 /** "27 Dec". */
 const dayWords = (day: string): string => `${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`
 /** "21 to 27 Dec", "27 Jul to 2 Aug", or one day by itself. */
@@ -192,8 +192,6 @@ export const eventDates = ({legs}: Entry): string => {
     return `${legs[0].date.slice(0, 4) === to.slice(0, 4) ? spanWords(legs[0].date, to)
         : `${dayWords(legs[0].date)} ${legs[0].date.slice(0, 4)} to ${dayWords(to)}`} ${to.slice(0, 4)}`
 }
-const plusDays = (day: string, n: number): string =>
-    new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 /** Monday is 0. */
 const weekday = (day: string): number => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
 

@@ -10,6 +10,7 @@ import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {SPLITS, type PaceStrip, type SpeedStrip} from "../data/splits"
+import {daysBetween, plusDays} from "./dates"
 import {officialAccount} from "./projection"
 import {entryKm, raceKm, recordingKm, recordingsOf, stravaActivityUrl, type Entry, type RaceEvent} from "./race"
 import {eventDates, spanWords} from "./training-year"
@@ -17,9 +18,6 @@ import {eventDates, spanWords} from "./training-year"
 const seconds = (clock: string): number => clock.split(":").reduce((sum, part) => sum * 60 + Number(part), 0)
 const clockOf = (total: number): string =>
     `${Math.floor(total / 3600)}:${[Math.floor(total / 60) % 60, total % 60].map((n) => String(n).padStart(2, "0")).join(":")}`
-const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
-const dayAfter = (day: string, n: number): string =>
-    new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const kmText = (km: number): string => `${km.toFixed(2)} ${TRAINING.unit}`
 
 export type AccountRow = {source: string, distance: string, clock?: string}
@@ -59,7 +57,7 @@ const daysOf = ({legs}: Entry): Day[] => {
     if (legs.length === 1) return []
     const count = daysBetween(legs[0].date, legs[legs.length - 1].date) + 1
     return Array.from({length: count}, (_, i) => {
-        const date = dayAfter(legs[0].date, i)
+        const date = plusDays(legs[0].date, i)
         return {n: i + 1, date, leg: legs.find((leg) => leg.date === date)}
     })
 }
@@ -97,7 +95,7 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
             const what = (daily ? TRAINING.day : TRAINING.part).replace("{n}", String(i + 1))
             return [
                 {
-                    label: daily ? dayLabel(i + 1, dayAfter(first.date, i)) : what,
+                    label: daily ? dayLabel(i + 1, plusDays(first.date, i)) : what,
                     figures: figures(recordingKm(file), file.elapsed_time), link: link(what, stravaActivityUrl(file)),
                 },
                 ...(i === 0 && gap !== undefined ? [{label: TRAINING.stop_after.replace("{n}", "1"), figures: gap}] : []),
@@ -201,7 +199,7 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
         })
         : parts.flatMap((part, i): Stretch[] => {
             const short = (daily ? TRAINING.day : TRAINING.part).replace("{n}", String(i + 1))
-            const date = spanWords(dayAfter(first.date, i), dayAfter(first.date, i))
+            const date = spanWords(plusDays(first.date, i), plusDays(first.date, i))
             const gap = !daily && i === 0 ? breakdown?.rows.find((r) => r.link === undefined)?.figures : undefined
             return [
                 {short, reads: daily ? `${short}, ${date}` : short, says: daily ? `${short} ${date}` : short, part},

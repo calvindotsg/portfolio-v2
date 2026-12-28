@@ -1,6 +1,7 @@
 import stravaProgress from "../data/strava-progress.json"
 import {NEXT_RACE, PATCHES} from "../content/races"
 import {GOAL_YEAR} from "../data/goals"
+import {MONTHS, MONTHS_LONG, MS_PER_DAY} from "./dates"
 import type {Goal, Sport} from "./goal"
 import {EVENTS} from "../data/races"
 import {type RaceEvent, raceKm, recordingsOf} from "./race"
@@ -109,7 +110,6 @@ import {BUILD_DATE} from "./today"
 /** The bot's stamp: the day the kilometres last MOVED, not the day they were last checked. */
 export const UPDATED_AT: string = stravaProgress.updated_at
 
-const MS_PER_DAY = 86_400_000
 const DAYS_PER_WEEK = 7
 
 /** `YYYY-MM-DD` -> UTC midnight. Returns NaN for anything that is not a real date. */
@@ -511,13 +511,10 @@ function withBooked(line: string, goal: Goal, iso: string, events: readonly Race
 /** "2026-07-27" -> "27 July 2026". Full month name: it fits the footer's tightest
  *  182px at the worst date the calendar offers, and it hands a screen reader a word
  *  rather than the token "Jul". */
-const MONTHS = ["January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"]
-
 export function formatDateline(iso: string = UPDATED_AT): string | null {
     if (Number.isNaN(parseIsoDate(iso))) return null
     const [y, m, d] = iso.split("-")
-    return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`
+    return `${Number(d)} ${MONTHS_LONG[Number(m) - 1]} ${y}`
 }
 
 // ---------------------------------------------------------------------------
@@ -752,7 +749,7 @@ export function patchWall(
 }
 
 /** "JUL", for a bib's date line. Three letters is what fits beside the sport mark. */
-const MONTHS_SHORT = MONTHS.map((m) => m.slice(0, 3).toUpperCase())
+const MONTHS_SHORT = MONTHS.map((m) => m.toUpperCase())
 
 /**
  * An event's date as a bib prints it, BROKEN INTO THE PIECES A `<time>` CAN CLAIM:
