@@ -383,7 +383,6 @@ const schema = {
         -webkit-font-smoothing: antialiased;
         background-color: var(--background);
         color: var(--text);
-        transition: background-color 0.3s ease, color 0.3s ease;
     }
 
     b {
@@ -675,9 +674,9 @@ const schema = {
     }
 
     /*
-     * A READER WHO ASKS FOR LESS MOTION GETS NO COLOUR FADES EITHER. The controls and the page
-     * ground ease their colours over 300ms on a theme switch and on hover; under reduced motion
-     * they change at once, as the signed home mockup v12b draws it (design check "motion").
+     * A READER WHO ASKS FOR LESS MOTION GETS NO COLOUR FADES EITHER. The controls ease their colours
+     * over 300ms on hover; under reduced motion they change at once, as the signed home mockup v12b
+     * draws it (design check "motion"). A theme switch is `src/lib/theme.ts`.
      */
     /*
      * A PRINTED PAGE KEEPS ITS COLOURS. Browsers drop every background by default, and here the bars,
@@ -691,9 +690,23 @@ const schema = {
     }
 
     @media (prefers-reduced-motion: reduce) {
-        body, .chip, .chip-icon, .theme-toggle, .text-link {
+        .chip, .chip-icon, .theme-toggle, .text-link {
             transition: none;
         }
+    }
+
+    /* A THEME SWITCH IS ONE FADE OF THE WHOLE PAGE, never each element's own (`src/lib/theme.ts`) */
+    :root[data-switching], :root[data-switching] *, :root[data-switching] *::before, :root[data-switching] *::after {
+        transition: none !important;
+    }
+
+    ::view-transition-old(root), ::view-transition-new(root) {
+        animation-duration: 0.3s;
+    }
+
+    /* a press during the fade still reaches the page */
+    ::view-transition {
+        pointer-events: none;
     }
 
     /*

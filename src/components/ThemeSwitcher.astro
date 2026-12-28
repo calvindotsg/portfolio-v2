@@ -102,6 +102,8 @@ import {THEME_TOGGLE} from "../content/site";
 </style>
 
 <script>
+    import {switchTheme} from "../lib/theme";
+
     const toggle = document.getElementById("theme-toggle");
     if (toggle) {
         const root = document.documentElement;
@@ -112,9 +114,11 @@ import {THEME_TOGGLE} from "../content/site";
         report();
         toggle.addEventListener("click", () => {
             const next = root.dataset.theme === "dark" ? "light" : "dark";
-            root.dataset.theme = next;
             localStorage.setItem("theme", next);
-            report();
+            switchTheme(document, () => {
+                root.dataset.theme = next;
+                report();
+            });
         });
     }
 </script>

@@ -36,7 +36,7 @@ import {tenthsOf, tenthsText} from "../lib/distance";
 import {iconClass} from "../lib/icons";
 import {kmFromMetres} from "../lib/race";
 import {entriesOf} from "../lib/race";
-import {monthYear, scrubOpening, scrubWeeks, weekSpan, type WeekRace} from "../lib/season";
+import {eventSteps, monthYear, scrubOpening, scrubWeeks, weekSpan, type WeekRace} from "../lib/season";
 import type {PatchState} from "../lib/projection";
 import {BUILD_DATE} from "../lib/today";
 
@@ -75,7 +75,7 @@ const peakOf = (i: number, at: number, max: number, words: string) => i === at ?
     "data-side": at < WEEKS_DRAWN / 2 ? "after" : "before",
 } : {};
 
-const raceWeeks = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
+const steps = eventSteps(weeks);
 const columns = weeks.map((w, i) => {
     const dates = weekSpan(w.monday, w.sunday, YEAR_SCRUB.dates);
     const trained = w.ride_metres + w.run_metres > 0;
@@ -90,8 +90,8 @@ const columns = weeks.map((w, i) => {
         mark: w.races.length === 0 ? null : w.races.some((r) => r.state === "finished") ? "fin" : "out",
         said: saidOf(w.races),
         quiet: w.races.length > 0 || trained ? null : w.current ? YEAR_SCRUB.nothing_yet : YEAR_SCRUB.rest_week,
-        earlierRace: [...raceWeeks].reverse().find((k) => k < i),
-        laterRace: raceWeeks.find((k) => k > i),
+        earlierRace: steps[i].earlier,
+        laterRace: steps[i].later,
     };
 });
 

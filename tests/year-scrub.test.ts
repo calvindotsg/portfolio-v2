@@ -6,7 +6,7 @@ import {describe, expect, it} from "vitest";
 import {YEAR_SCRUB} from "../src/content/home";
 import {PATCHES} from "../src/content/races";
 import {kmFromMetres} from "../src/lib/race";
-import {scrubOpening, scrubWeeks, weekSpan} from "../src/lib/season";
+import {eventSteps, scrubOpening, scrubWeeks, weekSpan} from "../src/lib/season";
 import {pageCss} from "./helpers/css";
 
 /**
@@ -106,7 +106,11 @@ describe("the last 52 weeks, as the home page ships them", () => {
         const raced = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
         expect(target(`rp${raced[0]}`), "the first race week has no earlier race").toBeNull();
         expect(target(`rn${raced[raced.length - 1]}`), "the last race week has no later race").toBeNull();
-        if (raced.length > 1) expect(target(`rn${raced[0]}`)).toBe(`week-${raced[1]}`);
+        // an event of two weeks is one stop, so the chips go where `eventSteps` says
+        eventSteps(weeks).forEach(({earlier, later}, i) => {
+            expect(target(`rp${i}`), `week ${i}, earlier`).toBe(earlier === undefined ? null : `week-${earlier}`);
+            expect(target(`rn${i}`), `week ${i}, later`).toBe(later === undefined ? null : `week-${later}`);
+        });
         expect(scrub.querySelector(".step")?.getAttribute("aria-hidden"), "the radios already do what the chips do").toBe("true");
     });
 

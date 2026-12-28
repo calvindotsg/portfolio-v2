@@ -53,3 +53,39 @@ describe("a slide along a chart", () => {
         expect([-50, 9, 11, 24, 400].map((x) => nearest(bars, x))).toEqual([0, 0, 1, 2, 2]);
     });
 });
+
+/**
+ * A `touchmove` after each pointer step, as the browser sends it, and whether the page was stopped from
+ * scrolling. WebKit lets a slide that drifts down scroll the page under `pan-y` (bugs.webkit.org 232545).
+ */
+function held(steps: Step[], fingers = 1): boolean[] {
+    const {document, Event} = parseHTML("<html><body><i></i></body></html>");
+    const rail = document.querySelector("i")! as unknown as HTMLElement;
+    rail.setPointerCapture = () => {};
+    onSlide([rail], {pick: () => {}});
+    return steps.map(([type, x, {y = 0, id = 1, kind = "touch"} = {}]) => {
+        rail.dispatchEvent(Object.assign(new Event(`pointer${type}`, {bubbles: true, cancelable: true}),
+            {clientX: x, clientY: y, pointerId: id, pointerType: kind, button: 0, buttons: 1}));
+        const touch = Object.assign(new Event("touchmove", {bubbles: true, cancelable: true}), {touches: Array(fingers)});
+        rail.dispatchEvent(touch);
+        return touch.defaultPrevented;
+    });
+}
+
+describe("a slide that drifts down", () => {
+    it("keeps the page still from the move that makes it a slide until the lift", () => {
+        expect(held([["down", 10], ["move", 30], ["move", 36, {y: 80}], ["up", 40, {y: 90}]])).toEqual([false, true, true, false]);
+    });
+
+    it("leaves a move that starts downward to scroll the page", () => {
+        expect(held([["down", 10], ["move", 12, {y: 40}], ["move", 60, {y: 60}]])).toEqual([false, false, false]);
+    });
+
+    it("leaves two fingers to pinch", () => {
+        expect(held([["down", 10], ["move", 30], ["move", 60]], 2)).toEqual([false, false, false]);
+    });
+
+    it("gives the page back when the browser takes the gesture", () => {
+        expect(held([["down", 10], ["move", 30], ["cancel", 30], ["move", 60]])).toEqual([false, true, false, false]);
+    });
+});

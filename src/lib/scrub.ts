@@ -45,6 +45,11 @@ type Slide = {
  *
  * The slide is the pointer THIS code grabbed. The browser's own capture cannot say so: it captures every touch on
  * landing, so a scroll begun on the rail would read as a slide.
+ *
+ * A SLIDE KEEPS THE PAGE STILL. `pan-y` alone does not on a phone: WebKit lets a finger that started sideways and
+ * drifts down scroll the page (bugs.webkit.org 232545), and cancelling a pointer event stops no scroll (203335). So
+ * each `touchmove` of a slide under way is cancelled, by a listener that is not passive. One finger only: two still
+ * pinch. A touch that starts downward is never grabbed, so it still scrolls.
  */
 export function onSlide(parts: readonly HTMLElement[], {pick, skip, idle, picked, cancelled}: Slide): Set<number> {
     const SLOP = 8
@@ -57,6 +62,9 @@ export function onSlide(parts: readonly HTMLElement[], {pick, skip, idle, picked
             el.setPointerCapture(e.pointerId)
             pick(e.clientX)
         }
+        el.addEventListener("touchmove", (e) => {
+            if (sliding !== undefined && e.touches.length === 1 && e.cancelable) e.preventDefault()
+        }, {passive: false})
         el.addEventListener("pointerdown", (e) => {
             shut.delete(e.pointerId)
             // a right, middle or pen barrel press opens a menu or a link, never a pick
