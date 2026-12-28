@@ -185,10 +185,13 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
 </fieldset>
 
 <script>
-    import {nearest, onSlide, placeThumb} from "../lib/scrub";
+    import {nearest, onHover, onSlide, placeThumb} from "../lib/scrub";
 
     /*
-     * Two behaviours, both only drawing on top of the radios, which stay the control.
+     * Three behaviours, all only drawing on top of the radios, which stay the control.
+     *
+     * THE HOVER (`onHover`) previews a week's readout from anywhere over the chart and its rail, and a mouse's click there
+     * keeps it. Without the script a press on a column or a chip still shows its week, and nothing previews.
      *
      * THE DRAW-IN, armed only with motion allowed, plays once when half the chart is in view.
      * Arming is what hides the bars, so a page whose script never runs shows them in place.
@@ -235,30 +238,26 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
             axl.firstElementChild.after(hint);
         }
         const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
-        // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
+        // While the keys hold a week, the readout and the thumb stay on it, whatever the mouse does.
         const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
-        // THE WEEK THE READOUT SHOWS, worked out the way the CSS works it out, so the thumb can
-        // never say another: the keys' pick while they hold one; else the LABEL under the pointer
-        // (a mouse or a pen alike), only where the primary input can hover (the CSS preview sits
-        // behind the same query); else the pick. Over the 1px gap between two columns no label is hovered.
-        const canHover = matchMedia("(hover: hover)");
-        const active = () => {
-            if (keyed()) return checked();
-            const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
-            return i >= 0 ? i : checked();
-        };
+        const hover = onHover(sc, ch, rail, labels, () => render(), (i) => pick(i));
         /*
-         * THE ONE PATH TO THE THUMB. The readout is CSS, drawn from the checked radio, `:hover` and
-         * `:focus-visible`; the thumb is `render`, drawn from `active`, which reads the same three.
-         * So every event that can change one of them calls `render` and nothing else writes the
-         * thumb. `later` waits a frame, for the events the browser sends before it has moved
-         * `:hover`: a pointer crossing a boundary, and a page scrolled under a still pointer.
+         * THE ONE PATH TO THE DRAWING. The week shown is the keys' pick while they hold one, else the one the pointer
+         * previews, else the pick. `render` marks a previewed week, which the CSS draws instead of the checked one, and
+         * stands the thumb under it; nothing else writes either. `later` waits a frame, for the events after which the
+         * browser has yet to settle `:focus-visible`.
          */
-        const render = () => placeThumb(thumb, rail, labels[active()]);
+        const render = () => {
+            const at = checked();
+            const shown = keyed() ? at : hover.bar() ?? at;
+            labels.forEach((l, k) => l.toggleAttribute("data-preview", k === shown && k !== at));
+            placeThumb(thumb, rail, labels[shown]);
+        };
         const later = () => requestAnimationFrame(render);
         later();
         sc.addEventListener("change", render);
         const pick = (i: number) => {
+            hover.drop();
             const el = input(labels[i]);
             if (!el.checked) {
                 el.checked = true;
@@ -290,14 +289,20 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         // a new chart width moves the columns under a still pointer and rewraps every readout
         new ResizeObserver(() => {
             reserve();
+            hover.refresh();
             render();
         }).observe(cols);
-        window.addEventListener("scroll", later, {passive: true});
+        // Home and End go to the first and last week, as they do on an event's splits.
+        cols.addEventListener("keydown", (e) => {
+            const to = e.key === "Home" ? 0 : e.key === "End" ? labels.length - 1 : -1;
+            if (to < 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            pick(to);
+        });
         // :focus-visible can turn on or off with focus kept: a key pressed after a chip click gave
-        // a radio focus, or a pointer pressed elsewhere. A page shown again may sit under a moved pointer.
+        // a radio focus, or a pointer pressed elsewhere. A restored page may bring back another checked radio.
         document.addEventListener("keydown", later, {capture: true});
         document.addEventListener("pointerdown", later, {capture: true});
-        document.addEventListener("visibilitychange", later);
         window.addEventListener("pageshow", later);
         /*
          * ONE PATH OWNS A TOUCH'S PICK. The browser follows a tap with its own click, held on the
@@ -314,11 +319,9 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         const shut = onSlide([cols, rail], {
             pick: (x) => pick(nearest(labels, x)),
             skip: onReadout,
-            idle: render,
             picked: (e) => {
                 if (e.pointerType !== "mouse") picked = true;
             },
-            cancelled: later,
         });
         cols.addEventListener("click", (e) => {
             const id = (e as PointerEvent).pointerId;
@@ -335,10 +338,6 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         document.addEventListener("pointerdown", () => {
             picked = false;
         }, {capture: true});
-        for (const el of [cols, rail]) {
-            el.addEventListener("pointerover", later);
-            el.addEventListener("pointerout", later);
-        }
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
         // leave the thumb goes back to whatever the readout now shows.
         cols.addEventListener("focusin", render);
@@ -627,28 +626,22 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         outline-offset: 2px;
     }
 
-    /*
-     * Hover reads exactly the hovered column; the picked one steps back only while another is hovered.
-     * Not while a week has keyboard focus: a mouse resting on a column would otherwise keep its
-     * figures up while the arrow keys move the pick (Codex, PR 405).
-     */
-    @media (hover: hover) {
-        .cols:not(:has(:focus-visible)):has(.c:hover) input:checked + .c:not(:hover) .rdo {
-            display: none;
-        }
+    /* a previewed week is drawn instead of the picked one, which steps back and keeps its axis mark */
+    .cols:has(.c[data-preview]) input:checked + .c .rdo {
+        display: none;
+    }
 
-        .cols:not(:has(:focus-visible)):has(.c:hover) input:checked + .c:not(:hover) {
-            background: none;
-        }
+    .cols:has(.c[data-preview]) input:checked + .c {
+        background: none;
+    }
 
-        .cols:not(:has(:focus-visible)) .c:hover .rdo {
-            display: grid;
-        }
+    .c[data-preview] .rdo {
+        display: grid;
+    }
 
-        .cols:not(:has(:focus-visible)) .c:hover {
-            opacity: 1;
-            background: color-mix(in srgb, var(--text) 14%, transparent);
-        }
+    .c[data-preview] {
+        opacity: 1;
+        background: color-mix(in srgb, var(--text) 14%, transparent);
     }
 
     /* the rail, its thumb and the hint are drawn only once the script can move them */

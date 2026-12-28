@@ -65,5 +65,10 @@ export default defineConfig({
         },
       },
     ],
+    // Astro puts a page's script in the page only under this size limit, 4 KB by default, and the 52 weeks' script is
+    // over it. A page script goes in the page at any size; every other asset keeps the default.
+    build: {
+      assetsInlineLimit: (file) => (file.includes("astro_type_script") ? true : undefined),
+    },
   },
 });
