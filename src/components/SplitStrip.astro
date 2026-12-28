@@ -304,7 +304,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         let at = 0;
         let held = false;
         const keyed = () => document.activeElement === strip && strip.matches(":focus-visible");
-        const hover = onHover(box, box.querySelector(".tags")!, rail, bars, () => render());
+        const hover = onHover(box, box.querySelector(".tags")!, rail, bars, () => render(), (i) => show(i));
         // the one path to the drawing: the previewed bar, unless the keys hold the picked one
         const render = () => {
             const preview = keyed() ? undefined : hover.bar();
@@ -337,17 +337,24 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 
         /*
          * THE STRIP AND ITS RAIL ARE ONE TARGET for a press and a slide, and the gesture is `onSlide`'s. What it picks
-         * stays until a press elsewhere or Escape, whether a mouse or a finger picked it.
+         * stays until a press elsewhere or Escape, whether a mouse or a finger picked it. Elsewhere is, for a mouse,
+         * outside what a hover reads (`covers`), and for a finger or a pen, off the strip and the rail. Another button
+         * than the main one changes nothing: it can focus the slider, so only the keys' focus shows the reading.
          */
         const own = (el: Element | null) => el !== null && (strip.contains(el) || rail.contains(el));
         onSlide([strip, rail], {pick: (x) => show(nearest(bars, x))});
         document.addEventListener("pointerdown", (e) => {
-            if (!own(e.target as Element)) hide();
+            const elsewhere = e.pointerType === "mouse" ? !hover.covers(e.clientX, e.clientY) : !own(e.target as Element);
+            if (e.button === 0 && elsewhere) hide();
         });
         document.addEventListener("keydown", (e) => {
-            if (e.key === "Escape") hide();
+            if (e.key !== "Escape") return;
+            held = false;
+            hover.clear();
         });
-        strip.addEventListener("focus", () => show(at));
+        strip.addEventListener("focus", () => {
+            if (keyed()) show(at);
+        });
         strip.addEventListener("blur", hide);
         strip.addEventListener("keydown", (e) => {
             const step = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key];

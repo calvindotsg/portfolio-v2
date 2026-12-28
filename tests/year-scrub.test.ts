@@ -409,16 +409,48 @@ describe("the week readout follows the picked week, whatever the pointer does", 
         expect(thumb()).toBe("35px");
     });
 
-    it("ignores a press or a move on the readout, which spans the chart above the bars", () => {
+    it("takes no finger's tap on the readout for a week, and holds the reading while a mouse drags along it", () => {
         const {labels, fire, picked, thumb} = visit();
         const before = picked();
         const left = thumb();
         const far = before > 26 ? 5 : 45;
         const readout = labels[before].querySelector(".rdo .wk")!;
-        fire(readout, "pointerdown", far * 10 + 5, "touch");
+        fire(readout, "pointerdown", far * 10 + 5, "touch", 10);
         expect(picked(), "a tap on the readout picked an unrelated week").toBe(before);
-        fire(readout, "pointermove", far * 10 + 5);
-        expect(thumb(), "moving across the readout moved the thumb off the week it shows").toBe(left);
+        fire(readout, "pointercancel", far * 10 + 5, "touch", 10);
+        fire(readout, "pointermove", far * 10 + 5, "mouse", 10, -1, 1);
+        expect(thumb(), "a drag with the button down moved the reading").toBe(left);
+        fire(readout, "pointermove", far * 10 + 5, "mouse", 10, -1, 0);
+        expect(thumb(), "with no button down the words read like the rest of the band").toBe(`${far * 10 + 5}px`);
+    });
+
+    /** A mouse press and lift over week `i` at a height, and the click that follows it. */
+    const click = (v: ReturnType<typeof visit>, el: Element, i: number, y = 10) => {
+        const x = i * 10 + 5;
+        v.fire(el, "pointermove", x, "mouse", y, -1, 0);
+        v.fire(el, "pointerdown", x, "mouse", y);
+        v.fire(el, "pointerup", x, "mouse", y, 0, 0);
+        const e = new DomEvent("click", {bubbles: true, cancelable: true});
+        Object.assign(e, {clientX: x, clientY: y, detail: 1});
+        el.dispatchEvent(e as unknown as Event);
+        return e;
+    };
+
+    it("keeps the week it is showing on a mouse's click in the band above the bars", () => {
+        const v = visit();
+        click(v, v.document.querySelector("#scrub .ch")!, 20);
+        v.hover(null);
+        expect([v.picked(), v.shown(), v.thumb()]).toEqual([20, 20, "205px"]);
+    });
+
+    it("neither picks nor clears on a press that selects the readout's words", () => {
+        const v = visit();
+        const before = v.picked();
+        (v.document as unknown as {getSelection: () => unknown}).getSelection = () => ({
+            isCollapsed: false, anchorNode: v.labels[20].querySelector(".rdo"), getRangeAt: () => ({getClientRects: () => []}),
+        });
+        const e = click(v, v.document.querySelector("#scrub .ch")!, 20);
+        expect([v.picked(), e.defaultPrevented], "the label's own click must not check its week either").toEqual([before, true]);
     });
 
     it("keeps the thumb on the picked week while a week has keyboard focus and the mouse moves", () => {

@@ -62,26 +62,23 @@ function chart() {
     vi.stubGlobal("window", window);
     const box = document.querySelector("div")! as unknown as HTMLElement;
     const [top, foot] = [box.querySelector("i")!, box.querySelector("b")!];
-    let offset = 0;
-    top.getBoundingClientRect = () => ({left: 0, width: 30, top: offset}) as DOMRect;
-    foot.getBoundingClientRect = () => ({bottom: offset + 40}) as DOMRect;
+    top.getBoundingClientRect = () => ({left: 0, width: 30, top: 0}) as DOMRect;
+    foot.getBoundingClientRect = () => ({bottom: 40}) as DOMRect;
     const bars = [0, 10, 20].map((left) => ({getBoundingClientRect: () => ({left, width: 10})}) as Element);
     let selection: {inside: boolean, rect: object} | undefined;
     (document as unknown as {getSelection: () => unknown}).getSelection = () => selection === undefined ? {isCollapsed: true} : {
         isCollapsed: false, anchorNode: selection.inside ? top : document.body,
         getRangeAt: () => ({getClientRects: () => [selection!.rect]}),
     };
-    const hover = onHover(box, top, foot, bars, () => {});
+    const hover = onHover(box, top, foot, bars, () => {}, () => {});
+    /** A button lifting anywhere on the page. */
+    const release = () => document.dispatchEvent(new Event("pointerup", {bubbles: true}));
     const fire = (type: string, x: number, y = 5, {kind = "mouse", buttons = 0} = {}) =>
         box.dispatchEvent(Object.assign(new Event(`pointer${type}`, {bubbles: true}), {clientX: x, clientY: y, pointerType: kind, buttons}));
     const select = (rect: {left: number, right: number, top: number, bottom: number} | undefined, inside = true) => {
         selection = rect === undefined ? undefined : {inside, rect};
     };
-    const scroll = (to: number) => {
-        offset = to;
-        window.dispatchEvent(new Event("scroll"));
-    };
-    return {hover, fire, select, scroll};
+    return {hover, fire, select, release};
 }
 
 describe("a hover over a chart", () => {
@@ -145,13 +142,29 @@ describe("a hover over a chart", () => {
         expect(hover.bar()).toBe(2);
     });
 
-    it("works the reading out again when the page scrolls under a still mouse", () => {
-        const {hover, fire, scroll} = chart();
-        fire("move", 25, 5);
-        scroll(100);
-        expect(hover.bar(), "the chart has scrolled away").toBeUndefined();
-        scroll(0);
-        expect(hover.bar(), "and back").toBe(2);
+    // `drop` then `refresh` asks whether the module still takes a button to be down, with no move to tell it
+    it.each<[string, (c: ReturnType<typeof chart>) => void, number | undefined]>([
+        ["a press holds it before any move", ({fire}) => fire("down", 2, 5, {buttons: 1}), undefined],
+        ["the lift ends the hold before any move", ({fire}) => {
+            fire("down", 2, 5, {buttons: 1});
+            fire("up", 2);
+        }, 0],
+    ])("knows the button: %s", (_, act, bar) => {
+        const c = chart();
+        c.fire("move", 2);
+        act(c);
+        c.hover.drop();
+        c.hover.refresh();
+        expect(c.hover.bar()).toBe(bar);
+    });
+
+    it("puts the reading away when the button lifts, after being dragged out of the chart", () => {
+        const {hover, fire, release} = chart();
+        fire("move", 25);
+        fire("leave", 45, 5, {buttons: 1});
+        expect(hover.bar(), "still held while the button is down").toBe(2);
+        release();
+        expect(hover.bar()).toBeUndefined();
     });
 });
 

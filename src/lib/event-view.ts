@@ -10,7 +10,7 @@ import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {PATCH_LOOKS} from "../data/patch-looks"
 import {SPLITS, type PaceStrip, type SpeedStrip} from "../data/splits"
-import {daysBetween, plusDays} from "./dates"
+import {daysBetween, MONTHS, MONTHS_LONG, plusDays} from "./dates"
 import {kmText} from "./distance"
 import {officialAccount} from "./projection"
 import {entryKm, raceKm, recordingKm, recordingsOf, stravaActivityUrl, type Entry, type RaceEvent} from "./race"
@@ -157,6 +157,9 @@ const spokenPace = (pace: string): string => {
     const total = seconds(pace)
     return inWords.format({minutes: Math.floor(total / 60), seconds: total % 60})
 }
+/** "2 Aug" as it is said aloud: "2 August". */
+const monthsInFull = (words: string): string =>
+    words.replace(new RegExp(`\\b(${MONTHS.join("|")})\\b`, "g"), (short) => MONTHS_LONG[MONTHS.indexOf(short)])
 // the start's wait is said of the first kilometre wherever its reading is
 const waited = (strip: PaceStrip, i: number, bar: string): string =>
     strip.start_wait && i === 0 ? TRAINING.pace_wait_bar.replace("{bar}", bar) : bar
@@ -244,7 +247,7 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
             const b = Math.min(km, (k + 1) * strip.per_km)
             columns.push(`${b - a + 1}fr`)
             const distance = (a === b ? TRAINING.spoken_km : TRAINING.spoken_kms).replace("{a}", String(a)).replace("{b}", String(b))
-            const spoken = `${stretch.reads}, ${distance}, ${TRAINING.spoken_speed.replace("{speed}", String(speed))}`
+            const spoken = `${monthsInFull(stretch.reads)}, ${[distance, TRAINING.spoken_speed.replace("{speed}", String(speed))].join(", ")}`
             bars.push({reads: `${stretch.reads} · km ${a} to ${b} · ${speed} km/h`, spoken, height: share(speed / quickest), column: columns.length, tag: String(speed)})
             return `km ${a} to ${b} ${speed} km/h`
         })

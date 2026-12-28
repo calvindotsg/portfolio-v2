@@ -190,8 +190,8 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
     /*
      * Three behaviours, all only drawing on top of the radios, which stay the control.
      *
-     * THE HOVER (`onHover`) previews a week's readout from anywhere over the chart and its rail. Without the script a press
-     * on a column or a chip still shows its week, and nothing previews.
+     * THE HOVER (`onHover`) previews a week's readout from anywhere over the chart and its rail, and a mouse's click there
+     * keeps it. Without the script a press on a column or a chip still shows its week, and nothing previews.
      *
      * THE DRAW-IN, armed only with motion allowed, plays once when half the chart is in view.
      * Arming is what hides the bars, so a page whose script never runs shows them in place.
@@ -240,7 +240,7 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
         // While the keys hold a week, the readout and the thumb stay on it, whatever the mouse does.
         const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
-        const hover = onHover(sc, ch, rail, labels, () => render());
+        const hover = onHover(sc, ch, rail, labels, () => render(), (i) => pick(i));
         /*
          * THE ONE PATH TO THE DRAWING. The week shown is the keys' pick while they hold one, else the one the pointer
          * previews, else the pick. `render` marks a previewed week, which the CSS draws instead of the checked one, and
