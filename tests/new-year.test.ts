@@ -1,8 +1,11 @@
+import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import GoalBar from "../src/components/GoalBar.astro";
 import {goalYearOn, progressOf, YEAR_GOALS} from "../src/data/goals";
 import {swumKm, yearRows} from "../src/lib/year-so-far";
 import type {TrainingWeek} from "../src/lib/training";
+import {trainingYear} from "../src/lib/training-year";
 
 /**
  * WHAT THIS SUITE IS FOR: the home page changes year with the calendar in Singapore, not with the bot.
@@ -77,6 +80,21 @@ describe("the bars' one scale", () => {
         expect([ride.goal!.fill, ride.goal!.at]).toEqual(["25.0", "50.0"]);
         expect([run.goal!.fill, run.goal!.at, run.goal!.line]).toEqual(["100.0", "50.0", "600 km past the goal"]);
         expect(rows(2500, 600)[1].goal!.at, "a goal just met needs no room past it").toBe("100.0");
+    });
+
+    /** The browser check found it: "1.0 km" stood over a channel with no bar, because 1 km of 5,000 rounds to 0.0 percent. */
+    it("draws a bar for any total over nothing, on the home page and the year's own page", async () => {
+        const drawn = async (fill: string, at: string) => {
+            const html = await (await AstroContainer.create()).renderToString(GoalBar, {props: {sport: "ride", fill, at}});
+            return /class="done"[^>]*style="width:max\(2px,/.test(html);
+        };
+        for (const [km, bar] of [[0, false], [0.04, true], [1, true], [2500, true]] as const) {
+            const home = rows(km, 0)[0].goal!;
+            expect(await drawn(home.fill, home.at), `home, ${km} km`).toBe(bar);
+            const weeks = new Map([["2026-W10", {sessions: [{id: "1", sport_type: "Ride", start_local: "2026-03-03", metres: km * 1000}]} as unknown as TrainingWeek]]);
+            const own = trainingYear(2026, {current: 2026, iso: "2026-04-01", years: [2026], weeks, events: []}).totals[0].bar!;
+            expect(await drawn(own.fill, own.at), `training, ${km} km`).toBe(bar);
+        }
     });
 
     it("says a goal is met at the goal, not that nothing is left to it", () => {

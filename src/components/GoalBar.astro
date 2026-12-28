@@ -8,7 +8,8 @@
 type Props = {
     /** As the goals name it, "cycling", or as the training pages do, "ride". */
     sport: string
-    /** How far the total and the goal stand along the row, in percent. No `at` draws no channel and no tick. */
+    /** How far the total and the goal stand along the row, in percent. A `fill` of "0.0" is nothing done and draws no bar
+     *  (`goalFill` in `src/lib/year-so-far.ts`). No `at` draws no channel and no tick. */
     fill: string
     at?: string
     /** In a sample of the palette, whose colours are its subject, so forced colours leave them. */

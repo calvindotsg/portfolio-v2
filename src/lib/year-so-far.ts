@@ -43,6 +43,12 @@ export function goalLine(done: number, goal: number, words: {open: string, past:
         .replace("{km}", short(Math.abs(left))).replace("{goal}", goal.toLocaleString("en-US")).replaceAll("{unit}", unit)
 }
 
+/**
+ * How much of its row a goal bar fills, in percent to one place. ANY TOTAL OVER NOTHING FILLS SOME OF IT: the first
+ * kilometre of a year rounds to 0.0 of its goal, and "0.0" is the one fill `GoalBar.astro` draws no bar for.
+ */
+export const goalFill = (share: number, total: number): string => (total > 0 ? Math.max(0.1, share * 100) : 0).toFixed(1)
+
 /** What was swum in a calendar year, from the stored sessions: Strava's `Swim`, by its local day. */
 export function swumKm(year: number, weeks: ReadonlyMap<string, TrainingWeek> = WEEKS): number {
     let metres = 0
@@ -84,7 +90,7 @@ export function yearRows({goals, km}: YearFigures = thisYear()): YearRow[] {
             sport, name,
             goal: {
                 done: tenthsText(tenthsOf(done)), target, unit,
-                fill: (done / goal / scale * 100).toFixed(1),
+                fill: goalFill(done / goal / scale, done),
                 at: (100 / scale).toFixed(1),
                 line: goalLine(tenthsOf(done), goal, {open: YEAR_SO_FAR.to_goal, past: YEAR_SO_FAR.past_goal, met: YEAR_SO_FAR.met_goal}, unit),
             },

@@ -21,7 +21,7 @@ import {tenthsOf, tenthsText} from "./distance"
 import {patchState, type PatchState} from "./projection"
 import {entriesOf, kmFromMetres, raceKm, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {PATCH_LOOKS} from "../data/patch-looks"
-import {goalLine} from "./year-so-far"
+import {goalFill, goalLine} from "./year-so-far"
 import {BUILD_DATE} from "./today"
 import {isoWeekKey, sportOf, type TrainingWeek} from "./training"
 
@@ -332,7 +332,7 @@ export function trainingYear(year: number, {
             km: done > 0 || (goal !== undefined && !toCome) ? km(done) : undefined,
             goal: toCome && goal !== undefined ? km(goal * 10).replace(".0", "") : undefined,
             bar: goal === undefined || toCome ? undefined : {
-                fill: pct(share), at: pct(1 / scale),
+                fill: goalFill(share, yearMetres(lane)), at: pct(1 / scale),
                 line: goalLine(done, goal, {
                     open: closed ? TRAINING.under_goal : done === 0 ? TRAINING.goal_line : TRAINING.to_goal,
                     past: TRAINING.past_goal, met: TRAINING.met_goal,
