@@ -300,6 +300,8 @@ async function oldLinks(browser) {
 // ── what a press, a restore and a printer do ─────────────────────────────────────────────────
 
 const frames = "await new Promise((done) => setTimeout(done, 120));";
+// two frames drawn: enough for a layout and the scroll that follows it, and the rows are too many to wait longer on
+const drawn = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));";
 
 /**
  * Press each row that opens and see that it stays where it was pressed. A page that ends before the row can stay is
@@ -314,10 +316,10 @@ const rows = `(async () => { ${PAGE_TOOLS}
         if (!seen(row) || (card && getComputedStyle(card).display === "grid")) continue;
         lists.forEach((d, k) => d.open = was[k]);
         row.scrollIntoView({block: "center", behavior: "instant"});
-        ${frames}
+        ${drawn}
         const before = box(row).top;
         row.click();
-        ${frames}
+        ${drawn}
         count++;
         const moved = box(row).top - before;
         const atEnd = moved > 0 && scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
@@ -409,15 +411,20 @@ const scheme = `(() => {
 
 /** A card row's count is heard when it changes, and says nothing as the page loads. */
 const count = `(async () => {
-    const faults = [], places = [...document.querySelectorAll(".deck .place")];
-    for (const at of places) {
+    const faults = [], tracks = [...document.querySelectorAll(".deck .track")];
+    for (const track of tracks) {
+        const at = track.closest(".deck").querySelector(".place");
+        // one card has no buttons and no count: a single booked race is a valid page
+        if (!at) {
+            if (track.children.length > 1) faults.push("a row of " + track.children.length + " cards has no count");
+            continue;
+        }
         if (at.closest("[aria-hidden]")) faults.push("the count is hidden from a screen reader");
         if (at.getAttribute("aria-live") !== "polite" || at.getAttribute("aria-atomic") !== "true") faults.push("the count is not a polite live region read whole");
         let writes = 0;
         const watch = new MutationObserver((seen) => writes += seen.length);
         watch.observe(at, {childList: true, characterData: true, subtree: true});
         // the row settles again, as it does on a load or a resize, with the same card on show
-        const track = at.closest(".deck").querySelector(".track");
         track.dispatchEvent(new Event("scroll"));
         await new Promise((done) => setTimeout(done, 300));
         if (writes > 0) faults.push("the count is written again though it did not change");
@@ -427,7 +434,7 @@ const count = `(async () => {
         if (at.textContent === was) faults.push("Next did not change the count");
         watch.disconnect();
     }
-    return {count: places.length, faults: [...new Set(faults)]};
+    return {count: tracks.length, faults: [...new Set(faults)]};
 })()`;
 
 /** Run `what` with a finger in place of the mouse. */
@@ -478,9 +485,10 @@ const swipe = (browser) => withFinger(browser, async () => {
         })()`);
         await browser.send("Input.synthesizeScrollGesture", {...at, xDistance: -200, yDistance: 0, speed: 2000, gestureSourceType: "touch", preventFling: false});
         await sleep(1500);
-        const card = await browser.run(`(() => { const t = document.querySelectorAll(".deck .track")[${i}];
-            return 1 + Math.round(t.scrollLeft / (t.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(t).columnGap))); })()`);
-        if (card !== 2) faults.push(`one swipe takes row ${i + 1} from card 1 to card ${card}`);
+        const [card, cards] = await browser.run(`(() => { const t = document.querySelectorAll(".deck .track")[${i}];
+            return [1 + Math.round(t.scrollLeft / (t.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(t).columnGap))), t.children.length]; })()`);
+        // a row of one card has nowhere to go
+        if (card !== Math.min(2, cards)) faults.push(`one swipe takes row ${i + 1} from card 1 to card ${card} of ${cards}`);
     }
     return {count: decks, faults};
 });
@@ -562,12 +570,16 @@ async function main() {
         process.exit(2);
     }
     const {server, at} = await serve();
-    const browser = await open(browserPath);
     const words = ({width: w, theme = "light", text}) => `${w} px ${theme}${text ? `, text ${text}` : ""}`;
     let passed = 0;
     const failed = [];
-    try {
-        for (const [id, {views, ask, only}] of Object.entries(CHECKS)) {
+    // Three browsers take the checks from one list, so the hosted job stays inside its five minutes. Each has its own
+    // profile, so a theme one stores is not another's. A check's lines are printed together, when it is done.
+    const queue = Object.entries(CHECKS);
+    const worker = async (browser) => {
+        for (let next; (next = queue.shift());) {
+            const [id, {views, ask, only}] = next;
+            const lines = [];
             let looked = 0;
             for (const path of pages.filter(only)) for (const view of views) {
                 await show(browser, at + path, view);
@@ -577,9 +589,8 @@ async function main() {
                 else failed.push(`${id} ${path} at ${words(view)}: ${faults.join("; ")}`);
             }
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
-            console.log(`${id}: ${looked} looked at`);
-            if (!process.argv.includes("--prove")) continue;
-            for (const {what, on, needs, ...broken} of BREAKS[id]) {
+            lines.push(`${id}: ${looked} looked at`);
+            for (const {what, on, needs, ...broken} of process.argv.includes("--prove") ? BREAKS[id] : []) {
                 const asked = ["/", "/training/"].filter((p) => !on || p === on);
                 const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
                 const put = [];
@@ -589,13 +600,18 @@ async function main() {
                 for (const path of put) {
                     await show(browser, at + path, {...views[0], ...broken});
                     const {faults} = await ask(browser, path);
-                    if (faults.length > 0) { passed++; console.log(`  ${what}, caught on ${path}: ${faults[0]}`); }
+                    if (faults.length > 0) { passed++; lines.push(`  ${what}, caught on ${path}: ${faults[0]}`); }
                     else failed.push(`${id} did not notice ${what} on ${path}`);
                 }
             }
+            console.log(lines.join("\n"));
         }
+    };
+    const browsers = await Promise.all([1, 2, 3].map(() => open(browserPath)));
+    try {
+        await Promise.all(browsers.map(worker));
     } finally {
-        await browser.close();
+        await Promise.all(browsers.map((browser) => browser.close()));
         server.close();
     }
     for (const line of failed) console.log(`FAIL ${line}`);
