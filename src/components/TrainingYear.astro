@@ -74,7 +74,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         ))}</div>}
         {months.map((m) => <>
             <details class="month" id={m.id} open={m.open}>
-                <summary class:list={["row", {"ahead": m.ahead}]}><h3>{m.name}</h3>{m.ahead ? <span class="to-come">{TRAINING.ahead_label}</span>
+                <summary class:list={["row", "turns", {"ahead": m.ahead}]}><h3>{m.name}</h3>{m.ahead ? <span class="to-come">{TRAINING.ahead_label}</span>
                         : <TrainingCells cells={drawn(m.cells)} spare={spare}/>}</summary>
                 <div class="weeks">
                     {m.weeks.map((w) => (
@@ -361,34 +361,8 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     }
 
     .month > summary {
-        position: relative;
-        min-height: 2.75rem;
-        padding: 0.2rem 0 0.2rem 1.1rem;
         border-bottom: 1px solid var(--card-border);
-        cursor: pointer;
-        list-style: none;
         break-inside: avoid;
-    }
-
-    .month > summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .month > summary::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: calc(50% - 0.25rem);
-        box-sizing: border-box;
-        width: 0.5rem;
-        height: 0.5rem;
-        border: solid currentColor;
-        border-width: 0 2px 2px 0;
-        transform: rotate(-45deg);
-    }
-
-    .month[open] > summary::before {
-        transform: rotate(45deg);
     }
 
     .month h3 {

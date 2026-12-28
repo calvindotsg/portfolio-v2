@@ -18,7 +18,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
 ))}</p>}
 {links.length > 0 && <p class="record-links">{links.map((l) => <a class="record-link" href={l.href} aria-label={l.name}>{l.label}</a>)}</p>}
 {parts && <details class="parts">
-    <summary>{parts.summary}</summary>
+    <summary class="turns">{parts.summary}</summary>
     <ul>{parts.rows.map((row) => (
             <li class:list={{inner: row.inner}}>
                 <span>{row.label}</span><span class="figures">{row.figures}</span>{row.link
@@ -90,29 +90,14 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         display: flex;
         align-items: center;
         gap: 0.4rem;
-        min-height: 2.75rem;
+        padding: 0;
         font-size: 0.75rem;
-        cursor: pointer;
-        list-style: none;
     }
 
-    .parts summary::-webkit-details-marker {
-        display: none;
-    }
-
+    /* here the mark stands in the line, before the words */
     .parts summary::before {
-        content: "";
-        box-sizing: border-box;
-        width: 0.5rem;
-        height: 0.5rem;
+        position: static;
         margin-right: 0.5rem;
-        border: solid currentColor;
-        border-width: 0 2px 2px 0;
-        transform: rotate(-45deg);
-    }
-
-    .parts[open] summary::before {
-        transform: rotate(45deg);
     }
 
     .parts ul {

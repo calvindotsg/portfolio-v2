@@ -431,6 +431,36 @@ const schema = {
         --lane: var(--chart-swim);
     }
 
+    /* A ROW THAT OPENS has one mark, a chevron that turns down, hung in the row's left edge. */
+    .turns {
+        position: relative;
+        min-height: 2.75rem;
+        padding: 0.2rem 0 0.2rem 1.1rem;
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .turns::-webkit-details-marker {
+        display: none;
+    }
+
+    .turns::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: calc(50% - 0.25rem);
+        box-sizing: border-box;
+        width: 0.5rem;
+        height: 0.5rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+    }
+
+    [open] > .turns::before {
+        transform: rotate(45deg);
+    }
+
     /* Theme Variables
      *
      * EVERY TOKEN BELOW IS PUBLISHED OUTSIDE THIS REPOSITORY, so renaming one costs more
