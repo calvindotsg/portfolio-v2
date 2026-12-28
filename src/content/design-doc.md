@@ -164,6 +164,15 @@ A square card posted beside an activity elsewhere, about a third of its drawn si
 is at least 20px at 1080. The brand chip goes top right, because the platform covers the top left.
 The card and the text posted with it share only the session code and the publisher's name.
 
+Its parts, from the top:
+
+- the brand chip;
+- the quote, and under it who said it;
+- the day's cap, `Your plan:` and the figure, only on a day the week's plan holds one;
+- the body map;
+- at the foot, the key, the line that says what the shading came from, the session code and the
+  counter of the block, such as `5/5`.
+
 ## Accessibility
 
 Every boxed control is at least 44px on both sides. Each region a reader may skip to has its landmark, and

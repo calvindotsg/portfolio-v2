@@ -40,7 +40,8 @@ export const SPECIMEN: Session = {
     // No movement list, so the card shades from the program type and prints that it did.
     shading: "format",
     code: "Cardio U 50",
-    progressionCounter: "5/5 — final",
+    progressionCounter: "5/5",
+    plan: "under 155 bpm (heart rate)",
     progressionNote: "the hard block lengthened by two minutes",
     intensity: "steady, then hard, then steady again",
     note: "one long block at three intensities",

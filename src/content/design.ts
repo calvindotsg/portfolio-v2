@@ -157,13 +157,7 @@ export const CONTROLS: readonly {name: string, role: string}[] = [
 ]
 
 /** THE ONE SAMPLE THAT IS INVENTED SAYS SO, on a page whose first line says every part is real. */
-export const CARD_SPECIMEN_CAPTION = "The session on this card never happened. Every other "
-    + "specimen here is the real thing; this one is invented, because a real session is a private "
-    + "training record and publishing one to make a picture is a poor trade. What is real is "
-    + "everything except the facts: the card has the layout of the posted ones, in these "
-    + "tokens, and it fills every slot that layout has. "
-    + "It stays in the light theme when the rest of this page changes, because a card is an "
-    + "image and an image does not re-tone once it has been posted."
+export const CARD_SPECIMEN_CAPTION = "The session on this card is invented. Posted cards quote the coach."
 
 export type Section = {
     /** The industry's word where there is one: a heading is what a reader searches for. */
@@ -268,7 +262,6 @@ export const RETIRED_SECTIONS = {
     data: "palette",
     states: "controls",
     access: "controls",
-    card: "agents",
 } as const satisfies Record<string, keyof typeof SECTIONS>
 
 /** The words round the samples. A `{slot}` is filled from the build, so no figure is typed here. */
@@ -287,7 +280,8 @@ export const SAMPLES = {
     ramp: "Size carries the order",
     answers: "How they answer",
     link_lead: "The year so far.",
-    card: "The share card, drawn for the training log",
+    card_line: "The same design also goes out as a picture.",
+    card: "One more: the card I post with a BFT class",
 } as const
 
 /** FIVE RULES, EACH DRAWN RIGHT AND WRONG. The page draws a sample for each key. */

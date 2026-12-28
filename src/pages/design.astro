@@ -261,19 +261,6 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                 <li><a class="text-link break-anywhere" href={href}>{href}<span class={arrow} aria-hidden="true"></span></a><span>{says}</span></li>
                         ))}
                     </ul>
-                    <details id={retired("card")}>
-                        <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.card}</summary>
-                        {/* A viewBox scales the card, which is drawn at the size a feed takes. WebKit paints a layer inside a
-                             foreignObject outside that scale, so `src/lib/share-card.ts` uses no opacity and says why. */}
-                        <figure class="share">
-                            <div class="share-frame">
-                                <svg viewBox={`0 0 ${CARD_PX} ${CARD_PX}`} xmlns="http://www.w3.org/2000/svg">
-                                    <foreignObject width={CARD_PX} height={CARD_PX} set:html={cardHtml(SPECIMEN, {theme: "light"})}></foreignObject>
-                                </svg>
-                            </div>
-                            <figcaption class="lede">{CARD_SPECIMEN_CAPTION}</figcaption>
-                        </figure>
-                    </details>
                 </>)}
 
                 {key === "type" && section.rules?.map((rule) => <p class="rule">{rule}</p>)}
@@ -321,6 +308,23 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                 )}
             </section>
         ))}
+        {/* Last, closed, and in no section: it has no heading and no chip. Its address is the one it was published under. */}
+        <div id="design-card" class="part ruled">
+            <p class="lede m-0">{SAMPLES.card_line}</p>
+            <details>
+                <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.card}</summary>
+                {/* A viewBox scales the card, which is drawn at the size a feed takes. WebKit paints a layer inside a
+                     foreignObject outside that scale, so `src/lib/share-card.ts` uses no opacity and says why. */}
+                <figure class="share">
+                    <div class="share-frame">
+                        <svg viewBox={`0 0 ${CARD_PX} ${CARD_PX}`} xmlns="http://www.w3.org/2000/svg">
+                            <foreignObject width={CARD_PX} height={CARD_PX} set:html={cardHtml(SPECIMEN, {theme: "light"})}></foreignObject>
+                        </svg>
+                    </div>
+                    <figcaption class="lede">{CARD_SPECIMEN_CAPTION}</figcaption>
+                </figure>
+            </details>
+        </div>
     </main>
 </Layout>
 
