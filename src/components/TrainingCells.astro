@@ -43,18 +43,7 @@ const {cells, spare} = Astro.props;
     .fill {
         display: block;
         height: 100%;
-    }
-
-    [data-lane="ride"] .fill {
-        background-color: var(--chart-ride);
-    }
-
-    [data-lane="run"] .fill {
-        background-color: var(--chart-run);
-    }
-
-    [data-lane="swim"] .fill {
-        background-color: var(--chart-swim);
+        background-color: var(--lane);
     }
 
     .event-part {

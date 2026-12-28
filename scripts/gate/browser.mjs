@@ -134,8 +134,8 @@ const PAGE_TOOLS = `
     const first = (faults) => faults.slice(0, 3).concat(faults.length > 3 ? ["and " + (faults.length - 3) + " more"] : []);`;
 
 /** Bars whose drawn length is a figure, the channel each is measured against, and the figure's own element. */
-const FILLS = '[[".channel .fill", ".channel"], [".goal .done", ".goal"], [".so-far-fill", ".so-far-bar"]]';
-const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".so-far-fill"]]';
+const FILLS = '[[".channel .fill", ".channel"], [".goal .done", ".goal"]]';
+const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".done"]]';
 
 const chart = `(() => { ${PAGE_TOOLS}
     const faults = []; let bars = 0;
@@ -150,7 +150,7 @@ const chart = `(() => { ${PAGE_TOOLS}
         const row = e.closest(channel);
         look(e, row.parentElement, 3);
         // the grey it is laid over: the part still to do has its own piece in a goal's row
-        const grey = contrast(ground(e), ground(row.querySelector(".room, .so-far-room") ?? row));
+        const grey = contrast(ground(e), ground(row.querySelector(".room") ?? row));
         if (grey < 1.5) faults.push(name(e) + " is " + grey.toFixed(2) + ":1 on its channel, needs 1.5:1");
     }
     for (const [figure, rowOf, fill] of ${FIGURES}) for (const e of document.querySelectorAll(figure)) {
@@ -182,7 +182,7 @@ const width = `(() => { ${PAGE_TOOLS}
         if (Math.abs(box(e).width - want) > 2) faults.push(name(e) + " is " + box(e).width.toFixed(1) + " px, its figure is " + want.toFixed(1));
     }
     // a row of its own fills its block; a month's or week's channel runs up to its figure
-    for (const row of document.querySelectorAll(".goal, .so-far-bar")) if (seen(row)) {
+    for (const row of document.querySelectorAll(".goal")) if (seen(row)) {
         const room = box(row.parentElement).width;
         if (box(row).width < room - 1) faults.push(name(row) + " is " + box(row).width.toFixed(0) + " of " + room.toFixed(0) + " px");
     }
@@ -294,7 +294,7 @@ const CHECKS = {
 };
 
 /** Each check's own faults, put on a good page. `on` keeps one to the page that has its subject. */
-const BARS = ".fill, .done, .so-far-fill";
+const BARS = ".fill, .done";
 const BREAKS = {
     chart: [
         {what: "bars with no colour", css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
@@ -303,7 +303,7 @@ const BREAKS = {
         {what: "the 52 weeks' bars flat", css: ".cols .up::before, .cols .dn::before { transform: scaleY(0) !important; }", on: "/"},
         {what: "stripes gone", css: ".event-part { background: none !important; }", on: "/training/"},
     ],
-    width: [{what: "half-width bars", css: ".goal, .so-far-bar { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"}],
+    width: [{what: "half-width bars", css: ".goal { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"}],
     focus: [
         {what: "no outline", css: "* { outline: none !important; }"},
         {what: "nothing to Tab to", js: 'for (const e of document.querySelectorAll("a, button, input, summary, [tabindex]")) e.tabIndex = -1;'},

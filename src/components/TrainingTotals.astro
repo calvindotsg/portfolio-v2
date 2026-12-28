@@ -9,6 +9,7 @@
  * "PAST YEARS" OPENS A DRAWING AND A LIST OF THE SAME FIGURES. The drawing is hidden from a screen
  * reader because the list says all of it.
  */
+import GoalBar from "./GoalBar.astro";
 import {TRAINING} from "../content/training";
 import type {YearTotal} from "../lib/training-year";
 
@@ -21,11 +22,7 @@ const {year, heading, totals} = Astro.props;
             <div class:list={["total", {"opens": past, "bare": goal}]} data-lane={lane}>
                 <span><span class="dot" aria-hidden="true"></span>{name}</span>
                 {km ?? goal ? <b class="figure">{km ?? goal}</b> : <span class="quiet">{TRAINING.none_in.replace("{year}", String(year))}</span>}
-                {bar && <span class="goal" aria-hidden="true">
-                    <i class="room" style={`width:${bar.at}%`}></i>
-                    {Number(bar.fill) > 0 && <i class="done" style={`width:max(2px,${bar.fill}%)`}></i>}
-                    <i class="tick" style={`left:min(${bar.at}%, 100% - 2px)`}></i>
-                </span>
+                {bar && <GoalBar sport={lane} fill={bar.fill} at={bar.at}/>
                 <span class="goal-line" style={`--at:${bar.at}%`}><span>{bar.line}</span></span>}
                 {past && <details class="past">
                     <summary><span class="past-label"><span class="sr-only">{name}, </span>{TRAINING.past_label}</span><span
@@ -80,25 +77,13 @@ const {year, heading, totals} = Astro.props;
         margin-top: -0.25rem;
     }
 
-    [data-lane="ride"] {
-        --ink: var(--chart-ride);
-    }
-
-    [data-lane="run"] {
-        --ink: var(--chart-run);
-    }
-
-    [data-lane="swim"] {
-        --ink: var(--chart-swim);
-    }
-
     .dot {
         display: inline-block;
         width: 0.6rem;
         height: 0.6rem;
         margin-right: 0.45rem;
         border-radius: 50%;
-        background-color: var(--ink);
+        background-color: var(--lane);
     }
 
     .quiet {
@@ -113,34 +98,6 @@ const {year, heading, totals} = Astro.props;
     b.figure {
         font-size: 1.875rem;
         line-height: 1.2;
-    }
-
-    .goal {
-        position: relative;
-        flex: 0 0 100%;
-        height: 0.5rem;
-    }
-
-    .goal i {
-        position: absolute;
-        inset: 0 auto 0 0;
-    }
-
-    .goal .room {
-        background-color: var(--track);
-    }
-
-    .goal .done {
-        background-color: var(--ink);
-    }
-
-    .goal .tick {
-        top: -0.25rem;
-        bottom: -0.25rem;
-        width: 2px;
-        margin-left: -1px;
-        background-color: var(--text);
-        box-shadow: 0 0 0 1px var(--background);
     }
 
     /* the words end at the tick; where they are longer than that, they run on past it, then wrap */
@@ -233,7 +190,7 @@ const {year, heading, totals} = Astro.props;
     }
 
     .line[data-rank="0"] {
-        stroke: var(--ink);
+        stroke: var(--lane);
         stroke-width: 3px;
     }
 
@@ -309,13 +266,9 @@ const {year, heading, totals} = Astro.props;
     }
 
     @media (forced-colors: active) {
-        .dot, .goal .done, .goal .tick {
+        .dot {
             forced-color-adjust: none;
             background-color: CanvasText;
-        }
-
-        .goal .room {
-            border: 1px solid CanvasText;
         }
 
         .line, .goal-at {

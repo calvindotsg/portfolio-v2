@@ -1,0 +1,74 @@
+---
+/**
+ * A TOTAL AGAINST ITS GOAL, drawn one way on the home page, the training pages and `/design`: the sport's own
+ * colour over one grey channel that ends at the goal, and a tick there. A total past its goal runs on beyond the tick.
+ * The words that name the scale are the caller's, and so is the bar's size: `--goal-height`, `--goal-over` (how far the
+ * tick stands out) and `--goal-corner`.
+ */
+type Props = {
+    /** As the goals name it, "cycling", or as the training pages do, "ride". */
+    sport: string
+    /** How far the total and the goal stand along the row, in percent. No `at` draws no channel and no tick. */
+    fill: string
+    at?: string
+    /** In a sample of the palette, whose colours are its subject, so forced colours leave them. */
+    asDrawn?: boolean
+};
+const {sport, fill, at, asDrawn = false} = Astro.props;
+---
+<span class:list={["goal", {"as-drawn": asDrawn}]} data-sport={sport} aria-hidden="true">
+    {at && <i class="room" style={`width:${at}%`}></i>}
+    {Number(fill) > 0 && <i class="done" style={`width:max(2px,${fill}%)`}></i>}
+    {at && <i class="tick" style={`left:min(${at}%, 100% - 2px)`}></i>}
+</span>
+
+<style>
+    .goal {
+        position: relative;
+        display: block;
+        flex: none;
+        width: 100%;
+        height: var(--goal-height, 0.5rem);
+    }
+
+    .goal i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: var(--goal-corner, 0);
+    }
+
+    .goal .room {
+        background-color: var(--track);
+    }
+
+    .goal .done {
+        background-color: var(--lane);
+    }
+
+    /* a line in the text ink with a hairline of page ground each side, so it reads on the fill and on the channel */
+    .goal .tick {
+        top: calc(-1 * var(--goal-over, 0.25rem));
+        bottom: calc(-1 * var(--goal-over, 0.25rem));
+        width: 2px;
+        margin-left: -1px;
+        border-radius: 0;
+        background-color: var(--text);
+        box-shadow: 0 0 0 1px var(--background);
+    }
+
+    @media (forced-colors: active) {
+        .goal:not(.as-drawn) {
+            border: 1px solid CanvasText;
+        }
+
+        .goal:not(.as-drawn) .done {
+            forced-color-adjust: none;
+            background-color: Highlight;
+        }
+
+        .goal:not(.as-drawn) .tick {
+            forced-color-adjust: none;
+            background-color: CanvasText;
+        }
+    }
+</style>

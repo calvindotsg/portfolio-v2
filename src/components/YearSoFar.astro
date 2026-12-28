@@ -19,6 +19,7 @@
  *
  * The weeks under the bars are `YearScrub` (plan row H1).
  */
+import GoalBar from "./GoalBar.astro";
 import YearScrub from "./YearScrub.astro";
 import {YEAR_SO_FAR} from "../content/home";
 import {GOAL_YEAR} from "../data/goals";
@@ -38,9 +39,7 @@ const rows = yearRows();
                             ? <span class="so-far-figure"><b>{goal.done}</b> / {goal.target} {goal.unit}</span>
                             : <span class="so-far-muted">{YEAR_SO_FAR.swim_none.replace("{year}", year)}</span>}</p>
                     {goal && <>
-                                <div class="so-far-bar" aria-hidden="true"><span class="so-far-room" style={`width:${goal.at}%`}></span><span
-                                        class="so-far-fill" data-sport={sport} style={`width:${goal.fill}%`}></span><span class="so-far-tick"
-                                        style={`left:min(${goal.at}%, 100% - 2px)`}></span></div>
+                                <div class="so-far-bar"><GoalBar sport={sport} fill={goal.fill} at={goal.at}/></div>
                                 <p class="so-far-at" style={`width:${goal.at}%`}>{goal.line}</p>
                             </>}
                 </div>
@@ -98,28 +97,7 @@ const rows = yearRows();
     }
 
     .so-far-bar {
-        position: relative;
-        height: 0.5rem;
         margin: 0.3rem 0;
-    }
-
-    /* the channel up to the goal, and no further */
-    .so-far-room {
-        position: absolute;
-        inset: 0 auto 0 0;
-        background-color: var(--track);
-    }
-
-    /* the goal: a line in the text ink with a hairline of page ground each side, so it reads on
-       the fill and on the channel */
-    .so-far-tick {
-        position: absolute;
-        top: -0.25rem;
-        bottom: -0.25rem;
-        width: 2px;
-        margin-left: -1px;
-        background-color: var(--text);
-        box-shadow: 0 0 0 1px var(--background);
     }
 
     .so-far-at {
@@ -154,23 +132,6 @@ const rows = yearRows();
         }
     }
 
-    .so-far-fill {
-        position: absolute;
-        inset: 0 auto 0 0;
-    }
-
-    .so-far-fill[data-sport="cycling"] {
-        background-color: var(--chart-ride);
-    }
-
-    .so-far-fill[data-sport="running"] {
-        background-color: var(--chart-run);
-    }
-
-    .so-far-fill[data-sport="swimming"] {
-        background-color: var(--chart-swim);
-    }
-
     .year-link {
         align-self: flex-start;
         display: inline-flex;
@@ -184,24 +145,6 @@ const rows = yearRows();
     @media (max-width: 56rem) {
         .year-link {
             margin-top: -0.75rem;
-        }
-    }
-
-    @media (forced-colors: active) {
-        .so-far-bar {
-            border: 1px solid CanvasText;
-        }
-
-        /* Same specificity as the sport rules above, or they win and the bar keeps its
-           authored ink on a palette the reader chose. */
-        .so-far-fill[data-sport] {
-            forced-color-adjust: none;
-            background-color: Highlight;
-        }
-
-        .so-far-tick {
-            forced-color-adjust: none;
-            background-color: CanvasText;
         }
     }
 </style>
