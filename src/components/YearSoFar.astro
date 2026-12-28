@@ -20,12 +20,11 @@
  * The weeks under the bars are `YearScrub` (plan row H1).
  */
 import GoalBar from "./GoalBar.astro";
+import PageLink from "./PageLink.astro";
 import YearScrub from "./YearScrub.astro";
 import {YEAR_SO_FAR} from "../content/home";
 import {GOAL_YEAR} from "../data/goals";
 import {yearRows} from "../lib/year-so-far";
-import {NEXT_RACE} from "../content/races";
-import {iconClass} from "../lib/icons";
 
 const year = String(GOAL_YEAR);
 const rows = yearRows();
@@ -46,8 +45,7 @@ const rows = yearRows();
         ))}
     </section>
     <YearScrub/>
-    <a href="/training/" class="text-link year-link">{YEAR_SO_FAR.link}<span
-            class={`${iconClass(NEXT_RACE.icon)} shrink-0`} aria-hidden="true"></span></a>
+    <PageLink href="/training/" words={YEAR_SO_FAR.link} class="year-link"/>
 </div>
 
 <style>
@@ -132,18 +130,12 @@ const rows = yearRows();
         }
     }
 
-    .year-link {
-        align-self: flex-start;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-        min-height: 2.75rem;
+    .year > :global(.year-link) {
         margin-top: -1.25rem;
-        font-weight: 600;
     }
 
     @media (max-width: 56rem) {
-        .year-link {
+        .year > :global(.year-link) {
             margin-top: -0.75rem;
         }
     }

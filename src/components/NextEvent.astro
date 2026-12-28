@@ -13,12 +13,11 @@
  */
 import Deck from "./Deck.astro";
 import EventTitle from "./EventTitle.astro";
+import PageLink from "./PageLink.astro";
 import {NEXT_EVENT} from "../content/home";
-import {NEXT_RACE} from "../content/races";
 import {TRAINING} from "../content/training";
 import {kmText} from "../lib/distance";
 import {countdown, nextEvents, raceHref} from "../lib/finishes";
-import {iconClass} from "../lib/icons";
 
 const booked = nextEvents();
 const cards = booked.map((r, i) => ({
@@ -41,8 +40,7 @@ const cards = booked.map((r, i) => ({
     ))}
     <Fragment slot="empty">
         <p class="next-event-none">{NEXT_EVENT.none}</p>
-        <a href="/training/" class="text-link events-link">{TRAINING.heading}<span
-                class={`${iconClass(NEXT_RACE.icon)} shrink-0`} aria-hidden="true"></span></a>
+        <PageLink href="/training/" words={TRAINING.heading} class="events-link"/>
     </Fragment>
 </Deck>
 
@@ -93,15 +91,6 @@ const cards = booked.map((r, i) => ({
         .rest {
             font-size: 1rem;
         }
-    }
-
-    .events-link {
-        align-self: flex-start;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-        min-height: 2.75rem;
-        font-weight: 600;
     }
 
     @media (forced-colors: active) {
