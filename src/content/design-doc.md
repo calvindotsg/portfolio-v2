@@ -107,8 +107,9 @@ both, each with its own distance beside its own clock, and never divide across t
   has no value for (official, results), so a true absence is never taken for a forgotten link. A link's accessible
   name adds the race and the date. A race recorded in parts, or over days, lists each recording under "Show each part"
   or "Show each day", with its own figures and its own Strava link. On a phone the list is one
-  column, in time order. On a wide screen it is two: read down the left, then down the right. Each label says where its
-  row belongs ("Day 1, part 2", "Stop after part 1"), never a bare "Stop". A finisher patch and a DNF share the form.
+  column, in time order. On a wide screen a DNF's is two, read down the left, then down the right; a
+  finisher patch keeps one, beside its strip. Each label says where its row belongs ("Day 1, part 2", "Stop after
+  part 1"), never a bare "Stop".
 - **Activity logo**: the runner or rider beside a race's title. Its middle is level with the middle of the whole title,
   top to bottom, however many lines the title takes: on a finisher patch, a DNF, a booked race and the home page's list.
 - **text-link**: a link inside words: an underline, and an arrow when it leads to another page.
