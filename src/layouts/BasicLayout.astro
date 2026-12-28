@@ -412,6 +412,12 @@ const schema = {
         box-shadow: inset 0 0 0 1px #4A4A4A;
     }
 
+    /* The line round a box that is not a patch: the text ink at 32%, in either theme. The chip carries its own
+       (`src/lib/shortcuts.ts`), because the published tokens are read from there. */
+    :root {
+        --hairline: color-mix(in srgb, var(--text) 32%, transparent);
+    }
+
     /* A sport's bars and dots, said once: `--lane` is its colour in every chart. */
     [data-lane="ride"], .goal:is([data-sport="ride"], [data-sport="cycling"]) {
         --lane: var(--chart-ride);

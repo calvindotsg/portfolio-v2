@@ -159,7 +159,7 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
         padding: 0.6rem 1.75rem;
         display: grid;
         place-items: center;
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border: 1px solid var(--hairline);
         border-radius: 2px;
         color: var(--text);
         /*
@@ -183,10 +183,10 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
          * light and #111111 on #111111 dark, four invisible dots.
          */
         background-image:
-            radial-gradient(circle at 9px 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
-            radial-gradient(circle at calc(100% - 9px) 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
-            radial-gradient(circle at 9px calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
-            radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px);
+            radial-gradient(circle at 9px 9px, var(--hairline) 0 2px, transparent 2.6px),
+            radial-gradient(circle at calc(100% - 9px) 9px, var(--hairline) 0 2px, transparent 2.6px),
+            radial-gradient(circle at 9px calc(100% - 9px), var(--hairline) 0 2px, transparent 2.6px),
+            radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--hairline) 0 2px, transparent 2.6px);
     }
 
     /* THE WORDS SAY WHAT HAPPENED, so the number is a tag over them and not the headline. */
