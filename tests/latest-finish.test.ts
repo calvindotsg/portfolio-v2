@@ -103,14 +103,33 @@ describe("the finishes, from the race records", () => {
     });
 });
 
-/** One patch, drawn in several places: a second copy of its flag or its two private colours would drift. */
-describe("the parts every patch shares", () => {
+/**
+ * WHAT IS DRAWN IN SEVERAL PLACES HAS ONE HOME (his words of 28 December, record 229bdb91). Each row is a shared part, a mark its
+ * code cannot be without, and the files that may hold it. A second copy would drift from the first, so it fails here.
+ */
+describe("the parts pages share", () => {
     const sources = readdirSync("src", {recursive: true, encoding: "utf8"}).filter((f) => /\.(astro|ts|css)$/.test(f))
-        .map((f) => [f, readFileSync(`src/${f}`, "utf8")] as const);
-    const where = (what: RegExp) => sources.filter(([, code]) => what.test(code)).map(([f]) => f);
+        .map((f) => [f, readFileSync(`src/${f}`, "utf8").replace(/^\s*(\*|\/\/|\/\*).*$/gm, "")] as const);
+    const where = (what: RegExp) => sources.filter(([, code]) => what.test(code)).map(([f]) => f).sort();
 
-    it("draws a flag's bands in one component", () => {
-        expect(where(/\.bands\b/), "draw a flag with FlagLine.astro").toEqual(["components/FlagLine.astro"]);
+    it.each([
+        ["a flag's bands", /\.bands\b/, ["components/FlagLine.astro"]],
+        ["a goal's tick on its bar", /box-shadow: 0 0 0 1px var\(--background\)/, ["components/GoalBar.astro"]],
+        // the 52 weeks are two fixed series, ride up and run down, and not one bar for each sport
+        ["a sport's chart colour", /: var\(--chart-(ride|run|swim)\)/, ["components/YearScrub.astro", "layouts/BasicLayout.astro"]],
+        // the chip writes its own, because the published tokens are read from its string
+        ["the 32% hairline", /color-mix\(in[ _]srgb, ?_?var\(--text\)[ _]32%/, ["layouts/BasicLayout.astro", "lib/shortcuts.ts"]],
+        ["the chevron of a row that opens", /rotate\(-45deg\)/, ["layouts/BasicLayout.astro"]],
+        ["a slider's rail", /border-top: 1px solid currentColor/, ["layouts/BasicLayout.astro"]],
+        ["a slider's thumb", /margin: -0\.375rem 0 0 -0\.375rem/, ["layouts/BasicLayout.astro"]],
+        ["a link on its own line to another page", /class.*text-link.{0,60}(page|events|year)-link/, ["components/PageLink.astro"]],
+        ["the focus ring inside a deck's card", /outline-offset: -6px/, ["components/Deck.astro"]],
+        ["the length of a day", /86_?400_?000/, ["lib/dates.ts"]],
+        ["the names of the months", /"Jan(uary)?", "Feb/, ["lib/dates.ts"]],
+        ["rounding down to a tenth", /\* 10 \+ 1e-9/, ["lib/distance.ts"]],
+        ["a distance in words", /toFixed\(2\)\}? (km|\$?\{TRAINING\.unit)/, []],
+    ])("draws or works out %s in one place", (_, mark, homes) => {
+        expect(where(mark), "use the shared part, or say in the row above why this one is different").toEqual(homes);
     });
 
     it("writes the patch's quieter ink and its dark hairline once", () => {

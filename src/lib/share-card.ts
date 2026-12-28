@@ -37,6 +37,7 @@ import {FORMAT_QUOTES, formatOf, musclesFromFormat, PUBLISHER, STUDIO} from "../
 import {canonical, resolve} from "../data/bft/aliases"
 import {bodyMapSvg} from "./body-map"
 import {markFill, markSvg} from "./brand-mark"
+import {MONTHS} from "./dates"
 import {token, valueIn} from "./palette"
 
 /**
@@ -211,9 +212,7 @@ export function shareDescription(session: Session): string {
 /** `2026-09-02` -> `2 Sep 2026`. The one date format either surface prints. */
 function readableDate(iso: string): string {
     const [year, month, day] = iso.split("-").map(Number) as [number, number, number]
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    return `${day} ${months[month - 1]} ${year}`
+    return `${day} ${MONTHS[month - 1]} ${year}`
 }
 
 /** The publisher's name, re-exported so a consumer of the card need not know where it is authored. */
