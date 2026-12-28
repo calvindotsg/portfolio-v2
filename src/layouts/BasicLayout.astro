@@ -416,6 +416,16 @@ const schema = {
        (`src/lib/shortcuts.ts`), because the published tokens are read from there. */
     :root {
         --hairline: color-mix(in srgb, var(--text) 32%, transparent);
+        /* the ring round a control the keyboard is on, 2px outside it. On a patch or a card it is the text's own ink */
+        --ring: 2px solid var(--accent);
+        /* SMALL TEXT THAT IS READ, not a label. On a phone it takes the body's size (design sign S21) */
+        --small: 0.875rem;
+    }
+
+    @media (max-width: 40rem) {
+        :root {
+            --small: 1rem;
+        }
     }
 
     /* A sport's bars and dots, said once: `--lane` is its colour in every chart. */

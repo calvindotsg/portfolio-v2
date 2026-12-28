@@ -122,7 +122,11 @@ describe("the parts pages share", () => {
         ["the chevron of a row that opens", /rotate\(-45deg\)/, ["layouts/BasicLayout.astro"]],
         ["a slider's rail", /border-top: 1px solid currentColor/, ["layouts/BasicLayout.astro"]],
         ["a slider's thumb", /margin: -0\.375rem 0 0 -0\.375rem/, ["layouts/BasicLayout.astro"]],
+        ["the gesture of a slider", /setPointerCapture\(/, ["lib/scrub.ts"]],
         ["a link on its own line to another page", /class.*text-link.{0,60}(page|events|year)-link/, ["components/PageLink.astro"]],
+        ["the accent focus ring", /2px solid var\(--accent\)/, ["layouts/BasicLayout.astro"]],
+        // a phone rule that does more than this keeps its own: `EventRecord.astro`, and the sport buttons, larger on a phone only
+        ["small text that grows on a phone", /@media \(max-width: 40rem\) \{\s*[^{}]*\{\s*font-size: 1rem;\s*\}\s*\}/, []],
         ["the focus ring inside a deck's card", /outline-offset: -6px/, ["components/Deck.astro"]],
         ["the length of a day", /86_?400_?000/, ["lib/dates.ts"]],
         ["the names of the months", /"Jan(uary)?", "Feb/, ["lib/dates.ts"]],
@@ -137,6 +141,10 @@ describe("the parts pages share", () => {
             expect(sources.reduce((n, [, code]) => n + (code.match(new RegExp(colour, "gi")) ?? []).length, 0), `${colour}`).toBe(1);
             expect(where(colour)).toEqual(["layouts/BasicLayout.astro"]);
         }
+    });
+
+    it("draws the boxes of /design with one rule", () => {
+        expect(sources.find(([f]) => f === "pages/design.astro")![1].match(/1px solid var\(--card-border\);\s*border-radius/g)).toHaveLength(1);
     });
 
     it("stands every patch on that ground", () => {

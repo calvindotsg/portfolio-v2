@@ -134,7 +134,7 @@ const {year, heading, totals} = Astro.props;
     }
 
     .past > summary:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: var(--ring);
         outline-offset: 2px;
     }
 
@@ -200,7 +200,7 @@ const {year, heading, totals} = Astro.props;
         display: flex;
         justify-content: space-between;
         margin: 0 3.25rem 0 0;
-        font-size: 0.875rem;
+        font-size: var(--small);
         color: var(--muted);
     }
 
@@ -219,12 +219,6 @@ const {year, heading, totals} = Astro.props;
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 0 0.75rem;
-    }
-
-    @media (max-width: 40rem) {
-        .ends {
-            font-size: 1rem;
-        }
     }
 
     /* the longest sentence of the six years keeps to one line on a 360 px phone */

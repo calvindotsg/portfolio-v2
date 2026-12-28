@@ -135,7 +135,7 @@ const PAGE_TOOLS = `
 
 /** Bars whose drawn length is a figure, the channel each is measured against, and the figure's own element. */
 const FILLS = '[[".channel .fill", ".channel"], [".goal .done", ".goal"]]';
-const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".done"]]';
+const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill.some"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".done"]]';
 
 const chart = `(() => { ${PAGE_TOOLS}
     const faults = []; let bars = 0;
@@ -146,7 +146,8 @@ const chart = `(() => { ${PAGE_TOOLS}
         else if (ratio < need) faults.push(name(e) + " is " + ratio.toFixed(2) + ":1 on its ground, needs " + need + ":1");
     };
     for (const [fill, channel] of ${FILLS}) for (const e of document.querySelectorAll(fill)) {
-        if (parseFloat(e.style.width.replace("max(2px,", "")) === 0 || !seen(e.closest(channel))) continue;
+        // a month's or week's fill is there with nothing done too, and only .some has a figure
+        if (e.matches(".fill:not(.some)") || !seen(e.closest(channel))) continue;
         const row = e.closest(channel);
         look(e, row.parentElement, 3);
         // the grey it is laid over: the part still to do has its own piece in a goal's row
@@ -307,7 +308,7 @@ const CHECKS = {
  * that comes and goes: on 1 January this year has no bar yet, so the fault is put on the newest page that has one.
  */
 const BARS = ".fill, .done";
-const DRAWN = '.fill:not([style^="width:0.0%"]), .done';
+const DRAWN = ".fill.some, .done";
 const BREAKS = {
     chart: [
         {what: "bars with no colour", needs: DRAWN, css: `${BARS}, .strip .bar { background-color: transparent !important; }`},

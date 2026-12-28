@@ -2132,6 +2132,12 @@ describe("dist/index.html is prerendered", () => {
      * Both visitor directions are asserted, because a dark visitor alone would be
      * satisfied by a script hard-coding `"true"` — the mirror of the bug being fixed.
      */
+    it("ships every script of the site inside its page, so none runs after the page is painted", () => {
+        // two scripts that share a module leave the page for files of their own; `astro.config.mjs` prevents it
+        for (const page of builtPages()) expect(read(page).match(/<script[^>]*src="\/[^"]*"/g) ?? [], page).toEqual([]);
+        expect(readdirSync("dist/_astro").filter((f) => f.endsWith(".js"))).toEqual([]);
+    });
+
     it("ships a script that reports the toggle's state from the live theme", () => {
         const html = read("dist/index.html");
         const modules = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map((m) => m[1]);

@@ -101,7 +101,7 @@ const rows = yearRows();
     .so-far-at {
         min-width: min(100%, 8rem);
         margin: 0.1rem 0 0;
-        font-size: 0.875rem;
+        font-size: var(--small);
         font-variant-numeric: tabular-nums;
         text-align: right;
         color: var(--muted);
@@ -120,13 +120,6 @@ const rows = yearRows();
     @media (max-width: 30rem) {
         .so-far--three .so-far-bar {
             margin: 0.2rem 0;
-        }
-    }
-
-    /* a phone: running text is 16px (design sign S21) */
-    @media (max-width: 40rem) {
-        .so-far-at {
-            font-size: 1rem;
         }
     }
 

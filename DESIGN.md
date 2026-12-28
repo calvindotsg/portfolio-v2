@@ -234,6 +234,9 @@ both, each with its own distance beside its own clock, and never divide across t
   can do nothing is not drawn, and the keyboard goes to the other one.
 - **State words**: Finished, Booked, Cancelled and DNF look the same: `text-sm`, 600, text ink, never in capitals.
 - **A row that opens**: one mark, a chevron that turns down.
+- **One job, one part**: when two pages draw the same thing for the same job, they share one part, and sharing it
+  changes no pixel. Look for a part that is here before you make a new one. Things that look alike but change for
+  different reasons stay apart.
 - **A row still ahead**: a month or week with nothing in it yet prints Ahead once, not once for each sport. A sport with
   a goal has its column.
 - **Live dot**: a dot with a halo after the name of the one thing that is live (this week on the

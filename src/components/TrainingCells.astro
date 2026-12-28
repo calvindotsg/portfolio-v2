@@ -14,7 +14,7 @@ const {cells, spare} = Astro.props;
 ---
 {cells.map((c) => (
         <span class="cell" data-lane={c.lane} data-spare={spare.includes(c.lane) || undefined}>
-            <span class="channel" aria-hidden="true"><i class="fill" style={`width:${c.width}%`}>{c.eventWidth
+            <span class="channel" aria-hidden="true"><i class:list={["fill", {"some": c.km}]} style={`width:${c.width}%`}>{c.eventWidth
                     && <b class="event-part" style={`width:${c.eventWidth}%`}></b>}</i></span>
             <span class:list={["value", {"most": c.most}]}><span class="sr-only">{c.name} </span>{
                 c.km === undefined ? <>–<span class="sr-only"> {TRAINING.none}</span></>
@@ -46,6 +46,11 @@ const {cells, spare} = Astro.props;
         background-color: var(--lane);
     }
 
+    /* a short run beside a long month still has a bar to see */
+    .some {
+        min-width: 1px;
+    }
+
     .event-part {
         display: block;
         height: 100%;
@@ -53,7 +58,7 @@ const {cells, spare} = Astro.props;
     }
 
     .value {
-        font-size: 0.875rem;
+        font-size: var(--small);
         font-variant-numeric: tabular-nums;
         text-align: right;
     }
@@ -71,10 +76,6 @@ const {cells, spare} = Astro.props;
     @media (max-width: 40rem) {
         .cell {
             grid-template-columns: 1fr 3.4rem;
-        }
-
-        .value {
-            font-size: 1rem;
         }
     }
 

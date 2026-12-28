@@ -49,4 +49,21 @@ export default defineConfig({
     shortLinks(),
   ],
   output: "static",
+  vite: {
+    plugins: [
+      // A PAGE'S SCRIPT SHIPS INSIDE THE PAGE, AND SHARING ITS SOURCE MUST NOT CHANGE THAT. Two scripts that import one
+      // module become files that wait for a third, so the home page's chart would be painted, then hidden and drawn in.
+      // Each script therefore takes its own copy of a shared module, and Astro can put it in the page again.
+      // `tests/build-output.test.ts` refuses a page that loads a script of ours from a file.
+      {
+        name: "shared-script-in-each-page",
+        enforce: "pre",
+        async resolveId(source, importer, options) {
+          if (!source.endsWith("/lib/scrub") || !importer?.includes("astro&type=script")) return;
+          const found = await this.resolve(source, importer, { ...options, skipSelf: true });
+          return found && `${found.id}?for=${/(\w+)\.astro/.exec(importer)?.[1]}`;
+        },
+      },
+    ],
+  },
 });

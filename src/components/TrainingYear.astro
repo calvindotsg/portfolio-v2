@@ -178,7 +178,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     }
 
     .year-item:focus-visible, .this-week:focus-visible, .up-next:focus-visible, .month > summary:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: var(--ring);
         outline-offset: 2px;
     }
 
@@ -284,7 +284,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         flex-wrap: wrap;
         gap: 0.1rem 1.1rem;
         margin: 0 0 0.5rem;
-        font-size: 0.875rem;
+        font-size: var(--small);
         color: var(--muted);
     }
 
@@ -309,7 +309,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     }
 
     .to-come {
-        font-size: 0.875rem;
+        font-size: var(--small);
         text-align: right;
         color: var(--muted);
     }
@@ -354,7 +354,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
     .full {
         display: inline-block;
         margin-left: 0.7em;
-        font-size: 0.875rem;
+        font-size: var(--small);
         font-weight: 400;
         letter-spacing: 0;
         text-transform: none;
@@ -381,7 +381,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
 
     .week {
         align-items: start;
-        font-size: 0.875rem;
+        font-size: var(--small);
     }
 
     .week :global(.cell) {
@@ -473,16 +473,12 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         }
 
         .sports input:focus-visible + label {
-            outline: 2px solid var(--accent);
+            outline: var(--ring);
             outline-offset: 2px;
         }
 
         .months {
             margin-top: 0;
-        }
-
-        .scale, .to-come {
-            font-size: 1rem;
         }
 
         /* one sport is drawn, so its own scale is the only one */
@@ -492,7 +488,6 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
 
         .full {
             margin-left: 0.4em;
-            font-size: 1rem;
         }
 
         .columns, .row {
@@ -524,7 +519,6 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
             gap: 0.4rem 0.6rem;
             padding: 0.35rem 0;
             border-bottom: 1px solid var(--card-border);
-            font-size: 1rem;
         }
 
         .week :global(.cell) {

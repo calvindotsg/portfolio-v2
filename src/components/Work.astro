@@ -69,7 +69,7 @@ const [now, ...before] = CAREER;
         align-items: center;
         gap: 0.5rem;
         margin: 0;
-        font-size: 0.875rem;
+        font-size: var(--small);
         color: var(--muted);
     }
 
@@ -136,13 +136,6 @@ const [now, ...before] = CAREER;
 
         .work-project-line {
             margin-bottom: 0.75rem;
-        }
-    }
-    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
-       label, stays at the body size where the screen is smallest. */
-    @media (max-width: 40rem) {
-        .work-sub {
-            font-size: 1rem;
         }
     }
 </style>

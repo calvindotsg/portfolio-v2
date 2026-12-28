@@ -191,7 +191,7 @@ const total = more ? count - 1 : count;
     }
 
     .card-rest {
-        font-size: 0.875rem;
+        font-size: var(--small);
         line-height: 1.5;
     }
 
@@ -208,13 +208,6 @@ const total = more ? count - 1 : count;
     .track > a:focus-visible {
         outline: 2px solid currentColor;
         outline-offset: -6px;
-    }
-
-    /* On a phone it is read as running text, so it takes the body size there. */
-    @media (max-width: 40rem) {
-        .card-rest {
-            font-size: 1rem;
-        }
     }
 </style>
 
@@ -291,7 +284,7 @@ const total = more ? count - 1 : count;
     }
 
     .track:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: var(--ring);
         outline-offset: 2px;
     }
 
