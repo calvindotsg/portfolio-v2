@@ -471,27 +471,23 @@ const tapRing = (browser) => withFinger(browser, async () => {
     return {count: 2, faults};
 });
 
-/** A swipe moves a row of cards one card. A faster flick than this one lands less surely in a headless browser. */
-const swipe = (browser) => withFinger(browser, async () => {
-    const faults = [];
-    const decks = await browser.run(`document.querySelectorAll(".deck .track").length`);
-    for (let i = 0; i < decks; i++) {
-        const at = await browser.run(`(async () => {
-            const t = document.querySelectorAll(".deck .track")[${i}];
-            t.scrollIntoView({block: "center", behavior: "instant"});
-            ${frames}
-            const r = t.getBoundingClientRect();
-            return {x: r.right - 20, y: r.y + r.height / 2};
-        })()`);
-        await browser.send("Input.synthesizeScrollGesture", {...at, xDistance: -200, yDistance: 0, speed: 2000, gestureSourceType: "touch", preventFling: false});
-        await sleep(1500);
-        const [card, cards] = await browser.run(`(() => { const t = document.querySelectorAll(".deck .track")[${i}];
-            return [1 + Math.round(t.scrollLeft / (t.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(t).columnGap))), t.children.length]; })()`);
+/**
+ * A scroll thrown far past the next card stops there, so one swipe moves a row one card. The throw is a relative
+ * scroll, which snaps as a swipe's fling does: a gesture made up by the browser moves nothing on Linux.
+ */
+const swipe = `(async () => {
+    const faults = [], tracks = [...document.querySelectorAll(".deck .track")];
+    for (const [i, track] of tracks.entries()) {
+        track.scrollIntoView({block: "center", behavior: "instant"});
+        track.scrollBy({left: track.clientWidth * 2.6, behavior: "instant"});
+        await new Promise((done) => setTimeout(done, 500));
+        const step = track.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap);
+        const card = 1 + Math.round(track.scrollLeft / step), cards = track.children.length;
         // a row of one card has nowhere to go
-        if (card !== Math.min(2, cards)) faults.push(`one swipe takes row ${i + 1} from card 1 to card ${card} of ${cards}`);
+        if (card !== Math.min(2, cards)) faults.push("one long scroll takes row " + (i + 1) + " from card 1 to card " + card + " of " + cards);
     }
-    return {count: decks, faults};
-});
+    return {count: tracks.length, faults};
+})()`;
 
 // ── the run ──────────────────────────────────────────────────────────────────────────────────
 
@@ -512,7 +508,7 @@ const CHECKS = {
     scheme: {views: [{width: 1280}, {width: PHONE, theme: "dark"}], ask: (b) => b.run(scheme), only: () => true},
     count: {views: [{width: PHONE}], ask: (b) => b.run(count), only: (path) => path === "/"},
     "tap ring": {views: [{width: PHONE}], ask: tapRing, only: (path) => path === "/"},
-    swipe: {views: [{width: PHONE}], ask: swipe, only: (path) => path === "/"},
+    swipe: {views: [{width: PHONE}], ask: (b) => b.run(swipe), only: (path) => path === "/"},
 };
 
 /**

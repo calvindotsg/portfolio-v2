@@ -34,9 +34,10 @@
 #     are design signs (S21, S23, S24) and a motion check that also counts colour fades; the redesign PRs
 #     clear those, and each joins A11Y_ONLY when it passes here.
 # One more ci.yml does not run, and it is this repo's own:
-#   pages in a browser: scripts/gate/browser.mjs over dist/, with the same Chromium. What the markup and the
-#     sheet cannot show, such as a bar nobody can see, a focus outline that is gone, a page a phone scrolls
-#     sideways, or a row that moves from under the press; the script's head lists each check.
+#   pages in a browser: scripts/gate/browser.mjs over dist/, with the same Chromium. Five things the markup and
+#     the sheet cannot show: a bar nobody can see, a bar at the wrong length, a focus outline that is gone, a
+#     page a phone scrolls sideways, and the order of the blocks on a phone.
+#     More have joined since; the head of that script lists each one.
 #
 # Out, never counted, each with its reason:
 #   - ci.yml "the deploy token must be unreadable outside a deployment environment": asserts the repository's
