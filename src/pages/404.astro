@@ -98,13 +98,13 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
             </div>
 
             {/* THE REST OF THE SITE, WHICH IS WHAT THE LEDE PROMISES, and two entries are all of it:
-                 every year and every event is one tap further on. Each arrow points the way its
-                 link goes, back to the start or on into the site. `min-h-6` is this codebase's
+                 every year and every event is one tap further on. Each has the arrow every
+                 way on has. `min-h-6` is this codebase's
                  1.5rem floor for a small link, so it grows with the reader's text. */}
-            <ul class="ways flex flex-col gap-2 list-none m-0 p-0">
+            <ul class="flex flex-col gap-2 list-none m-0 p-0">
                 <li>
                     <a href="/" class="text-link inline-flex items-center gap-2 min-h-6">
-                        <span class={iconClass(NOT_FOUND.home_icon)} aria-hidden="true"></span>{NOT_FOUND.home_label}
+                        {NOT_FOUND.home_label}<span class={iconClass(NEXT_EVENT.go_icon)} aria-hidden="true"></span>
                     </a>
                 </li>
                 <li>
@@ -132,16 +132,6 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
         margin: 0;
     }
 
-    .lede, .ways a {
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-    }
-
-    /* the two names line up: the second starts past the first one's arrow */
-    .ways li + li a {
-        margin-left: calc(1em + 0.5rem);
-    }
-
     /*
      * THE BIB, IN THE ONE TREATMENT THAT FITS: no face, hairline edge, normal-polarity ink —
      * `.bib--booked`'s shape in the old wall's bib, reached by the same reasoning rather than by
@@ -164,17 +154,12 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
      * a component that takes primitives — but do not believe these two re-tone together.
      */
     .dns-bib {
-        container-type: inline-size;
-        width: min(22rem, 100%);
+        width: max-content;
         margin: 0;
-        /* A bib is a landscape rectangle and the number is centred on it — that proportion
-           and that centring are most of what makes the shape legible as a bib at a glance.
-           The wall can leave its number top-left because five neighbours establish what the
-           object is; this one is alone and has to say so by itself. */
-        padding: 2rem 1.5rem;
+        padding: 0.6rem 1.75rem;
         display: grid;
         place-items: center;
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border: 1px solid var(--hairline);
         border-radius: 2px;
         color: var(--text);
         /*
@@ -198,47 +183,18 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
          * light and #111111 on #111111 dark, four invisible dots.
          */
         background-image:
-            radial-gradient(circle at 9px 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
-            radial-gradient(circle at calc(100% - 9px) 9px, color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
-            radial-gradient(circle at 9px calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px),
-            radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), color-mix(in srgb, var(--text) 32%, transparent) 0 2px, transparent 2.6px);
+            radial-gradient(circle at 9px 9px, var(--hairline) 0 2px, transparent 2.6px),
+            radial-gradient(circle at calc(100% - 9px) 9px, var(--hairline) 0 2px, transparent 2.6px),
+            radial-gradient(circle at 9px calc(100% - 9px), var(--hairline) 0 2px, transparent 2.6px),
+            radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--hairline) 0 2px, transparent 2.6px);
     }
 
-    /*
-     * THE NUMERAL WEARS THE BIB'S DISPLAY METRIC — weight 800, line-height 0.82, the
-     * -0.045em tracking — because that treatment was designed for a number printed on a
-     * bib, and this is one. Only the SIZE differs, and it has to: on the wall a bib is one
-     * cell of a six-item grid, and here it is alone on the page.
-     *
-     * `min(6rem, 34cqi)` IS A CAP AND A FIT, NOT A FLOOR. The rem is not "a floor the
-     * reader's text size moves" — that is not what `min()` does. `6rem` is the CEILING;
-     * `34cqi` is what keeps three digits inside the bib, and on a narrow viewport it is the
-     * term that binds.
-     *
-     * THE CONSEQUENCE, MEASURED BY A REVIEW PANEL RATHER THAN GUESSED: on a 320px viewport at
-     * 200% text the numeral goes from 86.4px to 64.6px. It gets SMALLER as the reader asks
-     * for bigger text, because the bib's own rem padding eats the container that `cqi`
-     * resolves against. That is accepted rather than fixed. The alternative is a floor in
-     * rem, which at a large root overflows the bib and eventually the viewport — trading a
-     * numeral that is merely less enormous for one that clips. Nothing else on the page
-     * shrinks: the heading, the lede and both links all grow normally, and at that setting
-     * this numeral is still by far the largest thing on screen.
-     *
-     * NO `tabular-nums`, WHICH USED TO BE HERE WITH A JUSTIFICATION THAT WAS SIMPLY WRONG.
-     * The comment claimed proportional figures "set a lonely `1`-width gap between the two
-     * zeroes" — but "404" contains no `1`, and it has one zero, not two. Measured effect on
-     * this exact string in this font stack: 0.86px out of 178px, 0.48%, on a number that is
-     * never column-aligned with another. Removed rather than re-argued; there is no third
-     * digit coming.
-     */
+    /* THE WORDS SAY WHAT HAPPENED, so the number is a tag over them and not the headline. */
     .dns-number {
         display: block;
-        font-size: min(6rem, 34cqi);
+        font-size: 1.25rem;
         font-weight: 800;
-        line-height: 0.82;
-        letter-spacing: -0.045em;
-        /* the tracking after the last 4 pulls the number off centre */
-        transform: translateX(-0.026em);
+        line-height: 1.2;
     }
 
     /*
@@ -250,16 +206,6 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
     @media (max-width: 40rem) {
         .not-found {
             padding: 1rem;
-        }
-
-        .lede, .ways a {
-            font-size: 1rem;
-            line-height: 1.5rem;
-        }
-
-        /* its frame ends where the theme button ends */
-        .dns-bib {
-            width: 100%;
         }
     }
 </style>

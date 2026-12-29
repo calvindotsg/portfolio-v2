@@ -4,9 +4,8 @@
  * his pick of layout C2, record 826a80e8). Photo, name, roles, the quote, where to find me,
  * and the theme preference beside the name (his "A) Beside your name", record 910d36c1).
  *
- * IT IS NO LONGER A CARD AND IT HOLDS NO PLATE. The way into the wall moved to the Next
- * event block under it, whose one link is headed with the wall's own words; a Who block that
- * also opened the wall would be two doors to one room on one screen.
+ * IT IS NOT A CARD AND THE PORTRAIT STANDS ON NO PLATE. It opens no other page of this site: the
+ * year block beside it has the way to the training pages.
  *
  * THE MARK STAYS IN THE h1. `WELCOME.mark_label` is its accessible name, carrying the figure
  * and its scale, which is the Data Visualization obligation discharged where there is room.
@@ -59,25 +58,19 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
 
 <style>
     .who {
+        container-type: inline-size;
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
     }
 
-    /* Photo, then the name column. The shadow sits outside the photo's box, so the gap
-       to the name is widened by exactly how far it reaches and the two never touch.
-       A 2px BAND OF PAGE GROUND SITS BETWEEN THE PHOTO AND ITS SHADOW (his 42e91315, 14 Dec):
-       the photo's red stadium seats meet the red shadow, and without the band the two read
-       as one shape. The shadow keeps its 6px; the band adds 2px to its reach. */
+    /* Photo, then the name column. No shadow and no red behind the photo: red says ride. */
     .who-head {
-        --photo-shadow: 6px;
-        --photo-gap: 2px;
-        --photo-reach: calc(var(--photo-shadow) + var(--photo-gap));
         display: grid;
         grid-template-columns: 7rem minmax(0, 1fr);
-        column-gap: calc(1.25rem + var(--photo-reach));
+        column-gap: 1.25rem;
         align-items: start;
-        margin-bottom: calc(0.5rem + var(--photo-reach));
+        margin-bottom: 0.5rem;
     }
 
     .portrait {
@@ -85,8 +78,6 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
         width: 100%;
         height: auto;
         border-radius: 8px;
-        box-shadow: 0 0 0 var(--photo-gap) var(--background),
-            var(--photo-shadow) var(--photo-shadow) 0 var(--photo-gap) var(--shadow);
     }
 
     /* THE TOGGLE SITS IN THE NAME'S OWN ROW (910d36c1: beside the name), not in a third
@@ -111,7 +102,6 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
 
     .who-roles {
         margin: 0.9rem 0 0;
-        font-size: 1.0625rem;
     }
 
     /* THE JOB TAKES ITS OWN LINE, so the stack reads "Marathon runner. Road cyclist." over the job
@@ -152,7 +142,7 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
 
     @media (max-width: 56.25rem) {
         .who-head {
-            column-gap: calc(1rem + var(--photo-reach));
+            column-gap: 1rem;
         }
     }
 
@@ -207,6 +197,26 @@ const markLabel = WELCOME.mark_label.replace("{percent}", String(Math.round(mark
 
         .who-title {
             flex-wrap: wrap;
+        }
+    }
+
+    /* the same, where only the reader's text has grown and the screen has not */
+    @container (max-width: 15.99rem) {
+        .who-head {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 0.75rem;
+        }
+
+        .portrait {
+            width: 5.5rem;
+        }
+
+        .who-title {
+            flex-wrap: wrap;
+        }
+
+        .who-name h1 {
+            white-space: normal;
         }
     }
 

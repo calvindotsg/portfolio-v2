@@ -1,7 +1,9 @@
+import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {existsSync, readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
+import TrainingCells from "../src/components/TrainingCells.astro";
 import {PATCHES} from "../src/content/races";
 import {TRAINING} from "../src/content/training";
 import {GOAL_YEAR} from "../src/data/goals";
@@ -13,6 +15,7 @@ import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {describeYear, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
 import type {TrainingWeek} from "../src/lib/training";
 import {contrast} from "./helpers/contrast";
+import {decl, pageCss, parseRules} from "./helpers/css";
 
 /**
  * WHAT THIS SUITE IS FOR: the training pages, one for each year. The first half asks the model, with
@@ -46,14 +49,14 @@ describe("what a search result says of each year's page", () => {
         ];
         const weeks = weeksOf({"2024-W01": [session("1", "2024-01-01", 5)]});
         expect(describeYear(2024, false, {events, weeks})).toBe("Training for Middle One and Long One: my rides and runs, week by week, race by race.");
-        expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week.");
+        expect(describeYear(2024, false, {events: [], weeks})).toBe("A year of my rides and runs, week by week, with how far I went.");
     });
 
     it("still reads as a sentence for a year with no session and no goal", () => {
         const none = {weeks: weeksOf({})};
         expect(describeYear(2035, false, {...none, events: [race({date: "2035-03-01", name: "A Race"})]}))
             .toBe("Training for A Race: my runs, week by week, race by race.");
-        expect(describeYear(2035, false, {...none, events: []})).toBe("A year of my training, week by week.");
+        expect(describeYear(2035, false, {...none, events: []})).toBe("A year of my training, week by week, with how far I went.");
     });
 
     it("gives every page its own, with no figure in it, at a length a result shows", () => {
@@ -169,6 +172,21 @@ const DAY = /<meta name="build-date" content="(\d{4}-\d{2}-\d{2})"/.exec(read("d
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const docOf = (page: string) => parseHTML(read(page)).document;
 
+/** 0.1 km beside a 250 km month is 0.0 percent of it: the page printed the figure over an empty channel. */
+describe("a bar too short for its scale", () => {
+    it("still has a bar to see, and a week with nothing done has none", async () => {
+        const weeks = weeksOf({"2026-W10": [session("a", "2026-03-02", 0.1), session("b", "2026-03-10", 250)]});
+        const all = trainingYear(2026, {...at, iso: "2026-04-01", weeks, events: []}).months[2].weeks.map((w) => w.cells.find((c) => c.lane === "run")!);
+        const cells = [all.find((c) => c.km === "0.1")!, all.find((c) => !c.km)!];
+        expect(cells.map((c) => c.width), "both round to nothing").toEqual(["0.0", "0.0"]);
+        const html = await (await AstroContainer.create()).renderToString(TrainingCells, {props: {cells, spare: []}});
+        const fills = [...parseHTML(`<html><body>${html}</body></html>`).document.querySelectorAll(".fill")];
+        expect(fills.map((f) => f.classList.contains("some"))).toEqual([true, false]);
+        const rule = parseRules(pageCss("dist/training/index.html")).find((r) => r.selectors.some((s) => s.startsWith(".some")));
+        expect(parseFloat(decl(rule?.body ?? "", "min-width") ?? "0")).toBeGreaterThanOrEqual(1);
+    });
+});
+
 describe("the training pages as they ship", () => {
     it("builds one page and one markdown twin for each year, and this year at /training/ too", () => {
         for (const year of TRAINING_YEARS) for (const file of [`${year}/index.html`, `${year}.md`]) expect(existsSync(`dist/training/${file}`), file).toBe(true);
@@ -180,7 +198,7 @@ describe("the training pages as they ship", () => {
         const doc = docOf(`dist/training/${year}/index.html`);
         const model = trainingYear(year, {iso: DAY});
         const months = [...doc.querySelectorAll("details.month")];
-        expect(months.map((m) => text(m.querySelector("h2")))).toEqual(model.months.map((m) => m.name));
+        expect(months.map((m) => text(m.querySelector("h3")))).toEqual(model.months.map((m) => m.name));
         months.forEach((el, i) => {
             const month = model.months[i];
             const rows = [el.querySelector("summary")!, ...el.querySelectorAll(".week")];
@@ -188,34 +206,34 @@ describe("the training pages as they ship", () => {
             expect(rows.length, `${month.id}: its weeks`).toBe(wanted.length);
             rows.forEach((row, r) => {
                 const drawn = [...row.querySelectorAll(".cell")];
-                expect(drawn.map((c) => c.getAttribute("data-lane"))).toEqual([...LANES]);
+                const ahead = [...row.querySelectorAll(".to-come")].map(text);
+                expect(ahead, `${month.id} row ${r}: a time still to come says so once`).toEqual(wanted[r].ahead ? [TRAINING.ahead_label] : []);
+                expect(drawn.map((c) => c.getAttribute("data-lane"))).toEqual(wanted[r].ahead ? [] : model.lanes.map((l) => l.lane));
                 drawn.forEach((c, k) => {
-                    const want = wanted[r].cells[k];
-                    const fill = c.querySelector(".fill")?.getAttribute("style");
-                    expect(fill, `${month.id} row ${r} ${want.lane}`).toBe(wanted[r].ahead ? undefined : `width:${want.width}%`);
-                    const words = wanted[r].ahead ? TRAINING.ahead_label : want.km ?? "·";
-                    expect(text(c.querySelector(".value"))).toContain(words);
+                    const want = cell(wanted[r].cells, model.lanes[k].lane);
+                    expect(c.querySelector(".fill")?.getAttribute("style"), `${month.id} row ${r} ${want.lane}`).toBe(`width:${want.width}%`);
+                    expect(text(c.querySelector(".value"))).toContain(want.km ?? `– ${TRAINING.none}`);
                 });
             });
             expect(el.hasAttribute("open"), `${month.id}: open`).toBe(month.open);
         });
-        for (const {lane, km, bar} of model.totals) {
+        for (const {lane, km, goal, bar} of model.totals) {
             const total = text(doc.querySelector(`.total[data-lane="${lane}"]`));
-            expect(total).toContain(km ?? TRAINING.none_in.replace("{year}", String(year)));
+            expect(total).toContain(km ?? goal ?? TRAINING.none_in.replace("{year}", String(year)));
             if (bar) expect(total).toContain(bar.line);
         }
     });
 
-    it.each(TRAINING_YEARS.map((y) => [y]))("gives every event of %i its box, and its word unless it is a patch", (year) => {
+    it.each(TRAINING_YEARS.map((y) => [y]))("gives every event of %i its box, and its state in words", (year) => {
         const doc = docOf(`dist/training/${year}/index.html`);
-        const word = {finished: undefined, booked: PATCHES.booked_label, dnf: PATCHES.dnf_result, cancelled: PATCHES.cancelled_label};
+        const word = {finished: PATCHES.finished_name, booked: PATCHES.booked_label, dnf: PATCHES.dnf_line, cancelled: PATCHES.cancelled_label};
         const boxes = trainingYear(year, {iso: DAY}).months.flatMap((m) => m.events);
         expect([...doc.querySelectorAll("[data-event]")].map((e) => e.id)).toEqual(boxes.map((b) => b.id));
-        for (const {entry, id, state, lane} of boxes) {
+        for (const {entry, id, state, underWay, lane} of boxes) {
             const box = doc.getElementById(id)!;
             expect(box.getAttribute("data-event"), id).toBe(lane);
             expect(box.classList.contains("patch"), `${id} is ${state}`).toBe(state === "finished");
-            expect(text(box.querySelector(".word")) || undefined).toBe(word[state]);
+            expect(text(box.querySelector(".word, .patch-date b"))).toBe(underWay ? TRAINING.tag_under_way : word[state]);
             for (const leg of entry.legs) expect(doc.getElementById(raceAnchor(leg))?.closest("[data-event]"), "a leg's own address lands on its tour").toBe(box);
             if (state !== "finished" && state !== "dnf") continue;
             for (const a of accountsOf(entry)) expect(text(box.querySelector(".accounts"))).toContain(`${a.distance}${a.clock ?? ""}`);
@@ -233,7 +251,8 @@ describe("the training pages as they ship", () => {
                 continue;
             }
             const printed = text(el.querySelector(".patch-date, .unearned-meta"));
-            const [, name] = /([A-Z]{3}) ?/i.exec(printed) ?? [];
+            // the first month named, whether or not the first day carries its own
+            const [, name] = /\d ([A-Z][a-z]{2})\b/.exec(printed) ?? [];
             const [, began] = /\b(\d{4})\b/.exec(printed) ?? [];
             // a box whose first day is in a later year stays on the page its address names
             const wanted = Number(began) === year
@@ -249,9 +268,11 @@ describe("the training pages as they ship", () => {
     it("works with no script: each month opens by itself, and one sport is chosen on a phone", () => {
         for (const year of TRAINING_YEARS) {
             const doc = docOf(`dist/training/${year}/index.html`);
+            const {lanes, opens} = trainingYear(year, {iso: DAY});
             const radios = [...doc.querySelectorAll('fieldset.sports input[type="radio"][name="sport"]')];
-            expect(radios.map((r) => r.getAttribute("value"))).toEqual([...LANES]);
-            expect(radios.filter((r) => r.hasAttribute("checked")).map((r) => r.getAttribute("value"))).toEqual([trainingYear(year, {iso: DAY}).opens]);
+            // a year with one sport in it has nothing to choose
+            expect(radios.map((r) => r.getAttribute("value"))).toEqual(lanes.length === 1 ? [] : [...LANES]);
+            expect(radios.filter((r) => r.hasAttribute("checked")).map((r) => r.getAttribute("value"))).toEqual(lanes.length === 1 ? [] : [opens]);
             for (const r of radios) expect(text(doc.querySelector(`label[for="${r.id}"]`))).not.toBe("");
             expect(doc.querySelector("[data-scrub][role=slider]"), "a slider is offered only once its script runs").toBeNull();
         }

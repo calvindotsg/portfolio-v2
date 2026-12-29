@@ -52,7 +52,7 @@ const CARD = "share-card";
  * shipped sheet skips them for that reason, and each gets its own describe block instead.
  */
 /** The two forms a race takes, by the class `EventPatch.astro` draws each with. */
-const RACES = {"finisher-patch": ".patch", "bib-booked": ".bib"};
+const RACES = {"finisher-patch": ".patch", "bib-booked": ".unearned"};
 
 const NOT_A_CONTROL = [MARK, CARD, ...Object.keys(RACES)];
 
@@ -214,9 +214,11 @@ describe("the two forms of a race", () => {
         const rule = source.split(`\n    ${selector} {`)[1]!.split("\n    }")[0]!;
         const tokens = COMPONENT_TOKENS[name]!;
         expect(rule).toContain(`border-radius: ${tokens.rounded};`);
-        expect(rule).toContain(`color: var(${tokens.textColor!.replace("{colors.light-", "--").replace("}", "")});`);
+        const ground = readFileSync("src/layouts/BasicLayout.astro", "utf8").split("\n    .on-patch {")[1]!.split("\n    }")[0]!;
+        const worn = name === "finisher-patch" ? rule + ground : rule;
+        expect(worn).toContain(`color: var(${tokens.textColor!.replace("{colors.light-", "--").replace("}", "")});`);
         if (tokens.padding) expect(rule).toContain(`padding: ${tokens.padding};`);
-        if (name === "finisher-patch") expect(rule).toContain("background-color: var(--patch-ground);");
+        if (name === "finisher-patch") expect(ground).toContain("background-color: var(--patch-ground);");
     });
 });
 

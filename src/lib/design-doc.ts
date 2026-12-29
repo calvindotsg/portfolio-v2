@@ -94,15 +94,13 @@ const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"
 /** Every mark by name, from the census, so the document cannot list one the site does not ship. */
 function iconList(): string {
     const name = (mark: string) => mark.replace(/^i-(ri|simple-icons)-/, "")
-    // a link is named for what it opens, "Github Profile", and a mark for its brand
-    const brand = (link: {name: string}) => link.name.replace(/ Profile$/, "").replace("Github", "GitHub")
     const brands = LINKS.filter((link) => BRAND_MARKS.includes(iconClass(link.logo)))
     const fromRemix = brands.filter((link) => link.logo.startsWith("ri:"))
     const remix = MARKS.filter((mark) => !BRAND_MARKS.includes(mark))
     return folded(
         `**Icons**: ${MARKS.length} ship and no others. Remix Icon: ${remix.map((m) => `\`${name(m)}\``).join(", ")}. `
-        + `Brand marks: ${brands.map(brand).join(", ")}, in that order where they sit together; `
-        + `${fromRemix.map((link) => `${brand(link)} is Remix Icon's \`${link.logo.replace("ri:", "")}\``).join(", ")}, `
+        + `Brand marks: ${brands.map((link) => link.name).join(", ")}, in that order where they sit together; `
+        + `${fromRemix.map((link) => `${link.name} is Remix Icon's \`${link.logo.replace("ri:", "")}\``).join(", ")}, `
         + `the other ${COUNT_WORDS[brands.length - fromRemix.length]} are Simple Icons. A mark takes its size from the text `
         + "around it, and is paired with a word wherever the mark alone would be a guess.",
         "- ", "  ", 100)

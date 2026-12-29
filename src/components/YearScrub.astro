@@ -15,8 +15,8 @@
  *
  * THE STEP CHIPS ARE CSS ONLY. Each week has its own Earlier/Later week chip and its own
  * Earlier/Later race chip, and one generated `:has()` rule shows the ones that belong to the
- * checked week. THE FOUR CHIPS KEEP THEIR PLACES from week to week, so the page under them never
- * moves: a greyed one stands wherever there is nowhere to go, as the decks' buttons do. They are
+ * checked week. THE FOUR CHIPS KEEP THEIR PLACES from week to week, back on the left and on at the
+ * right, so nothing moves under a finger; one with nowhere to go is not drawn, as in the decks. They are
  * `aria-hidden`: the radio group already does what they do, by its own keys.
  *
  * EACH SPORT IS ON ITS OWN SCALE, THE BUSIEST WEEK DRAWN, AND THAT WEEK'S BAR SAYS SO. A
@@ -31,11 +31,12 @@
  * because the script is what arms it.
  */
 import {PATCHES} from "../content/races";
-import {YEAR_SCRUB} from "../content/home";
+import {NEXT_EVENT, YEAR_SCRUB} from "../content/home";
+import {tenthsOf, tenthsText} from "../lib/distance";
 import {iconClass} from "../lib/icons";
 import {kmFromMetres} from "../lib/race";
 import {entriesOf} from "../lib/race";
-import {monthYear, scrubOpening, scrubWeeks, weekSpan, type WeekRace} from "../lib/season";
+import {eventSteps, monthYear, scrubOpening, scrubWeeks, weekSpan, type WeekRace} from "../lib/season";
 import type {PatchState} from "../lib/projection";
 import {BUILD_DATE} from "../lib/today";
 
@@ -48,9 +49,7 @@ const busiest = (metres: number[]) => Math.max(0, ...metres);
 const rideMax = busiest(weeks.map((w) => w.ride_metres));
 const runMax = busiest(weeks.map((w) => w.run_metres));
 const height = (metres: number, max: number) => (max === 0 ? 0 : (metres / max) * 100).toFixed(1);
-// The readout prints a tenth of a kilometre, floored as `kmFromMetres` floors: a week is
-// never shown longer than it was.
-const tenths = (metres: number) => (Math.floor(kmFromMetres(metres) * 10 + 1e-9) / 10).toFixed(1);
+const tenths = (metres: number) => tenthsText(tenthsOf(kmFromMetres(metres)));
 
 const STATE_WORD: Record<PatchState, string> = {
     finished: YEAR_SCRUB.finished,
@@ -76,7 +75,7 @@ const peakOf = (i: number, at: number, max: number, words: string) => i === at ?
     "data-side": at < WEEKS_DRAWN / 2 ? "after" : "before",
 } : {};
 
-const raceWeeks = weeks.flatMap((w, i) => (w.races.length > 0 ? [i] : []));
+const steps = eventSteps(weeks);
 const columns = weeks.map((w, i) => {
     const dates = weekSpan(w.monday, w.sunday, YEAR_SCRUB.dates);
     const trained = w.ride_metres + w.run_metres > 0;
@@ -91,10 +90,13 @@ const columns = weeks.map((w, i) => {
         mark: w.races.length === 0 ? null : w.races.some((r) => r.state === "finished") ? "fin" : "out",
         said: saidOf(w.races),
         quiet: w.races.length > 0 || trained ? null : w.current ? YEAR_SCRUB.nothing_yet : YEAR_SCRUB.rest_week,
-        earlierRace: [...raceWeeks].reverse().find((k) => k < i),
-        laterRace: raceWeeks.find((k) => k > i),
+        earlierRace: steps[i].earlier,
+        laterRace: steps[i].later,
     };
 });
+
+const backIcon = `${iconClass(NEXT_EVENT.prev_icon)} shrink-0`;
+const onIcon = `${iconClass(NEXT_EVENT.next_icon)} shrink-0`;
 
 // One rule shows the chips of the checked week; built here because it names every week.
 const chipRule = columns.flatMap((c) => [
@@ -114,22 +116,22 @@ const chipRule = columns.flatMap((c) => [
 const EM_PER_CHAR = 0.62;
 const lines = (chars: number, size: number, width: number) => Math.max(1, Math.ceil((chars * EM_PER_CHAR * size) / width));
 const readoutRem = (width: number) => Math.max(...columns.map((c) => {
-    const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
-    const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR * 1.125;
+    const ride = `${YEAR_SCRUB.ride} ${c.ride} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR;
+    const run = `${YEAR_SCRUB.run} ${c.run} ${YEAR_SCRUB.unit}`.length * EM_PER_CHAR;
     const figRows = ride + run + 1 <= width ? 1 : Math.ceil(ride / width) + Math.ceil(run / width);
     const race = c.said.length > 0
-        ? `${YEAR_SCRUB.race_week} ${c.said.map((r) => `${r.name}, ${r.word}`).join("; ")}`
+        ? `${YEAR_SCRUB.race_week} ${c.said.map((r) => `${r.name}, ${r.word}`).join(" · ")}`
         : c.quiet ?? "";
-    return lines(c.title.length, 1.25, width) * 1.25 * 1.15 + 0.2 + figRows * 1.125 * 1.5
-        + (race ? 0.2 + lines(race.length, 1, width) * 1.5 : 0);
+    return lines(c.title.length, 1, width) * 1.15 + figRows * 1.5
+        + (race ? lines(race.length, 1, width) * 1.5 : 0);
 }));
 const noScriptRoom = (base: number, width: number) =>
     `.scrub:not(.slide) .ch{--room:max(${base}rem,${Math.ceil(readoutRem(width) * 10) / 10}rem)}`;
 const BANDS = [30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8];
-const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width:${w}rem){${noScriptRoom(w > 16 ? 7.5 : 14, w - 2)}}`).join("");
+const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width:${w}rem){${noScriptRoom(w > 16 ? 5.6 : 14, w - 2)}}`).join("");
 ---
 <fieldset class="scrub" id="scrub" data-moment="chart draw-in (2f766840)">
-    <legend class="year-label">{YEAR_SCRUB.heading}</legend>
+    <legend class="section-heading">{YEAR_SCRUB.heading}</legend>
     <div class="ch">
         <div class="cols">
             {columns.map((c) => (
@@ -147,8 +149,9 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
                                 <span class="fig num"><span class="r">{YEAR_SCRUB.ride} <strong>{c.ride}</strong> {YEAR_SCRUB.unit}</span><span
                                         class="sr-only">, </span><span class="u">{YEAR_SCRUB.run} <strong>{c.run}</strong> {YEAR_SCRUB.unit}</span></span>
                                 {c.said.length > 0 && (
-                                        <Fragment><span class="sr-only">. </span><span class="race">{YEAR_SCRUB.race_week} {c.said.map((r, k) => (
-                                                <Fragment>{k > 0 && "; "}<strong>{r.name}</strong>, {r.word}</Fragment>
+                                        <Fragment><span class="sr-only">. </span><span class:list={["race", {two: c.said.length > 1}]}><span class="sr-only">{YEAR_SCRUB.race_week} </span>{c.said.map((r, k) => (
+                                                <Fragment>{k > 0 && " · "}<strong>{r.name}</strong>{r.word === YEAR_SCRUB.finished
+                                                        ? <span class="sr-only">, {r.word}</span> : `, ${r.word}`}</Fragment>
                                         ))}</span></Fragment>
                                 )}
                                 {c.quiet && <Fragment><span class="sr-only">. </span><span class="race">{c.quiet}</span></Fragment>}
@@ -169,16 +172,12 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         <span class="k-out">{YEAR_SCRUB.legend_not_earned}</span>
     </div>
     <div class="step" aria-hidden="true">
-        <span class="st off p" aria-disabled="true">{YEAR_SCRUB.earlier_week}</span>
-        <span class="st off n" aria-disabled="true">{YEAR_SCRUB.later_week}</span>
-        <span class="st off rc p" aria-disabled="true">{YEAR_SCRUB.earlier_race}</span>
-        <span class="st off rc n" aria-disabled="true">{YEAR_SCRUB.later_race}</span>
         {columns.map((c) => (
                 <Fragment>
-                    {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}>{YEAR_SCRUB.earlier_week}</label>}
-                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.later_week}</label>}
-                    {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}>{YEAR_SCRUB.earlier_race}</label>}
-                    {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.later_race}</label>}
+                    {c.i > 0 && <label class={`chip st p p${c.i}`} for={`week-${c.i - 1}`}><span class={backIcon} aria-hidden="true"></span>{YEAR_SCRUB.step_week}</label>}
+                    {c.i < weeks.length - 1 && <label class={`chip st n n${c.i}`} for={`week-${c.i + 1}`}>{YEAR_SCRUB.step_week}<span class={onIcon} aria-hidden="true"></span></label>}
+                    {c.earlierRace !== undefined && <label class={`chip st rc p rp${c.i}`} for={`week-${c.earlierRace}`}><span class={backIcon} aria-hidden="true"></span>{YEAR_SCRUB.step_event}</label>}
+                    {c.laterRace !== undefined && <label class={`chip st rc n rn${c.i}`} for={`week-${c.laterRace}`}>{YEAR_SCRUB.step_event}<span class={onIcon} aria-hidden="true"></span></label>}
                 </Fragment>
         ))}
     </div>
@@ -186,8 +185,13 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 </fieldset>
 
 <script>
+    import {nearest, onHover, onSlide, placeThumb} from "../lib/scrub";
+
     /*
-     * Two behaviours, both only drawing on top of the radios, which stay the control.
+     * Three behaviours, all only drawing on top of the radios, which stay the control.
+     *
+     * THE HOVER (`onHover`) previews a week's readout from anywhere over the chart and its rail, and a mouse's click there
+     * keeps it. Without the script a press on a column or a chip still shows its week, and nothing previews.
      *
      * THE DRAW-IN, armed only with motion allowed, plays once when half the chart is in view.
      * Arming is what hides the bars, so a page whose script never runs shows them in place.
@@ -234,47 +238,26 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
             axl.firstElementChild.after(hint);
         }
         const checked = () => Math.max(0, labels.findIndex((l) => input(l).checked));
-        // While the keys hold a week, the thumb stays on it, as the readout does (the CSS above).
+        // While the keys hold a week, the readout and the thumb stay on it, whatever the mouse does.
         const keyed = () => cols.contains(document.activeElement) && document.activeElement!.matches(":focus-visible");
-        // THE WEEK THE READOUT SHOWS, worked out the way the CSS works it out, so the thumb can
-        // never say another: the keys' pick while they hold one; else the LABEL under the pointer
-        // (a mouse or a pen alike), only where the primary input can hover (the CSS preview sits
-        // behind the same query); else the pick. Over the 1px gap between two columns no label is hovered.
-        const canHover = matchMedia("(hover: hover)");
-        const active = () => {
-            if (keyed()) return checked();
-            const i = canHover.matches ? labels.findIndex((l) => l.matches(":hover")) : -1;
-            return i >= 0 ? i : checked();
-        };
+        const hover = onHover(sc, ch, rail, labels, () => render(), (i) => pick(i));
         /*
-         * THE ONE PATH TO THE THUMB. The readout is CSS, drawn from the checked radio, `:hover` and
-         * `:focus-visible`; the thumb is `render`, drawn from `active`, which reads the same three.
-         * So every event that can change one of them calls `render` and nothing else writes the
-         * thumb. `later` waits a frame, for the events the browser sends before it has moved
-         * `:hover`: a pointer crossing a boundary, and a page scrolled under a still pointer.
+         * THE ONE PATH TO THE DRAWING. The week shown is the keys' pick while they hold one, else the one the pointer
+         * previews, else the pick. `render` marks a previewed week, which the CSS draws instead of the checked one, and
+         * stands the thumb under it; nothing else writes either. `later` waits a frame, for the events after which the
+         * browser has yet to settle `:focus-visible`.
          */
         const render = () => {
-            const box = labels[active()].getBoundingClientRect();
-            const r = rail.getBoundingClientRect();
-            thumb.style.left = `${box.left + box.width / 2 - r.left}px`;
+            const at = checked();
+            const shown = keyed() ? at : hover.bar() ?? at;
+            labels.forEach((l, k) => l.toggleAttribute("data-preview", k === shown && k !== at));
+            placeThumb(thumb, rail, labels[shown]);
         };
         const later = () => requestAnimationFrame(render);
         later();
         sc.addEventListener("change", render);
-        const at = (x: number) => {
-            let best = 0;
-            let d = Infinity;
-            labels.forEach((l, k) => {
-                const r = l.getBoundingClientRect();
-                const c = Math.abs(x - (r.left + r.width / 2));
-                if (c < d) {
-                    d = c;
-                    best = k;
-                }
-            });
-            return best;
-        };
         const pick = (i: number) => {
+            hover.drop();
             const el = input(labels[i]);
             if (!el.checked) {
                 el.checked = true;
@@ -306,28 +289,21 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         // a new chart width moves the columns under a still pointer and rewraps every readout
         new ResizeObserver(() => {
             reserve();
+            hover.refresh();
             render();
         }).observe(cols);
-        window.addEventListener("scroll", later, {passive: true});
+        // Home and End go to the first and last week, as they do on an event's splits.
+        cols.addEventListener("keydown", (e) => {
+            const to = e.key === "Home" ? 0 : e.key === "End" ? labels.length - 1 : -1;
+            if (to < 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            pick(to);
+        });
         // :focus-visible can turn on or off with focus kept: a key pressed after a chip click gave
-        // a radio focus, or a pointer pressed elsewhere. A page shown again may sit under a moved pointer.
+        // a radio focus, or a pointer pressed elsewhere. A restored page may bring back another checked radio.
         document.addEventListener("keydown", later, {capture: true});
         document.addEventListener("pointerdown", later, {capture: true});
-        document.addEventListener("visibilitychange", later);
         window.addEventListener("pageshow", later);
-        // The drag is the pointer THIS script grabbed. The browser's own capture cannot say so:
-        // it captures every touch on landing, so a scroll begun on the rail would read as a drag.
-        let dragging: number | undefined;
-        const grab = (el: HTMLElement, e: PointerEvent) => {
-            dragging = e.pointerId;
-            el.setPointerCapture(e.pointerId);
-            pick(at(e.clientX));
-        };
-        // A touch or a pen may be the start of a vertical scroll, which the chart's `pan-y`
-        // hands to the browser (it then sends pointercancel). So it picks nothing on landing:
-        // a lift where it landed is a tap, and a move mostly sideways is a drag.
-        const SLOP = 8;
-        let landed: {id: number; x: number; y: number} | undefined;
         /*
          * ONE PATH OWNS A TOUCH'S PICK. The browser follows a tap with its own click, held on the
          * label the touch LANDED on, which would check that week again; on a narrow phone a week
@@ -337,18 +313,24 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
          * given is given to the picked week instead, so the keys go on from there.
          */
         let picked = false;
-        // The pointers whose press the gesture's owner shut out, by id: each one's own click is
-        // cancelled, whichever lifts first (Codex on #410). Only the chart's own presses add or
-        // drop an id. A click carries its pointer's id (MDN: a click is a PointerEvent); one with
-        // none, from an older browser, answers for all of them.
-        const shut = new Set<number>();
+        // The pointers shut out of a gesture another one owns, by id: each one's own click is
+        // cancelled, whichever lifts first (Codex on #410). A click carries its pointer's id (MDN: a
+        // click is a PointerEvent); one with none, from an older browser, answers for all of them.
+        const shut = onSlide([cols, rail], {
+            pick: (x) => pick(nearest(labels, x)),
+            skip: onReadout,
+            picked: (e) => {
+                if (e.pointerType !== "mouse") picked = true;
+            },
+        });
         cols.addEventListener("click", (e) => {
             const id = (e as PointerEvent).pointerId;
             const known = typeof id === "number" && id >= 0;
             const stray = known ? shut.has(id) : shut.size > 0;
             if ((picked || stray) && e.detail > 0) {
                 e.preventDefault();
-                input(labels[checked()]).focus({preventScroll: true});
+                // drawn with no focus mark: the finger that picked the week did not ask for the keys' one
+                input(labels[checked()]).focus({preventScroll: true, focusVisible: false});
             }
             if (stray && known) shut.delete(id);
             else if (stray) shut.clear();
@@ -357,62 +339,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         document.addEventListener("pointerdown", () => {
             picked = false;
         }, {capture: true});
-        for (const el of [cols, rail]) {
-            el.addEventListener("pointerdown", (e) => {
-                shut.delete(e.pointerId);
-                if (onReadout(e)) return;
-                // a right, middle or pen barrel press opens a menu or a link, never a pick
-                if (e.button !== 0) return;
-                // One pointer owns a gesture until it lifts: a second finger cannot take it over,
-                // and the click that follows a second pointer is cancelled like one after a pick,
-                // or the label it lands on would check its week under the drag (Codex on #410).
-                if (dragging !== undefined || landed) {
-                    shut.add(e.pointerId);
-                    return;
-                }
-                if (e.pointerType !== "mouse") {
-                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
-                    return;
-                }
-                e.preventDefault();
-                grab(el, e);
-            });
-            el.addEventListener("pointermove", (e) => {
-                if (dragging === e.pointerId) {
-                    // pointerup waits for the LAST button: the primary lifting ends the drag
-                    if (e.pointerType === "mouse" && (e.buttons & 1) === 0) dragging = undefined;
-                    else pick(at(e.clientX));
-                    return;
-                }
-                if (landed?.id === e.pointerId) {
-                    const dx = Math.abs(e.clientX - landed.x);
-                    const dy = Math.abs(e.clientY - landed.y);
-                    if (dx > SLOP && dx > dy) {
-                        landed = undefined;
-                        grab(el, e);
-                    } else if (dy > SLOP) landed = undefined;
-                    return;
-                }
-                render();
-            });
-            el.addEventListener("pointerover", later);
-            el.addEventListener("pointerout", later);
-            // The lift is a pick for a drag as much as for a tap: it can land past the last move.
-            el.addEventListener("pointerup", (e) => {
-                if (dragging !== e.pointerId && landed?.id !== e.pointerId) return;
-                dragging = undefined;
-                landed = undefined;
-                if (e.pointerType !== "mouse") picked = true;
-                pick(at(e.clientX));
-            });
-            el.addEventListener("pointercancel", (e) => {
-                // a cancelled pointer sends no click, so its id leaves the shut set here
-                shut.delete(e.pointerId);
-                if (dragging === e.pointerId) dragging = undefined;
-                if (landed?.id === e.pointerId) landed = undefined;
-                later();
-            });
-        }
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
         // leave the thumb goes back to whatever the readout now shows.
         cols.addEventListener("focusin", render);
@@ -437,12 +363,10 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         margin: 0;
     }
 
-    .year-label {
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--muted);
+    /* a legend takes no part in the flex gap: its margin is the space under every section heading */
+    .scrub .section-heading {
+        margin-bottom: 0.75rem;
     }
-
 
     .num {
         font-variant-numeric: tabular-nums;
@@ -453,7 +377,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         display: flex;
         flex-wrap: wrap;
         gap: 0 1rem;
-        font-size: 0.8125rem;
+        font-size: 0.875rem;
         color: var(--muted);
     }
 
@@ -467,8 +391,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .legend .k-fin::before, .legend .k-out::before {
-        border-radius: 50%;
         box-sizing: border-box;
+        transform: rotate(45deg) scale(0.85);
     }
 
     .legend .k-fin::before {
@@ -484,7 +408,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
      * measured a taller one (a long race name on a narrow phone).
      */
     .ch {
-        --room: max(5.6rem, var(--rdo-h, 0px));
+        --room: max(3.5rem, var(--rdo-h, 0px));
         /* the run label's own line, under the bars */
         --peak-room: 1.15rem;
         position: relative;
@@ -535,7 +459,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         content: attr(data-peak);
         position: absolute;
         white-space: nowrap;
-        font-size: 0.875rem;
+        font-size: var(--small);
         line-height: 1;
         font-variant-numeric: tabular-nums;
         color: var(--text);
@@ -602,13 +526,13 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         align-items: start;
     }
 
-    /* A race mark is filled only for a finish: the wall's "not earned" outline for the rest. */
+    /* An event's mark is a diamond, so a round dot means only "now". Filled is a finish, an outline is not. */
     .rm {
         display: block;
         width: min(0.5rem, 100%);
         aspect-ratio: 1;
-        border-radius: 50%;
         box-sizing: border-box;
+        transform: rotate(45deg) scale(0.85);
     }
 
     .rm.fin {
@@ -621,7 +545,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     /* this week, not yet over: the site's "not yet" hairline */
     .c.now .up {
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
+        border: 1px solid var(--hairline);
         border-bottom: 0;
     }
 
@@ -640,7 +564,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         grid-template-columns: minmax(0, 1fr) auto;
         align-content: start;
         align-items: end;
-        gap: 0.2rem 1rem;
+        gap: 0 1rem;
         cursor: default;
         pointer-events: none;
     }
@@ -650,7 +574,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .rdo .wk {
-        font-size: 1.25rem;
+        font-size: 1rem;
         font-weight: 700;
         line-height: 1.15;
     }
@@ -659,10 +583,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         display: flex;
         flex-wrap: wrap;
         gap: 0 1rem;
-    }
-
-    .rdo .fig strong {
-        font-size: 1.125rem;
     }
 
     .rdo .r {
@@ -682,6 +602,11 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         color: var(--text);
     }
 
+    /* two events in one week share the line */
+    .rdo .two {
+        font-size: 0.875rem;
+    }
+
     input:checked + .c {
         opacity: 1;
         background: color-mix(in srgb, var(--text) 14%, transparent);
@@ -698,32 +623,26 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     input:focus-visible + .c {
-        outline: 2px solid var(--accent);
+        outline: var(--ring);
         outline-offset: 2px;
     }
 
-    /*
-     * Hover reads exactly the hovered column; the picked one steps back only while another is hovered.
-     * Not while a week has keyboard focus: a mouse resting on a column would otherwise keep its
-     * figures up while the arrow keys move the pick (Codex, PR 405).
-     */
-    @media (hover: hover) {
-        .cols:not(:has(:focus-visible)):has(.c:hover) input:checked + .c:not(:hover) .rdo {
-            display: none;
-        }
+    /* a previewed week is drawn instead of the picked one, which steps back and keeps its axis mark */
+    .cols:has(.c[data-preview]) input:checked + .c .rdo {
+        display: none;
+    }
 
-        .cols:not(:has(:focus-visible)):has(.c:hover) input:checked + .c:not(:hover) {
-            background: none;
-        }
+    .cols:has(.c[data-preview]) input:checked + .c {
+        background: none;
+    }
 
-        .cols:not(:has(:focus-visible)) .c:hover .rdo {
-            display: grid;
-        }
+    .c[data-preview] .rdo {
+        display: grid;
+    }
 
-        .cols:not(:has(:focus-visible)) .c:hover {
-            opacity: 1;
-            background: color-mix(in srgb, var(--text) 14%, transparent);
-        }
+    .c[data-preview] {
+        opacity: 1;
+        background: color-mix(in srgb, var(--text) 14%, transparent);
     }
 
     /* the rail, its thumb and the hint are drawn only once the script can move them */
@@ -732,34 +651,8 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     }
 
     .rail {
-        position: relative;
-        display: block;
-        height: 1.5rem;
         margin-top: -0.45rem;
         color: var(--text);
-        touch-action: pan-y pinch-zoom;
-    }
-
-    .rail::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 50%;
-        border-top: 1px solid currentColor;
-        opacity: 0.45;
-    }
-
-    .thumb {
-        position: absolute;
-        top: 50%;
-        left: 0;
-        width: 0.75rem;
-        height: 0.75rem;
-        margin: -0.375rem 0 0 -0.375rem;
-        border-radius: 50%;
-        background: currentColor;
-        box-shadow: 0 0 0 2px var(--background);
     }
 
     @media (hover: hover) {
@@ -774,7 +667,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         justify-content: space-between;
         align-items: center;
         gap: 0.3rem 1rem;
-        font-size: 0.8125rem;
+        font-size: 0.875rem;
         color: var(--muted);
     }
 
@@ -784,6 +677,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         display: flex;
         align-items: center;
         gap: 0.3rem;
+        font-size: var(--small);
     }
 
     @media (max-width: 56rem) {
@@ -795,61 +689,50 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
     .step {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 7.75rem));
-        grid-auto-rows: minmax(2.75rem, auto);
+        grid-template-columns: auto auto 1fr auto auto;
+        grid-auto-rows: 2.75rem;
+        align-items: center;
         gap: 0.5rem;
     }
 
     .step .st {
         display: none;
-        justify-content: center;
-        text-align: center;
+        gap: 0.25rem;
+        padding: 0 0.75rem 0 0.5rem;
         text-transform: none;
         letter-spacing: normal;
         font-size: 0.875rem;
-        font-weight: 600;
-        padding: 0 0.25rem;
+        font-weight: 400;
+    }
+
+    .step .st > :global(span) {
+        font-size: 1.25rem;
+    }
+
+    .step .st.n {
+        grid-area: 1 / 5;
+        padding: 0 0.5rem 0 0.75rem;
     }
 
     .step .st.p {
         grid-area: 1 / 1;
     }
 
-    .step .st.n {
-        grid-area: 1 / 2;
-    }
-
     .step .st.rc.p {
-        grid-area: 1 / 3;
+        grid-area: 1 / 2;
     }
 
     .step .st.rc.n {
         grid-area: 1 / 4;
     }
 
-    /* the checked week's own chip covers the greyed one in its place */
-    .step .st:not(.off) {
-        position: relative;
-        z-index: 1;
-    }
-
-    /* drawn like the chip whose place it keeps, and not one: it wears no hover and takes no press */
-    .step .st.off {
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.75rem;
-        line-height: 1rem;
-        border: 1px solid color-mix(in srgb, var(--text) 32%, transparent);
-        border-radius: 2px;
-        background-color: var(--background);
-        opacity: 0.35;
-        cursor: default;
-        pointer-events: none;
-    }
-
-    @container (max-width: 30rem) {
+    @container (max-width: 20rem) {
         .step {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: auto 1fr auto;
+        }
+
+        .step .st.n {
+            grid-area: 1 / 3;
         }
 
         .step .st.rc.p {
@@ -857,7 +740,7 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         }
 
         .step .st.rc.n {
-            grid-area: 2 / 2;
+            grid-area: 2 / 3;
         }
     }
 
@@ -926,11 +809,11 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
         }
 
         .rdo .race {
-            line-height: 1.3;
+            line-height: 1.2;
         }
 
         .ch {
-            --room: max(7.5rem, var(--rdo-h, 0px));
+            --room: max(5.6rem, var(--rdo-h, 0px));
         }
     }
 
@@ -944,13 +827,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
     @container (max-width: 16rem) {
         .ch {
             --room: max(14rem, var(--rdo-h, 0px));
-        }
-    }
-
-    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21) */
-    @media (max-width: 40rem) {
-        .axl :global(.scrub-hint), .year-label, [data-peak]::after {
-            font-size: 1rem;
         }
     }
 
@@ -973,12 +849,6 @@ const roomRule = noScriptRoom(5.6, 30) + BANDS.map((w) => `@container (max-width
 
         input:checked + .c {
             outline: 2px solid Highlight;
-        }
-
-        .step .st.off {
-            opacity: 1;
-            color: GrayText;
-            border-color: GrayText;
         }
     }
 

@@ -2,7 +2,7 @@
 /**
  * WHAT WAS RECORDED OF ONE EVENT: each account of it, its links, and each day or part. A finisher
  * patch and a DNF box both draw it, so the rows and links are one drawing on both grounds; the ink is
- * inherited and `--record-quiet` and `--record-line` are what a ground may change.
+ * inherited and `--record-quiet` is what a ground may change.
  */
 import {accountsOf, linksOf, partsOf} from "../lib/event-view";
 import type {Entry} from "../lib/race";
@@ -18,7 +18,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
 ))}</p>}
 {links.length > 0 && <p class="record-links">{links.map((l) => <a class="record-link" href={l.href} aria-label={l.name}>{l.label}</a>)}</p>}
 {parts && <details class="parts">
-    <summary>{parts.summary}</summary>
+    <summary class="turns tint-press">{parts.summary}</summary>
     <ul>{parts.rows.map((row) => (
             <li class:list={{inner: row.inner}}>
                 <span>{row.label}</span><span class="figures">{row.figures}</span>{row.link
@@ -34,7 +34,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         align-items: baseline;
         gap: 0.1rem 0.75rem;
         margin: 0.2rem 0 0;
-        letter-spacing: normal;
+        font-size: 0.875rem;
         font-variant-numeric: tabular-nums;
     }
 
@@ -43,9 +43,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
     }
 
     .source {
-        font-size: 0.8em;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 0.75rem;
         color: var(--record-quiet, inherit);
     }
 
@@ -54,7 +52,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         flex-wrap: wrap;
         column-gap: 1.5rem;
         margin: 0;
-        letter-spacing: normal;
+        font-size: 0.875rem;
     }
 
     .record-link {
@@ -64,7 +62,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         min-height: 2.75rem;
         color: inherit;
         text-decoration: underline;
-        text-decoration-color: var(--record-line, var(--accent));
+        text-decoration-color: currentColor;
         text-underline-offset: 3px;
     }
 
@@ -92,22 +90,14 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         display: flex;
         align-items: center;
         gap: 0.4rem;
-        min-height: 2.75rem;
+        padding: 0;
         font-size: 0.75rem;
-        cursor: pointer;
-        list-style: none;
     }
 
-    .parts summary::-webkit-details-marker {
-        display: none;
-    }
-
+    /* here the mark stands in the line, before the words */
     .parts summary::before {
-        content: "▸";
-    }
-
-    .parts[open] summary::before {
-        content: "▾";
+        position: static;
+        margin-right: 0.5rem;
     }
 
     .parts ul {
@@ -124,7 +114,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
         min-height: calc(28px + 0.2rem);
         /* the gap is the row's own: a margin at a column's break moves the next column down in WebKit */
         padding-bottom: 0.2rem;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         break-inside: avoid;
     }
 
@@ -148,7 +138,8 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
     }
 
     @media (min-width: 43.76rem) {
-        .parts ul {
+        /* a finisher patch keeps its list in its left column, one row under the other */
+        :global(.unearned) .parts ul {
             columns: 2;
             column-gap: 1.4rem;
             /* the last row's own gap ends the list, and is not room under it */
@@ -199,10 +190,6 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
             font-size: 0.94rem;
         }
 
-        .source {
-            font-size: 0.75em;
-            letter-spacing: 0;
-        }
     }
 
     /* large text: each account takes its own lines */

@@ -286,8 +286,12 @@ describe("an inline icon is centred on its text's cap band", () => {
     const DECK_BUTTONS = (BOOKED > 1 ? 2 : 0) + (FINISHES > 0 ? 2 : 0);
     const EMPTY_DECK_ARROW = BOOKED === 0 ? 1 : 0;
     const YEAR_SO_FAR_ARROW = 1;
+    /** The footer's "How this site is drawn" and its arrow. */
+    const DRAWN_ARROW = 1;
+    /** One arrow in each of the 52-week chart's step chips, which `tests/year-scrub.test.ts` counts. */
+    const STEP_CHIPS = document.querySelectorAll(".step label").length;
     const EXPECTED_FLEX_HOSTED = LINKS.length + TOGGLE_GLYPHS + DECK_BUTTONS + EMPTY_DECK_ARROW + YEAR_SO_FAR_ARROW
-        + BOOKED + FINISHES;
+        + BOOKED + FINISHES + STEP_CHIPS + DRAWN_ARROW;
     /**
      * ONE ICON PER DECK CARD IS LAID OUT INLINE: the arrow glued to the name's last letter, where the
      * cap-band correction sits it on the name's capitals. The sport mark is a flex item beside the

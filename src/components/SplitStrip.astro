@@ -1,11 +1,14 @@
 ---
 /**
- * HOW FAST AN EVENT WAS, ONE BAR FOR EACH KILOMETRE OR STRETCH. A taller bar is faster, the dashed
- * line behind them is the average, and the fastest and slowest are named.
+ * HOW FAST AN EVENT WAS, ONE BAR FOR EACH KILOMETRE OR STRETCH. A taller bar is faster and every bar
+ * starts at zero, so half as tall is half as fast. The dashed line behind them is the average, and the
+ * fastest and slowest are named.
  *
  * WITHOUT THE SCRIPT IT IS A PICTURE WITH EVERY READING IN ITS LABEL. The script turns it into a
- * slider: a finger, a mouse or an arrow key reads one bar at a time into the caption. Its rail, thumb
- * and hint are drawn by the script alone, so the page never offers a control that does not work.
+ * slider: a finger, a mouse or an arrow key reads one bar at a time into the caption, and holds it;
+ * a press elsewhere or Escape puts the caption back. A mouse also previews a bar by hovering, from
+ * the figures down to the rail (`onHover`). Its rail, thumb and hint are drawn by the script alone,
+ * so the page never offers a control that does not work.
  */
 import {TRAINING} from "../content/training";
 import {YEAR_SCRUB} from "../content/home";
@@ -24,7 +27,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     <div class="caption"><span>{strip.caption}</span><span class="num">{strip.extremes}</span></div>
     <div class:list={["grid tags num", {close}]} aria-hidden="true">{strip.bars.map((b) => b.tag && <span style={`grid-column:${b.column}`}>{b.tag}</span>)}</div>
     <div class="grid bars" role="img" aria-label={strip.says} data-scrub={strip.name} data-hint={hint}>
-        {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
+        {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-spoken={b.spoken} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
         {strip.gaps.map((g) => <span class="gap" role="img" aria-label={g.says} style={`grid-column:${g.column}`}>{g.word}</span>)}
         {strip.averageSpans.map((span) => <span class="average" aria-hidden="true" style={`grid-column:${span};--at:${strip.averageAt / 100}`}></span>)}
     </div>
@@ -40,13 +43,14 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 
 <style>
     .strip {
+        --thumb-ring: var(--patch-ground);
         display: flex;
         flex-direction: column;
         gap: 0.3rem;
         margin-top: 0.3rem;
         padding-top: 0.45rem;
         border-top: 1px dashed currentColor;
-        font-size: 0.7rem;
+        font-size: 0.75rem;
     }
 
     .num {
@@ -59,7 +63,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 0 0.5rem;
-        text-transform: uppercase;
+        font-size: 0.875rem;
     }
 
     .foot {
@@ -118,7 +122,8 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     }
 
     /* a figure wider than its own bar stays centred on it */
-    .dense .tags > span, .dense .axis > span {
+    /* a figure takes no width, so at large text it stays over its own bar */
+    .tags > span, .dense .axis > span {
         justify-self: center;
         width: 0;
         display: flex;
@@ -143,13 +148,14 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         isolation: isolate;
         align-items: end;
         box-sizing: content-box;
-        height: 2.4rem;
+        --tall: calc(var(--bar-height, 2.4rem) + 0.35rem);
+        height: var(--tall);
         padding-top: 0.35rem;
         touch-action: pan-y;
     }
 
     [data-kind="pace"] .bars {
-        height: 2.6rem;
+        --tall: var(--bar-height, 2.6rem);
         padding-top: 0.15rem;
     }
 
@@ -179,8 +185,6 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         justify-content: center;
         border: 1px dashed currentColor;
         border-radius: 2px;
-        text-transform: uppercase;
-        letter-spacing: 0;
     }
 
     /* behind the bars, so it shows between them and through the paler ones */
@@ -188,15 +192,11 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         position: absolute;
         z-index: -1;
         right: 0;
-        bottom: calc(2.4rem * var(--at));
+        bottom: calc(var(--tall) * var(--at));
         left: 0;
         height: 1px;
         background: repeating-linear-gradient(90deg, var(--patch-meta) 0 4px, transparent 4px 7px);
         pointer-events: none;
-    }
-
-    [data-kind="pace"] .average {
-        bottom: calc(100% * var(--at));
     }
 
     @media (hover: hover) {
@@ -208,7 +208,7 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     /* while a bar is read the caption holds its one reading, over the words it replaces, so nothing
        moves under the finger; the fastest and slowest figures step aside */
     .strip:global([data-reading]) .bar {
-        opacity: 0.3;
+        opacity: 0.35;
     }
 
     .strip:global([data-reading]) .bar:global([data-on]) {
@@ -222,34 +222,6 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
     .strip :global(.readout) {
         position: absolute;
         inset: 0 0 auto;
-    }
-
-    /* 24 px tall, so the thumb is a fair target for a finger */
-    .strip :global(.rail) {
-        position: relative;
-        display: block;
-        height: 1.5rem;
-        touch-action: pan-y;
-    }
-
-    .strip :global(.rail::before) {
-        content: "";
-        position: absolute;
-        inset: 50% 0 auto;
-        border-top: 1px solid currentColor;
-        opacity: 0.45;
-    }
-
-    .strip :global(.thumb) {
-        position: absolute;
-        top: 50%;
-        left: 0;
-        width: 0.75rem;
-        height: 0.75rem;
-        margin: -0.375rem 0 0 -0.375rem;
-        border-radius: 50%;
-        background-color: currentColor;
-        box-shadow: 0 0 0 2px var(--patch-ground);
     }
 
     .strip :global(.scrub-hint) {
@@ -270,6 +242,15 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         display: none;
     }
 
+    /* beside the race's own words the strip needs no rule over it */
+    @media (min-width: 43.76rem) {
+        .strip {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
+    }
+
     @container patch (max-width: 16rem) {
         .lead {
             display: none;
@@ -285,6 +266,8 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
 </style>
 
 <script>
+    import {nearest, onHover, onSlide, placeThumb} from "../lib/scrub";
+
     for (const strip of document.querySelectorAll<HTMLElement>("[data-scrub]")) {
         const box = strip.parentElement!;
         const caption = box.querySelector<HTMLElement>(".caption")!;
@@ -317,88 +300,72 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         strip.setAttribute("aria-valuemax", String(bars.length));
         strip.tabIndex = 0;
 
+        // `at` is the slider's value, the picked bar; `held` says its reading stays up
         let at = 0;
-        const place = () => {
-            const bar = bars[at].getBoundingClientRect();
-            thumb.style.left = `${bar.left + bar.width / 2 - rail.getBoundingClientRect().left}px`;
+        let held = false;
+        const keyed = () => document.activeElement === strip && strip.matches(":focus-visible");
+        const hover = onHover(box, box.querySelector(".tags")!, rail, bars, () => render(), (i) => show(i));
+        // the one path to the drawing: the previewed bar, unless the keys hold the picked one
+        const render = () => {
+            const preview = keyed() ? undefined : hover.bar();
+            const shown = preview ?? at;
+            const reading = held || preview !== undefined;
+            placeThumb(thumb, rail, bars[shown]);
             strip.setAttribute("aria-valuenow", String(at + 1));
-            strip.setAttribute("aria-valuetext", bars[at].dataset.reads!);
+            strip.setAttribute("aria-valuetext", bars[at].dataset.spoken!);
+            bars.forEach((bar, k) => bar.toggleAttribute("data-on", reading && k === shown));
+            box.toggleAttribute("data-reading", reading);
+            for (const el of kept) el.style.visibility = reading ? "hidden" : "";
+            readout.hidden = !reading;
+            if (reading) readout.textContent = bars[shown].dataset.reads!;
         };
         const show = (i: number) => {
             at = Math.max(0, Math.min(bars.length - 1, i));
-            place();
-            bars.forEach((bar, k) => bar.toggleAttribute("data-on", k === at));
-            box.setAttribute("data-reading", "");
-            for (const el of kept) el.style.visibility = "hidden";
-            readout.hidden = false;
-            readout.textContent = bars[at].dataset.reads!;
+            held = true;
+            hover.drop();
+            render();
         };
         const hide = () => {
-            box.removeAttribute("data-reading");
-            for (const el of kept) el.style.visibility = "";
-            readout.hidden = true;
+            held = false;
+            render();
         };
-        const nearest = (x: number) => {
-            const far = bars.map((bar) => {
-                const r = bar.getBoundingClientRect();
-                return Math.abs(x - (r.left + r.width / 2));
-            });
-            return far.indexOf(Math.min(...far));
-        };
-        place();
-        new ResizeObserver(place).observe(strip);
+        render();
+        new ResizeObserver(() => {
+            hover.refresh();
+            render();
+        }).observe(strip);
 
         /*
-         * THE STRIP AND ITS RAIL ARE ONE TARGET. A mouse reads on hover and drags past the ends. A
-         * finger reads on a tap or a sideways drag, and a drag that starts up or down scrolls the page.
+         * THE STRIP AND ITS RAIL ARE ONE TARGET for a press and a slide, and the gesture is `onSlide`'s. What it picks
+         * stays until a press elsewhere or Escape, whether a mouse or a finger picked it. Elsewhere is, for a mouse,
+         * outside what a hover reads (`covers`), and for a finger or a pen, off the strip and the rail. Another button
+         * than the main one changes nothing: it can focus the slider, so only the keys' focus shows the reading.
+         *
+         * A PRESS MOVES FOCUS TOO, and `pointerdown` has judged it already. So a `blur` lets the reading go only where
+         * a key moved the focus: `pressed` says a pointer was the last thing used.
          */
+        let pressed = false;
         const own = (el: Element | null) => el !== null && (strip.contains(el) || rail.contains(el));
-        let landed: {id: number, x: number, y: number} | undefined;
-        let drag: number | undefined;
-        for (const el of [strip, rail]) {
-            el.addEventListener("pointerdown", (e) => {
-                if (e.pointerType !== "mouse") {
-                    landed = {id: e.pointerId, x: e.clientX, y: e.clientY};
-                    return;
-                }
-                e.preventDefault();
-                el.setPointerCapture(e.pointerId);
-                show(nearest(e.clientX));
-            });
-            el.addEventListener("pointermove", (e) => {
-                if (e.pointerType === "mouse") {
-                    if (el === strip || el.hasPointerCapture(e.pointerId)) show(nearest(e.clientX));
-                } else if (drag === e.pointerId) {
-                    show(nearest(e.clientX));
-                } else if (landed?.id === e.pointerId) {
-                    const dx = Math.abs(e.clientX - landed.x);
-                    const dy = Math.abs(e.clientY - landed.y);
-                    if (dx > 8 && dx > dy) {
-                        landed = undefined;
-                        drag = e.pointerId;
-                        el.setPointerCapture(e.pointerId);
-                        show(nearest(e.clientX));
-                    } else if (dy > 8) landed = undefined;
-                }
-            });
-            el.addEventListener("pointerup", (e) => {
-                if (landed?.id === e.pointerId) show(nearest(e.clientX));
-                landed = drag = undefined;
-            });
-            el.addEventListener("pointercancel", () => {
-                landed = drag = undefined;
-            });
-            // a mouse that leaves puts the caption back; a finger's reading stays until the next tap elsewhere
-            el.addEventListener("pointerleave", (e) => {
-                if (e.pointerType === "mouse" && document.activeElement !== strip
-                    && !own(document.elementFromPoint(e.clientX, e.clientY))) hide();
-            });
-        }
+        onSlide([strip, rail], {pick: (x) => show(nearest(bars, x))});
+        document.addEventListener("keydown", () => {
+            pressed = false;
+        }, {capture: true});
         document.addEventListener("pointerdown", (e) => {
-            if (!own(e.target as Element)) hide();
+            pressed = true;
+            const elsewhere = e.pointerType === "mouse" ? !hover.covers(e.clientX, e.clientY) : !own(e.target as Element);
+            if (e.button === 0 && elsewhere) hide();
         });
-        strip.addEventListener("focus", () => show(at));
-        strip.addEventListener("blur", hide);
+        document.addEventListener("keydown", (e) => {
+            if (e.key !== "Escape") return;
+            held = false;
+            hover.clear();
+        });
+        strip.addEventListener("focus", () => {
+            if (keyed()) show(at);
+        });
+        strip.addEventListener("blur", () => {
+            if (!pressed) hide();
+        });
         strip.addEventListener("keydown", (e) => {
             const step = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key];
             if (step) show(at + step);

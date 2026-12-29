@@ -18,10 +18,10 @@ const [now, ...before] = CAREER;
 ---
 <section class="work" aria-labelledby="work-h" data-grp="work">
     <div class="work-roles">
-        <h2 class="work-label" id="work-h">{WORK.heading}</h2>
+        <h2 class="section-heading" id="work-h">{WORK.heading}</h2>
         <div class="work-now">
-            <p class="work-sub">{WORK.now_label.replace("{start}", now.start_date)}</p>
             <h3 class="work-role">{now.job_name}, <a href={now.company_url} class="text-link">{now.company}</a></h3>
+            <p class="work-sub">{WORK.now_label.replace("{start}", now.start_date)}</p>
             <ul class="work-points">
                 {now.description.map((item) => (<li>{item}</li>))}
             </ul>
@@ -32,13 +32,13 @@ const [now, ...before] = CAREER;
         ))}
     </div>
     <div class="work-building">
-        <h2 class="work-label">{WORK.building_heading}</h2>
+        <h2 class="section-heading">{WORK.building_heading}</h2>
         <ul class="work-projects">
             {PROJECTS.map((p) => (
                     <li>
                         {p.repo_url
-                                ? <a href={p.repo_url} class="text-link">{p.name}</a>
-                                : p.name && <span>{p.name}</span>}
+                                ? <a href={p.repo_url} class="text-link project">{p.name}</a>
+                                : p.name && <span class="project">{p.name}</span>}
                         <span class="work-project-line">{p.description}</span>
                     </li>
             ))}
@@ -49,7 +49,7 @@ const [now, ...before] = CAREER;
 <style>
     .work {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         gap: 1.5rem 3rem;
         align-items: start;
     }
@@ -57,18 +57,11 @@ const [now, ...before] = CAREER;
     .work-roles, .work-now, .work-building {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .work-roles {
         gap: 0.75rem;
     }
 
-    .work-label {
-        margin: 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--muted);
+    .work-now {
+        gap: 0.25rem;
     }
 
     .work-sub {
@@ -76,30 +69,33 @@ const [now, ...before] = CAREER;
         align-items: center;
         gap: 0.5rem;
         margin: 0;
-        font-size: 0.8125rem;
+        font-size: var(--small);
         color: var(--muted);
     }
 
     .work-role {
         margin: 0;
-        font-size: 1.0625rem;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .project {
         font-weight: 700;
     }
 
     .work-points {
-        margin: 0;
+        margin: 0.25rem 0 0;
         padding-left: 1.1rem;
         list-style: disc;
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
-        font-size: 0.9375rem;
         text-wrap: pretty;
     }
 
     .work-before {
         margin: 0;
-        font-size: 0.9375rem;
+        text-wrap: pretty;
         color: var(--muted);
     }
 
@@ -110,7 +106,6 @@ const [now, ...before] = CAREER;
         display: grid;
         grid-template-columns: max-content minmax(0, 1fr);
         gap: 0.75rem 1rem;
-        font-size: 0.9375rem;
     }
 
     .work-projects li {
@@ -141,21 +136,6 @@ const [now, ...before] = CAREER;
 
         .work-project-line {
             margin-bottom: 0.75rem;
-        }
-    }
-    /* ON A PHONE, RUNNING TEXT IS 16PX (design sign S21): a line of words a reader reads, not a
-       label, stays at the body size where the screen is smallest. The current role's date line
-       joins them: it reads as a label, but it is a sentence of five words under the role. */
-    @media (max-width: 30rem) {
-        .work-sub, .work-points, .work-before, .work-projects {
-            font-size: 1rem;
-        }
-    }
-
-    /* a phone: every block heading on the page is one size */
-    @media (max-width: 40rem) {
-        .work-label {
-            font-size: 1rem;
         }
     }
 </style>

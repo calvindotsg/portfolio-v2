@@ -37,6 +37,7 @@
 #   pages in a browser: scripts/gate/browser.mjs over dist/, with the same Chromium. Five things the markup and
 #     the sheet cannot show: a bar nobody can see, a bar at the wrong length, a focus outline that is gone, a
 #     page a phone scrolls sideways, and the order of the blocks on a phone.
+#     More have joined since; the head of that script lists each one.
 #
 # Out, never counted, each with its reason:
 #   - ci.yml "the deploy token must be unreadable outside a deployment environment": asserts the repository's

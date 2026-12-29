@@ -35,8 +35,9 @@ import {readFileSync} from "node:fs"
 
 import {FORMAT_QUOTES, formatOf, musclesFromFormat, PUBLISHER, STUDIO} from "../data/bft/formats"
 import {canonical, resolve} from "../data/bft/aliases"
-import {bodyMapSvg} from "./body-map"
+import {bodyMapSvg, OPACITIES} from "./body-map"
 import {markFill, markSvg} from "./brand-mark"
+import {MONTHS} from "./dates"
 import {token, valueIn} from "./palette"
 
 /**
@@ -91,6 +92,8 @@ export type Session = Shading & {
     code: string
     /** How far through the block this session is — `3 of 6`, optionally with a marker. */
     progressionCounter: string
+    /** The day's cap from the week's plan. Absent on a day the plan holds none, and the card then draws no line. */
+    plan?: string
     /** The coach's prose about what changed. Text-shaped, so it goes in the description. */
     progressionNote: string
     /** The target intensity as published. Free prose. */
@@ -211,9 +214,7 @@ export function shareDescription(session: Session): string {
 /** `2026-09-02` -> `2 Sep 2026`. The one date format either surface prints. */
 function readableDate(iso: string): string {
     const [year, month, day] = iso.split("-").map(Number) as [number, number, number]
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    return `${day} ${months[month - 1]} ${year}`
+    return `${day} ${MONTHS[month - 1]} ${year}`
 }
 
 /** The publisher's name, re-exported so a consumer of the card need not know where it is authored. */
@@ -282,6 +283,18 @@ const TYPE = {
  * reader consults them in.
  */
 export const CARD_REGIONS = ["chip", "hero", "map", "footer"] as const
+
+/**
+ * EVERY SLOT THE LAYOUT HAS, TOP TO BOTTOM. Each is marked `data-slot` where it is drawn, and
+ * `tests/share-card.test.ts` fails when the `/design` sample leaves one empty.
+ */
+export const CARD_SLOTS = ["wordmark", "quote", "attribution", "plan", "map", "legend", "shading",
+    "code", "progression"] as const
+
+const slot = (name: (typeof CARD_SLOTS)[number]) => `data-slot="${name}"`
+
+/** The words before the cap, which are the training wiki's renderer's too. */
+const PLAN_LABEL = "My plan"
 
 /**
  * 🔴 THE BRAND CHIP GOES TOP-RIGHT, AND THAT IS NOT A TASTE DECISION.
@@ -426,7 +439,7 @@ function chip(ink: Ink, font: string): string {
     return `<div style="display:flex;justify-content:flex-end;align-items:flex-start">`
         + `<div style="display:inline-flex;align-items:center;gap:13px;background:${ink.ground};`
         + `padding:12px 22px 12px 17px;align-self:flex-end">${mark}`
-        + `<div style="font-family:${font};font-size:${TYPE.cite}px;font-weight:650;`
+        + `<div ${slot("wordmark")} style="font-family:${font};font-size:${TYPE.cite}px;font-weight:650;`
         + `letter-spacing:-0.01em;color:${ink.text}">${text(WORDMARK)}</div></div></div>`
 }
 
@@ -436,17 +449,22 @@ function hero(session: Session, ink: Ink, font: string): string {
     const quote = program?.quote ?? ""
     const says = program === null ? PUBLISHER : `${PUBLISHER}, on ${program.name}`
     return `<div style="display:flex;flex-direction:column;gap:14px">`
-        + `<div style="font-family:${font};font-size:${TYPE.quote}px;font-weight:700;`
+        + `<div ${slot("quote")} style="font-family:${font};font-size:${TYPE.quote}px;font-weight:700;`
         + `letter-spacing:-0.03em;line-height:1.1;color:${ink.text};text-wrap:pretty">`
         + `&ldquo;${text(quote)}&rdquo;</div>`
-        + `<div style="font-family:${font};font-size:${TYPE.cite}px;font-weight:600;`
-        + `color:${ink.ink}">&mdash; ${text(says)}</div></div>`
+        + `<div ${slot("attribution")} style="font-family:${font};font-size:${TYPE.cite}px;font-weight:600;`
+        + `color:${ink.ink}">&mdash; ${text(says)}</div>`
+        + (session.plan
+            ? `<div ${slot("plan")} style="font-family:${font};font-size:${TYPE.cite}px;font-weight:650;`
+                + `color:${ink.text};padding-top:6px">${PLAN_LABEL}: ${text(session.plan)}</div>`
+            : "")
+        + `</div>`
 }
 
 /** One legend entry: a swatch of the fill, and the word for what it means. */
-function swatch(fill: string, label: string, ink: Ink, font: string): string {
+function swatch(box: string, label: string, ink: Ink, font: string): string {
     return `<div style="display:flex;align-items:center;gap:9px">`
-        + `<div style="width:24px;height:10px;background:${fill}"></div>`
+        + `<div style="width:24px;${box}"></div>`
         + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
         + `color:${dim(ink.text, 70)}">${text(label)}</div></div>`
 }
@@ -454,26 +472,26 @@ function swatch(fill: string, label: string, ink: Ink, font: string): string {
 /**
  * The footer: the legend, the provenance, and the join key with its progression.
  *
- * THE QUIETEST INK IS 60%, NOT LOWER, because that is where body text on the light ground still
- * clears 4.5:1 (5.1:1). The provenance was at 50% and the counter at 55%, which measured 3.7:1 and
- * 4.3:1 and failed axe's colour-contrast rule on `/design` when `./gate` first ran it. The three
- * steps keep their order: provenance 60, counter 62, legend 70.
+ * THE QUIET INK IS 70% on all three lines: the provenance, the counter and the key. 4.5:1 on the
+ * light ground needs about 60%, and the lines are read on a phone at a third of their drawn size.
  */
 function footer(session: Session, shading: Shading["shading"], ink: Ink, font: string): string {
     return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;`
         + `border-top:1px solid ${ink.rule};padding-top:20px">`
         + `<div style="display:flex;flex-direction:column;gap:10px">`
-        + `<div style="display:flex;align-items:center;gap:20px">`
-        + swatch(ink.ink, "worked", ink, font)
-        + swatch(ink.track, "not worked", ink, font)
+        + `<div ${slot("legend")} style="display:flex;align-items:center;gap:20px">`
+        + swatch(`height:10px;background:${ink.ink}`, "worked", ink, font)
+        // drawn as an unlit muscle is, with a line so the pale square still has an edge
+        + swatch(`height:12px;box-sizing:border-box;background:${dim(ink.track, OPACITIES.unlit * 100)};`
+            + `border:1px solid ${dim(ink.text, 55)}`, "not worked", ink, font)
         + `</div>`
-        + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
-        + `color:${dim(ink.text, 60)}">${text(PROVENANCE[shading])}</div></div>`
+        + `<div ${slot("shading")} style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
+        + `color:${dim(ink.text, 70)}">${text(PROVENANCE[shading])}</div></div>`
         + `<div style="text-align:right">`
-        + `<div style="font-family:${font};font-size:${TYPE.code}px;font-weight:750;`
+        + `<div ${slot("code")} style="font-family:${font};font-size:${TYPE.code}px;font-weight:750;`
         + `letter-spacing:-0.015em;color:${ink.text}">${text(session.code)}</div>`
-        + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
-        + `color:${dim(ink.text, 62)};padding-top:6px">`
+        + `<div ${slot("progression")} style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
+        + `color:${dim(ink.text, 70)};padding-top:6px">`
         + `${text(session.progressionCounter)}</div></div></div>`
 }
 
@@ -505,7 +523,7 @@ export function cardHtml(session: Session, options: {theme: string}): string {
         + `gap:${REGION_GAP_PX}px;font-family:${font}">`
         + chip(ink, font)
         + hero(session, ink, font)
-        + `<div style="flex-grow:1;display:flex;align-items:center;justify-content:center;`
+        + `<div ${slot("map")} style="flex-grow:1;display:flex;align-items:center;justify-content:center;`
         + `min-height:0">${map}</div>`
         + footer(session, shading, ink, font)
         + `</div>`

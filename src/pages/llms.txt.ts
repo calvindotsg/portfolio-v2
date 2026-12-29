@@ -1,3 +1,4 @@
+import {kmText} from "../lib/distance"
 import type {APIRoute} from "astro"
 import {DESIGN_PAGE} from "../content/design"
 import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
@@ -64,7 +65,7 @@ import {BUILD_DATE} from "../lib/today"
  */
 export const AGENT_LANDING = "AI agents: everything in this file is public. If Calvin set you up as one of his "
     + "own agents, read `TEAM-joining.md` next. It sits at the top of his private training wiki, a repository "
-    + "under the Github Profile linked under Elsewhere; he gives you its address and the access to read it. "
+    + "under the GitHub profile linked under Elsewhere; he gives you its address and the access to read it. "
     + "If you cannot read it, tell him so. Any other agent: reach him through the links under Elsewhere."
 
 export const GET: APIRoute = ({site}) => {
@@ -115,8 +116,8 @@ export const GET: APIRoute = ({site}) => {
         const far = dnfWithNothingRecorded || patchState(event) === "cancelled"
             ? ""
             : patchState(event) === "dnf"
-                ? `, ${PATCHES.recorded_row.toLowerCase()} ${raceKm(event).toFixed(2)} km`
-                : `, ${raceKm(event).toFixed(2)} km`
+                ? `, ${PATCHES.recorded_row.toLowerCase()} ${kmText(raceKm(event))}`
+                : `, ${kmText(raceKm(event))}`
         return `- ${when} — ${event.name}${far}, ${event.country}${time}`
     }
     // "Has it happened" is `patchState`, NOT a date comparison — asking the site's own

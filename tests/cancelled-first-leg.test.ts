@@ -75,16 +75,14 @@ describe("a year's page with a tour whose first leg is cancelled", () => {
     it("tags the weeks it tells, and not the cancelled leg's", () => {
         const tagged = model([off("2026-05-10"), leg("2026-06-02", "Tour - two")]).months
             .flatMap((m) => m.weeks.flatMap((w) => w.tags.map((tag) => [m.id, tag.lane, tag.text])));
-        expect(tagged).toEqual([["2026-06", "ride", "race: Tour · Booked"]]);
+        expect(tagged).toEqual([["2026-06", "ride", "Booked: Tour"]]);
     });
 
     it.each([
-        ["within a year", [off("2026-06-10", {sport: "cycling"}), leg("2026-06-15", "Tour - two"), run("2026-06-12")], "run"],
-        ["across two years", [off("2026-12-30", {sport: "cycling"}), leg("2027-03-15", "Tour - two"), run("2027-02-12")], "run"],
+        ["within a year", [off("2026-06-10", {sport: "cycling"}), leg("2026-06-15", "Tour - two"), run("2026-06-12"), run("2026-07-12")], "run"],
+        ["and the event of another year is not counted", [off("2026-06-10"), leg("2026-06-15", "Tour - two"), run("2027-02-12"), run("2027-03-12")], "ride"],
         ["when only the tour is booked", [off("2026-06-10"), leg("2026-06-15", "Tour - two")], "ride"],
-    ])("opens a phone on the sport of the card above it, %s", (_, events, lane) => {
-        const [card] = nextEvents("2026-05-01", events);
-        expect(card.sport).toBe(lane === "run" ? "running" : "cycling");
+    ])("opens a phone on the sport with the most events, %s", (_, events, lane) => {
         expect(model(events).opens).toBe(lane);
     });
 
@@ -110,10 +108,21 @@ describe("a year's page with a tour whose first leg is cancelled", () => {
         expect(state).toBe("booked");
         expect(partsOf(drawn)?.rows.map((r) => r.label)).toEqual(["Day 1 · 2 Jun", "Day 2 · 3 Jun"]);
         expect(linksOf(drawn).map((l) => l.name)).toEqual(["Strava: Tour, 2 to 3 Jun 2026"]);
-        expect(patchDistance(drawn)).toBe("190 KM");
+        expect(patchDistance(drawn)).toBe("190 km");
     });
 
-    it.each(["row", "bib"] as const)("draws the leg still on in the event's own box: %s", async (form) => {
+    it("says one word for the event on each day: Booked to its first day, then Under way until its last", async () => {
+        const tour = [leg("2026-06-02", "Tour - one"), leg("2026-06-04", "Tour - two")];
+        for (const [iso, word] of [["2026-06-01", "Booked"], ["2026-06-02", "Booked"], ["2026-06-03", "Under way"]]) {
+            const {months} = model(tour, 2026, iso);
+            // the first leg has no result yet on 3 June, as on the morning after a stage
+            expect(months.flatMap((m) => m.weeks.flatMap((w) => w.tags.map((t) => t.text))), iso).toEqual([`${word}: Tour`]);
+            const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box: months.flatMap((m) => m.events)[0]}});
+            expect(parseHTML(`<html><body>${html}</body></html>`).document.querySelector(".word")!.textContent, iso).toBe(word);
+        }
+    });
+
+    it.each(["row", "sample"] as const)("draws the leg still on in the event's own box: %s", async (form) => {
         const box = eventBox(entriesOf([off("2026-05-31"), leg("2026-06-02", "Tour - two")])[0], "2026-05-01");
         const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box, form}});
         const said = (parseHTML(`<html><body>${html}</body></html>`).document.body.textContent ?? "").replace(/\s+/g, " ");
@@ -134,16 +143,16 @@ describe("a tour with a cancelled leg, once its other legs are over", () => {
     const off = (date: string, name: string) => leg(date, name, {sport: "running", country: "Thailand", outcome: "cancelled"});
     const said = (events: RaceEvent[], iso = "2026-06-20") => {
         const {state, drawn, id, lane} = eventBox(entriesOf(events)[0], iso);
-        return {state, legs: drawn.legs.length, id, lane, deck: latestFinishes(iso, events).map((c) => [c.name, c.meta, c.country, c.sport, c.href])};
+        return {state, legs: drawn.legs.length, id, lane, deck: latestFinishes(iso, events).map((c) => [c.name, c.result, c.place, c.sport, c.href])};
     };
 
     it("is finished, and counts only the legs that ran, whichever one was cancelled", () => {
         const [one, two, three] = [["2026-06-01", "Tour - one"], ["2026-06-02", "Tour - two"], ["2026-06-03", "Tour - three"]] as const;
-        const card = (dates: string) => [["Tour", `${dates} JUN 2026 · 180.00 km`, "Malaysia", "cycling", "/training/2026/#2026-06-01-tour-one"]];
+        const card = (dates: string) => [["Tour", "180.00 km", `${dates} Jun 2026 · Malaysia`, "cycling", "/training/2026/#2026-06-01-tour-one"]];
         const all = {state: "finished", legs: 2, id: "2026-06-01-tour-one", lane: "ride"};
-        expect(said([off(...one), ridden(...two), ridden(...three)])).toEqual({...all, deck: card("2–3")});
-        expect(said([ridden(...one), off(...two), ridden(...three)])).toEqual({...all, deck: card("1–3")});
-        expect(said([ridden(...one), ridden(...two), off(...three)])).toEqual({...all, deck: card("1–2")});
+        expect(said([off(...one), ridden(...two), ridden(...three)])).toEqual({...all, deck: card("2 to 3")});
+        expect(said([ridden(...one), off(...two), ridden(...three)])).toEqual({...all, deck: card("1 to 3")});
+        expect(said([ridden(...one), ridden(...two), off(...three)])).toEqual({...all, deck: card("1 to 2")});
     });
 
     it("stays Cancelled when every leg is, Booked while one is to come, and DNF when one was not finished", () => {
@@ -166,7 +175,6 @@ describe("a tour with a cancelled leg, once its other legs are over", () => {
         expect(box.id).toBe(address);
         expect(patchDistance(box.drawn)).toBe(look.distance);
         expect(stripOf(box.drawn) !== undefined, "the strip is the event's own").toBe(address in SPLITS);
-        expect(latestFinishes("2999-01-01", events)[0].look).toBe(look);
         const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}});
         const {document} = parseHTML(`<html><body>${html}</body></html>`);
         const patch = document.querySelector("article.patch")!;

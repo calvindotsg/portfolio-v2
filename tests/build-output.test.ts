@@ -16,6 +16,7 @@ import {patchState} from "../src/lib/projection";
 import {iconClass} from "../src/lib/icons";
 import {contrast, expandHex} from "./helpers/contrast";
 import {decl, decl as ruleDecl, isStateful, lastDecl, pageCss, parseRules, px, splitSelectorList, structuralSelector} from "./helpers/css";
+import {legPages} from "./helpers/legs";
 import {builtPages, classTokens, cssChunks, ownPages} from "./helpers/pages";
 
 /**
@@ -930,7 +931,7 @@ describe("dist/", () => {
         // Every link on either page whose words a build can print as a page's name: the way to the
         // training page from an empty Next event block, and the control samples. The year block's
         // link is his own sentence (record 7217bc7c), so it is not a name and is not read here.
-        const onHome = [...home.querySelectorAll(".events-link")];
+        const onHome = [...home.querySelectorAll('[data-deck="next-event"] .page-link')];
         expect(onHome.length, "the home page names the training page exactly when nothing is booked")
             .toBe(nextEvents().length === 0 ? 1 : 0);
         const specimens = [...design.querySelectorAll('#design-controls a.text-link[href="/training/"]')];
@@ -2132,6 +2133,12 @@ describe("dist/index.html is prerendered", () => {
      * Both visitor directions are asserted, because a dark visitor alone would be
      * satisfied by a script hard-coding `"true"` — the mirror of the bug being fixed.
      */
+    it("ships every script of the site inside its page, so none runs after the page is painted", () => {
+        // two scripts that share a module leave the page for files of their own; `astro.config.mjs` prevents it
+        for (const page of builtPages()) expect(read(page).match(/<script[^>]*src="\/[^"]*"/g) ?? [], page).toEqual([]);
+        expect(readdirSync("dist/_astro").filter((f) => f.endsWith(".js"))).toEqual([]);
+    });
+
     it("ships a script that reports the toggle's state from the live theme", () => {
         const html = read("dist/index.html");
         const modules = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -2162,7 +2169,10 @@ describe("dist/index.html is prerendered", () => {
                 getItem: (k: string) => store.get(k) ?? null,
                 setItem: (k: string, v: string) => void store.set(k, v),
             };
-            for (const src of syncing) new Function("document", "localStorage", src)(stub, storage);
+            // the script also reads the system's theme and listens for a choice made elsewhere
+            const system = {matches: theme === "dark", addEventListener: () => {}};
+            const window = {matchMedia: () => system, addEventListener: () => {}};
+            for (const src of syncing) new Function("document", "localStorage", "window", src)(stub, storage, window);
             const button = stub.querySelector("#theme-toggle")!;
             const state = () => ({
                 theme: stub.querySelector("html")?.getAttribute("data-theme"),
@@ -2763,6 +2773,29 @@ describe("a press is acknowledged, and the acknowledgement outlives the finger",
         expect(checked, `${page}: no link both draws a press and is held — this assertion is vacuous`).toBeGreaterThan(0);
     });
 
+    it("tints a held row, sport button or card, and keeps a held card tinted until the page goes", () => {
+        let rows = 0;
+        let links = 0;
+        for (const page of builtPages()) {
+            const doc = parseHTML(read(page)).document;
+            const rules = parseRules(pageCss(page));
+            const tinted = (el: Element, state: RegExp) => rules.some((r) => decl(r.body, "background-image") !== undefined
+                && r.selectors.some((sel) => state.test(sel) && el.matches(reach(sel))));
+            for (const el of [...doc.querySelectorAll("summary, .sports label, a.up-next, a.deck-card, a.all")]) {
+                const where = `${page}: <${el.localName} class="${el.getAttribute("class") ?? ""}">`;
+                expect(tinted(el, ACTIVE), `${where} shows no tint while it is held`).toBe(true);
+                if (el.localName !== "a" || !scriptWouldHold(el)) {
+                    rows++;
+                    continue;
+                }
+                links++;
+                expect(tinted(el, HELD), `${where} loses its tint when the finger lifts`).toBe(true);
+            }
+        }
+        expect(rows, "no row or sport button was reached").toBeGreaterThan(0);
+        expect(links, "no card link was reached").toBeGreaterThan(0);
+    });
+
     it("draws the press on a run of words, not merely a rule that exists", () => {
         // AN EXISTENCE CHECK IS SATISFIED BY THE DEFECT. `.text-link:active {}` ships a rule
         // and paints nothing, which is precisely the state this idiom was measured in at 0
@@ -3053,8 +3086,8 @@ describe("hashed assets are cached forever, and are hashed", () => {
             expect(to.get(`/patches${sport}.md`), `/patches${sport}.md`).toBe("/training.md");
         }
         const {document} = parseHTML(read("dist/training/index.html"));
-        for (const race of EVENTS) {
-            const id = raceAnchor(race), year = id.slice(0, 4);
+        for (const [race, year] of legPages(EVENTS)) {
+            const id = raceAnchor(race);
             expect(parseHTML(read(`dist/training/${year}/index.html`)).document.getElementById(id), id).toBeTruthy();
             expect(document.querySelector(`.year-item[href="/training/${year}/"]`) ?? document.getElementById(id), `/training/ knows no way to ${id}`).toBeTruthy();
         }
@@ -3296,7 +3329,7 @@ describe("a next event card keeps its focus ring and its name inside the card", 
      * drawn inside the border instead: its offset is negative by at least its own width.
      */
     it("draws a deck card's focus ring inside the card", () => {
-        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /(^|[^\w-])\.ev(?![\w-])[^\s,]*:focus-visible/.test(sel))
+        const rings = parseRules(pageCss()).filter((r) => r.selectors.some((sel) => /\.track\s*>\s*a:focus-visible/.test(sel))
             && lastDecl(r.body, "outline") !== undefined);
         expect(rings.length, "no rule draws a focus ring on a deck card").toBeGreaterThan(0);
         for (const ring of rings) {

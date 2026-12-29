@@ -88,7 +88,6 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--background", role: "the page ground"},
     {token: "--card-background", role: "a card's plate, one step off the ground"},
     {token: "--card-border", role: "that plate's edge"},
-    {token: "--shadow", role: "the offset plate cast by the portrait"},
     {token: "--accent", role: "what you can press: a focus ring, a hover"},
     {token: "--text", role: "body ink"},
     {token: "--progress-fill", role: `the marked region of a progress bar — ${NOT_WORN_YET}`},
@@ -110,6 +109,8 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--swim-track", role: `the swim goal bar's own channel — ${NOT_WORN_YET}`},
     {token: "--patch-ground", role: "a finisher patch's own ground, the same in both themes"},
     {token: "--patch-ink", role: "the words on a finisher patch"},
+    {token: "--patch-ride", role: "the rider mark on a finisher patch, the same in both themes"},
+    {token: "--patch-run", role: "the runner mark on a finisher patch, the same in both themes"},
     {token: "--patch-booked", role: "the hairline round a race that is not earned"},
 ]
 
@@ -120,15 +121,11 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
 export const MARK_REGIONS: readonly {token: string, says: string}[] = [
     {
         token: "--brand-ink",
-        says: "The part of this year that has been ridden and run — the two goals' own "
-            + "fractions, averaged so a strong year in the shorter sport is visible rather "
-            + "than rounded away by the longer one.",
+        says: "The part of the two goals already ridden and run.",
     },
     {
         token: "--progress-track",
-        says: "The whole year, which is what the filled part is measured against. It is the "
-            + "quieter of the pair in both themes, so the region that stands further from the "
-            + "ground is always the one that has been earned.",
+        says: "The part of the two goals still to do.",
     },
 ]
 
@@ -147,32 +144,20 @@ export const MARK_READING = "The bar on every mark above is at {percent}% today,
 export const CONTROLS: readonly {name: string, role: string}[] = [
     {
         name: "text-link",
-        role: "A link that is a run of words inside a sentence or a column of figures. A company "
-            + "name under Work.",
+        role: "A link that is a run of words, such as a company name under Work.",
     },
     {
         name: "chip",
-        role: "The quiet surface, holding a label that names it in a word. For getting somewhere "
-            + "and for setting a preference. Its label comes from data, so its box is floored rather "
-            + "than pinned. Every item in a page header.",
+        role: "A label in a quiet box that grows with it, such as Home in a page header.",
     },
     {
         name: "chip-icon",
-        role: "That same quiet surface holding one mark, for a member of a set where the marks "
-            + "are the vocabulary, and for a preference. Its content is a glyph the design "
-            + "picked the size of, so its box is pinned. The links under the name, and the theme "
-            + "toggle.",
+        role: "One mark in a box of 44 px: the theme toggle, and the arrows on a row of cards.",
     },
 ]
 
 /** THE ONE SAMPLE THAT IS INVENTED SAYS SO, on a page whose first line says every part is real. */
-export const CARD_SPECIMEN_CAPTION = "The session on this card never happened. Every other "
-    + "specimen here is the real thing; this one is invented, because a real session is a private "
-    + "training record and publishing one to make a picture is a poor trade. What is real is "
-    + "everything except the facts: the card has the layout of the posted ones, in these "
-    + "tokens, and it fills every slot that layout has. "
-    + "It stays in the light theme when the rest of this page changes, because a card is an "
-    + "image and an image does not re-tone once it has been posted."
+export const CARD_SPECIMEN_CAPTION = "The session on this card is invented. Posted cards quote the coach, or else BFT."
 
 export type Section = {
     /** The industry's word where there is one: a heading is what a reader searches for. */
@@ -188,8 +173,8 @@ export type Section = {
 export const SECTIONS = {
     patch: {
         heading: "Finisher Patch",
-        lede: "A race finished and earned. Black in both themes, the organiser's colours on the mark "
-            + "and the thin edge (for BYD, red and blue), and the flag line in the flag's own colours.",
+        lede: "A race finished and earned. Black in both themes. The mark wears its sport's colour, "
+            + "red for a ride and blue for a run, and the flag line the flag's own colours.",
         rules: [
             "A finished race and a DNF share their figures and links. Results comes first, then "
                 + "Strava. A race with no results page has no Results link.",
@@ -202,18 +187,17 @@ export const SECTIONS = {
         lede: "A sunrise over a bar. The bar fills as the year's two goals fill, so the mark changes "
             + "with the year.",
         rules: [
-            "The one drawing the chart rules don't govern: a browser tab has no room to name the "
-                + "bar's scale. Everywhere with room names it, as the legend above does.",
+            "Where there is room, its bar names its scale. A browser tab has none.",
             "Never recolour it, and never put it where a control's own mark belongs.",
         ],
     },
     palette: {
-        heading: "Colors",
+        heading: "Colours",
         lede: "The main colours on what wears them, in both themes at once. Pick a colour by its job, "
-            + "not its hex: in light, the accent, the brand ink and the live dot share one red, and "
-            + "each is still its own token.",
+            + "not its hex: in light, the accent, the brand ink and a ride share one red, and each "
+            + "is still its own token.",
         rules: [
-            "Name a bar's scale in words before the bar or on the bar that sets the scale.",
+            "Name a bar's scale in words before the bar.",
             "Print the number as well as drawing it.",
             "Draw a value that doesn't exist yet as a gap, not a zero.",
         ],
@@ -225,12 +209,14 @@ export const SECTIONS = {
     },
     controls: {
         heading: "Controls",
-        lede: "Three kinds of control, all of them quiet.",
+        lede: "Most links and buttons take one of three forms, all of them quiet.",
         rules: [
             "Hover needs a pointer: a phone never gets stuck on it.",
             "Focus is drawn on every device, apart from hover.",
             "A press snaps and holds until the page changes.",
             "Every boxed control is at least 44 px on both sides.",
+            "A row that opens stays where you pressed it.",
+            "Charts you slide and card rows answer a mouse, a finger and the keys.",
         ],
     },
     icons: {
@@ -247,8 +233,7 @@ export const SECTIONS = {
             + "training page.",
         rules: [
             "Put it after the name of the live thing, never before.",
-            "The halo pulses 3 times, 1 second each, once the dot is on screen. Then it stops: it "
-                + "draws the eye once.",
+            "The halo pulses 3 times, 1 second each, once on screen. Then it stops.",
             "The halo carries nothing: with less motion asked for, it stays still and the dot says it "
                 + "all.",
         ],
@@ -259,7 +244,8 @@ export const SECTIONS = {
     },
     words: {
         heading: "Voice & Tone",
-        lede: "Words are part of the design. A label is the name of the thing it opens.",
+        lede: "Words are part of the design. A label says what you get when you press it. Words never name "
+            + "the thing they stand on.",
     },
     agents: {
         heading: "For agents and tools",
@@ -276,7 +262,6 @@ export const RETIRED_SECTIONS = {
     data: "palette",
     states: "controls",
     access: "controls",
-    card: "agents",
 } as const satisfies Record<string, keyof typeof SECTIONS>
 
 /** The words round the samples. A `{slot}` is filled from the build, so no figure is typed here. */
@@ -289,20 +274,21 @@ export const SAMPLES = {
     live_wrong: "This month",
     wears_text: "--text on --background",
     wears_card: "--card-background, --card-border, --muted",
-    wears_chart: "--chart-ride, --chart-run; no goal is a dashed outline",
+    wears_chart: "--chart-ride, --chart-run; no goal, no bar",
     wears_mark: "--brand-ink on --progress-track; --status-live",
     all_tokens: "All {count} colour tokens, light and dark",
     ramp: "Size carries the order",
     answers: "How they answer",
     link_lead: "The year so far.",
-    card: "The share card, drawn for the training log",
+    card_line: "The same design also goes out as a picture.",
+    card: "One more: the card I post with a BFT class",
 } as const
 
 /** FIVE RULES, EACH DRAWN RIGHT AND WRONG. The page draws a sample for each key. */
 export const PAIRS = {
     ground: {
         heading: "The patch ground",
-        right: "Black ground in both themes. The organiser's colours go on the mark and the thin edge only.",
+        right: "Black ground in both themes. The one colour that means something is the mark's: its sport.",
         wrong: "The organiser's colour flooding the ground. Every patch on a page would then wear a "
             + "different brand.",
     },
@@ -341,6 +327,11 @@ export const VOICE: {
             before: "Patch wall",
             now: ["My training"],
             why: "The word for a finished race can't name the whole set: the set also holds races to come.",
+        },
+        {
+            before: "6 Dec 2026 · Finisher patch",
+            now: ["Finished · 6 Dec 2026"],
+            why: "You can see it is a patch. The word is there to say I finished.",
         },
         {
             before: "Elapsed 3:44:25",
@@ -382,8 +373,8 @@ export const OMISSIONS: readonly {section: string, reason: string}[] = [
     },
     {
         section: "rounded",
-        reason: "One radius, worn by the cards, and one two-pixel corner that is a bib's mark "
-            + "rather than a measurement. Neither is a scale.",
+        reason: "Three corners, each for one kind of thing: a card, a chip or outline, a finisher "
+            + "patch. They are not a scale.",
     },
 ]
 
@@ -416,7 +407,7 @@ export const LINT_EXCEPTIONS: {
                 + "draws black on white because paper is white in either theme (commit 17c1232). "
                 + "A mask reads only alpha (commit 72f4b1e). `/design` prints the value of each "
                 + "token as read from the layout (commit b3e4837). The utility engine's reset ships "
-                + "its own. The finisher patch art adds a fifth: organiser colors, flag lines "
+                + "its own. The finisher patch art adds a fifth: flag lines "
                 + "and a black base, on his records 12451811, 04c4ea22 and c5104b1b",
         },
         {

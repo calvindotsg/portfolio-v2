@@ -563,8 +563,8 @@ describe("prose blocks", () => {
  * AND WHAT IS NOT, stated so nobody reads more into a green run: this watches the CONTENT, not the
  * drawing. A theme token or a font size restyles the page without moving this fingerprint.
  *
- * THE COMPOSITION IS SIGNED (27 December 2026) and is not a screenshot of the page: 1200x630, the light
- * `--background`, the portrait on its accent plate at the left, the mark over his name at the right
+ * THE COMPOSITION IS SIGNED (28 December 2026) and is not a screenshot of the page: 1200x630, the light
+ * `--background`, the portrait at the left with no plate behind it, the mark over his name at the right
  * on two lines, and one line each under them for what he does. It holds no kilometres and no
  * countdown, so nothing the nightly bot rewrites can make it stale; the mark's bar is frozen as
  * drawn, as `public/favicon.ico`'s is. 1200x630 is the OG aspect ratio and is load-bearing. A change

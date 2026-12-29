@@ -439,7 +439,7 @@ describe("the design system this site publishes", () => {
      * A section the page has now is also reached from the row of links under the lede.
      */
     it("still answers every address it has published, in the section that holds the subject now", () => {
-        const published = ["palette", "type", "mark", "controls", "icons", "status", "data", "states", "words", "access", "card"];
+        const published = ["palette", "type", "mark", "controls", "icons", "status", "data", "states", "words", "access"];
         const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
         const home = {...Object.fromEntries(Object.keys(SECTIONS).map((key) => [key, key])), ...RETIRED_SECTIONS} as Record<string, string>;
         for (const key of [...published, ...Object.keys(home)]) {
@@ -451,6 +451,54 @@ describe("the design system this site publishes", () => {
         }
         expect(Object.keys(SECTIONS), "no sections, so this would hold nothing").not.toEqual([]);
         expect(Object.keys(SECTIONS).filter((key) => !document.querySelector(`a[href="#design-${key}"]`)), "a section no link goes to").toEqual([]);
+    });
+
+    /**
+     * THE SHARE CARD IS AN AFTERTHOUGHT AT THE END, NOT A FILE FOR AGENTS. It stands alone after the last section,
+     * closed, with no heading and no chip in the list, and the address it was published under still lands on it.
+     */
+    it("keeps the share card last and closed, outside every section, at its old address", () => {
+        const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
+        const card = document.querySelector("#design-card")!;
+        expect(card.closest("section"), "the card is inside a section").toBeNull();
+        expect(card.closest("details"), "the address is inside the closed list").toBeNull();
+        expect(card.previousElementSibling?.id).toBe("design-agents");
+        expect(card.nextElementSibling).toBeNull();
+        expect(card.querySelector("h1, h2, h3")).toBeNull();
+        expect(document.querySelector('a[href="#design-card"]')).toBeNull();
+        expect(card.querySelector("p")?.textContent?.trim()).toBe(SAMPLES.card_line);
+        const fold = card.querySelector("details")!;
+        expect(fold.hasAttribute("open")).toBe(false);
+        expect(fold.querySelector("summary")?.textContent?.trim()).toBe("One more: the card I post with a BFT class");
+    });
+
+    it("captions the share card in two short sentences: invented, and posted cards quote the coach", () => {
+        const sentences = CARD_SPECIMEN_CAPTION.split(/(?<=\.)\s+/);
+        expect(sentences.length).toBe(2);
+        for (const sentence of sentences) expect(sentence.split(/\s+/).length, sentence).toBeLessThanOrEqual(12);
+        expect(sentences[0]).toContain("invented");
+        expect(sentences[1]).toContain("coach");
+        // a week with no words from the coach quotes BFT's own line about the class
+        expect(sentences[1]).toContain("BFT");
+    });
+
+    it("names the share card's parts and its plan line for an agent", () => {
+        const doc = readFileSync(DESIGN_DOC, "utf8");
+        const section = (doc.split("\n## Share Cards\n")[1]?.split("\n## ")[0] ?? "").replace(/\s+/g, " ");
+        for (const part of ["brand chip", "quote", "who said it", "My plan:", "body map", "key", "shading", "session code", "counter"]) {
+            expect(section, part).toContain(part);
+        }
+    });
+
+    /** An agent building a chart or a card row from this document has to learn how each answers, gesture by gesture. */
+    it("says what hover, slide, tap, keys and Esc each do on a chart and on the card row", () => {
+        const doc = readFileSync(DESIGN_DOC, "utf8");
+        for (const part of ["A chart you slide", "A row of cards"]) {
+            const entry = doc.split("\n- **").find((item) => item.startsWith(`${part}**`))?.split("\n\n")[0] ?? "";
+            for (const gesture of ["Hover", "Slide", "Tap", "Keys", "Esc"]) {
+                expect(entry, `${part}: nothing on ${gesture}`).toContain(`${gesture}: `);
+            }
+        }
     });
 
     /** An authored line the page does not show is a rule nobody reads. The booked sample needs a booked race. */
@@ -474,7 +522,8 @@ describe("the design system this site publishes", () => {
         const kept = (cls: RegExp) => forced.some((r) => r.selectors.some((s) => cls.test(s)) && decl(r.body, "forced-color-adjust") === "none");
         expect(kept(/^\.mark\b/)).toBe(true);
         expect(kept(/^\.worn\b/)).toBe(true);
-        expect(forced.some((r) => r.selectors.some((s) => /^\.bib\b.*\[data-event\]/.test(s)) && /canvastext/i.test(decl(r.body, "--ev-mark") ?? ""))).toBe(true);
+        expect(kept(/^\.patch\b/)).toBe(true);
+        expect(forced.some((r) => r.selectors.some((s) => /^\.unearned\b/.test(s)) && /canvastext/i.test(decl(r.body, "border-color") ?? ""))).toBe(true);
     });
 
     /** Two named bars closer than their figures are wide: with large text the figures printed over each other. */
@@ -498,9 +547,8 @@ describe("the design system this site publishes", () => {
         expect(lead.querySelector(".accounts")).toBeTruthy();
         const states = [...document.querySelectorAll("#design-patch .state")].map((state) => state.textContent!);
         expect(states.some((words) => words.includes("DNF"))).toBe(true);
-        const bibs = [...document.querySelectorAll("#design-patch .bib .patch-date")].map((date) => date.textContent!);
-        expect(bibs.length, "one booked race, when there is one").toBe(nextEvents().length > 0 ? 1 : 0);
-        for (const words of bibs) expect(words).toMatch(/· Booked$/);
+        const booked = [...document.querySelectorAll("#design-patch .state .unearned .word")].filter((word) => word.textContent === "Booked");
+        expect(booked.length, "one booked race, when there is one still to start").toBe(nextEvents().some((race) => !race.underWay) ? 1 : 0);
         const samples = [...document.querySelectorAll("#design-dos .specimen")];
         expect(samples.length).toBe(Object.keys(PAIRS).length * 2);
         expect(samples.map((sample) => sample.getAttribute("aria-hidden"))).toEqual(samples.map((_, i) => i % 2 ? "true" : null));
@@ -686,7 +734,7 @@ describe("the design system this site publishes", () => {
 
         // A race and the share card are drawings of other things, each with lettering of its own.
         const {document} = parseHTML(readFileSync(DESIGN_PAGE_FILE, "utf8"));
-        for (const drawing of document.querySelectorAll("article, .share")) drawing.remove();
+        for (const drawing of document.querySelectorAll("article, .patch, .share")) drawing.remove();
         const worn = (selector: string) => {
             try {
                 return document.querySelector(selector) !== null;

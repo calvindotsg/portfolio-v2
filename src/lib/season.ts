@@ -1,5 +1,6 @@
 import {EVENTS} from "../data/races"
 import {WEEKS} from "../data/weeks"
+import {MONTHS, plusDays} from "./dates"
 import {type Sport} from "./goal"
 import {patchState, type PatchState} from "./projection"
 import {type RaceEvent} from "./race"
@@ -20,12 +21,6 @@ import {isoWeekKey, isoWeekMonday, sportOf, type TrainingWeek, type WeekTotals, 
  * collectors, which do not exist where that config is loaded. See the foot of
  * `src/data/races/index.ts`.
  */
-
-const MS_PER_DAY = 86_400_000
-
-/** `YYYY-MM-DD` plus `days`, as `YYYY-MM-DD`. UTC throughout, so no zone can shift a day. */
-const addDays = (iso: string, days: number): string =>
-    new Date(Date.parse(`${iso}T00:00:00Z`) + days * MS_PER_DAY).toISOString().slice(0, 10)
 
 /** One race, sitting on the week it was ridden in. */
 export type WeekRace = {
@@ -81,12 +76,12 @@ export function recentWeeks(
     const thisMonday = isoWeekMonday(isoWeekKey(iso))
     const run: RecentWeek[] = []
     for (let back = count - 1; back >= 0; back--) {
-        const monday = addDays(thisMonday, -7 * back)
+        const monday = plusDays(thisMonday, -7 * back)
         const key = isoWeekKey(monday)
         run.push({
             key,
             monday,
-            sunday: addDays(monday, 6),
+            sunday: plusDays(monday, 6),
             current: back === 0,
             totals: weekTotals(scopeWeek(weeks.get(key) ?? NO_WEEK, sport)),
         })
@@ -105,7 +100,7 @@ export type ScrubWeek = {
     current: boolean
     ride_metres: number
     run_metres: number
-    /** Every race whose date falls in this week, by date then name, each with the wall's state. */
+    /** Every race with a day in this week, by date then name, each with the wall's state. */
     races: WeekRace[]
 }
 
@@ -113,8 +108,8 @@ export type ScrubWeek = {
  * THE LAST `count` WEEKS FOR THE HOME PAGE'S CHART, BOTH SPORTS IN ONE WEEK, OLDEST FIRST.
  *
  * It asks {@link recentWeeks} once for each sport and zips the two, so there is one walk of the weeks.
- * A race sits on the week its start date falls in and its state is {@link patchState}'s, so the
- * chart's mark and the race's own patch never disagree. Races of every sport are kept.
+ * A race sits on every week from its first day to its last, and its state is {@link patchState}'s, so the
+ * chart's mark, its readout and the race's own patch never disagree. Races of every sport are kept.
  */
 export function scrubWeeks(
     count: number,
@@ -124,13 +119,6 @@ export function scrubWeeks(
 ): ScrubWeek[] {
     const ride = recentWeeks("cycling", count, iso, weeks)
     const run = recentWeeks("running", count, iso, weeks)
-    const byWeek = new Map<string, RaceEvent[]>()
-    for (const event of events) {
-        const key = isoWeekKey(event.date)
-        const bucket = byWeek.get(key)
-        if (bucket) bucket.push(event)
-        else byWeek.set(key, [event])
-    }
     return ride.map((week, i) => ({
         key: week.key,
         number: Number(week.key.slice(week.key.indexOf("W") + 1)),
@@ -139,7 +127,21 @@ export function scrubWeeks(
         current: week.current,
         ride_metres: week.totals.metres,
         run_metres: run[i].totals.metres,
-        races: (byWeek.get(week.key) ?? []).slice().sort(byDateThenName).map((event) => ({kind: "race" as const, event, state: patchState(event, iso)})),
+        races: events.filter((e) => e.date <= week.sunday && (e.end_date ?? e.date) >= week.monday).sort(byDateThenName).map((event) => ({kind: "race" as const, event, state: patchState(event, iso)})),
+    }))
+}
+
+/**
+ * WHERE THE EVENT CHIPS GO FROM EACH WEEK: the nearest week before and after where an event begins, or
+ * first shows in the run. A later week of the same event is no new stop, and from such a week the way
+ * back goes past that event's own start.
+ */
+export const eventSteps = (weeks: readonly ScrubWeek[]): {earlier?: number, later?: number}[] => {
+    const holds = (i: number, event: RaceEvent) => weeks[i]?.races.some((r) => r.event === event) ?? false
+    const stops = weeks.flatMap((w, i) => (w.races.some((r) => !holds(i - 1, r.event)) ? [i] : []))
+    return weeks.map((_, i) => ({
+        earlier: stops.filter((k) => k < i && weeks[k].races.some((r) => !holds(i, r.event))).pop(),
+        later: stops.find((k) => k > i),
     }))
 }
 
@@ -155,22 +157,6 @@ export const scrubOpening = (weeks: readonly ScrubWeek[]): number => {
     }
     return weeks.length - 1
 }
-
-/**
- * "AUG", THE SAME THREE UPPERCASE LETTERS A BIB'S DATE LINE PRINTS.
- *
- * THIS IS A SECOND COPY OF A LIST `./projection.ts` ALSO HOLDS, AND IT IS DECLARED RATHER THAN
- * HIDDEN. That module's `MONTHS_SHORT` is private and plan 046 puts the module out of scope, so
- * the choice was between duplicating twelve names and inventing a second date vocabulary for
- * this page. Twelve names is the cheaper of the two: the months of the Gregorian calendar are
- * not a decision this site makes, so this list cannot DRIFT from the other one the way two
- * derived figures can — it can only be wrong, and wrong is visible on the first row. A second
- * date idiom on a second page would be a real divergence, and `CLAUDE.md` records at length
- * what one object drawn two ways costs.
- *
- * WHAT IS OWED: fold both into one exported list the first time `./projection.ts` is in scope.
- */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 /** "May". */
 const monthWord = (iso: string): string => MONTHS[Number(iso.slice(5, 7)) - 1]

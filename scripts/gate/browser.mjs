@@ -1,13 +1,21 @@
 #!/usr/bin/env node
 /**
  * WHAT ONLY A BROWSER CAN SEE, on the built pages in dist/. The vitest suite reads the markup and the
- * sheet, and each of these five leaves both of them looking right:
+ * sheet, and each of these leaves both of them looking right:
  *
  *   chart     a figure with no bar, or a bar nobody can see: no size, or no colour against what is behind it
  *   width     a bar drawn at another length than its figure, or in a row that does not fill its place
  *   focus     a control the keyboard cannot reach, or reaches with no outline round it
  *   sideways  a page a phone scrolls sideways, at 390 px, and at 320 px with the text at 200 %
  *   order     a block of a page hidden on a phone, or in another order than the one he signed
+ *   rows      a row that moves from under the press that opened it
+ *   print     a printed page that leaves out what is closed
+ *   current   a page that shows an old theme after Back, another tab or a change of the system's
+ *   script off a button drawn that only a script can answer
+ *   scheme    a browser not told which theme the page is in
+ *   count     a card row's count a screen reader does not hear, or hears when nothing changed
+ *   tap ring  a focus ring left by a finger's tap, or none for the keys that follow
+ *   swipe     one swipe that runs through a row of cards
  *
  * node scripts/gate/browser.mjs          check every page
  * node scripts/gate/browser.mjs --prove  also break the home page and the training page on purpose, in every
@@ -110,7 +118,7 @@ async function show(browser, url, {width, theme = "light", text = "", lists = fa
     }
     await browser.run(`(async () => {
         document.documentElement.style.fontSize = ${JSON.stringify(text)};
-        const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(css)}; document.head.append(sheet);
+        const sheet = document.createElement("style"); sheet.dataset.added = ""; sheet.textContent = ${JSON.stringify(css)}; document.head.append(sheet);
         if (${lists}) for (const e of document.querySelectorAll("details")) e.open = true;
         const pick = document.getElementById(${JSON.stringify(`sport-${sport}`)}); if (pick) pick.checked = true;
         ${js}
@@ -134,8 +142,8 @@ const PAGE_TOOLS = `
     const first = (faults) => faults.slice(0, 3).concat(faults.length > 3 ? ["and " + (faults.length - 3) + " more"] : []);`;
 
 /** Bars whose drawn length is a figure, the channel each is measured against, and the figure's own element. */
-const FILLS = '[[".channel .fill", ".channel"], [".goal .done", ".goal"], [".so-far-fill", ".so-far-bar"]]';
-const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".so-far-fill"]]';
+const FILLS = '[[".channel .fill", ".channel"], [".goal .done", ".goal"]]';
+const FIGURES = '[[".cell .value", (e) => e.closest(".cell"), ".fill.some"], [".total > .figure", (e) => e.closest(".total:has(.goal)"), ".done"], [".so-far-figure b", (e) => e.closest(".so-far-head").parentElement, ".done"]]';
 
 const chart = `(() => { ${PAGE_TOOLS}
     const faults = []; let bars = 0;
@@ -146,11 +154,12 @@ const chart = `(() => { ${PAGE_TOOLS}
         else if (ratio < need) faults.push(name(e) + " is " + ratio.toFixed(2) + ":1 on its ground, needs " + need + ":1");
     };
     for (const [fill, channel] of ${FILLS}) for (const e of document.querySelectorAll(fill)) {
-        if (parseFloat(e.style.width.replace("max(2px,", "")) === 0 || !seen(e.closest(channel))) continue;
+        // a month's or week's fill is there with nothing done too, and only .some has a figure
+        if (e.matches(".fill:not(.some)") || !seen(e.closest(channel))) continue;
         const row = e.closest(channel);
         look(e, row.parentElement, 3);
         // the grey it is laid over: the part still to do has its own piece in a goal's row
-        const grey = contrast(ground(e), ground(row.querySelector(".room, .so-far-room") ?? row));
+        const grey = contrast(ground(e), ground(row.querySelector(".room") ?? row));
         if (grey < 1.5) faults.push(name(e) + " is " + grey.toFixed(2) + ":1 on its channel, needs 1.5:1");
     }
     for (const [figure, rowOf, fill] of ${FIGURES}) for (const e of document.querySelectorAll(figure)) {
@@ -182,8 +191,9 @@ const width = `(() => { ${PAGE_TOOLS}
         if (Math.abs(box(e).width - want) > 2) faults.push(name(e) + " is " + box(e).width.toFixed(1) + " px, its figure is " + want.toFixed(1));
     }
     // a row of its own fills its block; a month's or week's channel runs up to its figure
-    for (const row of document.querySelectorAll(".goal, .so-far-bar")) if (seen(row)) {
-        const room = box(row.parentElement).width;
+    for (const row of document.querySelectorAll(".goal")) if (seen(row)) {
+        // on the home page the block is the whole column, so a wrapper that shrinks with its bar is seen too
+        const room = box(row.closest(".so-far") ?? row.parentElement).width;
         if (box(row).width < room - 1) faults.push(name(row) + " is " + box(row).width.toFixed(0) + " of " + room.toFixed(0) + " px");
     }
     for (const row of document.querySelectorAll(".cell .channel")) if (seen(row)) {
@@ -203,16 +213,25 @@ const sideways = `(() => { ${PAGE_TOOLS}
     return {count: 1, faults};
 })()`;
 
+/**
+ * Two blocks a page leaves out by rule, each with the proof, read from another part of the page than the one that is
+ * gone: a year with one sport's figure has nothing to choose, and a year whose months are all ahead has no bar to head.
+ */
+const ABSENT = `{
+    ".sports": () => document.querySelectorAll(".total > .figure").length === 1,
+    ".columns": () => document.querySelector(".month") && !document.querySelector(".month > summary:not(.ahead)"),
+}`;
 /** The blocks of each page from the top of a phone, as signed. A "?" marks one that not every page has. */
 const ORDER = {
     home: [".g-who", ".g-year", ".g-ev", ".home-below"],
     training: [".page-head", "h1", ".year-nav", ".totals", "?.this-week", "?.up-next", ".sports", ".columns", ".month"],
 };
 const order = (blocks) => `(() => { ${PAGE_TOOLS}
-    const faults = [], at = [];
+    const faults = [], at = [], absent = ${ABSENT};
     for (const asked of ${JSON.stringify(blocks)}) {
         const s = asked.replace("?", ""), e = document.querySelector(s);
         if (e && seen(e)) at.push([s, e]);
+        else if (!e && absent[s]?.()) continue;
         else if (e || s === asked) faults.push(s + (e ? " is hidden" : " is not on the page"));
     }
     for (let i = 1; i < at.length; i++) if (box(at[i][1]).top < box(at[i - 1][1]).bottom - 1) faults.push(at[i][0] + " starts above the end of " + at[i - 1][0]);
@@ -248,8 +267,11 @@ async function focus(browser) {
     faults.push(...await browser.run(`(() => { ${PAGE_TOOLS}
         const set = (e) => e.type === "radio" ? e.name : e.parentElement?.closest(".track");
         const sets = new Set((window.stops ?? []).map(set));
+        // a deck's button at that end of its row can do nothing, so it is not drawn (Deck.astro). Nothing else may be hidden in place
+        const atEnd = (e) => { const track = e.matches(".dk") && document.getElementById(e.getAttribute("aria-controls"));
+            return track && (Number(e.dataset.dir) < 0 ? track.scrollLeft <= 2 : track.scrollLeft >= track.scrollWidth - track.clientWidth - 2); };
         return [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex="0"]')]
-            .filter((e) => seen(e) && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
+            .filter((e) => seen(e) && !atEnd(e) && !e.disabled && !e.closest("[inert]") && !(window.stops ?? []).includes(e) && !(set(e) && sets.has(set(e))))
             .map((e) => name(e) + " is out of the keyboard's reach");
     })()`));
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};
@@ -275,6 +297,198 @@ async function oldLinks(browser) {
     return {count: races.length, faults};
 }
 
+// ── what a press, a restore and a printer do ─────────────────────────────────────────────────
+
+const frames = "await new Promise((done) => setTimeout(done, 120));";
+// two frames drawn: enough for a layout and the scroll that follows it, and the rows are too many to wait longer on
+const drawn = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));";
+
+/**
+ * Press each row that opens and see that it stays where it was pressed. A page that ends before the row can stay is
+ * let off: the browser has to scroll back. So is a card's day list once the card is two columns, whose foot is
+ * aligned with its strip, so the list opens upward into the room there.
+ */
+const rows = `(async () => { ${PAGE_TOOLS}
+    const faults = [], lists = [...document.querySelectorAll("details")], was = lists.map((d) => d.open);
+    let count = 0;
+    for (const [i, list] of lists.entries()) {
+        const row = list.querySelector(":scope > summary"), card = list.closest(".patch");
+        if (!seen(row) || (card && getComputedStyle(card).display === "grid")) continue;
+        lists.forEach((d, k) => d.open = was[k]);
+        row.scrollIntoView({block: "center", behavior: "instant"});
+        ${drawn}
+        const before = box(row).top;
+        row.click();
+        ${drawn}
+        count++;
+        const moved = box(row).top - before;
+        const atEnd = moved > 0 && scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
+        if (Math.abs(moved) > 2 && !atEnd) faults.push("row " + i + " (" + row.textContent.trim().slice(0, 24).replace(/\\s+/g, " ") + ") moved " + Math.round(moved) + " px");
+    }
+    lists.forEach((d, k) => d.open = was[k]);
+    return {count, faults: first(faults)};
+})()`;
+
+/** A printed page holds what is closed. */
+async function print(browser) {
+    await browser.send("Emulation.setEmulatedMedia", {media: "print"});
+    try {
+        return await browser.run(`(async () => { ${PAGE_TOOLS}
+            ${frames}
+            const faults = []; let count = 0;
+            for (const list of document.querySelectorAll("details")) for (const part of list.children) {
+                if (part.tagName === "SUMMARY" || getComputedStyle(part).display === "none") continue;
+                count++;
+                if (!part.checkVisibility() || box(part).height === 0) faults.push(name(list) + " prints closed");
+            }
+            return {count, faults: first(faults)};
+        })()`);
+    } finally {
+        await browser.send("Emulation.setEmulatedMedia", {media: ""});
+    }
+}
+
+/**
+ * A page shows the reader's theme as it is now: brought back by Back, after another tab, and after the system. This
+ * browser has the back/forward cache switched off by its host, so the restore is sent to the page as its event.
+ */
+async function current(browser) {
+    const faults = [];
+    const read = `JSON.stringify([document.documentElement.dataset.theme, document.getElementById("theme-toggle").getAttribute("aria-pressed")])`;
+    const expect = async (when, theme) => {
+        await sleep(300);
+        const got = await browser.run(read);
+        const want = JSON.stringify([theme, String(theme === "dark")]);
+        if (got !== want) faults.push(`${when} it shows ${got}, not ${want}`);
+    };
+    try {
+        // what another page of the site left behind, and then Back to this one
+        await browser.run(`localStorage.setItem("theme", "dark"); window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))`);
+        await expect("restored by Back", "dark");
+        // another tab is another document of this origin: a frame is one
+        await browser.run(`(async () => {
+            const tab = document.createElement("iframe"); tab.src = "/404.html";
+            await new Promise((done) => { tab.onload = done; document.body.append(tab); });
+            tab.contentWindow.localStorage.setItem("theme", "light");
+            window.tab = tab;
+        })()`);
+        await expect("after another tab chose light", "light");
+        await browser.run("window.tab.remove(); localStorage.clear()");
+        await browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: "dark"}, {name: "prefers-reduced-motion", value: "reduce"}]});
+        await expect("after the system turned dark", "dark");
+    } finally {
+        await browser.run("localStorage.clear()");
+    }
+    return {count: 1, faults};
+}
+
+/** With script off, no button that only a script can answer is drawn. */
+async function scriptOff(browser) {
+    const url = await browser.run("location.href");
+    // the reload drops the sheet `show` added, which is how a fault is put on this check
+    const added = await browser.run("document.querySelector('style[data-added]').textContent");
+    await browser.send("Emulation.setScriptExecutionDisabled", {value: true});
+    try {
+        await browser.send("Page.reload");
+        await sleep(300);
+        for (let i = 0; i < 100 && await browser.run("document.readyState + ' ' + location.href").catch(() => "") !== `complete ${url}`; i++) await sleep(100);
+        await browser.run(`{ const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(added)}; document.head.append(sheet); }`);
+        return await browser.run(`(() => { ${PAGE_TOOLS}
+            const all = [...document.querySelectorAll("button:not(form button, [popovertarget], [command])")];
+            const faults = all.filter((e) => e.checkVisibility({visibilityProperty: true})).map((e) => name(e) + " is drawn and does nothing");
+            return {count: all.length, faults: first(faults)};
+        })()`);
+    } finally {
+        await browser.send("Emulation.setScriptExecutionDisabled", {value: false});
+    }
+}
+
+/** The page tells the browser which theme it is in, so scrollbars and native parts match. */
+const scheme = `(() => {
+    const theme = document.documentElement.dataset.theme, told = getComputedStyle(document.documentElement).colorScheme;
+    return {count: 1, faults: told === theme ? [] : ["color-scheme is " + told + " on the " + theme + " page"]};
+})()`;
+
+/** A card row's count is heard when it changes, and says nothing as the page loads. */
+const count = `(async () => {
+    const faults = [], tracks = [...document.querySelectorAll(".deck .track")];
+    for (const track of tracks) {
+        const at = track.closest(".deck").querySelector(".place");
+        // one card has no buttons and no count: a single booked race is a valid page
+        if (!at) {
+            if (track.children.length > 1) faults.push("a row of " + track.children.length + " cards has no count");
+            continue;
+        }
+        if (at.closest("[aria-hidden]")) faults.push("the count is hidden from a screen reader");
+        if (at.getAttribute("aria-live") !== "polite" || at.getAttribute("aria-atomic") !== "true") faults.push("the count is not a polite live region read whole");
+        let writes = 0;
+        const watch = new MutationObserver((seen) => writes += seen.length);
+        watch.observe(at, {childList: true, characterData: true, subtree: true});
+        // the row settles again, as it does on a load or a resize, with the same card on show
+        track.dispatchEvent(new Event("scroll"));
+        await new Promise((done) => setTimeout(done, 300));
+        if (writes > 0) faults.push("the count is written again though it did not change");
+        const was = at.textContent;
+        at.closest(".deck").querySelector('.dk[data-dir="1"]').click();
+        await new Promise((done) => setTimeout(done, 500));
+        if (at.textContent === was) faults.push("Next did not change the count");
+        watch.disconnect();
+    }
+    return {count: tracks.length, faults: [...new Set(faults)]};
+})()`;
+
+/** Run `what` with a finger in place of the mouse. */
+async function withFinger(browser, what) {
+    await browser.send("Emulation.setTouchEmulationEnabled", {enabled: true});
+    try {
+        return await what();
+    } finally {
+        await browser.send("Emulation.setTouchEmulationEnabled", {enabled: false});
+    }
+}
+
+/** A finger's tap picks a week and leaves no ring round it; the keys then draw one. */
+const tapRing = (browser) => withFinger(browser, async () => {
+    const faults = [];
+    const ring = () => browser.run(`(() => { const l = document.activeElement?.labels?.[0]; return !!l && getComputedStyle(l).outlineStyle !== "none"; })()`);
+    for (const week of [20, 30]) {
+        const at = await browser.run(`(async () => {
+            const l = document.querySelectorAll(".scrub .cols label.c")[${week}];
+            l.scrollIntoView({block: "center", behavior: "instant"});
+            ${frames}
+            const r = l.getBoundingClientRect();
+            return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+        })()`);
+        await browser.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [at]});
+        await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+        await sleep(400);
+        if (!await browser.run("document.activeElement?.matches('.scrub input')")) faults.push(`a tap on week ${week} picked nothing`);
+        if (await ring()) faults.push(`a tap on week ${week} leaves a ring round it`);
+    }
+    for (const type of ["rawKeyDown", "keyUp"]) await browser.send("Input.dispatchKeyEvent", {type, key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37});
+    await sleep(300);
+    if (!await ring()) faults.push("an arrow key after a tap draws no ring");
+    return {count: 2, faults};
+});
+
+/**
+ * A scroll thrown far past the next card stops there, so one swipe moves a row one card. The throw is a relative
+ * scroll, which snaps as a swipe's fling does: a gesture made up by the browser moves nothing on Linux.
+ */
+const swipe = `(async () => {
+    const faults = [], tracks = [...document.querySelectorAll(".deck .track")];
+    for (const [i, track] of tracks.entries()) {
+        track.scrollIntoView({block: "center", behavior: "instant"});
+        track.scrollBy({left: track.clientWidth * 2.6, behavior: "instant"});
+        await new Promise((done) => setTimeout(done, 500));
+        const step = track.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap);
+        const card = 1 + Math.round(track.scrollLeft / step), cards = track.children.length;
+        // a row of one card has nowhere to go
+        if (card !== Math.min(2, cards)) faults.push("one long scroll takes row " + (i + 1) + " from card 1 to card " + card + " of " + cards);
+    }
+    return {count: tracks.length, faults};
+})()`;
+
 // ── the run ──────────────────────────────────────────────────────────────────────────────────
 
 const kindOf = (path) => path === "/" ? "home" : path.startsWith("/training/") ? "training" : undefined;
@@ -287,22 +501,39 @@ const CHECKS = {
     sideways: {views: SPORTS.flatMap((view) => [view, {...view, width: 320, text: "200%"}]), ask: (b) => b.run(sideways), only: () => true},
     "old links": {views: [{width: PHONE}], ask: oldLinks, only: (path) => path === "/training/"},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
+    rows: {views: [{width: PHONE}, {width: 1280}], ask: (b) => b.run(rows), only: (path) => kindOf(path) === "training"},
+    print: {views: [{width: 1280}], ask: print, only: (path) => path === "/training/"},
+    current: {views: [{width: PHONE}], ask: current, only: (path) => path === "/" || path === "/training/"},
+    "script off": {views: [{width: PHONE}], ask: scriptOff, only: () => true},
+    scheme: {views: [{width: 1280}, {width: PHONE, theme: "dark"}], ask: (b) => b.run(scheme), only: () => true},
+    count: {views: [{width: PHONE}], ask: (b) => b.run(count), only: (path) => path === "/"},
+    "tap ring": {views: [{width: PHONE}], ask: tapRing, only: (path) => path === "/"},
+    swipe: {views: [{width: PHONE}], ask: (b) => b.run(swipe), only: (path) => path === "/"},
 };
 
-/** Each check's own faults, put on a good page. `on` keeps one to the page that has its subject. */
-const BARS = ".fill, .done, .so-far-fill";
+/**
+ * Each check's own faults, put on a good page. `on` keeps one to the page that has its subject. `needs` names a subject
+ * that comes and goes: on 1 January this year has no bar yet, so the fault is put on the newest page that has one.
+ */
+const BARS = ".fill, .done";
+const DRAWN = ".fill.some, .done";
 const BREAKS = {
     chart: [
-        {what: "bars with no colour", css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
-        {what: "bars in their channel's grey", css: `:root { --track: #888 !important; } ${BARS} { background-color: #888 !important; }`},
-        {what: "bars gone from the page", js: `for (const e of document.querySelectorAll("${BARS}")) e.remove();`},
+        {what: "bars with no colour", needs: DRAWN, css: `${BARS}, .strip .bar { background-color: transparent !important; }`},
+        {what: "bars in their channel's grey", needs: DRAWN, css: `:root { --track: #888 !important; } ${BARS} { background-color: #888 !important; }`},
+        {what: "bars gone from the page", needs: DRAWN, js: `for (const e of document.querySelectorAll("${BARS}")) e.remove();`},
         {what: "the 52 weeks' bars flat", css: ".cols .up::before, .cols .dn::before { transform: scaleY(0) !important; }", on: "/"},
-        {what: "stripes gone", css: ".event-part { background: none !important; }", on: "/training/"},
+        {what: "stripes gone", needs: ".event-part", css: ".event-part { background: none !important; }", on: "/training/"},
     ],
-    width: [{what: "half-width bars", css: ".goal, .so-far-bar { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"}],
+    width: [
+        {what: "half-width bars", css: ".goal { flex: 0 0 50% !important; width: 50% !important; } .channel { max-width: 50% !important; }"},
+        {what: "a home bar's wrapper at half", css: ".so-far-bar { width: 50% !important; }", on: "/"},
+    ],
     focus: [
         {what: "no outline", css: "* { outline: none !important; }"},
         {what: "nothing to Tab to", js: 'for (const e of document.querySelectorAll("a, button, input, summary, [tabindex]")) e.tabIndex = -1;'},
+        {what: "a link hidden in place", js: 'document.querySelector("main a[href]").style.visibility = "hidden";'},
+        {what: "both buttons of a deck hidden", css: ".dk { visibility: hidden !important; }", on: "/"},
     ],
     sideways: [
         {what: "wide blocks", css: "main > * { min-width: 420px !important; }"},
@@ -312,7 +543,18 @@ const BREAKS = {
     order: [
         {what: "blocks moved", css: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }"},
         {what: "blocks hidden", css: ".totals, .sports, .up-next, .months, .g-year { display: none !important; }"},
+        {what: "the column heads gone with their bars", js: 'for (const e of document.querySelectorAll(".columns, .cell")) e.remove();', on: "/training/"},
+        {what: "the sport switch gone", js: 'document.querySelector(".sports").remove(); document.querySelector(".months").classList.add("solo");', on: "/training/"},
     ],
+    // anchoring off on the root alone leaves it working on every out-of-flow box, which is how the rows moved
+    rows: [{what: "anchoring left on", css: "*, ::before, ::after { overflow-anchor: auto !important; } html { overflow-anchor: none !important; }", on: "/training/"}],
+    print: [{what: "closed rows left closed", css: "@media print { details:not([open])::details-content { content-visibility: hidden !important; display: none !important; } }", on: "/training/"}],
+    current: [{what: "a page that keeps its old theme", js: 'window.addEventListener("pageshow", () => document.documentElement.dataset.theme = "light"); window.addEventListener("storage", () => setTimeout(() => document.documentElement.dataset.theme = "dark", 50));'}],
+    "script off": [{what: "the theme button drawn", css: ".theme-toggle { visibility: visible !important; }"}],
+    scheme: [{what: "no color-scheme", css: "html { color-scheme: normal !important; }"}],
+    count: [{what: "a silent count", js: 'for (const e of document.querySelectorAll(".place")) e.setAttribute("aria-hidden", "true");', on: "/"}],
+    "tap ring": [{what: "a ring on any focus", css: ".scrub input:focus + .c { outline: 2px solid red !important; }", on: "/"}],
+    swipe: [{what: "rows a swipe runs through", css: ".track > * { scroll-snap-stop: normal !important; }", on: "/"}],
 };
 
 async function main() {
@@ -324,12 +566,16 @@ async function main() {
         process.exit(2);
     }
     const {server, at} = await serve();
-    const browser = await open(browserPath);
     const words = ({width: w, theme = "light", text}) => `${w} px ${theme}${text ? `, text ${text}` : ""}`;
     let passed = 0;
     const failed = [];
-    try {
-        for (const [id, {views, ask, only}] of Object.entries(CHECKS)) {
+    // Three browsers take the checks from one list, so the hosted job stays inside its five minutes. Each has its own
+    // profile, so a theme one stores is not another's. A check's lines are printed together, when it is done.
+    const queue = Object.entries(CHECKS);
+    const worker = async (browser) => {
+        for (let next; (next = queue.shift());) {
+            const [id, {views, ask, only}] = next;
+            const lines = [];
             let looked = 0;
             for (const path of pages.filter(only)) for (const view of views) {
                 await show(browser, at + path, view);
@@ -339,17 +585,29 @@ async function main() {
                 else failed.push(`${id} ${path} at ${words(view)}: ${faults.join("; ")}`);
             }
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
-            console.log(`${id}: ${looked} looked at`);
-            if (!process.argv.includes("--prove")) continue;
-            for (const {what, on, ...broken} of BREAKS[id]) for (const path of ["/", "/training/"].filter((p) => !on || p === on)) {
-                await show(browser, at + path, {...views[0], ...broken});
-                const {faults} = await ask(browser, path);
-                if (faults.length > 0) { passed++; console.log(`  ${what}, caught on ${path}: ${faults[0]}`); }
-                else failed.push(`${id} did not notice ${what} on ${path}`);
+            lines.push(`${id}: ${looked} looked at`);
+            for (const {what, on, needs, ...broken} of process.argv.includes("--prove") ? BREAKS[id] : []) {
+                const asked = ["/", "/training/"].filter((p) => !on || p === on);
+                const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
+                const put = [];
+                for (const path of asked) if (!needs || await has(path)) put.push(path);
+                for (const path of pages.filter(only).reverse()) if (put.length < asked.length && !put.includes(path) && await has(path)) put.push(path);
+                if (put.length === 0) failed.push(`${id} has no page to put ${what} on`);
+                for (const path of put) {
+                    await show(browser, at + path, {...views[0], ...broken});
+                    const {faults} = await ask(browser, path);
+                    if (faults.length > 0) { passed++; lines.push(`  ${what}, caught on ${path}: ${faults[0]}`); }
+                    else failed.push(`${id} did not notice ${what} on ${path}`);
+                }
             }
+            console.log(lines.join("\n"));
         }
+    };
+    const browsers = await Promise.all([1, 2, 3].map(() => open(browserPath)));
+    try {
+        await Promise.all(browsers.map(worker));
     } finally {
-        await browser.close();
+        await Promise.all(browsers.map((browser) => browser.close()));
         server.close();
     }
     for (const line of failed) console.log(`FAIL ${line}`);
