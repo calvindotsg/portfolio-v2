@@ -412,8 +412,7 @@ describe("dist/", () => {
         }
 
         // THESE LISTS ARE THE WHOLE CALENDAR, SO THEIR HEADINGS MAY NOT NAME A YEAR.
-        // `EVENTS` is every race in any year -- the scope rule above `eventsInYear` --
-        // while `GOAL_YEAR` is what a goal card counts, and the first draft wrote "Races
+        // `EVENTS` is every race in any year, while `GOAL_YEAR` is what a goal counts, and the first draft wrote "Races
         // and challenges in 2026" over the unfiltered list. That reads true only while
         // every race falls in one year, which is exactly why the wall dropped "My events
         // · 2026" from its own title. Unlike the split below, this fires on any day.

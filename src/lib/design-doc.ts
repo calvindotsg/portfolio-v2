@@ -6,9 +6,6 @@
  *   `DESIGN.md`, served as `/design.md`: the tokens as front matter, then the signed words of
  *   `src/content/design-doc.md`, for an agent that draws this site.
  *
- *   `.design-sync/conventions.md`: a short brief for a design agent that holds an exported bundle and
- *   cannot open this repository. It goes into that agent's system prompt, so it has a length limit.
- *
  *   `design_tokens.json`: the same values as data. The training wiki's card tool reads its `colors`.
  *
  *   `design-lint.md`: what the design lint in `./gate` lets through.
@@ -18,7 +15,7 @@
  */
 import {readFileSync} from "node:fs"
 
-import {CONTROLS, DESIGN_PAGE, LINT_EXCEPTIONS, NOT_WORN_YET, OMISSIONS, SECTIONS, THEMING, TOKEN_ROLES} from "../content/design"
+import {DESIGN_PAGE, LINT_EXCEPTIONS, OMISSIONS, THEMING} from "../content/design"
 import {LINKS} from "../content/site"
 import {MARK_GEOMETRY, SIZE_LADDER} from "./brand-mark"
 import {COMPONENT_TOKENS} from "./component-tokens"
@@ -111,61 +108,6 @@ export function renderDesignDoc(): string {
     const prose = readFileSync(DOC_SOURCE, "utf8")
     if (prose.split("{icons}").length !== 2) throw new Error(`${DOC_SOURCE} must have one {icons} line to fill.`)
     return `${frontMatter()}\n\n${prose.replace("{icons}", iconList)}`
-}
-
-/** The lines of one group of the document's own guardrails, "Do" or "Don't", without the first word. */
-export function guardrails(group: "Do" | "Don't"): string[] {
-    const list = readFileSync(DOC_SOURCE, "utf8").split("## Do's and Don'ts\n")[1] ?? ""
-    return [...list.matchAll(/^- (Do|Don't) ([\s\S]*?)(?=\n- |\n*$(?![\s\S]))/gm)]
-        .filter((m) => m[1] === group)
-        .map((m) => m[2]!.replace(/\s+/g, " ").replace(/^./, (c) => c.toUpperCase()))
-}
-
-/** `.design-sync/conventions.md`. It names no file of this repository: its reader has no copy of one. */
-export function renderAgentBrief(): string {
-    return [
-        "# calvin.sg — building with this system",
-        "",
-        "**Colors, controls and marks** — the source is Astro, so there is nothing to mount.",
-        "The token table and the class list are complete; every other list is a guardrail.",
-        "",
-        `## ${THEMING.heading}`,
-        "",
-        THEMING.lede,
-        "",
-        ...THEMING.themes.map((theme) => `    ${THEMING.example.replace("{theme}", theme)}`),
-        "",
-        `## ${SECTIONS.palette.heading}`,
-        "",
-        "| Token | Role |",
-        "|---|---|",
-        ...TOKEN_ROLES.filter(({role}) => !role.includes(NOT_WORN_YET))
-            .map(({token, role}) => `| \`${token}\` | ${role} |`),
-        "",
-        "## The stylesheet is a closed set",
-        "",
-        "**No utility engine runs here.** These classes came from the source site's markup and",
-        "shipped as static CSS, so one that site never used does not exist: the stylesheet is the",
-        "only authority on what a class does, and it restates both themes' tokens above its rules.",
-        "",
-        `Guaranteed present: ${CONTROLS.map((c) => `\`${c.name}\``).join(", ")}, \`sr-only\`,`,
-        "`break-anywhere`, the mark classes, and a reset over a system sans stack.",
-        "",
-        `## ${SECTIONS.controls.heading}`,
-        "",
-        ...CONTROLS.map(({name, role}) => `- **\`${name}\`** — ${role}`),
-        "",
-        `## ${SECTIONS.icons.heading}`,
-        "",
-        `${MARKS.length} marks ship and no others, each a \`.i-\` class sized with \`font-size\`.`,
-        "",
-        "The brand mark is a file: fetch `/brand/mark.svg`, never redraw it.",
-        "",
-        "## Don't",
-        "",
-        bullets(guardrails("Don't")),
-        "",
-    ].join("\n")
 }
 
 /** `design-lint.md`. The lint reads the two headings by name. */

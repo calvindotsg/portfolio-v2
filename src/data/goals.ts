@@ -12,8 +12,8 @@
 import stravaProgress from "./strava-progress.json"
 import {BUILD_DATE} from "../lib/today"
 
-/** What one year asks of each sport. `progress_last_year` is null where there is nothing to compare. */
-type YearGoals = Record<"running" | "cycling", {total_goal: number, progress_last_year: number | null}>
+/** What one year asks of each sport. */
+type YearGoals = Record<"running" | "cycling", {total_goal: number}>
     & {
         /**
          * A swim target, in a year that has one. It is not a member of `RAW_GOALS` below because
@@ -26,24 +26,18 @@ type YearGoals = Record<"running" | "cycling", {total_goal: number, progress_las
  * THE TARGETS, BY YEAR. ADD THE NEW YEAR'S ENTRY BEFORE 1 JANUARY, on any day: an entry for a
  * year the bot has not reached is read by nothing, so it can land early and wait.
  *
- * `progress_last_year` is the closing total of the year before, in km to one place, rounded down.
- * Nothing prints it today, so a new entry may leave it null. Set it once the year has closed and
- * `tests/training.test.ts` holds it to that year's stored sessions. Never copy it from the bot's
- * JSON: the bot runs once a day, so whatever is ridden after its last run of the year is never in
- * there. The sessions of 31 December reach `src/data/weeks/` in the first runs of January.
- *
  * IF THE ENTRY IS LATE, nothing merges until it lands, and the nightly leaves the old year's last
  * week behind on the first Monday whose week belongs to the new one. Run the workflow by hand once
  * with `year` set to the old year, and that week is fetched again.
  */
 export const YEAR_GOALS: Readonly<Record<number, YearGoals>> = {
     2026: {
-        running: {total_goal: 600, progress_last_year: null},
-        cycling: {total_goal: 5000, progress_last_year: 1440.8},
+        running: {total_goal: 600},
+        cycling: {total_goal: 5000},
     },
     2027: {
-        running: {total_goal: 1500, progress_last_year: null},
-        cycling: {total_goal: 2500, progress_last_year: null},
+        running: {total_goal: 1500},
+        cycling: {total_goal: 2500},
         swimming: {total_goal: 30},
     },
 }
@@ -97,8 +91,7 @@ export const progressOf = (km: number, year: number, stamp: string): number =>
  * above, and the races in `src/data/races/`.
  *
  * ADD THE NEW YEAR'S RACES TOO, one module each, under `src/data/races/`, and DO NOT REMOVE LAST
- * YEAR'S: deleting a past race deletes a Finisher Patch that was earned. They cost the goal cards
- * nothing, since `eventsInYear` in projection.ts hands those only the races that START in this year.
+ * YEAR'S: deleting a past race deletes a Finisher Patch that was earned.
  */
 export const GOAL_YEAR: number = goalYearOn(BUILD_DATE, stravaProgress.updated_at)
 
@@ -113,9 +106,7 @@ const targets = goalsOf(GOAL_YEAR)
 type GoalSource = {
     total_goal: number
     current_progress: number
-    progress_last_year: number | null
     goal_name: string
-    short_name: string
     goal_logo: string
     measurable_unit: string
     sport: string
@@ -140,7 +131,6 @@ export const RAW_GOALS = [{
     ...targets.running,
     current_progress: progressOf(stravaProgress.running_km, GOAL_YEAR, stravaProgress.updated_at),
     goal_name: "Running",
-    short_name: "Run",
     goal_logo: "ri:run-line",
     measurable_unit: "km",
     sport: "running"
@@ -148,7 +138,6 @@ export const RAW_GOALS = [{
     ...targets.cycling,
     current_progress: progressOf(stravaProgress.cycling_km, GOAL_YEAR, stravaProgress.updated_at),
     goal_name: "Cycling",
-    short_name: "Ride",
     goal_logo: "ri:riding-line",
     measurable_unit: "km",
     sport: "cycling"

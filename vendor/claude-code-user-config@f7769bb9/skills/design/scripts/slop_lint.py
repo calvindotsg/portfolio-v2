@@ -8,7 +8,7 @@ Exit 1 on any block finding, 2 on a usage or DESIGN.md error, 0 otherwise.
     slop_lint.py --fixtures      red fixtures fire their own id; green fixtures have no block finding
     slop_lint.py --ids           print the ids this lint knows (implemented, then rendered)
 
-S21 to S40 need a rendered page: they are known here, not implemented (a11y_check.mjs builds some). S41 is static.
+S21 to S40 and S42 need a rendered page: they are known here, not implemented (a11y_check.mjs builds some). S41 is static.
 
 Ideas and several patterns come from two sources, credited in full in references/signs.md:
 unslop references/signs.md (CC-BY-4.0, Damir Sokolovsky) and open-design apps/daemon/src/lint-artifact.ts
@@ -46,12 +46,12 @@ RULES = {
     "S20": ("warn", "copy density on a scanning surface"),
     "S41": ("block", "an empty-data line in place of blank rows"),
 }
-# Known, not implemented: they need a rendered page (PR 2). Levels are section 3's.
+# Known, not implemented here: they need a rendered page (a11y_check.mjs). Levels are section 3's.
 RENDERED = {
     "S21": "block", "S22": "warn", "S23": "block", "S24": "block", "S25": "block", "S26": "block",
     "S27": "block", "S28": "block", "S29": "block", "S30": "block", "S31": "block", "S32": "block",
     "S33": "block", "S34": "block", "S35": "block", "S36": "warn", "S37": "warn",
-    "S39": "block", "S40": "block",
+    "S38": "block", "S39": "block", "S40": "block", "S42": "block",
 }
 
 EMPTY_DATA_RE = re.compile(r"(?:^|[.:;!?]\s+)No\s+[A-Za-z][\w-]*(?:\s+[A-Za-z][\w-]*)?\s+(?:in|for|during)\s+(?:19|20)\d\d\b")

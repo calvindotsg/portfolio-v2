@@ -268,23 +268,6 @@ const TYPE = {
 } as const
 
 /**
- * THE CARD'S REGIONS, TOP TO BOTTOM, AND WHY EACH SITS WHERE IT DOES.
- *
- * The order is by loudness rather than by importance, which is what makes it a card and not a
- * report: the hero is the class's stated INTENTION, the map is the evidence for it, and the
- * footer is everything a reader consults rather than reads.
- *
- * THE LEGEND SITS IN THE FOOTER, BELOW THE MAP, AND THAT IS A DEPARTURE WORTH NAMING. The design
- * system asks that a quantity name its scale in words the reader meets FIRST. The map is not a
- * quantity — nothing here is decoded into a number — and its two fills are self-evident on a
- * body, so the legend confirms a reading rather than enabling one. Putting a 20px key above a
- * 596px figure would also put the quietest element in the middle of the card. Inside the footer
- * the legend DOES come first, ahead of the provenance and the code, because that is the order a
- * reader consults them in.
- */
-export const CARD_REGIONS = ["chip", "hero", "map", "footer"] as const
-
-/**
  * EVERY SLOT THE LAYOUT HAS, TOP TO BOTTOM. Each is marked `data-slot` where it is drawn, and
  * `tests/share-card.test.ts` fails when the `/design` sample leaves one empty.
  */

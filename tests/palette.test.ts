@@ -2,8 +2,7 @@ import {readFileSync} from "node:fs";
 
 import {describe, expect, it} from "vitest";
 
-import {NOT_WORN_YET, TOKEN_ROLES} from "../src/content/design";
-import {renderAgentBrief} from "../src/lib/design-doc";
+import {TOKEN_ROLES} from "../src/content/design";
 import {PALETTE} from "../src/lib/palette";
 import {contrast, expandHex} from "./helpers/contrast";
 import {pageCss} from "./helpers/css";
@@ -23,8 +22,7 @@ import {builtPages} from "./helpers/pages";
  * below compares this module against the theme blocks in the sheet the site actually ships,
  * names and values, in both directions. Everything above it is a floor that stops that
  * comparison from being satisfied by an empty array, and the two below it hold the surfaces:
- * every value has to reach the full markdown rendering, and none of them may reach the agent's,
- * which is a budget decision recorded in `.design-sync/NOTES.md` rather than an oversight.
+ * every value has to reach the markdown rendering.
  *
  * `tests/design-system.test.ts` owns the other end of the same chain — that the module NAMES
  * every token the stylesheet defines — and the page-side gate that each token's row carries its
@@ -133,43 +131,14 @@ describe("the palette read out of the block that declares it", () => {
             + "parsed twice — the site has no dark mode if this is true")
             .toBeGreaterThan(0);
     });
-
-    /**
-     * THE AGENT RENDERING CARRIES NO VALUE. Two value columns cost more than that document's remaining headroom
-     * against the budget it is inlined into, and its own closed-set section already tells that reader the
-     * stylesheet it was handed restates both themes' tokens above its rules. See `.design-sync/NOTES.md`.
-     * The full document's values are held in `tests/design-system.test.ts`.
-     */
-    it("reaches the agent's document with no value", () => {
-        expect(PALETTE.length, "PALETTE is empty — this gate would assert nothing").toBeGreaterThan(10);
-        const agent = renderAgentBrief();
-        expect(PALETTE.flatMap(({light, dark}) => [light, dark]).filter((v) => agent.includes(v)),
-            "the agent's document prints these values. It is inlined into a design agent's system "
-            + "prompt with no room for them, and the stylesheet it is handed already carries both "
-            + "themes' tokens — see .design-sync/NOTES.md")
-            .toEqual([]);
-        expect(agent.match(/#[0-9A-Fa-f]{6}\b/g) ?? [],
-            "the agent's document has acquired a hex literal from somewhere other than the palette")
-            .toEqual([]);
-    });
 });
 
 /**
- * A TOKEN NOTHING WEARS IS READ AS A COLOUR THE DESIGN USES, UNLESS ITS ROLE SAYS OTHERWISE.
- *
- * The palette Calvin picked on 15 December 2026 landed before the layout that draws it, so some
- * tokens are published with no wearer and their roles end in `NOT_WORN_YET`. That sentence is a
- * claim about the build, so it is held to the build in BOTH directions: a role that says "not
- * worn" while a page wears the token is a stale sentence the layout change forgot to drop, and a
- * role that says nothing while no page wears the token is a colour `/design` presents as drawn.
- *
- * "Worn" means a `var(--token)` reference somewhere in what ships: every page's HTML (inline
- * styles and inline blocks) and every stylesheet that page loads. The declaration in the theme
- * block is `--token:` and never a `var(`, so a token does not count as wearing itself. `/design` is left
- * out of the walk: a specimen there draws a token to SHOW it, so it would count a token as worn
- * the day somebody drew a sample of it, with no real page wearing it.
+ * A TOKEN NOTHING WEARS IS READ AS A COLOUR THE DESIGN USES. "Worn" means a `var(--token)` reference in what ships:
+ * every page's HTML and every stylesheet that page loads. The declaration is `--token:` and never a `var(`, so a token
+ * does not wear itself. `/design` is left out of the walk, since a specimen there draws a token to show it.
  */
-describe("the tokens no page wears yet, and the roles that say so", () => {
+describe("every published token is worn", () => {
     // Each real page's HTML and the CSS that page loads (`pageCss` follows its own links), so a
     // stylesheet only `/design` loads cannot count either.
     const shipped = () => builtPages().filter((page) => page !== "dist/design/index.html")
@@ -177,20 +146,12 @@ describe("the tokens no page wears yet, and the roles that say so", () => {
     const worn = (text: string, token: string) =>
         new RegExp(`var\\(\\s*${token}\\s*[,)]`).test(text);
 
-    it("says 'not worn' of exactly the tokens nothing in the build wears", () => {
+    it("publishes no token that no page wears", () => {
         const text = shipped();
         expect(TOKEN_ROLES.filter(({token}) => worn(text, token)).length,
-            "no token is worn anywhere, so the walk read nothing and both directions are vacuous")
-            .toBeGreaterThan(10);
-        expect(TOKEN_ROLES.filter(({token, role}) => role.includes(NOT_WORN_YET) && worn(text, token))
-            .map(({token}) => token),
-            "a page now wears these, so drop the 'not worn' words from their roles in "
-            + "src/content/design.ts in the same change")
-            .toEqual([]);
-        expect(TOKEN_ROLES.filter(({token, role}) => !role.includes(NOT_WORN_YET) && !worn(text, token))
-            .map(({token}) => token),
-            "no page wears these, so /design and DESIGN.md present a colour the site does not draw: "
-            + "end each role with the 'not worn' words, or delete the token")
+            "no token is worn anywhere, so the walk read nothing").toBeGreaterThan(10);
+        expect(TOKEN_ROLES.filter(({token}) => !worn(text, token)).map(({token}) => token),
+            "no page wears these, so /design and DESIGN.md present a colour the site does not draw: delete the token")
             .toEqual([]);
     });
 });
@@ -204,8 +165,7 @@ describe("the tokens no page wears yet, and the roles that say so", () => {
  * the site ships rather than typed here, so a re-tone that drops a pair under its floor is red
  * without anyone remembering this list. The pairs the existing tokens are drawn in are gated
  * where they are drawn (`tests/build-output.test.ts`). The ride
- * goal-track row is here beside the new run and swim ones, so the three goal bars are
- * measured as one set.
+ * goal-track row is here too.
  */
 describe("the contrast of every pair the new tokens are drawn in", () => {
     const TEXT = 4.5;
@@ -218,9 +178,6 @@ describe("the contrast of every pair the new tokens are drawn in", () => {
         ["--sport-ride", "--card-background", TEXT],
         ["--sport-run", "--background", TEXT],
         ["--sport-run", "--card-background", TEXT],
-        ["--sport-swim", "--background", TEXT],
-        ["--sport-swim", "--card-background", TEXT],
-        ["--sport-swim", "--swim-track", MARK],
         ["--chart-ride", "--background", MARK],
         ["--chart-run", "--background", MARK],
         ["--chart-swim", "--background", MARK],
@@ -231,7 +188,6 @@ describe("the contrast of every pair the new tokens are drawn in", () => {
         ["--chart-run", "--track", MARK],
         ["--chart-swim", "--track", MARK],
         ["--sport-ride", "--progress-track", MARK],
-        ["--sport-run", "--run-track", MARK],
     ];
 
     it.each(["light", "dark"] as const)("clears every floor in the %s theme, unrounded", (theme) => {
@@ -244,14 +200,5 @@ describe("the contrast of every pair the new tokens are drawn in", () => {
             .map(({fg, bg, floor, ratio}) => `${fg} on ${bg}: ${ratio.toFixed(3)}:1, under ${floor}:1`),
             `these ${theme} pairs fall under their WCAG 2.2 floor`)
             .toEqual([]);
-    });
-
-    it("gives swim one aqua under both its names, in both themes", () => {
-        const css = pageCss();
-        for (const theme of ["light", "dark"] as const) {
-            const built = builtTheme(css, theme);
-            expect(built["--chart-swim"], `${theme}: --chart-swim and --sport-swim are one decision`)
-                .toBe(built["--sport-swim"]);
-        }
     });
 });

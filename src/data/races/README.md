@@ -32,38 +32,13 @@ asks for it. That is a scaffold and never a generator: no source has a DNF, and 
 title is not the race's name — it is quoted in the module's comment as evidence for the ids and
 nowhere else.
 
-## Adding a race changes the page, and which page depends on when it is
+## Adding a race changes the page
 
-**A booked race inside `GOAL_YEAR` moves the required rate.** Its kilometres are promised
-distance the goal card counts as already coming, so the rate a reader is told they must hold
-drops the moment the file lands — and every figure derived from that rate moves with it.
-Adding one is a change to what the home page claims, not a quiet data edit.
+A booked race joins the home page's next event deck, whatever its year, and gets its box on that year's training page. A
+finished one joins the deck of finishes.
 
-**A past race moves no figure on the home page.** `eventsInYear` in `src/lib/projection.ts`
-hands a goal card only the races that start in `GOAL_YEAR`, and a finished race's kilometres
-are already inside the bot's total, so filling in the back catalogue only draws bibs on the
-wall. That is the half of this rule the note this replaced stated on its own, which is why it
-read as though a race were always just a data edit.
-
-## Recording a race you have just run is TWO steps, and the order depends
-
-The page is out by the length of the race until the second step lands, and the only choice is
-which way it is out. There is no unconditional order.
-
-**A race that is not yet a file here — FETCH FIRST.** Run
-`gh workflow run strava-progress.yml -f dry_run=false`, let the bot bank the kilometres, then write the module.
-Exact for the whole window: a race the site has never seen was never booked, so banking its
-distance first can double nothing. The Garmin Run is this case.
-
-**A race that is already a file here — ADD THE RECORDING FIRST**, then let the 05:13 cron move
-the kilometres. This is every planned race, so it is the common case. Fetching first puts the
-distance in BOTH places while the module still carries no `recordings`: measured on the
-2 August ride, **66 km/wk against an honest 71** — the deficit subtracted twice, in the
-flattering direction. Recording-first errs the other way (79) until the next push, and that
-push is guaranteed because the race itself moved the kilometres.
-
-Those are the figures the mistake actually produced rather than a simulation of it. Erring
-high is the safe direction, not a harmless one — do not read it as licence to skip step two.
+A race you have just run takes a `recordings` entry and an `elapsed_time`, which together make it a patch on the day.
+`scripts/scaffold-race.mjs` writes both (above).
 
 ## Fields
 
@@ -78,18 +53,17 @@ the checklist, and `tests/data-contract.test.ts` holds it against that file in b
 - `sport` — **required.** Joins the race to its goal.
 - `country` — **required.** A country name a reader would say out loud, never a code or a flag.
   For a virtual event this is where it was RIDDEN, not where the event is branded.
-- `end_date` — optional. Multi-day events only; a tour books across its span rather than
-  landing whole on day one.
+- `end_date` — optional. Multi-day events only.
 - `advertised_km` — the organiser's own distance. **Required on a race with no `recordings`**,
   because nothing else could give it one, and required again beside `official`, whose ledger
   row needs a distance from the same source as its clock.
-- `outcome` — optional, `"dnf"` or `"cancelled"`. The one fact on a bib nothing can derive,
+- `outcome` — optional, `"dnf"` or `"cancelled"`. The one fact about a race nothing can derive,
   so it is told rather than looked up: no device models an abandonment, and nothing in the
-  data can see that the organiser called a race off. `"cancelled"` takes a booked race out of
-  the required rate and prints `Cancelled` where the bib said `Booked`; a postponed race is not
+  data can see that the organiser called a race off. `"cancelled"` prints `Cancelled` where the box
+  said `Booked`; a postponed race is not
   cancelled, so give it its new `date` instead.
 - `elapsed_time` — optional, `H:MM:SS`. Elapsed, never moving. Beside a recording it is what
-  makes the bib a patch, whatever day it is.
+  makes the box a patch, whatever day it is.
 - `tour_elapsed_time` — optional, `H:MM:SS`, on one leg of a tour: the first that ran, never a
   cancelled one. The whole tour's clock, first start to last stop, nights and rest days included.
   No sum of the legs gives it.

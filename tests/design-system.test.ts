@@ -4,11 +4,11 @@ import {describe, expect, it} from "vitest";
 
 import unoConfig from "../uno.config";
 import {
-    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, LINT_EXCEPTIONS, NOT_WORN_YET, PAIRS, RETIRED_SECTIONS, SAMPLES,
+    CARD_SPECIMEN_CAPTION, CONTROLS, DESIGN_PAGE, FOR_AGENTS, LINT_EXCEPTIONS, PAIRS, RETIRED_SECTIONS, SAMPLES,
     SECTIONS, THEMING, TOKEN_ROLES, VOICE, type Section,
 } from "../src/content/design";
 import {
-    guardrails, renderAgentBrief, renderDesignDoc, renderDesignTokens, renderLintSettings,
+    renderDesignDoc, renderDesignTokens, renderLintSettings,
 } from "../src/lib/design-doc";
 import {nextEvents} from "../src/lib/finishes";
 import {ICON_IDS, MARKS, iconClass} from "../src/lib/icons";
@@ -28,30 +28,7 @@ import {builtPages, classTokens} from "./helpers/pages";
  * The division of labour is the one `tests/dns-config.test.ts` argues for, and neither half
  * is redundant:
  *
- *   - The CONVERTER proves the export can be built and is internally consistent. It needs
- *     the design tool's own toolchain and a network round trip, so it runs when somebody
- *     syncs, and never in CI.
- *   - THIS half proves the shipped files still say what the export claims about them, and
- *     it runs in `pnpm test` on every pull request — including the ones that touch nothing
- *     under `.design-sync/`. That is the whole point: the way this breaks is an edit to
- *     `src/layouts/BasicLayout.astro`, and nothing in the sync directory would notice.
- *
- * WHAT IS ASSERTED, AND WHY EACH ONE IS HERE. `.design-sync/conventions.md` is the document
- * handed to the design agent as the system's own description of itself. Every name in it
- * was checked by hand once, at sync time, against a build that no longer exists. These
- * gates are that check made repeatable:
- *
- *   1. The two themes define the SAME tokens. This is a source-of-truth invariant that
- *      owes nothing to the sync — a token added to light and forgotten in dark resolves to
- *      nothing for every reader on the other theme, and no other gate here looks.
- *   2. The document's token table and the built stylesheet name the same set, BOTH ways,
- *      less the tokens no page wears yet, which the agent's budget leaves out on purpose (the
- *      seventh decision in `.design-sync/NOTES.md`). A one-way check would let the table
- *      quietly shrink.
- *   3. The classes the document promises are present really are.
- *
- * It reads the built page rather than the source, through `pageCss`, because the export is
- * built from the same artifact: what ships is what the agent gets.
+ * It reads the built page rather than the source, through `pageCss`.
  *
  * THE PAGE AND THE DOCUMENT HAVE THEIR OWN WORDS. `/design` takes them from `src/content/design.ts` and
  * `DESIGN.md` from `src/content/design-doc.md`, because each was signed for its own reader. What they
@@ -63,9 +40,6 @@ import {builtPages, classTokens} from "./helpers/pages";
  * disagree, where `public/preview.jpg` is a render of a card with nothing watching and has
  * gone stale silently twice. `pnpm test:update` regenerates; drift fails `pnpm test`.
  */
-
-const CONVENTIONS = ".design-sync/conventions.md";
-const conventions = () => readFileSync(CONVENTIONS, "utf8");
 
 /** The `/design` page, as the build emits it. */
 const DESIGN_PAGE_FILE = "dist/design/index.html";
@@ -110,7 +84,7 @@ const designPageText = () =>
  * The page sets every string a reader is meant to copy — a token name, a class name, a mark's
  * name, and a value — in the hairline box `.design-name` draws. Reducing a row to that list is
  * what lets a gate ask about ONE row rather than about the document, and comparing by EQUALITY
- * rather than by substring is what keeps `--sport-ride` out of `--sport-ride-on-ink`'s row.
+ * rather than by substring is what keeps a shorter name out of a longer one's row.
  * Astro scopes with a `data-astro-cid-…` attribute rather than an extra class, so the class
  * attribute is matched as authored.
  *
@@ -158,27 +132,6 @@ const DESIGN_DOC = "DESIGN.md";
  */
 const TOKEN_DOC = "design_tokens.json";
 
-/**
- * THE BUDGET, AND IT IS NOT THIS REPOSITORY'S NUMBER.
- *
- * `.design-sync/conventions.md` is prepended to a generated README through the `readmeHeader`
- * key and inlined into the SYSTEM PROMPT of a design agent that gets that README and the bound
- * artifacts and nothing else. The design-sync skill states the preamble budget as two to four
- * thousand characters; this is the top of that range, so it is a ceiling rather than a target.
- *
- * WHY IT IS ASSERTED AND NOT WRITTEN DOWN IN PROSE. The document is generated, so its length is
- * a function of a module anybody may edit — and the failure mode is silent: a longer preamble
- * still renders, still matches its own committed copy, and simply spends more of a context
- * window that belongs to somebody else. The previous hand-written document was already over
- * this line, and the generated one that replaced it was nearly twice it.
- *
- * WHAT TO DO WHEN THIS GOES RED: drop something from the AGENT audience in
- * `src/lib/design-doc.ts`, never from `src/content/design.ts` — the full rendering carries the
- * module whole, and trimming the module would take the guidance off `/design` and out of
- * `DESIGN.md` to buy room in a third document. Record the trade in `.design-sync/NOTES.md`.
- */
-const AGENT_BUDGET = 4096;
-
 /** Every `--token: value` declared under a `:root[data-theme=…]` block in the built CSS. */
 function themeTokens(css: string): Record<string, Set<string>> {
     const themes: Record<string, Set<string>> = {};
@@ -217,12 +170,6 @@ describe("the design system this site publishes", () => {
     /**
      * THE MODULE IS THE GATED SOURCE NOW, not the markdown table.
      *
-     * This used to read `.design-sync/conventions.md`'s table, because that table was where a
-     * person typed a token's name. It is generated from `TOKEN_ROLES` today, so reading it
-     * here would ask the same question one level too far downstream: the snapshot below
-     * already proves the table IS the module, and a gate that checks a rendering of a list
-     * against the stylesheet cannot say which of the two is wrong when they disagree.
-     *
      * BOTH DIRECTIONS, for the reason the old note gave: a one-way check lets the list
      * quietly shrink. A token defined in the layout and never named here is one no designer
      * and no agent will ever reach for; a token named here that the stylesheet no longer
@@ -241,34 +188,6 @@ describe("the design system this site publishes", () => {
             .toEqual([]);
     });
 
-    it("ships the classes that document promises are present", () => {
-        const doc = conventions();
-        const promised = doc.match(/Guaranteed present: ([^.]+)\./s)?.[1];
-        expect(promised, `${CONVENTIONS} no longer carries its "Guaranteed present" list`).toBeTruthy();
-        const names = [...promised!.matchAll(/`([a-z][\w-]*)`/g)].map((m) => m[1]!);
-        expect(names.length, "no class names parsed out of that list — this gate would be vacuous")
-            .toBeGreaterThan(3);
-        expect(names.filter((n) => !css.includes(`.${n}{`)),
-            `${CONVENTIONS} promises these classes and the built stylesheet has no rule for them`)
-            .toEqual([]);
-    });
-
-    /**
-     * EACH COMMITTED DOCUMENT IS THE RENDERING, and this is what makes that checkable rather
-     * than a convention. Edit a role in `src/content/design.ts` and these go red until
-     * `pnpm test:update` rewrites the files; edit a file by hand and it goes red until the
-     * edit is moved into the module. Both directions are the point — the second one is what
-     * `.design-sync/NOTES.md` used to have to ask for in prose.
-     *
-     * TWO SNAPSHOTS OF ONE RENDERER, and the pair is the whole reason `renderDesignDoc` takes an
-     * audience instead of there being two functions. A second renderer would drift from the
-     * first in silence: both would still render, and both would still match their own committed
-     * copy, because a snapshot only ever compares a document with itself.
-     */
-    it("is the module, rendered — the agent's document has no second author", async () => {
-        await expect(renderAgentBrief()).toMatchFileSnapshot(`../${CONVENTIONS}`);
-    });
-
     it("is the module, rendered in full — the repository's spec has no second author", async () => {
         await expect(renderDesignDoc()).toMatchFileSnapshot(`../${DESIGN_DOC}`);
     });
@@ -283,28 +202,6 @@ describe("the design system this site publishes", () => {
         await expect(renderDesignTokens()).toMatchFileSnapshot(`../${TOKEN_DOC}`);
     });
 
-    /**
-     * THE BUDGET IS THE ONE PROPERTY THE SNAPSHOT ABOVE CANNOT SEE. A document twice its size
-     * matches its own committed copy perfectly; the cost lands in a context window belonging to
-     * a design agent that never gets to complain. See `AGENT_BUDGET` for where the number comes
-     * from and for what to do when this goes red.
-     */
-    it("keeps the agent's preamble inside the budget it is inlined into", () => {
-        const rendered = renderAgentBrief();
-        expect(rendered.length,
-            `the agent rendering is ${rendered.length} characters against a ${AGENT_BUDGET} budget. It is `
-            + `inlined into a design agent's system prompt, so this is somebody else's context window `
-            + `being spent. Drop something from the "agent" audience in src/lib/design-doc.ts — never `
-            + `from src/content/design.ts, which the full rendering carries whole — and record the `
-            + `trade in .design-sync/NOTES.md`)
-            .toBeLessThanOrEqual(AGENT_BUDGET);
-    });
-
-    /** That agent gets the brief and the bundle and nothing else, so a path into this tree is a dead end. */
-    it("names no file of this repository in the agent's brief", () => {
-        expect(renderAgentBrief()).not.toMatch(/\bsrc\//);
-    });
-
     /** The lint reads two headings by name, so its file is held to its source like the others. */
     it("is the module, rendered — the lint's settings have no second author", async () => {
         await expect(renderLintSettings()).toMatchFileSnapshot("../design-lint.md");
@@ -314,17 +211,12 @@ describe("the design system this site publishes", () => {
     });
 
     /** A snapshot agrees with an empty file too, so each document is asked for what it exists to carry. */
-    it("carries every token: its values in the document, its role in the agent's brief", () => {
+    it("carries every token's values in the document", () => {
         expect(TOKEN_ROLES.length, "TOKEN_ROLES is empty — this gate would assert nothing").toBeGreaterThan(5);
-        const doc = renderDesignDoc(), brief = renderAgentBrief();
+        const doc = renderDesignDoc();
         for (const {token, light, dark} of PALETTE) {
             expect(doc).toContain(`  light-${token.slice(2)}: "${light}"\n`);
             expect(doc).toContain(`  dark-${token.slice(2)}: "${dark}"\n`);
-        }
-        for (const {token, role} of TOKEN_ROLES) {
-            const worn = !role.includes(NOT_WORN_YET);
-            expect(brief.includes(`| \`${token}\` |`), `${token}: the brief names a token when a page wears it, and `
-                + "only then").toBe(worn);
         }
     });
 
@@ -347,16 +239,14 @@ describe("the design system this site publishes", () => {
         expect(doc).not.toMatch(/\{\w+\}(?!")/);
     });
 
-    /** The format reads its guardrails from the last section, and the brief takes its warnings from it. */
-    it("ends on the guardrails, and hands the brief every warning", () => {
+    /** The format reads its guardrails from the last section. */
+    it("ends on the guardrails", () => {
         const headings = [...renderDesignDoc().matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
         expect(headings.at(-1)).toBe("Do's and Don'ts");
-        const doc = renderDesignDoc().split("## Do's and Don'ts\n")[1]!;
-        for (const group of ["Do", "Don't"] as const) {
-            expect(guardrails(group).length).toBe(doc.split("\n").filter((l) => l.startsWith(`- ${group} `)).length);
+        const list = renderDesignDoc().split("## Do's and Don'ts\n")[1]!;
+        for (const group of ["Do", "Don't"]) {
+            expect(list.split("\n").filter((l) => l.startsWith(`- ${group} `)).length, group).toBeGreaterThan(3);
         }
-        expect(guardrails("Don't").length).toBeGreaterThan(3);
-        expect(guardrails("Don't").filter((line) => !renderAgentBrief().includes(line))).toEqual([]);
     });
 
     /**
@@ -383,9 +273,6 @@ describe("the design system this site publishes", () => {
             + "/design would render the wrong example line — or none at all — for a reader in the "
             + "theme it has forgotten")
             .toEqual(declared);
-        expect(THEMING.example.includes("{theme}"),
-            "THEMING.example lost its {theme} placeholder, so both surfaces would print it literally")
-            .toBe(true);
     });
 
     it("names every mark the build ships, and no mark the build does not", () => {
