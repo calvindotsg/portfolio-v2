@@ -18,7 +18,7 @@ const parts = part === "parts" ? partsOf(entry) : undefined;
 ))}</p>}
 {links.length > 0 && <p class="record-links">{links.map((l) => <a class="record-link" href={l.href} aria-label={l.name}>{l.label}</a>)}</p>}
 {parts && <details class="parts">
-    <summary class="turns">{parts.summary}</summary>
+    <summary class="turns tint-press">{parts.summary}</summary>
     <ul>{parts.rows.map((row) => (
             <li class:list={{inner: row.inner}}>
                 <span>{row.label}</span><span class="figures">{row.figures}</span>{row.link

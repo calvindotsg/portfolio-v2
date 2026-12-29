@@ -35,7 +35,7 @@ import {readFileSync} from "node:fs"
 
 import {FORMAT_QUOTES, formatOf, musclesFromFormat, PUBLISHER, STUDIO} from "../data/bft/formats"
 import {canonical, resolve} from "../data/bft/aliases"
-import {bodyMapSvg} from "./body-map"
+import {bodyMapSvg, OPACITIES} from "./body-map"
 import {markFill, markSvg} from "./brand-mark"
 import {MONTHS} from "./dates"
 import {token, valueIn} from "./palette"
@@ -294,7 +294,7 @@ export const CARD_SLOTS = ["wordmark", "quote", "attribution", "plan", "map", "l
 const slot = (name: (typeof CARD_SLOTS)[number]) => `data-slot="${name}"`
 
 /** The words before the cap, which are the training wiki's renderer's too. */
-const PLAN_LABEL = "Your plan"
+const PLAN_LABEL = "My plan"
 
 /**
  * 🔴 THE BRAND CHIP GOES TOP-RIGHT, AND THAT IS NOT A TASTE DECISION.
@@ -462,9 +462,9 @@ function hero(session: Session, ink: Ink, font: string): string {
 }
 
 /** One legend entry: a swatch of the fill, and the word for what it means. */
-function swatch(fill: string, label: string, ink: Ink, font: string): string {
+function swatch(box: string, label: string, ink: Ink, font: string): string {
     return `<div style="display:flex;align-items:center;gap:9px">`
-        + `<div style="width:24px;height:10px;background:${fill}"></div>`
+        + `<div style="width:24px;${box}"></div>`
         + `<div style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
         + `color:${dim(ink.text, 70)}">${text(label)}</div></div>`
 }
@@ -472,26 +472,26 @@ function swatch(fill: string, label: string, ink: Ink, font: string): string {
 /**
  * The footer: the legend, the provenance, and the join key with its progression.
  *
- * THE QUIETEST INK IS 60%, NOT LOWER, because that is where body text on the light ground still
- * clears 4.5:1 (5.1:1). The provenance was at 50% and the counter at 55%, which measured 3.7:1 and
- * 4.3:1 and failed axe's colour-contrast rule on `/design` when `./gate` first ran it. The three
- * steps keep their order: provenance 60, counter 62, legend 70.
+ * THE QUIET INK IS 70% on all three lines: the provenance, the counter and the key. 4.5:1 on the
+ * light ground needs about 60%, and the lines are read on a phone at a third of their drawn size.
  */
 function footer(session: Session, shading: Shading["shading"], ink: Ink, font: string): string {
     return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;`
         + `border-top:1px solid ${ink.rule};padding-top:20px">`
         + `<div style="display:flex;flex-direction:column;gap:10px">`
         + `<div ${slot("legend")} style="display:flex;align-items:center;gap:20px">`
-        + swatch(ink.ink, "worked", ink, font)
-        + swatch(ink.track, "not worked", ink, font)
+        + swatch(`height:10px;background:${ink.ink}`, "worked", ink, font)
+        // drawn as an unlit muscle is, with a line so the pale square still has an edge
+        + swatch(`height:12px;box-sizing:border-box;background:${dim(ink.track, OPACITIES.unlit * 100)};`
+            + `border:1px solid ${dim(ink.text, 55)}`, "not worked", ink, font)
         + `</div>`
         + `<div ${slot("shading")} style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
-        + `color:${dim(ink.text, 60)}">${text(PROVENANCE[shading])}</div></div>`
+        + `color:${dim(ink.text, 70)}">${text(PROVENANCE[shading])}</div></div>`
         + `<div style="text-align:right">`
         + `<div ${slot("code")} style="font-family:${font};font-size:${TYPE.code}px;font-weight:750;`
         + `letter-spacing:-0.015em;color:${ink.text}">${text(session.code)}</div>`
         + `<div ${slot("progression")} style="font-family:${font};font-size:${TYPE.quiet}px;font-weight:500;`
-        + `color:${dim(ink.text, 62)};padding-top:6px">`
+        + `color:${dim(ink.text, 70)};padding-top:6px">`
         + `${text(session.progressionCounter)}</div></div></div>`
 }
 

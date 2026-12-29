@@ -2773,6 +2773,29 @@ describe("a press is acknowledged, and the acknowledgement outlives the finger",
         expect(checked, `${page}: no link both draws a press and is held — this assertion is vacuous`).toBeGreaterThan(0);
     });
 
+    it("tints a held row, sport button or card, and keeps a held card tinted until the page goes", () => {
+        let rows = 0;
+        let links = 0;
+        for (const page of builtPages()) {
+            const doc = parseHTML(read(page)).document;
+            const rules = parseRules(pageCss(page));
+            const tinted = (el: Element, state: RegExp) => rules.some((r) => decl(r.body, "background-image") !== undefined
+                && r.selectors.some((sel) => state.test(sel) && el.matches(reach(sel))));
+            for (const el of [...doc.querySelectorAll("summary, .sports label, a.up-next, a.deck-card, a.all")]) {
+                const where = `${page}: <${el.localName} class="${el.getAttribute("class") ?? ""}">`;
+                expect(tinted(el, ACTIVE), `${where} shows no tint while it is held`).toBe(true);
+                if (el.localName !== "a" || !scriptWouldHold(el)) {
+                    rows++;
+                    continue;
+                }
+                links++;
+                expect(tinted(el, HELD), `${where} loses its tint when the finger lifts`).toBe(true);
+            }
+        }
+        expect(rows, "no row or sport button was reached").toBeGreaterThan(0);
+        expect(links, "no card link was reached").toBeGreaterThan(0);
+    });
+
     it("draws the press on a run of words, not merely a rule that exists", () => {
         // AN EXISTENCE CHECK IS SATISFIED BY THE DEFECT. `.text-link:active {}` ships a rule
         // and paints nothing, which is precisely the state this idiom was measured in at 0

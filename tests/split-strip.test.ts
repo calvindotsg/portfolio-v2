@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {Event as DomEvent, parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
+import {decl, pageCss, parseRules} from "./helpers/css";
 
 /**
  * WHAT THIS SUITE IS FOR: an event's splits as they ship, its own script run over its own markup out of `dist/`. A finisher
@@ -360,5 +361,14 @@ describe("an event's splits under a mouse", () => {
         v.fire(v.strip, "pointerup", 35, 30, {kind: "touch"});
         v.fire(v.box, "pointerleave", 35, 30, {kind: "touch"});
         expect([v.reads(), v.thumb(), v.value()]).toEqual([3, 3, 3]);
+    });
+});
+
+describe("an event's splits while one is read", () => {
+    it("fades the other bars to 0.35, so each still stands against the patch", () => {
+        const faded = parseRules(pageCss(PAGE))
+            .filter((r) => r.selectors.some((s) => /data-reading/.test(s) && /\.bar(\[[^\]]*\])?$/.test(s)))
+            .map((r) => decl(r.body, "opacity"));
+        expect(faded).toEqual([".35"]);
     });
 });
