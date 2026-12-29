@@ -52,7 +52,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         <span class="quiet">{weekWords.slice(0, -1).join(" ")} <span class="glue">{weekWords.at(-1)}<span
                 class={`${iconClass(NEXT_EVENT.go_icon)} go`} aria-hidden="true"></span></span></span>
     </a>}
-    {next && <a class="up-next" href={nextHref}>
+    {next && <a class="up-next tint-press" href={nextHref}>
         <p class="up-next-when">{TRAINING.next_event.replace("{when}", countdown(next))}</p>
         <EventTitle name={next.name} sport={next.sport}/>
         <p class="up-next-meta">{eventDates(next.entry)} · {next.country} · {kmText(next.km)}</p>
@@ -64,7 +64,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
             <legend class="sr-only">{TRAINING.sport_switch}</legend>
             {lanes.map(({lane, name, events}) => <>
                 <input type="radio" name="sport" id={`sport-${lane}`} value={lane} checked={lane === opens}>
-                <label for={`sport-${lane}`}>{name}<small>{events}</small></label>
+                <label class="tint-press" for={`sport-${lane}`}>{name}<small>{events}</small></label>
             </>)}
         </fieldset>}
         {key && <p class="scale"><span>{key.scale}{key.each && <span class="each">{key.each}</span>}</span>{
@@ -74,7 +74,7 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         ))}</div>}
         {months.map((m) => <>
             <details class="month" id={m.id} open={m.open}>
-                <summary class:list={["row", "turns", {"ahead": m.ahead}]}><h3>{m.name}</h3>{m.ahead ? <span class="to-come">{TRAINING.ahead_label}</span>
+                <summary class:list={["row", "turns", "tint-press", {"ahead": m.ahead}]}><h3>{m.name}</h3>{m.ahead ? <span class="to-come">{TRAINING.ahead_label}</span>
                         : <TrainingCells cells={drawn(m.cells)} spare={spare}/>}</summary>
                 <div class="weeks">
                     {m.weeks.map((w) => (

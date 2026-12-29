@@ -270,7 +270,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
                 {key === "palette" && (
                     <details>
-                        <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.all_tokens
+                        <summary class="tint-press"><span class={chevron} aria-hidden="true"></span>{SAMPLES.all_tokens
                             .replace("{count}", String(PALETTE.length * THEMING.themes.length))}</summary>
                         <div class="stack">
                             {[[ground], plate].map((rows, i) => (
@@ -312,7 +312,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         <div id="design-card" class="part ruled">
             <p class="lede m-0">{SAMPLES.card_line}</p>
             <details>
-                <summary><span class={chevron} aria-hidden="true"></span>{SAMPLES.card}</summary>
+                <summary class="tint-press"><span class={chevron} aria-hidden="true"></span>{SAMPLES.card}</summary>
                 {/* A viewBox scales the card, which is drawn at the size a feed takes. WebKit paints a layer inside a
                      foreignObject outside that scale, so `src/lib/share-card.ts` uses no opacity and says why. */}
                 <figure class="share">

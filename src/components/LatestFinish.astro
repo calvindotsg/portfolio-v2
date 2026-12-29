@@ -17,14 +17,14 @@ const finishes = latestFinishes();
 {finishes.length > 0 && <Deck id="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
       prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1} more>
     {finishes.map((f, i) => (
-            <a class="deck-card finish on-patch" href={f.href} data-sport={f.sport}>
+            <a class="deck-card finish on-patch tint-press" href={f.href} data-sport={f.sport}>
                 <EventTitle name={f.name} sport={f.sport}/>
                 <p class="card-lead">{f.result}</p>
                 <p class="card-rest">{f.place}<span class="sr-only"> · {NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</span></p>
                 {f.flag && <FlagLine flag={f.flag}/>}
             </a>
     ))}
-    <a class="all" href="/training/">{LATEST_FINISH.all.replace("{n}", String(eventCount()))}</a>
+    <a class="all tint-press" href="/training/">{LATEST_FINISH.all.replace("{n}", String(eventCount()))}</a>
 </Deck>}
 
 <style>
