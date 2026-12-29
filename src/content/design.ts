@@ -20,11 +20,10 @@ import {METADATA} from "./site"
 /**
  * THE PAGE'S NAME, WORN THREE TIMES ON PURPOSE — the browser tab, the heading a reader
  * lands on, and the words on the link that reaches it. They are one constant because the
- * site already learned what happens when they are three strings: a goal card offered "My
+ * site already learned what happens when they are three strings: a home page control once offered "My
  * cycling events" and the page that opened was headed "Cycling patches", so the vocabulary
- * broke at the click. `tests/build-output.test.ts` holds that pairing for the goal cards
- * and cannot see this one, which is exactly why it is made impossible here rather than
- * merely checked.
+ * broke at the click. Holding all three in one constant makes that impossible here rather
+ * than merely checked.
  */
 const NAME = "How this site is drawn"
 

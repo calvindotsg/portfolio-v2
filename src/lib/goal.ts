@@ -80,7 +80,7 @@ export const GOALS: Goal[] = RAW_GOALS.map((goal) => ({
  * THE ONE JOIN FROM A SPORT TO HOW IT IS DESCRIBED: its icon and its display name.
  *
  * Every consumer that has a {@link Sport} in hand and needs to draw it goes through
- * here, and the patch wall is the reason it exists. The obvious alternative is a
+ * here, and the race boxes are the reason it exists. The obvious alternative is a
  * literal map beside the races —
  *
  *     const SPORT_ICON = {cycling: "ri:riding-line", running: "ri:run-line"}
@@ -90,7 +90,7 @@ export const GOALS: Goal[] = RAW_GOALS.map((goal) => ({
  * FOOTER, NOW and PATCHES; it does not read the race list and has no reason to. So a
  * second table ships icon classes UnoCSS never generated a rule for: correct markup, correct
  * class token, and a mask box painted at zero size. Deriving from the goal means
- * the safelist already covers the wall — there is exactly one place a sport's icon
+ * the safelist already covers every race — there is exactly one place a sport's icon
  * is named, and it is a place the config reads. (Read that list off `uno.config.ts` rather
  * than trusting it here — a copy of it went stale in the very commit that added `PATCHES`
  * to the safelist.)
@@ -101,7 +101,7 @@ export const GOALS: Goal[] = RAW_GOALS.map((goal) => ({
  * value the compiler will pass it.
  *
  * BUT THE TYPE IS THE ONLY THING SAYING SO, which is why this throws rather than
- * asserting non-null. A review of the patch wall put it as the premise resting on
+ * asserting non-null. A review once put it as the premise resting on
  * something no gate enforces, and the useful half of that is true: nothing stops a
  * future edit adding a `.filter(…)` to the map above, at which point `Sport` admits a
  * value `GOALS` lacks. With `!` the caller then reads a property of `undefined` two

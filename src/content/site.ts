@@ -201,7 +201,7 @@ export const PAGE_HEADER: {
  *
  * IT IS SITE CHROME NOW, WHICH IS WHY IT MOVED OUT OF `src/content/design.ts`. It was one
  * page's furniture while `/design` was the only page with a twin; the header puts the same
- * chip on the wall's three routes, so the string belongs with the frame rather than with
+ * chip on the training pages, so the string belongs with the frame rather than with
  * the one page that happened to need it first. `src/content/` is split by KIND, and the
  * frame is the kind this is.
  *

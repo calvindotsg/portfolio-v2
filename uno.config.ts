@@ -98,7 +98,7 @@ export default defineConfig({
          * against a deploy preview: one goal card's way out sat in accent red while its sibling
          * did not, which reads as a selected state on a control that has none. It is not one
          * component's bug — every `hover:` token in this file and every hand-written `:hover` in
-         * `src/**` has it. Counted against the built DOM rather than from the source: TWELVE hovered
+         * `src/**` has it. Counted then, against the built DOM rather than from the source: TWELVE hovered
          * elements on the home page — seven plated icon controls, the two goal cards' calls to action,
          * two role-card company links, and the Now card's info link, which wears a bare `hover:` utility
          * and belongs to neither named idiom — plus six more on the wall (the back link, three sport

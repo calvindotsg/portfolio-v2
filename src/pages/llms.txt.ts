@@ -15,8 +15,8 @@ import {patchState} from "../lib/projection"
 import {BUILD_DATE} from "../lib/today"
 
 /**
- * `/llms.txt` — the site as plain text, for an agent that would otherwise scrape a bento
- * grid of absolutely-positioned cards and guess.
+ * `/llms.txt` — the site as plain text, for an agent that would otherwise scrape the
+ * drawn pages and guess.
  *
  * THE FORMAT IS THE SPEC'S, NOT AN APPROXIMATION OF IT (llmstxt.org): an H1, then a
  * blockquote summary, then "zero or more markdown sections of any type EXCEPT headings",
@@ -103,10 +103,10 @@ export const GET: APIRoute = ({site}) => {
         // NO ROW IN `EVENTS` IS THAT SHAPE TODAY. The guard is here because the TYPE reaches it:
         // `outcome` is legal on the booked shape, so this is one data edit away rather than a
         // defect that shipped, and on the calendar's longest advertised race it would publish
-        // four figures of distance he did not ride. The condition is the old wall's bib's own, so
-        // the two cannot drift.
+        // four figures of distance he did not ride. The condition is `patchState`'s own, so
+        // this file and a race's box cannot drift.
         //
-        // TWO DECIMALS, because the wall prints two and this file is quoted beside it. `raceKm`
+        // TWO DECIMALS, because a race's box prints two and this file is quoted beside it. `raceKm`
         // returns a NUMBER, and a number has no trailing zero to keep: `130.03` prints itself,
         // but Krabi to Phuket reaches a reader as `158.1 km` against the bib's own `158.10` —
         // one race described two ways by one site.
@@ -126,7 +126,7 @@ export const GET: APIRoute = ({site}) => {
     // A DATE COMPARISON IS WRONG HERE AND WAS WRONG IN THE FIRST DRAFT. `patchState` asks
     // `hasRecording` BEFORE it asks the clock, because a race run this morning is a patch
     // today (#97, "let a race be recorded the day it is run"). A plain
-    // `end < BUILD_DATE` misses exactly that case, so on the day of a race the wall would
+    // `end < BUILD_DATE` misses exactly that case, so on the day of a race the pages would
     // have said "finished" while this file still said "still to come". Masked on the day
     // it was written — the 2026-07-29 Garmin run already had yesterday's date by then —
     // which is precisely how it would have shipped.
@@ -184,11 +184,10 @@ export const GET: APIRoute = ({site}) => {
         "",
         // NO YEAR ON THIS HEADING, and the site has already made this exact mistake once.
         // `EVENTS` is the WHOLE calendar — see the scope rule above `eventsInYear` — while
-        // `GOAL_YEAR` is what a goal card counts. Writing "Races and challenges in 2026"
+        // `GOAL_YEAR` is what a goal counts. Writing "Races and challenges in 2026"
         // over the unfiltered list marries one consumer's scope to the other's label, and
         // it reads true only for as long as every race happens to fall in one year. The
-        // wall's own title carried "My events · 2026" and dropped it for this reason; the
-        // note is in the old wall. The dates carry the year, one race at a time.
+        // dates carry the year, one race at a time.
         "Races and challenges, completed:",
         "",
         ...(done.length ? done.map(run) : ["- none yet"]),
@@ -241,7 +240,7 @@ export const GET: APIRoute = ({site}) => {
         // THE SAME PAGE IN THE FORMAT THIS FILE IS ITSELF WRITTEN IN, and it is listed here for
         // the reader this whole endpoint is for: an agent that has just been handed a plain-text
         // summary of the site is exactly the reader who would rather have the design system as
-        // markdown than as a bento grid of absolutely-positioned cards. The page announces the
+        // markdown than as a drawn page. The page announces the
         // same twin from its own head with `rel="alternate"`; this is the other half of that
         // convention, and neither half is redundant — one is found by fetching the page, the
         // other by fetching this file, and an agent that does the second never sees the first.
@@ -254,7 +253,7 @@ export const GET: APIRoute = ({site}) => {
         // and four list items all reading the same word would be four links a crawler cannot
         // tell apart. So the link text names the page each one renders, which is what this
         // file's own rule about calling a page what the site calls it asks for anyway. No
-        // count in any of them: the wall grows every time a race is entered, and this file has
+        // count in any of them: the calendar grows every time a race is entered, and this file has
         // already had to delete one count for exactly that reason.
         `- [The design system as markdown](${abs("/design.md")}): the same design system as `
         + "markdown, byte-identical to DESIGN.md in the repository",

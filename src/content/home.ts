@@ -1,7 +1,7 @@
 /**
- * THE HOME PAGE'S CARDS, IN THEIR OWN WORDS: the intro card's hero stack, the About card's
- * bullets, the two career entries, the open-source list that reaches no card at all, and
- * the Now card. Copy that belongs to no single card is next door in `src/content/site.ts`.
+ * THE HOME PAGE'S BLOCKS, IN THEIR OWN WORDS: the Who block's lines, the two career entries,
+ * the open-source list, the year so far and the next event deck. Copy that belongs to no
+ * single block is next door in `src/content/site.ts`.
  *
  * `uno.config.ts` READS THIS MODULE THROUGH unconfig/jiti RATHER THAN VITE, and that is a
  * standing constraint on what may ever be written here: no `import.meta.glob`, no
@@ -264,9 +264,9 @@ export const YEAR_SO_FAR: {
  * is the signed home mockup's (v12b, sign-off 501b9bed), and labels stay in sentence case by
  * his ruling fce443b3.
  *
- * THE STATE WORDS ARE THE WALL'S, with one added. A race not earned prints the word its bib
- * prints (`PATCHES.booked_label`, `dnf_result`, `cancelled_label`), so the chart and the wall
- * never call one race two things. "Finished" is new because a bib never needs it: there the
+ * THE STATE WORDS ARE THE TRAINING PAGE'S, with one added. A race not earned prints the word
+ * its box prints (`PATCHES.booked_label`, `dnf_result`, `cancelled_label`), so the chart and
+ * that page never call one race two things. "Finished" is new because a bib never needs it: there the
  * patch itself says so, and a lane mark is only 8px.
  *
  * `{n}` is the ISO week number and `{dates}` its Monday to Sunday; `{max}` is the busiest
@@ -319,8 +319,7 @@ export const YEAR_SCRUB: {
 
 /**
  * The races booked in ANY sport and ANY year, soonest first, one card each in the Next event
- * deck: a different question from a goal's next race (`nextRace` in `src/lib/projection.ts` is
- * one sport inside one goal year). A card reads "In 95 days", in days rather than weeks,
+ * deck. A card reads "In 95 days", in days rather than weeks,
  * because his ruling fce443b3 kept those words; its place in the row stands beside the buttons.
  * `prev_label` and `next_label` name the deck's two buttons; `go_icon` is the arrow glued to
  * a card's last word, the mark that says the card is a link.

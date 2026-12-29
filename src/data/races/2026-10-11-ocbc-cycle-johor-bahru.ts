@@ -2,9 +2,9 @@ import type {RaceEvent} from "../../lib/race"
 
 /**
  * THE RACE THE 2025-12-14 DNF ROW BELONGS TO, ENTERED AGAIN. Same name, ten months later, and
- * the wall now prints that name twice in two different states: an outline for October
- * beside December's DNF. Nothing in the data disambiguates them and nothing needs to —
- * every bib carries its own date, and the wall's tests key on POSITION rather than on
+ * the 2026 training page prints this name on an outline for October, and the 2025 page on
+ * December's DNF. Nothing in the data disambiguates them and nothing needs to —
+ * every box carries its own date, and the tests key on POSITION rather than on
  * `name` precisely because an annual race makes the name ambiguous.
  *
  * 42.00 IS THE DIVISION ENTERED, not the whole of what the event sells. It is two laps of

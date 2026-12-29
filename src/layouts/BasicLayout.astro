@@ -46,9 +46,8 @@ interface Props {
      * there is one, and the theme toggle. Two pages do not carry all of it, and both exceptions
      * are decisions rather than omissions:
      *
-     * `src/pages/index.astro` keeps its chrome in the intro card. Its `<main>` has a measured
-     * height budget with zero slack — the last link added to it cost 32px and that file records
-     * the arithmetic — so a header row there is a page that scrolls at the default text size.
+     * `src/pages/index.astro` keeps its chrome in the Who block, with the theme toggle beside the
+     * name, so a header row there would repeat it.
      *
      * `src/pages/404.astro` answers a URL the site does not have, and its way back IS its
      * content: the page lists the whole site. So its header, `"theme"`, holds the toggle alone.
