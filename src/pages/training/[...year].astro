@@ -23,7 +23,7 @@ export function getStaticPaths() {
 
 type Props = {year: number};
 const {year} = Astro.props;
-const title = `${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))} — ${METADATA.name}`;
+const title = `${TRAINING.heading}${TRAINING.heading_year.replace("{year}", String(year))} — ${METADATA.full_name}`;
 const markdown = year === GOAL_YEAR ? "/training.md" : `/training/${year}.md`;
 ---
 <Layout title={title} description={describeYear(year, Astro.params.year === undefined)} markdown={markdown} header

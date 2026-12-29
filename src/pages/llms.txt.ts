@@ -1,7 +1,7 @@
 import {kmText} from "../lib/distance"
 import type {APIRoute} from "astro"
 import {DESIGN_PAGE} from "../content/design"
-import {ABOUT_ME, CAREER, PROJECTS, type Project} from "../content/home"
+import {ABOUT_ME, CAREER, PROJECTS, WELCOME, type Project} from "../content/home"
 import {PATCHES} from "../content/races"
 import {TRAINING} from "../content/training"
 import {TRAINING_YEARS} from "../lib/training-year"
@@ -157,7 +157,7 @@ export const GET: APIRoute = ({site}) => {
         // only this line should come away knowing who this is, which is a thing the
         // hand-written file this replaced actually did better.
         `> ${job.job_name} at ${job.company} in ${METADATA.address_locality}. `
-        + METADATA.professional_summary,
+        + `${WELCOME.description.slice(1, 3).join(" ")} ${METADATA.professional_summary}`,
         "",
         AGENT_LANDING,
         "",

@@ -6,6 +6,7 @@ import {CAREER} from "../content/home";
 import {LINKS, METADATA} from "../content/site";
 import {SHARE_PICTURE} from "../lib/share-picture";
 import {BUILD_DATE} from "../lib/today";
+import {UPDATED_AT} from "../lib/projection";
 
 interface Props {
     title: string;
@@ -60,9 +61,11 @@ interface Props {
     header?: boolean | "theme";
     /** This page's own address, where another page is the same one: a path, such as `/training/`. */
     canonical?: string;
+    /** The page about him: it says so to search engines, and names the site. The home page only. */
+    profile?: boolean;
 }
 
-const {title, description, noindex = false, markdown, header = false, canonical} = Astro.props;
+const {title, description, noindex = false, markdown, header = false, canonical, profile = false} = Astro.props;
 const address = canonical === undefined ? Astro.url.href : new URL(canonical, Astro.site).href;
 
 /*
@@ -128,12 +131,13 @@ const address = canonical === undefined ? Astro.url.href : new URL(canonical, As
 // His face, not the share card, and a copy at 432 pixels: the full-size photo is not published.
 const face = await getImage({src: portrait, width: 432, height: 432, format: "webp"});
 
-const schema = {
-    "@context": "https://schema.org",
+const person = {
     "@type": "Person",
-    // The full name, which the home page's title now uses too -- see METADATA.full_name.
-    // "Calvin" alone is a poor entity for a search or answer engine, and the sameAs
-    // profiles say calvin-loh. Secondary page titles still take the short METADATA.name.
+    // One identity on every page, so an engine reads one person rather than one for each page.
+    "@id": `${METADATA.site_url}#person`,
+    alternateName: METADATA.handle,
+    description: METADATA.description,
+    // The full name, as every page title has it: see METADATA.full_name.
     name: METADATA.full_name,
     url: METADATA.site_url,
     sameAs: LINKS.filter(item => /^https?:\/\//.test(item.link)).map(item => item.link),
@@ -150,6 +154,17 @@ const schema = {
         "@type": "Country", name: METADATA.address_locality,
     },
 };
+// Google's profile page and site name documents. `dateModified` is the day his figures last moved,
+// not the day of the build, which changes with nothing on the page.
+const schema = profile
+    ? {
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "WebSite", name: METADATA.full_name, url: METADATA.site_url},
+            {"@type": "ProfilePage", url: METADATA.site_url, dateModified: UPDATED_AT, mainEntity: person},
+        ],
+    }
+    : {"@context": "https://schema.org", ...person};
 ---
 
 <!doctype html>

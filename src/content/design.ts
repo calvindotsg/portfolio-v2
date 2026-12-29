@@ -37,7 +37,7 @@ export const DESIGN_PAGE: {
     do_label: string
     dont_label: string
 } = {
-    title: `${NAME} — ${METADATA.name}`,
+    title: `${NAME} — ${METADATA.full_name}`,
     heading: NAME,
     link_label: NAME,
     lede: "Every part on this page is the real one, drawn by the code that draws the site. It starts "

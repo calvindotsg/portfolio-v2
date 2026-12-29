@@ -2126,9 +2126,9 @@ describe("dist/index.html is prerendered", () => {
         const {width, height} = await sharp(file).metadata();
         expect([meta('meta[property="og:image:width"]'), meta('meta[property="og:image:height"]')])
             .toEqual([String(width), String(height)]);
-        expect(meta('meta[property="og:image:alt"]')).toBe(`${FULL_NAME}. ${WELCOME.description.join(" ")}`);
+        expect(meta('meta[property="og:image:alt"]')).toBe(`${FULL_NAME}. ${WELCOME.description.slice(1).join(" ")}`);
         expect(meta('meta[name="twitter:image:alt"]')).toBe(meta('meta[property="og:image:alt"]'));
-        const person = JSON.parse(doc().querySelector('script[type="application/ld+json"]')!.textContent!);
+        const person = JSON.parse(doc().querySelector('script[type="application/ld+json"]')!.textContent!)["@graph"][1].mainEntity;
         expect(person.image, "a person's image is the face, not the share card").not.toBe(image);
         expect(existsSync(`dist${new URL(person.image).pathname}`), person.image).toBe(true);
         expect(meta('meta[name="twitter:image"]')).toBe(meta('meta[property="og:image"]'));
@@ -3158,12 +3158,30 @@ describe("the JSON-LD block cannot be closed by its own contents", () => {
             expect(body.includes("<"), `${page}: the ld+json block contains a raw "<", so a content `
                 + "field closed or reopened markup inside a script element").toBe(false);
 
-            const schema = JSON.parse(body) as Record<string, unknown>;
+            // The home page's block is a graph, with the Person inside its ProfilePage.
+            const block = JSON.parse(body);
+            const schema = (block["@graph"]
+                ? block["@graph"].find((n: any) => n["@type"] === "ProfilePage")?.mainEntity ?? {}
+                : block) as Record<string, unknown>;
+            expect(schema["@id"], `${page}: every page must name the same person`)
+                .toBe(`${METADATA.site_url}#person`);
             expect(schema["@type"], `${page}: the ld+json block parses but is not the Person entity `
                 + "the layout builds").toBe("Person");
             expect(schema.name, `${page}: the ld+json name must be the site's own`).toBe(METADATA.full_name);
             expect(schema.jobTitle, `${page}: the ld+json job title must be the current role, which is `
                 + "the site's only record of it").toBe(CAREER[0].job_name);
+        }
+    });
+
+    it("marks the home page, and only it, as his profile page and names the site", () => {
+        const graph = (page: string) => JSON.parse(LD.exec(read(page))![1])["@graph"];
+        const home = graph("dist/index.html");
+        expect(home.map((n: any) => n["@type"])).toEqual(["WebSite", "ProfilePage"]);
+        expect(home[0]).toMatchObject({name: METADATA.full_name, url: METADATA.site_url});
+        expect(home[1].dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(home[1].mainEntity.alternateName).toBe(METADATA.handle);
+        for (const page of builtPages().filter((p) => p !== "dist/index.html")) {
+            expect(graph(page), `${page} must not claim to be his profile page`).toBeUndefined();
         }
     });
 
