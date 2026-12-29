@@ -270,8 +270,8 @@ export const YEAR_SO_FAR: {
  * patch itself says so, and a lane mark is only 8px.
  *
  * `{n}` is the ISO week number and `{dates}` its Monday to Sunday; `{max}` is the busiest
- * week drawn, printed on that week's own bar, which is the bar that sets the scale (his pick
- * 1198fa51, and the Data Visualization rule in `design.ts`).
+ * week drawn, rounded up to a whole kilometre: the top the bars are drawn against, printed on that
+ * week's own bar (his pick 1198fa51, and the Data Visualization rule in `design.ts`).
  */
 export const YEAR_SCRUB: {
     heading: string
