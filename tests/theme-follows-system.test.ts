@@ -19,7 +19,6 @@ type Store = Map<string, string>;
 const storage = (store: Store) => ({
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
 });
 
 /** Storage as a browser that blocks it behaves: every call throws. */
@@ -27,7 +26,7 @@ const blocked = () => {
     const refuse = () => {
         throw new Error("SecurityError");
     };
-    return {getItem: refuse, setItem: refuse, removeItem: refuse};
+    return {getItem: refuse, setItem: refuse};
 };
 
 /** One load of the page. `tab` lasts as long as the tab, `browser` across visits. */
@@ -78,11 +77,10 @@ describe("the theme of a visit", () => {
         expect(visit({browser}).theme()).toBe("light");
     });
 
-    it("ignores a choice an earlier version kept for good, and removes it", () => {
-        const browser: Store = new Map([["theme", "light"]]);
-        expect(visit({dark: true, browser}).theme()).toBe("dark");
-        expect(browser.has("theme")).toBe(false);
-    });
+    it.each([["light", true, "dark"], ["dark", false, "light"]])(
+        "ignores a %s choice an earlier version kept for good", (kept, dark, theme) => {
+            expect(visit({dark, browser: new Map([["theme", kept]])}).theme()).toBe(theme);
+        });
 
     it("follows a change of the system's at once while this tab has no press, whatever was kept before", () => {
         const page = visit({browser: new Map([["theme", "light"]])});

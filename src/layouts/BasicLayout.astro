@@ -256,8 +256,7 @@ const schema = {
     <link rel="sitemap" href="/sitemap-index.xml"/>
     <script is:inline>
         (() => {
-            // an earlier version kept a press for good; storage can throw where it is blocked
-            try { localStorage.removeItem("theme"); } catch {}
+            // an earlier version kept a press in localStorage, which is not read now; storage can throw
             let pressed = null;
             try { pressed = sessionStorage.getItem("theme"); } catch {}
             const theme = pressed === "light" || pressed === "dark"
