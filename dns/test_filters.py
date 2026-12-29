@@ -58,7 +58,6 @@ LIVE_RECORDS = [
     {"name": "calvin.sg", "type": "MX", "content": "route1.mx.cloudflare.net", "priority": 28, "ttl": 1, "proxied": False},
     {"name": "calvin.sg", "type": "MX", "content": "route2.mx.cloudflare.net", "priority": 54, "ttl": 1, "proxied": False},
     {"name": "calvin.sg", "type": "MX", "content": "route3.mx.cloudflare.net", "priority": 90, "ttl": 1, "proxied": False},
-    {"name": "calvin.sg", "type": "TXT", "content": "google-site-verification=jFiJ01OUV_Mmxa0ptV9HaXWeOqXO67456dAbTlgTcZk", "ttl": 1, "proxied": False},
     {"name": "calvin.sg", "type": "TXT", "content": "google-site-verification=l7o6u3vVat-T_oPwXJQjdAabpMlVVUZvfmRygupTsY0", "ttl": 1, "proxied": False},
     {"name": "calvin.sg", "type": "TXT", "content": "v=spf1 include:_spf.mx.cloudflare.net ~all", "ttl": 1, "proxied": False},
     # meta.read_only — the API refuses to write this one at all.
