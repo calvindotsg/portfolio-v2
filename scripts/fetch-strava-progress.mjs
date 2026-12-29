@@ -18,7 +18,7 @@ import { accessToken } from "./strava-auth.mjs";
  * the site's other conversion, which turns a race's metres into the figure on its bib. Strava
  * displays what it received rounded down, so both figures agree with the source they quote, and
  * neither ever claims a metre nobody rode. Read the note above `kmFromMetres` for the argument;
- * this is its sibling, and changing one without the other puts the goal card and the wall on
+ * this is its sibling, and changing one without the other puts the year block and the races on
  * different conventions.
  *
  * ONE DECIMAL RATHER THAN TWO, deliberately: this is a year's total against a four-figure

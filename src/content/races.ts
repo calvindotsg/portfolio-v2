@@ -1,5 +1,5 @@
 /**
- * THE RACING COPY: the words for a race's state and its accounts, and the next-race lines. The races
+ * THE RACING COPY: the words for a race's state and its accounts, and the arrow that leads to them. The races
  * themselves are one module each under `src/data/races/`, and nothing here lists one.
  *
  * `uno.config.ts` READS THIS MODULE THROUGH unconfig/jiti RATHER THAN VITE, and that is a
@@ -74,72 +74,7 @@ export const PATCHES: {
 }
 
 /**
- * THE GOAL CARD'S LINE ABOUT ITS SPORT'S NEXT RACE, PLUS THE CONTROL BENEATH IT, and
- * every string here is budgeted against **182px** — the goal card's row content width at
- * 1024px wide, which is the narrowest the lg layout produces. It was 158px until this
- * revision: the figures column sat inside a wrapper with 12px of side padding, and that
- * wrapper went with the pill, so the row is the card's own content box now. Measured on the
- * built page: 182 at 1024, 201 at 1100, 214 from 1152 up; below lg the row is 254px or wider,
- * so 182 really is the floor.
- *
- * IT COUNTS IN WEEKS FROM A FORTNIGHT OUT. Two reasons, and the second is the load-bearing
- * one. A training block is written in weeks, and the line directly above this one already
- * reads "N km/wk to go", so the card speaks one unit throughout. And the exact date is on
- * the bib, one click away on the wall this card links to — so the card answers "how long
- * have I got" and the bib answers "which day", which are different questions about the
- * same race. See {@link nextRaceLine} for where the fortnight boundary is and why.
- *
- * `{days}`, `{weeks}`, `{count}` and `{sport}` are substituted. There is a separate
- * singular for one patch because "1 patches earned" is the kind of thing that ships and
- * stays; there is deliberately NO singular week, because the ladder hands days to
- * anything under a fortnight and so the smallest week count this can print is two.
- *
- * `earned` IS NOT A FALLBACK, it is the other half of the year. Nothing is booked for a
- * sport every January before its first race and again from the morning after its last,
- * and on those days the honest thing for this line to offer is what has been earned. The
- * link out no longer depends on it either way, which is what makes `none` free to say the
- * plain true thing rather than repeat the control's words.
+ * The arrow on the site's ways on. Safelisted in `uno.config.ts` like every other icon, and mirrored by the arrow back
+ * in the page header.
  */
-export const NEXT_RACE: {
-    today: string
-    tomorrow: string
-    in_days: string
-    in_weeks: string
-    under_way: string
-    earned: string
-    earned_one: string
-    none: string
-    /**
-     * The control's affordance, and it is not decoration. It is the one thing on the button
-     * the words do not already say: the label names the destination, and this says that
-     * pressing leaves the card to reach it. A shape rather than a colour, because SC 1.4.1
-     * does not accept colour as a sole carrier and a phone cannot produce the hover state.
-     * Safelisted in uno.config.ts like every other icon.
-     *
-     * IT IS A FULL ARROW NOW, not the `-s-` chevron, and the reason is the box around it. A
-     * chevron at 13px was sized to sit inside a run of 12px words without shouting; the mark
-     * is now alone at the far edge of a 48px control, where a chevron reads as a leftover
-     * rather than as the button's one mark. It also lands the pair on the wall's own
-     * vocabulary — {@link PAGE_HEADER.home_icon} is `ri:arrow-left-line`, and the two are
-     * meant to be mirrored, one going out and one coming back.
-     *
-     * A SEMANTIC GLYPH WAS TRIED HERE AND REJECTED, which is worth recording because it is
-     * the obvious idea. `ri:calendar-event-line` leading the label was built and rendered:
-     * it restates the word "events" standing beside it, and a mark that repeats its own
-     * label is the decoration this button has no room for. A medal was rejected earlier and
-     * harder — the wall shows booked outlines beside earned patches, so a medal names half
-     * of what is there, which is the same defect the control-and-heading gate in
-     * tests/build-output.test.ts exists to catch.
-     */
-    icon: string
-} = {
-    today: "Next race is today",
-    tomorrow: "Next race is tomorrow",
-    in_days: "Next race in {days} days",
-    in_weeks: "Next race in {weeks} weeks",
-    under_way: "Race under way now",
-    earned: "{count} patches earned",
-    earned_one: "1 patch earned",
-    none: "No races booked",
-    icon: "ri:arrow-right-line",
-}
+export const NEXT_RACE: {icon: string} = {icon: "ri:arrow-right-line"}

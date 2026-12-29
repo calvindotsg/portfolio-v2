@@ -1,18 +1,8 @@
 import type {RaceEvent} from "../../lib/race"
 
 /**
- * THIS IS THE WHOLE CALENDAR, NOT THIS YEAR'S, and that changed in the same revision
- * that gave the earned bib its name. Every race he has entered, in any year, stays
- * here: the wall draws all of it, because a Finisher Patch is a thing you keep. It
- * held one year until then, and the note beside `GOAL_YEAR` in `src/data/goals.ts` said
- * to delete the old races each January; it now says the opposite.
- *
- * ONE ARRAY, TWO SCOPES, AND THE SPLIT IS ENFORCED IN projection.ts RATHER THAN HERE.
- * The wall reads all of it; a goal card reads only the races that start in
- * `GOAL_YEAR` (`src/data/goals.ts`), because its target, its kilometres, its day count
- * and its own heading are all that year's. The rule and the failure it prevents are written
- * out above `eventsInYear`; the short version is that a race booked for next November
- * must not pay off this year's deficit.
+ * THIS IS THE WHOLE CALENDAR, NOT THIS YEAR'S. Every race he has entered, in any year, stays here: the training pages
+ * draw all of it, because a Finisher Patch is a thing you keep.
  *
  * SO A PAST RACE NEEDS NOTHING BUT ITS FACTS. `elapsed_time` and
  * `recordings` are both optional, so a race remembered without a recording is

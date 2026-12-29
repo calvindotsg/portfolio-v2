@@ -12,32 +12,8 @@
  * about; the rule and the failure are written out above `EVENTS` in `src/data/races/index.ts`.
  */
 
-/**
- * TYPE-ONLY, AND ONLY SO THE `{@link}`s BELOW RESOLVE — the same device, for the same
- * reason, as the import at the head of `src/content/races.ts`, where the argument is
- * written out. It MUST STAY `import type`: that module imports this one for real, so a
- * value import would close a cycle inside the graph `uno.config.ts` drags through jiti.
- */
-import type {NEXT_RACE} from "../content/races"
-
 import {RAW_GOALS} from "../data/goals"
 
-/**
- * A goal card's way out is this site's own patch wall, not the service the figure came
- * from — and the absence of `website_url`, `cta_label` and `cta_logo` here is what that
- * decision looks like in the data.
- *
- * Each card used to carry a call to action pointing at `STRAVA_PROFILE_URL`, which is
- * module-private in `src/content/site.ts` and stays that way — the
- * same place the intro card's social link reaches, so the page spent three of its nine
- * controls on one destination a logged-out visitor cannot see. Both were removed. The
- * year block's one link to the training page took their place.
- *
- * SETTLED 2026-07-28, so the earlier "what has NOT been decided is whether a goal card
- * should carry a link at all" is spent. It does. The budget question that paragraph
- * raised was real and was answered by measurement rather than by taste: the card gave a
- * line back to pay for it. Goal.astro records the arithmetic.
- */
 export type Goal = {
     total_goal: number
     /** Clamped to `total_goal` — what the bar and the "x of y" line read. */
@@ -59,31 +35,7 @@ export type Goal = {
      * it is what lets a future "met, and 200 km past it" say the second half at all.
      */
     raw_progress: number
-    /** null when there is no comparable figure — e.g. first year back at the sport */
-    progress_last_year: number | null
     goal_name: string
-    /**
-     * The sport in as few letters as it can be said — "Ride", not "Cycling".
-     *
-     * It exists for THE BIB, and only for the bib: the sport is announced inside a 13rem
-     * bib on a line that already carries a date and sometimes a status tag. `goal_name`
-     * uppercased is what that line held first, and "CYCLING" wrapped it; there is no
-     * room for the long word and no reason to spend it, because the icon beside this
-     * is carrying the same meaning a second time.
-     *
-     * IT IS NOT THE WALL'S NAVIGATION WORD, and it was read that way once. The filter
-     * chips took this field too, so the wall's own "where am I" control said RIDE while
-     * the control that opened it, the page's heading and the URL all said cycling. A
-     * space constraint that is real inside a bib does not transfer to a row with a line
-     * to itself — the chips read `goal_name` now. Before reaching for this field, check
-     * that the place you are putting it is short of room.
-     *
-     * It lives on the GOAL rather than beside the races themselves because the goal is
-     * already the one place a sport is described — icon, unit, display name — and a
-     * second table keyed by sport is how those descriptions start to disagree. See
-     * {@link goalForSport}, which is the join every consumer should use.
-     */
-    short_name: string
     goal_logo: string
     measurable_unit: string
     /** Joins this goal to the races in `src/data/races/`. See {@link Sport}. */
@@ -125,8 +77,7 @@ export const GOALS: Goal[] = RAW_GOALS.map((goal) => ({
 }))
 
 /**
- * THE ONE JOIN FROM A SPORT TO HOW IT IS DESCRIBED — its icon, its display name and
- * its {@link Goal.short_name}.
+ * THE ONE JOIN FROM A SPORT TO HOW IT IS DESCRIBED: its icon and its display name.
  *
  * Every consumer that has a {@link Sport} in hand and needs to draw it goes through
  * here, and the patch wall is the reason it exists. The obvious alternative is a

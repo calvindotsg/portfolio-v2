@@ -36,19 +36,6 @@
 import {GOALS} from "./goal"
 
 /**
- * A rectangle in the mark's own coordinate space, optionally rotated about the sunrise's
- * centre. `rotate` is degrees; the pivot is the dome's centre rather than the rect's, which
- * is what makes the five rays a fan rather than five spins in place.
- */
-export type MarkRect = {
-    x: number
-    y: number
-    width: number
-    height: number
-    rotate?: number
-}
-
-/**
  * THE DRAWING, AS DATA RATHER THAN AS A TEMPLATE STRING.
  *
  * A string would be shorter and would be wrong for one reason: the `components` token group

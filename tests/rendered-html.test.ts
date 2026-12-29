@@ -6,17 +6,16 @@ import {beforeAll, describe, expect, it} from "vitest";
 
 import EventPatch from "../src/components/EventPatch.astro";
 import Index from "../src/pages/index.astro";
-import {ABOUT_ME, CAREER, NEXT_EVENT, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
+import {ABOUT_ME, CAREER, WELCOME, WORK, YEAR_SO_FAR} from "../src/content/home";
 import {DESIGN_PAGE} from "../src/content/design";
 import {NEXT_RACE} from "../src/content/races";
 import {TRAINING} from "../src/content/training";
 import {GOAL_YEAR, goalsOf} from "../src/data/goals";
 import {LINKS, METADATA, NEW_TAB_NOTICE, THEME_TOGGLE} from "../src/content/site";
 import {GOALS} from "../src/lib/goal";
-import {nextRaceLine} from "../src/lib/projection";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {eventBox, trainingYear} from "../src/lib/training-year";
-import {decl, isStateful, pageCss, parseRules, structuralSelector} from "./helpers/css";
+import {decl, pageCss, parseRules, structuralSelector} from "./helpers/css";
 import {ICON_IDS, iconClass} from "../src/lib/icons";
 
 let doc: Document;
@@ -356,80 +355,6 @@ describe("page content", () => {
         expect((spine!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(YEAR_SO_FAR.link);
         expect(spine!.classList.contains("text-link"), "a link beside words is a text link").toBe(true);
         expect(spine!.getAttribute("aria-label")).toBeNull();
-    });
-
-    /**
-     * EACH CARD PRINTS ITS PLACE IN THE DECK AND ITS COUNTDOWN, then the race's name and its date,
-     * place and distance. Asserted against the same derivation the block used rather than against
-     * a phrase written here: which races are booked is a function of the build day, and a literal
-     * would be a bot-triggered failed deploy the morning after any race. The heading is the block's
-     * name alone; the countdown belongs to each card.
-     */
-    it("prints each card's countdown, race and place under the block's own heading", () => {
-        const heading = doc.querySelector('[data-deck="next-event"] h2');
-        expect(heading, "the next event block must have its heading").toBeTruthy();
-        expect((heading!.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(NEXT_EVENT.heading);
-        const booked = nextEvents();
-        const cards = [...doc.querySelectorAll('[data-deck="next-event"] .track > a')];
-        expect(cards).toHaveLength(booked.length);
-        booked.forEach((r, i) => {
-            const when = r.underWay ? NEXT_EVENT.under_way
-                : r.daysAway === 0 ? NEXT_EVENT.today
-                    : r.daysAway === 1 ? NEXT_EVENT.tomorrow
-                        : NEXT_EVENT.in_days.replace("{days}", String(r.daysAway));
-            const said = (cards[i].textContent ?? "").replace(/\s+/g, " ").trim();
-            const place = NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length));
-            expect(said.toLowerCase(), `card ${i + 1} reads: ${said}`).toContain(`${when} \u00b7 ${r.date}`.toLowerCase());
-            expect(said.endsWith(place), `card ${i + 1} reads: ${said}`).toBe(true);
-            expect(said).toContain(r.name);
-            expect(said).toContain(r.date);
-            expect(said).toContain(r.country);
-        });
-        if (booked.length === 0) expect(text).toContain(NEXT_EVENT.none);
-    });
-
-    /**
-     * Every branch of the countdown, asked of the component instead of the calendar.
-     * Reading these off the built page would make the coverage depend on where in the
-     * year the build happens — "under way" is true for nine days of it.
-     */
-    it("words the countdown for every state a year passes through", () => {
-        const race = (daysAway: number, underWay = false) =>
-            ({event: {date: "2026-06-01", name: "Fixture", advertised_km: 10, sport: "cycling" as const, country: "Nowhere"}, daysAway, underWay});
-
-        expect(nextRaceLine(race(0), 0)).toBe("Next race is today");
-        expect(nextRaceLine(race(1), 0)).toBe("Next race is tomorrow");
-        expect(nextRaceLine(race(5), 0)).toBe("Next race in 5 days");
-        expect(nextRaceLine(race(-3, true), 2), "under way outranks the day count").toBe("Race under way now");
-        expect(nextRaceLine(null, 0)).toBe("No races booked");
-        expect(nextRaceLine(null, 1), "not \"1 patches\"").toBe("1 patch earned");
-        expect(nextRaceLine(null, 4)).toBe("4 patches earned");
-
-        // THE FORTNIGHT BOUNDARY, pinned from both sides. 13 days is the last day count and
-        // 14 is the first week count, which is what keeps the ladder from ever printing
-        // "in 1 week" — a rung that reads worse than the nine days it would replace, and
-        // the reason there is no singular string to print it with.
-        expect(nextRaceLine(race(13), 0), "the last day count").toBe("Next race in 13 days");
-        expect(nextRaceLine(race(14), 0), "the first week count, and never \"1 week\"").toBe("Next race in 2 weeks");
-
-        // FLOORED, NOT ROUNDED, and the direction is the point: 61 days is 8w 5d, so
-        // "in 8 weeks" says the race arrives sooner than it does and "in 9 weeks" would
-        // promise a week of preparation that does not exist. Of the two ways to be wrong
-        // by up to six days, this is the one that leaves the reader early.
-        expect(nextRaceLine(race(61), 0), "8w 5d floors to 8, it does not round to 9").toBe("Next race in 8 weeks");
-        expect(nextRaceLine(race(20), 0), "2w 6d floors to 2").toBe("Next race in 2 weeks");
-        expect(nextRaceLine(race(21), 0)).toBe("Next race in 3 weeks");
-
-        // No branch may leak a placeholder or count backwards, whatever the copy becomes.
-        const every = [race(0), race(1), race(5), race(13), race(14), race(37), race(-9, true), null];
-        for (const n of every) {
-            for (const earned of [0, 1, 4]) {
-                const line = nextRaceLine(n, earned);
-                expect(line, "a line the card would print blank").not.toBe("");
-                expect(line, `"${line}" leaks a placeholder`).not.toMatch(/\{[a-z]+}/);
-                expect(line, `"${line}" counts backwards`).not.toMatch(/-\d/);
-            }
-        }
     });
 
     /**

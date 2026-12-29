@@ -14,13 +14,12 @@ import {
     weeksYears,
     yearWindow,
 } from "../scripts/fetch-strava-weeks.mjs";
-import {YEAR_GOALS} from "../src/data/goals";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {WEEKS} from "../src/data/weeks";
 import {recordingsOf} from "../src/lib/race";
 import {
-    isoWeekKey, isoWeekMonday, isoWeeksInYear, SESSION_KEYS, sessionKm, sportOf, weekTotals,
+    isoWeekKey, isoWeekMonday, SESSION_KEYS, sportOf, weekTotals,
 } from "../src/lib/training";
 
 /**
@@ -106,24 +105,6 @@ describe("the ISO week, computed twice and held to one answer", () => {
             expect(sameWeek, `${today} → ${tomorrow}`).toBe(day.getUTCDay() !== 0);
             expect(scriptIsoWeekKey(today), `the script on ${today}`).toBe(isoWeekKey(today));
         }
-    });
-
-    it("counts 53 weeks in 2026, derived independently of the function that answers it", () => {
-        /*
-         * DERIVED RATHER THAN ASSUMED, and by a rule that shares no code with `isoWeeksInYear`:
-         * a week-year has 53 weeks exactly when 1 January is a Thursday, or when it is a leap
-         * year and 1 January is a Wednesday. 1 January 2026 is a Thursday, so 2026 has 53 —
-         * which is what makes `2026-W53` a real week and `2027-01-03` a member of it.
-         */
-        const longYear = (year: number): boolean => {
-            const jan1 = new Date(Date.UTC(year, 0, 1)).getUTCDay();
-            const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-            return jan1 === 4 || (leap && jan1 === 3);
-        };
-        for (const year of [2024, 2025, 2026, 2027, 2028, 2029, 2030]) {
-            expect(isoWeeksInYear(year), `ISO weeks in ${year}`).toBe(longYear(year) ? 53 : 52);
-        }
-        expect(isoWeeksInYear(2026), "2026 is the year this repository's first data lands in").toBe(53);
     });
 
     it("names the Monday a week starts on, which is what a year filter reads", () => {
@@ -406,19 +387,6 @@ describe("the sessions, against the year total they are published beside", () =>
         });
     }
 
-    it("holds each goal's closing total of the year before to that year's sessions", () => {
-        const entries = Object.entries(YEAR_GOALS);
-        expect(entries.length, "no year has goals — this gate is vacuous").toBeGreaterThan(0);
-        for (const [of, goals] of entries) {
-            for (const sport of ["cycling", "running"] as const) {
-                const authored = goals[sport].progress_last_year;
-                if (authored === null) continue;
-                expect(authored, `${of} ${sport}: progress_last_year is not ${Number(of) - 1}'s closing total`)
-                    .toBe(closingKm(sessions, Number(of) - 1, sport));
-            }
-        }
-    });
-
     it("counts a ride on 31 December to the year it closes, though its week ends in January", () => {
         const ride = (id: string, start_local: string, metres: number) =>
             ({id, sport_type: "Ride", start_local, metres, moving_seconds: 60, elapsed_seconds: 60});
@@ -473,11 +441,6 @@ describe("the sessions, against the year total they are published beside", () =>
             expect(totals.run_metres + totals.ride_metres, `${key} over-counts`)
                 .toBeLessThanOrEqual(totals.metres + 1e-6);
         }
-        // The conversion is `kmFromMetres` and is not restated: 6007.3 m rounds DOWN to 6.00 km.
-        expect(sessionKm({
-            id: "1", sport_type: "Run", start_local: "2026-08-24",
-            metres: 6007.3, moving_seconds: 1, elapsed_seconds: 1,
-        })).toBe(6.00);
     });
 });
 

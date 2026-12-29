@@ -9,23 +9,17 @@ colors:
   light-card-border: "#E5E5E5"
   light-accent: "#A82334"
   light-text: "#0B0B0B"
-  light-progress-fill: "#A82334"
   light-progress-track: "#E3B3B8"
   light-status-live: "#0B0B0B"
   light-status-halo: "#0B0B0B"
   light-brand-ink: "#A82334"
   light-sport-ride: "#A82334"
-  light-sport-ride-on-ink: "#F3A3AA"
   light-sport-run: "#1F4E9C"
-  light-sport-run-on-ink: "#9FC0F0"
   light-muted: "#55504F"
-  light-sport-swim: "#067A87"
   light-chart-ride: "#A82334"
   light-chart-run: "#1F4E9C"
   light-chart-swim: "#067A87"
   light-track: "#E5E5E5"
-  light-run-track: "#C9D6EC"
-  light-swim-track: "#BDDCE1"
   light-patch-ground: "#0A0A0A"
   light-patch-ink: "#FFFFFF"
   light-patch-ride: "#E46A77"
@@ -36,23 +30,17 @@ colors:
   dark-card-border: "#2C2C2C"
   dark-accent: "#F9CDD3"
   dark-text: "#FAFAFA"
-  dark-progress-fill: "#F9CDD3"
   dark-progress-track: "#462F32"
   dark-status-live: "#FAFAFA"
   dark-status-halo: "#FAFAFA"
   dark-brand-ink: "#F3A3AA"
   dark-sport-ride: "#F3A3AA"
-  dark-sport-ride-on-ink: "#A82334"
   dark-sport-run: "#9FC0F0"
-  dark-sport-run-on-ink: "#1F4E9C"
   dark-muted: "#B5ADAE"
-  dark-sport-swim: "#87F3F4"
   dark-chart-ride: "#E46A77"
   dark-chart-run: "#5E97E8"
   dark-chart-swim: "#87F3F4"
   dark-track: "#2C2C2C"
-  dark-run-track: "#26344A"
-  dark-swim-track: "#133B3B"
   dark-patch-ground: "#0A0A0A"
   dark-patch-ink: "#FFFFFF"
   dark-patch-ride: "#E46A77"
@@ -139,8 +127,7 @@ Reach for the token whose job matches what you are drawing, never the one whose 
 - **brand-ink** over **progress-track**: the brand mark only. In light, brand-ink equals accent; in
   dark they differ, so never use brand-ink for something pressable.
 - **chart-ride**, **chart-run**, **chart-swim** on **track**: a bar's filled part over its channel,
-  one hue per sport and one grey channel for all. **run-track** and **swim-track** are not worn by any page yet. **sport-*** colour a sport's mark; the
-  **-on-ink** variants are for a surface flooded with text colour, and nowhere else.
+  one hue per sport and one grey channel for all. **sport-*** colour a sport's mark.
 - **status-live** and **status-halo**: the live dot and its halo, in the text ink. Red would say ride.
 - **patch-ground**, **patch-ink**, **patch-ride**, **patch-run**: the finisher patch. The same value in both themes,
   because a patch is an object, not a page surface. **patch-booked** is the hairline of an event not earned, one value

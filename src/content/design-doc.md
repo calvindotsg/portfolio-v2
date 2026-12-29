@@ -26,8 +26,7 @@ Reach for the token whose job matches what you are drawing, never the one whose 
 - **brand-ink** over **progress-track**: the brand mark only. In light, brand-ink equals accent; in
   dark they differ, so never use brand-ink for something pressable.
 - **chart-ride**, **chart-run**, **chart-swim** on **track**: a bar's filled part over its channel,
-  one hue per sport and one grey channel for all. **run-track** and **swim-track** are not worn by any page yet. **sport-*** colour a sport's mark; the
-  **-on-ink** variants are for a surface flooded with text colour, and nowhere else.
+  one hue per sport and one grey channel for all. **sport-*** colour a sport's mark.
 - **status-live** and **status-halo**: the live dot and its halo, in the text ink. Red would say ride.
 - **patch-ground**, **patch-ink**, **patch-ride**, **patch-run**: the finisher patch. The same value in both themes,
   because a patch is an object, not a page surface. **patch-booked** is the hairline of an event not earned, one value

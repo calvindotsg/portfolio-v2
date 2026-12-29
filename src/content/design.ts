@@ -77,12 +77,6 @@ export const THEMING: {
     themes: ["light", "dark"],
 }
 
-/**
- * A TOKEN NOBODY WEARS SAYS SO. `tests/palette.test.ts` holds these words to exactly the tokens no page
- * of the build uses, so a role gains or loses them when a page changes.
- */
-export const NOT_WORN_YET = "not worn by any page yet"
-
 /** WHAT EACH COLOUR IS FOR, one line a token, in the order the layout declares them. */
 export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--background", role: "the page ground"},
@@ -90,23 +84,17 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--card-border", role: "that plate's edge"},
     {token: "--accent", role: "what you can press: a focus ring, a hover"},
     {token: "--text", role: "body ink"},
-    {token: "--progress-fill", role: `the marked region of a progress bar — ${NOT_WORN_YET}`},
     {token: "--progress-track", role: "the unmarked remainder of that bar"},
     {token: "--status-live", role: "the live indicator's dot"},
     {token: "--status-halo", role: "that dot's decorative pulsing halo"},
     {token: "--brand-ink", role: "a brand-colored glyph standing in for a word in prose"},
     {token: "--sport-ride", role: "the cycling mark where it sits on a card"},
-    {token: "--sport-ride-on-ink", role: `the same mark on an ink-colored surface — ${NOT_WORN_YET}`},
     {token: "--sport-run", role: "the running mark on a card"},
-    {token: "--sport-run-on-ink", role: `the same mark on ink — ${NOT_WORN_YET}`},
     {token: "--muted", role: "secondary text: dates, captions, legends"},
-    {token: "--sport-swim", role: `the swimming figure and mark on a card — ${NOT_WORN_YET}`},
     {token: "--chart-ride", role: "a ride bar or dot in a chart"},
     {token: "--chart-run", role: "a run bar or dot in a chart"},
     {token: "--chart-swim", role: "a swim bar or dot in a chart, the same aqua as the figure"},
     {token: "--track", role: "the empty channel a chart bar is drawn in"},
-    {token: "--run-track", role: `the run goal bar's own channel — ${NOT_WORN_YET}`},
-    {token: "--swim-track", role: `the swim goal bar's own channel — ${NOT_WORN_YET}`},
     {token: "--patch-ground", role: "a finisher patch's own ground, the same in both themes"},
     {token: "--patch-ink", role: "the words on a finisher patch"},
     {token: "--patch-ride", role: "the rider mark on a finisher patch, the same in both themes"},
