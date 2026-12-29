@@ -84,7 +84,7 @@ const designPageText = () =>
  * The page sets every string a reader is meant to copy — a token name, a class name, a mark's
  * name, and a value — in the hairline box `.design-name` draws. Reducing a row to that list is
  * what lets a gate ask about ONE row rather than about the document, and comparing by EQUALITY
- * rather than by substring is what keeps `--sport-ride` out of `--sport-ride-on-ink`'s row.
+ * rather than by substring is what keeps a shorter name out of a longer one's row.
  * Astro scopes with a `data-astro-cid-…` attribute rather than an extra class, so the class
  * attribute is matched as authored.
  *
@@ -273,9 +273,6 @@ describe("the design system this site publishes", () => {
             + "/design would render the wrong example line — or none at all — for a reader in the "
             + "theme it has forgotten")
             .toEqual(declared);
-        expect(THEMING.example.includes("{theme}"),
-            "THEMING.example lost its {theme} placeholder, so both surfaces would print it literally")
-            .toBe(true);
     });
 
     it("names every mark the build ships, and no mark the build does not", () => {

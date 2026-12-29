@@ -49,12 +49,8 @@ export const DESIGN_PAGE: {
     dont_label: "Don't",
 }
 
-/** THE THEMES, and the attribute that picks one. The design agent's brief prints it. */
+/** THE THEMES the stylesheet defines. */
 export const THEMING: {
-    heading: string
-    lede: string
-    /** The line to copy, with `{theme}` standing in for one of {@link THEMING.themes}. */
-    example: string
     /**
      * THE ONLY TWO LEGAL VALUES, AND THE ONE PLACE IN THIS MODULE THAT NAMES SOMETHING THE
      * STYLESHEET ALSO NAMES. That makes it a second home, so it is gated rather than trusted:
@@ -67,12 +63,6 @@ export const THEMING: {
      */
     themes: readonly string[]
 } = {
-    heading: "Set data-theme, or nothing is styled",
-    lede: "Every token is defined only under the two theme blocks, with no bare :root "
-        + "fallback, so every color in a page without the attribute is invalid. Both themes "
-        + "are equal citizens and every design has to work in each; light is what the site "
-        + "serves by default. Put it on the root element:",
-    example: `<html data-theme="{theme}">`,
     themes: ["light", "dark"],
 }
 
