@@ -48,7 +48,9 @@ const lastDay = weeks[weeks.length - 1].sunday;
 const busiest = (metres: number[]) => Math.max(0, ...metres);
 const rideMax = busiest(weeks.map((w) => w.ride_metres));
 const runMax = busiest(weeks.map((w) => w.run_metres));
-const height = (metres: number, max: number) => (max === 0 ? 0 : (metres / max) * 100).toFixed(1);
+// One top value a sport, a whole kilometre: its name prints it and its bars are drawn against it (#412).
+const topKm = (max: number) => Math.ceil(max / 1000);
+const height = (metres: number, max: number) => (max === 0 ? 0 : (metres / (topKm(max) * 1000)) * 100).toFixed(1);
 const tenths = (metres: number) => tenthsText(tenthsOf(kmFromMetres(metres)));
 
 const STATE_WORD: Record<PatchState, string> = {
@@ -71,7 +73,7 @@ const saidOf = (races: readonly WeekRace[]) => entriesOf(races.map((r) => r.even
 const ridePeak = rideMax === 0 ? -1 : weeks.findIndex((w) => w.ride_metres === rideMax);
 const runPeak = runMax === 0 ? -1 : weeks.findIndex((w) => w.run_metres === runMax);
 const peakOf = (i: number, at: number, max: number, words: string) => i === at ? {
-    "data-peak": words.replace("{max}", String(Math.ceil(kmFromMetres(max)))),
+    "data-peak": words.replace("{max}", String(topKm(max))),
     "data-side": at < WEEKS_DRAWN / 2 ? "after" : "before",
 } : {};
 
@@ -315,7 +317,7 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
         let picked = false;
         // The pointers shut out of a gesture another one owns, by id: each one's own click is
         // cancelled, whichever lifts first (Codex on #410). A click carries its pointer's id (MDN: a
-        // click is a PointerEvent); one with none, from an older browser, answers for all of them.
+        // click is a PointerEvent); one with none, from an older browser, answers for all that have lifted.
         const shut = onSlide([cols, rail], {
             pick: (x) => pick(nearest(labels, x)),
             skip: onReadout,
@@ -324,21 +326,29 @@ const roomRule = noScriptRoom(3.5, 30) + BANDS.map((w) => `@container (max-width
             },
         });
         cols.addEventListener("click", (e) => {
+            // a key's click is nobody's lift: it is never cancelled, and it frees no pointer (#413)
+            if (e.detail === 0) return;
             const id = (e as PointerEvent).pointerId;
             const known = typeof id === "number" && id >= 0;
             const stray = known ? shut.has(id) : shut.size > 0;
-            if ((picked || stray) && e.detail > 0) {
+            if (picked || stray) {
                 e.preventDefault();
                 // drawn with no focus mark: the finger that picked the week did not ask for the keys' one
                 input(labels[checked()]).focus({preventScroll: true, focusVisible: false});
             }
             if (stray && known) shut.delete(id);
-            else if (stray) shut.clear();
+            else if (stray) shut.forEach((p) => held.has(p) || shut.delete(p));
             picked = false;
         }, {capture: true});
-        document.addEventListener("pointerdown", () => {
+        // The pointers still pressed, for a click that carries no id (#415).
+        const held = new Set<number>();
+        document.addEventListener("pointerdown", (e) => {
             picked = false;
+            held.add(e.pointerId);
         }, {capture: true});
+        const release = (e: PointerEvent) => held.delete(e.pointerId);
+        document.addEventListener("pointerup", release, {capture: true});
+        document.addEventListener("pointercancel", release, {capture: true});
         // Focus arriving fires no `change`: the keys take the thumb to the pick, and when they
         // leave the thumb goes back to whatever the readout now shows.
         cols.addEventListener("focusin", render);
