@@ -350,32 +350,17 @@ export const METADATA: {
      * render test does NOT read the built page, which a reviewer proved by corrupting
      * `dist/index.html` by hand and watching it stay green.
      *
-     * THE BUDGET IS PIXELS, AND THIS TITLE HAS NEVER FIT ONE. A desktop Google result
-     * renders a title link in Arial 20px and cuts what does not fit. **~600px is an SEO
-     * convention, not a documented constant** — Google states only that a title link is
-     * "truncated… typically to fit the device width", and the vendor figures in circulation
-     * disagree (580–600px, and a 2014 measurement of 482px at 18px Arial). Treat it as an
-     * estimate that tells you to front-load, not as a specification with slack to spend.
-     * Against that estimate, measured in Chrome: the four-part title this replaces ran
-     * **724px**, and the pre-promotion one it inherited from ran **635px**, so on a desktop
-     * result "Enthusiastic Learner" was never shown to anyone. The copy here runs **489px**,
-     * and every figure in the paragraph below predates that: they were all measured while
-     * `CAREER[0].job_name` still carried a "Founding " prefix, worth **89px** of this string.
+     * THE BUDGET IS PIXELS. A desktop Google result renders a title link in Arial 20px and cuts what
+     * does not fit. **~600px is an SEO convention, not a documented constant** — Google states only
+     * that a title link is "truncated… typically to fit the device width", and the vendor figures in
+     * circulation disagree. Treat it as an estimate that tells you to front-load.
      *
-     * WHAT THE REWRITE DROPPED AND WHY. "Enthusiastic Learner" went first because no card,
-     * page, goal or event on this site is about it, and it is now cut from {@link WELCOME}
-     * too rather than surviving in the copy the title had to drop for width. Cycling stayed
-     * because it is what the intro card's own h1 claims and what half the site is — a goal
-     * card and a wall of race bibs. Running has an equal claim and was cut for width alone:
-     * five phrasings naming both sports were measured and the cheapest was 601px — against
-     * the longer job title, so that reason has expired rather than been overturned. Naming
-     * both sports is now a copy decision; re-measure the phrasings before calling it a
-     * width one again. The name is the FULL one because a title is where a search engine
-     * decides which Calvin this is, which is the same reason
-     * {@link METADATA.full_name} exists for the schema. The em dash is the separator every
-     * other page's title uses; those are `<heading> — <full name>`, so this one inverts the order:
-     * the home page is the entity, not a section of it. His pick of the running-first order is
-     * record 903f4b0f, 29 December 2026.
+     * WHAT IS IN IT: his name, then running, then his job — his pick of 29 December 2026, record
+     * 903f4b0f ("People who know my running or job"). Cycling is left to the page. The name is the
+     * FULL one because a title is where a search engine decides which Calvin this is, which is the
+     * same reason {@link METADATA.full_name} exists for the schema. The em dash is the separator
+     * every other page's title uses; those are `<heading> — <full name>`, so this one inverts the
+     * order: the home page is the entity, not a section of it.
      *
      * A LONGER JOB TITLE NOW LENGTHENS THIS AUTOMATICALLY, which is the cost of deriving it,
      * and `tests/content.test.ts` measures the width rather than counting characters. It
