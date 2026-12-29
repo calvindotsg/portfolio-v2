@@ -583,7 +583,7 @@ describe("strava progress wiring", () => {
     /**
      * THE BOT'S CONVERSION, HELD TO THE SAME DIRECTION AS THE SITE'S. One decimal here against
      * `kmFromMetres`'s two — a year's total against a four-figure target — but both round DOWN,
-     * so the goal card and the wall quote Strava the same way.
+     * so a year's total and a race's box quote Strava the same way.
      *
      * EACH CASE SAYS WHAT IT ACTUALLY SEPARATES, because an earlier revision labelled them by
      * what they were meant to separate and two of the three labels were false. There are TWO

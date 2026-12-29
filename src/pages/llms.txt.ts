@@ -183,7 +183,7 @@ export const GET: APIRoute = ({site}) => {
             + `${goal.measurable_unit} (${Math.round(goal.raw_progress / goal.total_goal * 100)}%)`),
         "",
         // NO YEAR ON THIS HEADING, and the site has already made this exact mistake once.
-        // `EVENTS` is the WHOLE calendar — see the scope rule above `eventsInYear` — while
+        // `EVENTS` is the WHOLE calendar — it is every race in any year — while
         // `GOAL_YEAR` is what a goal counts. Writing "Races and challenges in 2026"
         // over the unfiltered list marries one consumer's scope to the other's label, and
         // it reads true only for as long as every race happens to fall in one year. The

@@ -73,7 +73,7 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--card-border", role: "that plate's edge"},
     {token: "--accent", role: "what you can press: a focus ring, a hover"},
     {token: "--text", role: "body ink"},
-    {token: "--progress-track", role: "the unmarked remainder of that bar"},
+    {token: "--progress-track", role: "the unfilled part of the brand mark's bar"},
     {token: "--status-live", role: "the live indicator's dot"},
     {token: "--status-halo", role: "that dot's decorative pulsing halo"},
     {token: "--brand-ink", role: "a brand-colored glyph standing in for a word in prose"},

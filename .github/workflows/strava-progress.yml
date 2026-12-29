@@ -557,8 +557,8 @@ jobs:
       #
       # INDEPENDENT OF WHETHER ANYTHING WAS COMMITTED, and this is the part that is NOT mere
       # Netlify parity. The step above commits only when the KILOMETRES moved, but the site has a clock as well as
-      # a distance: `BUILD_DATE` in `src/lib/today.ts` feeds the countdown, `patchState`,
-      # `patchWall` and `nextRace`, and every one of those turns over at Singapore midnight
+      # a distance: `BUILD_DATE` in `src/lib/today.ts` feeds the next event deck's countdown
+      # and `patchState`, and each of those turns over at Singapore midnight
       # whether or not the owner trained. Firing only on a commit therefore reinstates, by a
       # different mechanism, the exact defect CLAUDE.md records being fixed once already — the
       # home page reading "in 5 days" on the day it was 4, frozen for as long as the owner
