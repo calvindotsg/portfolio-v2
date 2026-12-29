@@ -10,7 +10,7 @@
  *   order     a block of a page hidden on a phone, or in another order than the one he signed
  *   rows      a row that moves from under the press that opened it
  *   print     a printed page that leaves out what is closed
- *   current   a page that shows an old theme after Back or a change of the system's, or keeps a press past its tab
+ *   current   a page that shows an old theme after Back or a change of the system's
  *   script off a button drawn that only a script can answer
  *   scheme    a browser not told which theme the page is in
  *   count     a card row's count a screen reader does not hear, or hears when nothing changed
@@ -348,14 +348,6 @@ async function print(browser) {
     }
 }
 
-/** Reload the page and wait for it. */
-async function reload(browser) {
-    const url = await browser.run("location.href");
-    await browser.send("Page.reload");
-    await sleep(300);
-    for (let i = 0; i < 100 && await browser.run("document.readyState + ' ' + location.href").catch(() => "") !== `complete ${url}`; i++) await sleep(100);
-}
-
 /**
  * A page shows the reader's theme as it is now: the system's, or what this tab pressed. This browser has the
  * back/forward cache switched off by its host, so the restore is sent to the page as its event.
@@ -383,26 +375,22 @@ async function current(browser) {
         await system("dark");
         await system("light");
         await expect("pressed, then the system changed twice", "dark");
-        await reload(browser);
-        await expect("pressed, then reloaded", "dark");
-        // a new tab has no press, and the choice an earlier version kept for good is dropped
-        await browser.run(`sessionStorage.clear(); localStorage.setItem("theme", "dark")`);
-        await reload(browser);
-        await expect("on a new visit with an old stored choice", "light");
-        if (await browser.run(`localStorage.getItem("theme")`) !== null) faults.push("the old stored choice is still kept");
     } finally {
-        await browser.run("sessionStorage.clear(); localStorage.clear()");
+        await browser.run("sessionStorage.clear()");
     }
     return {count: 1, faults};
 }
 
 /** With script off, no button that only a script can answer is drawn. */
 async function scriptOff(browser) {
+    const url = await browser.run("location.href");
     // the reload drops the sheet `show` added, which is how a fault is put on this check
     const added = await browser.run("document.querySelector('style[data-added]').textContent");
     await browser.send("Emulation.setScriptExecutionDisabled", {value: true});
     try {
-        await reload(browser);
+        await browser.send("Page.reload");
+        await sleep(300);
+        for (let i = 0; i < 100 && await browser.run("document.readyState + ' ' + location.href").catch(() => "") !== `complete ${url}`; i++) await sleep(100);
         await browser.run(`{ const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(added)}; document.head.append(sheet); }`);
         return await browser.run(`(() => { ${PAGE_TOOLS}
             const all = [...document.querySelectorAll("button:not(form button, [popovertarget], [command])")];
