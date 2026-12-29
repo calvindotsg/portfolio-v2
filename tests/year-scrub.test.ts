@@ -126,7 +126,11 @@ describe("the last 52 weeks, as the home page ships them", () => {
             const named = [...scrub.querySelectorAll(`.${cell}[data-peak]`)];
             expect(named.length, `one .${cell} bar is named`).toBe(1);
             expect(named[0].closest("label")?.getAttribute("for"), "the tallest bar is the one named").toBe(`week-${at}`);
-            expect(named[0].getAttribute("data-peak")).toBe(words.replace("{max}", String(Math.ceil(kmFromMetres(max)))));
+            const top = Math.ceil(max / 1000);
+            expect(named[0].getAttribute("data-peak")).toBe(words.replace("{max}", String(top)));
+            // one top value: every bar of the sport is drawn against the figure its name prints (#412)
+            expect([...scrub.querySelectorAll(`.${cell}`)].map((bar) => bar.getAttribute("style")))
+                .toEqual(weeks.map((w) => `--h:${(pick(w) / (top * 1000) * 100).toFixed(1)}%`));
             // the words run toward the wider half of the chart, so they never leave it
             expect(named[0].getAttribute("data-side")).toBe(at < weeks.length / 2 ? "after" : "before");
         }
@@ -746,6 +750,28 @@ describe("the week readout follows the picked week, whatever the pointer does", 
             v.fire(up(v, j), "pointerup", j * 10 + 5, "mouse", 0, 0, 0, 2);
             v.nativeClick(j, 1, 2);
             return v.picked() === k ? k : -5;
+        }},
+        // #415: the same, on a browser whose clicks carry no pointer id
+        {input: "touch", event: "a mouse presses another week, and the touch lifts first, with no ids", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, j), "pointerdown", j * 10 + 5, "mouse", 0, 0, 1, 2);
+            v.fire(up(v, k), "pointerup", k * 10 + 5, "touch", 0, 0, 0, 1);
+            v.nativeClick(k);
+            v.fire(up(v, j), "pointerup", j * 10 + 5, "mouse", 0, 0, 0, 2);
+            v.nativeClick(j);
+            return v.picked() === k ? k : -5;
+        }},
+        // #413: a key's click must not free the pointer that is still shut out
+        {input: "keyboard", event: "a key's click while a second finger is held (its own click stays cancelled)", hoverable: false, run: (v, o, k, j) => {
+            v.fire(up(v, k), "pointerdown", k * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, k), "pointermove", j * 10 + 5, "touch", 0, 0, 1, 1);
+            v.fire(up(v, j + 3), "pointerdown", (j + 3) * 10 + 5, "touch", 0, 0, 1, 2);
+            v.fire(up(v, k), "pointerup", j * 10 + 5, "touch", 0, 0, 0, 1);
+            v.nativeClick(j, 1, 1);
+            v.nativeClick(j, 0, -1);
+            v.fire(up(v, j + 3), "pointerup", (j + 3) * 10 + 5, "touch", 0, 0, 0, 2);
+            v.nativeClick(j + 3, 1, 2);
+            return v.picked() === j ? j : -5;
         }},
         // Codex, PR 410 at a331a8e: a shut-out pointer the browser cancels sends no click, so its id
         // stayed shut, and a later click with no pointer id (an older browser's) was cancelled
