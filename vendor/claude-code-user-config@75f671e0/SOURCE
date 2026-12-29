@@ -1,0 +1,7 @@
+repository: calvindotsg/claude-code-user-config
+commit:     75f671e0fc05f5827a11fb0cd3aa413175f91e08
+path:       skills/design/scripts/discovery_check.py
+files:      the one script the ./gate discovery row runs; SHA256SUMS pins it. Its fixtures and its own test stay
+            in the source repository. It stands apart from the design lint's copy so that neither moves the other.
+changes:    none; copied byte for byte. To move to a newer commit, copy the file from it, rename this folder to
+            the new short sha, rewrite SHA256SUMS and the commit above, and update DISCOVERY_VENDOR in ./gate.

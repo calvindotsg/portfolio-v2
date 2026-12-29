@@ -179,11 +179,14 @@ describe("document head", () => {
 
 describe("JSON-LD structured data", () => {
     let schema: Record<string, any>;
+    let context: string;
 
     beforeAll(() => {
         const raw = doc.querySelector('script[type="application/ld+json"]')?.textContent;
         expect(raw, "a JSON-LD block must be present").toBeTruthy();
-        schema = JSON.parse(raw!);
+        const block = JSON.parse(raw!);
+        context = block["@context"];
+        schema = block["@graph"][1].mainEntity;
     });
 
     it("describes a Person with the configured name", () => {
@@ -206,7 +209,7 @@ describe("JSON-LD structured data", () => {
     });
 
     it("uses the https schema.org context", () => {
-        expect(schema["@context"]).toBe("https://schema.org");
+        expect(context).toBe("https://schema.org");
     });
 });
 

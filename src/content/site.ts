@@ -19,10 +19,10 @@
  * written out.
  */
 import type {RaceEvent} from "../lib/race"
-import type {ABOUT_ME, WELCOME} from "./home"
+import type {ABOUT_ME} from "./home"
 import type {PATCHES} from "./races"
 
-import {CAREER, FULL_NAME} from "./home"
+import {CAREER, FULL_NAME, WELCOME} from "./home"
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -373,9 +373,9 @@ export const METADATA: {
      * width one again. The name is the FULL one because a title is where a search engine
      * decides which Calvin this is, which is the same reason
      * {@link METADATA.full_name} exists for the schema. The em dash is the separator every
-     * other page's title already uses — those pages are `<heading> — Calvin`, so this one
-     * inverts the order and takes the full name deliberately: the home page is the entity,
-     * not a section of it.
+     * other page's title uses; those are `<heading> — <full name>`, so this one inverts the order:
+     * the home page is the entity, not a section of it. His pick of the running-first order is
+     * record 903f4b0f, 29 December 2026.
      *
      * A LONGER JOB TITLE NOW LENGTHENS THIS AUTOMATICALLY, which is the cost of deriving it,
      * and `tests/content.test.ts` measures the width rather than counting characters. It
@@ -392,28 +392,14 @@ export const METADATA: {
      */
     description: string
     site_url: string
-    name: string
     /**
-     * The entity name: schema.org's `name`, `/llms.txt`'s H1, and the HOME page's title.
-     *
-     * SEPARATE FROM {@link METADATA.name} BECAUSE THEY HAVE DIFFERENT JOBS, and the split
-     * is by page rather than by audience. `name` is the site-name slot in a SECONDARY
-     * page's title — "Page not found — Calvin", "My cycling events — Calvin" — where the
-     * surname would be stiff and the reader already knows whose site they are on. The home
-     * page is the opposite case, and it is the one a stranger meets first: "Calvin" alone
-     * is a first name shared by millions and is close to useless as an entity for a search
-     * or answer engine trying to decide which Calvin this is. The `sameAs` profiles already
-     * say `calvin-loh`; the title and the schema should agree with them.
-     *
-     * This comment used to say `name` is "what a page title says" full stop, which
-     * {@link METADATA.title} then made false — a rule and the code disagreeing, with
-     * nothing to catch it. If a future title changes which name it takes, change this
-     * sentence in the same edit.
-     *
-     * Read from his own profile README (github.com/calvindotsg/calvindotsg), which opens
-     * "Hi, I'm Calvin Loh".
+     * The entity name: schema.org's `name`, `/llms.txt`'s H1, and the end of every page's title.
+     * THE FULL ONE EVERYWHERE: "Calvin" alone is a first name shared by millions, so a search or
+     * answer engine cannot tell which Calvin it is. The `sameAs` profiles already say `calvin-loh`.
      */
     full_name: string
+    /** His handle on GitHub and elsewhere: the Person's `alternateName`, so the two names are tied. */
+    handle: string
     /**
      * One sentence on the work, in his own words, for `/llms.txt`.
      *
@@ -431,11 +417,11 @@ export const METADATA: {
     address_country: string
     email_obfuscated: string
 } = {
-    title: `${FULL_NAME} — ${CAREER[0].job_name} | Road Cyclist`,
+    title: `${FULL_NAME} — ${WELCOME.description[1].replace(/\.$/, "")} | ${CAREER[0].job_name}`,
     description: "Calvin Loh, Singapore. Follow my journey here: Business Systems Analyst at HeyMax by day. Marathon training and road cycling by night.",
     site_url: "https://calvin.sg/",
-    name: "Calvin",
     full_name: FULL_NAME,
+    handle: "calvindotsg",
     professional_summary: "I build the systems that keep operations running and improving: docs-as-code platforms, workflow automation, and tooling that helps teams work with less friction.",
     address_locality: "Singapore",
     address_country: "SG",
