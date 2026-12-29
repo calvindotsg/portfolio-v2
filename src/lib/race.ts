@@ -203,13 +203,13 @@ export const entryKm = ({legs}: Entry): number => {
  *
  * AND THE 200 IS NOT UNIVERSAL EITHER, which the paragraph above used to imply. That code
  * belongs to an activity whose visibility is `everyone`. A `followers_only` one answers 307
- * with a 14-byte body: no page, no title, nothing to read. Both kinds are on the wall,
+ * with a 14-byte body: no page, no title, nothing to read. Both kinds are linked here,
  * so the wall is partial for some of these links and total for others — and the ones a
  * reader can learn least from are the ones the owner shared least widely, which is the
  * expected direction rather than a defect.
  *
  * The decision. The owner read that and asked for the links anyway. A visitor who has
- * Strava — which is most of the audience for a wall of race bibs — gets the ride; one who
+ * Strava — which is most of the audience for a list of races — gets the ride; one who
  * does not gets a page that at least names it. That is a smaller loss than it looked,
  * because the bib already prints the distance, the date and the time, so the link adds to
  * a complete object rather than being the only way to learn anything.
@@ -406,7 +406,7 @@ type RaceEventCommon = {
      * site stop presenting it as a race to come without making it look like a finish or a DNF.
      * It passes the same test `dnf` does. Nothing in the data can see a cancellation — a booked
      * race the organiser cancelled carries exactly the fields of one still to come, and the
-     * day after, the clock would call it FINISHED and the wall would hand it a patch nobody
+     * day after, the clock would call it FINISHED and the site would hand it a patch nobody
      * rode for. And it cannot go stale: once the organiser cancels an edition, that edition
      * stays cancelled. A postponement is NOT this — the race moves to a new date and is still
      * booked, so write the new `date` instead.

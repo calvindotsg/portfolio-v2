@@ -60,8 +60,8 @@ export function singaporeDate(now: Date): string {
  * disagree with itself across a midnight that falls mid-build.
  *
  * IT IS PRINTED INTO THE PAGE as `<meta name="build-date">`, and that is a test
- * requirement before it is a nicety: several assertions compare a rendered wall
- * against `patchWall()` recomputed in the test process. Recomputing the clock there
+ * requirement before it is a nicety: several assertions compare a rendered page
+ * against the same figures recomputed in the test process. Recomputing the clock there
  * would compare a page built yesterday against today — which is exactly what
  * `SKIP_BUILD=1` does while iterating, and it would redden correct code. Reading the
  * day off the artifact asks the only fair question: was this page right for the day

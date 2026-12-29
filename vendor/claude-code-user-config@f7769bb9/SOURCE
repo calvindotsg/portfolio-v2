@@ -1,0 +1,10 @@
+repository: calvindotsg/claude-code-user-config
+commit:     f7769bb9865ef712f28e8d4c9f24a63a6669f28e
+path:       skills/design
+files:      the two scripts ./gate runs, the browser driver a11y_check.mjs imports and the axe-core build it injects; SHA256SUMS pins each
+axe-core:   4.14.1 (Deque Systems), MPL-2.0, from its npm release, unmodified, with the v4.14.1 tag's LICENSE.
+            The source's provenance note for it (vendor/axe-core/README.md there) is left out: nothing runs it.
+changes:    none; copied byte for byte. To move to a newer commit, copy the same files from it, rename this
+            folder to the new short sha, rewrite SHA256SUMS and the commit above, and update DESIGN_SKILL in ./gate.
+next:       refresh when a change next touches the gate's design rows, and at the latest at the yearly goals change in
+            January 2028.

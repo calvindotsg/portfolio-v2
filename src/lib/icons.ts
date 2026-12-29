@@ -16,9 +16,9 @@
  * said so about a hypothetical second sport-icon map before there was anywhere to put the
  * first.
  *
- * WHAT IS NOT IN IT: `EVENTS`. The patch wall draws a sport's mark, and it gets it from the
+ * WHAT IS NOT IN IT: `EVENTS`. A race draws its sport's mark, and it gets it from the
  * GOAL that owns the sport (`goalForSport` in `src/lib/goal.ts`) rather than from a table of
- * its own, so the two `GOALS` entries below already cover every bib on the wall.
+ * its own, so the `GOALS` entries below already cover every race.
  *
  * `uno.config.ts` READS THIS MODULE THROUGH unconfig/jiti RATHER THAN VITE, so the standing
  * constraint the content modules carry applies here too: no `import.meta.glob`, no

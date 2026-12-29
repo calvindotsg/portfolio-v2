@@ -7,7 +7,7 @@ import {PATCH_LOOKS} from "../src/data/patch-looks";
 import {EVENTS} from "../src/data/races";
 import stravaProgress from "../src/data/strava-progress.json";
 import {GOALS} from "../src/lib/goal";
-import {parseIsoDate, patchState, stampLagDays} from "../src/lib/projection";
+import {parseIsoDate, patchState} from "../src/lib/projection";
 import {PROGRESS_SOURCE_OF_RECORD, SOURCE_OF_RECORD, STRAVA_SOURCED, WEEK_SOURCE_OF_RECORD} from "../src/lib/provenance";
 import type {SourceOfRecord} from "../src/lib/provenance";
 import {raceKm, recordingKm, recordingsOf} from "../src/lib/race";
@@ -254,33 +254,6 @@ describe("the race modules, against the contract they are written to", () => {
             + "field, so this is that sort having been weakened or removed — and dist/llms.txt "
             + "ships whatever order the array is in").toEqual([...dates].sort());
     });
-
-    /**
-     * THE PROCEDURE, BY CANONICAL PHRASE, in the shape the shortcut-count gate in
-     * `tests/docs-drift.test.ts` uses: the wording around each phrase is free, the phrase
-     * itself is the part that may not quietly go missing.
-     *
-     * These four are the claims that cost real kilometres when they are absent. The two edit
-     * orders were written down only after fetching first on an already-listed race measured
-     * 66 km/wk against an honest 71, in the flattering direction; the booked-race rule was
-     * stated as half of itself for longer still, so a note that meant "a PAST race is a data
-     * edit" read as though every race were.
-     */
-    const REQUIRED_PHRASES: Record<string, string> = {
-        "fetch first": "the edit order for a race that is not yet a module here",
-        "add the recording first": "the edit order for a race that already is one",
-        "moves the required rate": "what a BOOKED race inside GOAL_YEAR does to the goal cards",
-        "moves no figure on the home page": "and what a past one does not do, which is the half "
-            + "the note this README replaced stated on its own",
-    };
-
-    it("keeps the procedure beside the data", () => {
-        const text = readFileSync(README, "utf8").toLowerCase();
-        for (const [phrase, why] of Object.entries(REQUIRED_PHRASES)) {
-            expect(text, `${README} must contain the phrase "${phrase}" — it is ${why}`)
-                .toContain(phrase);
-        }
-    });
 });
 
 /**
@@ -290,14 +263,8 @@ describe("the race modules, against the contract they are written to", () => {
  * time or a published result belongs to a day that has happened, that no two recordings claim
  * the same Strava activity, and that a split race's span contains its own parts.
  *
- * IT WAS IN `tests/projection.test.ts`, WHICH IS WHERE THE SPLIT COMES FROM. That file pins
- * DIGITS: figures measured off the rendered page on a named day, which is what makes it able to
- * catch a projection that has quietly changed its arithmetic. Not one assertion below pins a
- * digit — each states a property that holds for any valid calendar and names the offending race
- * when it does not. Mixed together, the two kinds fail identically, so an editor who adds a race
- * cannot tell "you typed something impossible" from "the page's figures moved, as they were
- * always going to": the honest answer to the second is a regenerated
- * `src/lib/derived-figures.md`, and the honest answer to the first is a fix.
+ * Not one assertion below pins a digit: each states a property that holds for any valid calendar and names the
+ * offending race when it does not.
  */
 describe("EVENTS", () => {
     it("has a real date, a finite non-negative distance and a known sport", () => {
@@ -523,10 +490,8 @@ describe("EVENTS", () => {
      * hand-entered in two places, so a single-recording race really can carry two different
      * clocks. The distance cannot any more.
      *
-     * A MISTYPED `metres` REMAINS INVISIBLE HERE, and how much of the suite can see it depends on
-     * the race's year: a row inside `GOAL_YEAR` feeds the projection's published figures and takes
-     * `tests/derived-figures.test.ts` red, a past-year row feeds nothing and is green everywhere.
-     * `tests/strava-verify.test.ts` is what covers both, holding every recording against the API
+     * A MISTYPED `metres` REMAINS INVISIBLE HERE.
+     * `tests/strava-verify.test.ts` is what covers it, holding every recording against the API
      * exactly, and it is opt-in.
      */
     it("holds each recording's own figures to the shapes the bib prints them in", () => {
@@ -680,89 +645,6 @@ describe("a race that has been and gone says what became of it", () => {
         expect(invented.map((e) => `${e.date} ${e.name}`),
             "a race the organiser cancelled was never ridden, so it may hold no recording, elapsed_time "
             + "or official result").toEqual([]);
-    });
-});
-
-/**
- * THE BOT'S STAMP, BOUNDED — the one thing the two-clock split left unmeasured.
- *
- * `src/lib/projection.ts` argues at length that `UPDATED_AT` and `BUILD_DATE` answer different
- * questions and must be allowed to differ. Nothing said how far. The build day advances every
- * night by construction — the nightly workflow dispatches a build whether or not the fetch
- * worked — while the stamp advances only when the kilometres move, so the gap opens on its own
- * and closes only when the owner rides.
- *
- * WHAT THE GAP COSTS IS THE PUBLISHED REQUIRED RATE. It divides the deficit by the days
- * remaining measured from the STAMP, so `n` days of lag is `n` days of already-spent
- * denominator, and the card prints a smaller number than the truth under a heading that says
- * how much is left. `stampLagDays` measures it; the number lives here because this is where it
- * bites.
- *
- * THIRTY DAYS, AND HERE IS WHY THAT NUMBER. The bot has never been near it: across its whole
- * history to date the largest gap between successive stamps is four days, and
- * `tests/clock-split.test.ts` builds its fixture on nine as "an ordinary rest week plus a
- * weekend". Thirty is several times either, so it cannot fire on a rest week, a holiday or a
- * bad fortnight.
- *
- * THE COMPARISON IS STRICT — a lag OF thirty days is already too far, not the last acceptable
- * value. That is the difference between a limit and a target, and it is the spelling that
- * makes "a stamp thirty days behind reddens the suite" true as written rather than off by
- * one day.
- *
- * IT CAN STILL FIRE ON SOMEBODY WHO SIMPLY STOPPED RIDING, and that is the honest limit of
- * this gate rather than a hole in it. The stamp cannot distinguish a dead credential from a
- * month off — `nextProgress` in `scripts/fetch-strava-progress.mjs` moves it only when the
- * kilometres change — so the bound is on the CONSEQUENCE, which is identical either way: a
- * month-old numerator over a today-sized window is a misleading rate whatever caused it.
- *
- * WHAT TO DO WHEN IT FIRES, since a red suite blocks the deploy and the temptation will be to
- * raise the number. Do not. Check the nightly workflow first — a failed fetch is the cause
- * that is fixable, and the run is red. If the fetch is healthy and the kilometres genuinely
- * have not moved in a month, the rate on the goal cards is the thing that is wrong, and it is
- * a real one.
- */
-describe("the bot's stamp, against the day the build ran", () => {
-    /** See the docblock: measured against the bot's own history, not chosen. */
-    const STAMP_LAG_LIMIT_DAYS = 30;
-
-    it("has not fallen further behind the build day than the rate can survive", () => {
-        const lag = stampLagDays();
-        // Non-finite rather than large is the malformed-stamp case, and it must not read as
-        // fresh: every `<=` against a NaN is false, so this is asserted before the bound.
-        expect(Number.isFinite(lag), `the bot's stamp or the build day is unreadable — stampLagDays `
-            + "answered a non-number, so nothing below could have compared it").toBe(true);
-        expect(lag, `the kilometres were last updated ${lag} days before this build. The required rate `
-            + "divides the deficit by the days left measured from that stamp, so it is understating by "
-            + "that many days of denominator. Check the nightly workflow before touching this bound")
-            .toBeLessThan(STAMP_LAG_LIMIT_DAYS);
-    });
-
-    it("measures the lag from the days it is given, not from whatever today is", () => {
-        /*
-         * PINNED LITERALS RATHER THAN A MODULE MOCK, and the difference from
-         * `tests/clock-split.test.ts` is worth stating because that file is the pattern this
-         * one was pointed at. It mocks the JSON because the functions it tests read their
-         * days from module-level DEFAULTS, so forcing a divergence is the only way to make
-         * them discriminate. `stampLagDays` takes both days as parameters, so handing it two
-         * is the same forcing with none of the reach — a `vi.mock` here is file-scoped and
-         * would reach every other assertion in this file, several of which compare against a
-         * `dist/` built with the real stamp.
-         *
-         * WITHOUT THIS the assertion above passes on a stamp that equals the build day, which
-         * is what today's data looks like, and would go on passing if the bound were deleted
-         * or the subtraction reversed.
-         */
-        expect(stampLagDays("2026-07-01", "2026-07-31"), "thirty days behind must measure thirty")
-            .toBe(30);
-        expect(stampLagDays("2026-07-31", "2026-07-31"), "a stamp on the build day has no lag").toBe(0);
-        // THE BOUNDARY, BOTH SIDES OF IT, because an off-by-one here is a silent month of grace.
-        expect(stampLagDays("2026-07-02", "2026-07-31") < STAMP_LAG_LIMIT_DAYS,
-            "a stamp twenty-nine days behind is inside the bound").toBe(true);
-        expect(stampLagDays("2026-07-01", "2026-07-31") < STAMP_LAG_LIMIT_DAYS,
-            "a stamp thirty days behind must FAIL the bound — the comparison is strict, and a "
-            + "`<=` here would quietly grant a thirtieth day").toBe(false);
-        expect(Number.isFinite(stampLagDays("not-a-date", "2026-07-31")),
-            "an unreadable stamp must not answer a number, or it would compare as fresh").toBe(false);
     });
 });
 

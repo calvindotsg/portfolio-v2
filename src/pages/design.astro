@@ -292,9 +292,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                                     <div class="design-ledger-row">
                                         {THEMING.themes.map((theme) => (
                                                 <span class="ledger-value">
-                                                    <span class:list={[{ink: name.endsWith("-on-ink")}]}
-                                                          style={name.endsWith("-on-ink") ? `background:${valueIn(token("--text"), theme)}` : undefined}><span
-                                                            class="design-swatch" style={`background:${swatch(valueIn(values, theme), theme)}`}></span></span>
+                                                    <span class="design-swatch" style={`background:${swatch(valueIn(values, theme), theme)}`}></span>
                                                     <span class="design-eyebrow ledger-theme">{theme}</span>
                                                     <span class="design-name hex">{valueIn(values, theme)}</span>
                                                 </span>
@@ -453,12 +451,12 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
     }
 
     /* THE BOXES OF THIS PAGE: a small label or swatch has a tight corner, a card that holds a sample a round one */
-    .design-name, .design-swatch, .ground, .worn, .card, .stack-plate, .ink, .sample {
+    .design-name, .design-swatch, .ground, .worn, .card, .stack-plate, .sample {
         border: 1px solid var(--card-border);
         border-radius: 2px;
     }
 
-    .worn, .card, .stack, .stack-plate, .ink, .sample {
+    .worn, .card, .stack, .stack-plate, .sample {
         border-radius: 0.5rem;
     }
 
@@ -743,11 +741,6 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
     .ledger-theme {
         display: none;
-    }
-
-    /* a mark for an ink ground is drawn on one, or its pale half reads as a mistake */
-    .ink {
-        padding: 0.375rem;
     }
 
     .ledger-role {
@@ -1048,7 +1041,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
 
     /* these show a colour, which is the one thing forced colours replace */
     @media (forced-colors: active) {
-        .design-swatch, .ink, .ground, .worn, .stack, .stack-plate {
+        .design-swatch, .ground, .worn, .stack, .stack-plate {
             forced-color-adjust: none;
         }
 

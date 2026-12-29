@@ -25,7 +25,7 @@ import {iconClass} from "../lib/icons";
  * A 404 page's stock answers are a cartoon, a magnifying glass, or the number set huge in
  * the body face — and all three could be lifted onto any site on the internet, which is the
  * argument against them. This site already owns one distinctive object, drawn in CSS and
- * used nowhere else on the web: the race bib on `/patches`. An HTTP status code is a number
+ * used nowhere else on the web: the race bib, first drawn for the old `/patches` page. An HTTP status code is a number
  * a reader was handed for something that is not there, and a bib is a number pinned to
  * something that is. Setting 404 as a race number states the whole thing without a caption.
  *
@@ -34,8 +34,8 @@ import {iconClass} from "../lib/icons";
  * entirely, because a hole is a void in an opaque face and a booked bib has none. That
  * argument is sound, and following it gave a bib with no holes, which I built and then
  * looked at: alone on the page it reads as a rectangle with a number in it, which is exactly
- * the stock 404 this design exists to avoid. Five neighbouring bibs are what keep the wall's
- * outline treatment legible; this one has no neighbours and has to carry the shape by
+ * the stock 404 this design exists to avoid. Five neighbouring bibs were what kept the old
+ * wall's outline treatment legible; this one has no neighbours and has to carry the shape by
  * itself. So the holes come back, painted as the edge of the punch rather than as the void —
  * the stylesheet has the mechanism and what was measured.
  *
@@ -55,8 +55,8 @@ import {iconClass} from "../lib/icons";
  *
  * DRAWN IN ITS OWN SCOPED RULES RATHER THAN BY IMPORTING the old wall's bib, which was the other
  * candidate. That component takes a `RaceEvent`, and there is no honest way to hand it one:
- * `EVENTS` is the owner's real racing history and a fake entry would reach the wall, the
- * projection and the goal cards. The shared construction is the TOKENS below — the same
+ * `EVENTS` is the owner's real racing history and a fake entry would reach the home page's
+ * decks and the training pages. The shared construction is the TOKENS below — the same
  * hairline mix, the same 2px radius, the same numeral metric — which is how every other
  * component on this site stays in the family. See `BasicLayout.astro`.
  * ───────────────────────────────────────────────────────────────────────────────────────
@@ -89,9 +89,8 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
             <p class="dns-bib"><span class="dns-number">{NOT_FOUND.code}</span></p>
 
             <div class="flex flex-col gap-2">
-                {/* `break-anywhere` for the reason the wall's heading carries it: these are
-                     the site's only un-clipped text columns, so their minimum intrinsic width
-                     sets the document's, and a word too long for 320px scrolls the whole page
+                {/* `break-anywhere` because this column is not clipped, so its minimum intrinsic
+                     width sets the document's, and a word too long for 320px scrolls the whole page
                      sideways under text zoom rather than being absorbed by a card. */}
                 <h1 class="text-3xl font-bold m-0 break-anywhere">{NOT_FOUND.heading}</h1>
                 <p class="lede">{NOT_FOUND.lede}</p>
@@ -142,8 +141,8 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
      *
      * THE VALUES ARE COPIED, AND NOTHING LINKS THEM. The 32% hairline and the 2px radius are
      * NOT `.bib--booked`'s own: they are literals duplicated by hand, and a re-tone of
-     * the old wall's bib moves nothing here. The pin holes below do NOT share the wall's inset
-     * either — the wall uses 7px, this uses 9px, because this bib's padding is larger. Both
+     * the old wall's bib moves nothing here. The pin holes below did NOT share the old wall's
+     * inset either: it used 7px, this uses 9px, because this bib's padding is larger. Both
      * are the reading a reader arrives at unaided, and both are false.
      *
      * What IS shared by construction is the theme tokens — `--text`, and through it the
@@ -167,11 +166,11 @@ const title = `${NOT_FOUND.heading} — ${METADATA.name}`;
          * Drawn with the same technique as the old wall's bib — radial gradients rather than
          * pseudo-elements, one declaration for four dots, and the same kind
          * of antialiasing band, because a hard stop renders a stepped circle at this size. The
-         * INSET is 9px where the wall uses 7px, because this bib's padding is larger. They
+         * INSET is 9px where the old wall used 7px, because this bib's padding is larger. They
          * have never matched, whatever the rest of the technique shares.
          *
-         * THEY ARE PAINTED, NOT PUNCHED, AND THAT IS A DEPARTURE WORTH STATING. On the wall
-         * a hole is a VOID: `--hole` is the card colour showing through an opaque ink face,
+         * THEY ARE PAINTED, NOT PUNCHED, AND THAT IS A DEPARTURE WORTH STATING. On the old wall
+         * a hole was a VOID: `--hole` is the card colour showing through an opaque ink face,
          * and `.bib--booked` drops the holes precisely because a bib with no face has
          * nothing to punch. That argument is right, and following it here was the first
          * draft of this page — which I built, screenshotted and threw away. Alone on the

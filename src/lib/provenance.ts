@@ -154,8 +154,8 @@ export const SOURCE_OF_RECORD: Readonly<Record<string, SourceOfRecord>> = {
  * originates here rather than at Strava — see that script's note on why it means "the day the
  * kilometres last MOVED" rather than the day they were checked.
  *
- * THESE TWO FIGURES ARE THE DEEPEST OF THE `strava` SET. Both goal cards, both progress bars,
- * the required rate, the projection and `llms.txt` all rest on them, and there is no second
+ * THESE TWO FIGURES ARE THE DEEPEST OF THE `strava` SET. The year block, the brand mark
+ * and `llms.txt` all rest on them, and there is no second
  * source for either — which is what makes the reversal noted at the top of this file a project
  * rather than an afternoon.
  */

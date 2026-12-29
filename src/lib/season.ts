@@ -35,8 +35,7 @@ const scopeWeek = (week: TrainingWeek, sport?: Sport): TrainingWeek =>
     sport === undefined ? week : {sessions: week.sessions.filter((s) => sportOf(s.sport_type) === sport)}
 
 /**
- * Races inside one week: by date, then by name. The wall's own tiebreak, for the wall's reason:
- * a tie resolved by fixture position makes the printed order a property of how `EVENTS` was
+ * Races inside one week: by date, then by name, because a tie resolved by fixture position makes the printed order a property of how `EVENTS` was
  * typed. So the printed order is a rule.
  */
 const byDateThenName = (a: RaceEvent, b: RaceEvent): number =>
@@ -100,7 +99,7 @@ export type ScrubWeek = {
     current: boolean
     ride_metres: number
     run_metres: number
-    /** Every race with a day in this week, by date then name, each with the wall's state. */
+    /** Every race with a day in this week, by date then name, each with its patch state. */
     races: WeekRace[]
 }
 
