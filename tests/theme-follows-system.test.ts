@@ -9,9 +9,10 @@ import {describe, expect, it} from "vitest";
  * `aria-pressed`, which only its script can keep true, so that is run here too and not searched for.
  */
 const html = readFileSync("dist/index.html", "utf8");
-const scripts = [...html.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-const head = scripts.filter((s) => s.includes("prefers-color-scheme") && !s.includes("aria-pressed"));
-const button = scripts.filter((s) => s.includes("aria-pressed"));
+const scripts = (tag: RegExp) => [...html.matchAll(tag)].map((m) => m[1]);
+// the first runs as it is met, before paint; the button's is a module, which runs once the button exists
+const head = scripts(/<script>([\s\S]*?)<\/script>/g).filter((s) => s.includes("prefers-color-scheme"));
+const button = scripts(/<script type="module">([\s\S]*?)<\/script>/g).filter((s) => s.includes("aria-pressed"));
 
 type Store = Map<string, string>;
 
@@ -61,12 +62,12 @@ describe("the theme of a visit", () => {
     });
 
     // both directions: a script that writes a constant passes one of them
-    it.each([[false, "false", "true"], [true, "true", "false"]])(
+    it.each([[false, ["light", "false"], ["dark", "true"]], [true, ["dark", "true"], ["light", "false"]]])(
         "reports the theme it is in, before and after a press (system dark: %s)", (dark, before, after) => {
             const page = visit({dark});
-            expect(page.pressed()).toBe(before);
+            expect([page.theme(), page.pressed()]).toEqual(before);
             page.press();
-            expect(page.pressed()).toBe(after);
+            expect([page.theme(), page.pressed()]).toEqual(after);
         });
 
     it("forgets a press once the tab is closed", () => {
