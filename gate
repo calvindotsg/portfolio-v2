@@ -21,7 +21,7 @@
 #
 # Two rows ci.yml does not run, both over the dist/ the pnpm test row builds (design plan PR 4,
 # ~/.claude/plans/design-orchestration.md section 7). They run the design skill's two scripts from the copy
-# vendored under vendor/claude-code-user-config@5e472022/ (its SOURCE names the commit; DESIGN_SKILL overrides
+# vendored under vendor/claude-code-user-config@f7769bb9/ (its SOURCE names the commit; DESIGN_SKILL overrides
 # the path, for example to a newer skill on Calvin's Mac). They are Linux rows: the hosted `gate / linux` job
 # (.github/workflows/gate.yml) runs them, and so does a local run on a Mac. A copy that differs from its
 # SHA256SUMS fails its own row. On Linux, a11y_check.mjs finds no Chromium by itself, so A11Y_CHROME is set
@@ -31,7 +31,7 @@
 #     warn findings print and pass, as the skill's steps say.
 #   accessibility: a11y_check.mjs on every page in dist/, served on a loopback port, at its four sizes in
 #     both themes. Only its accessibility checks gate: axe, keyboard, alt, title, h1, main. Its other ids
-#     are design signs (S21, S23, S24) and a motion check that also counts colour fades; the redesign PRs
+#     are design signs and a motion check; S21 and S31 still report blocks (29 Dec 2026). A later change may
 #     clear those, and each joins A11Y_ONLY when it passes here.
 # A third row, from its own copy under vendor/claude-code-user-config@75f671e0/:
 #   discovery: discovery_check.py over dist/. Share picture size, text and address, a description of its own on
@@ -152,7 +152,7 @@ dns_install() { # exit status is its contract
 }
 # octodns-validate's contract is its exit status; the token is the same placeholder dns.yml sets.
 dns_validate() { CLOUDFLARE_DNS_TOKEN=unused-by-validate "$DNS_VENV/bin/octodns-validate" --config-file dns/config.yaml; }
-DESIGN_VENDOR="vendor/claude-code-user-config@5e472022"
+DESIGN_VENDOR="vendor/claude-code-user-config@f7769bb9"
 DESIGN_SKILL="${DESIGN_SKILL:-$DESIGN_VENDOR/skills/design}"
 # The vendored copy is byte for byte the commit SOURCE names. Checked always, even when DESIGN_SKILL points
 # elsewhere, so a hand edit to the copy is caught before a hosted run uses it.

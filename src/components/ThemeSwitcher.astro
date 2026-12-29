@@ -113,7 +113,7 @@ import {THEME_TOGGLE} from "../content/site";
     if (toggle) {
         const root = document.documentElement;
         // Reports the state rather than assuming it, so the first call also
-        // corrects the server's guess for a visitor whose stored or system
+        // corrects the server's guess for a visitor whose pressed or system
         // preference is dark.
         const report = () => toggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
         const show = (theme: string) => switchTheme(document, () => {
@@ -122,24 +122,35 @@ import {THEME_TOGGLE} from "../content/site";
         });
         report();
         toggle.setAttribute("data-live", "");
+        // A PRESS LASTS AS LONG AS ITS TAB, so it goes in sessionStorage. Where that is blocked it lasts
+        // as long as this page.
+        let here: string | null = null;
+        const pressed = () => {
+            try {
+                return sessionStorage.getItem("theme") ?? here;
+            } catch {
+                return here;
+            }
+        };
         toggle.addEventListener("click", () => {
             const next = root.dataset.theme === "dark" ? "light" : "dark";
+            here = next;
             show(next);
-            localStorage.setItem("theme", next);
+            try {
+                sessionStorage.setItem("theme", next);
+            } catch {}
         });
-        // THE CHOICE CAN CHANGE WHILE THIS PAGE STANDS: Back brings back a page as it was left, another
-        // window chooses, or the system turns dark with nothing chosen. Read it again the way the
-        // script in <head> does.
+        // THE THEME CAN CHANGE WHILE THIS PAGE STANDS: Back brings back a page as it was left, or the
+        // system turns dark with nothing pressed. Read it again the way the script in <head> does.
         const system = window.matchMedia("(prefers-color-scheme: dark)");
         const reread = () => {
-            const theme = themeFor(localStorage.getItem("theme"), system.matches);
+            const theme = themeFor(pressed(), system.matches);
             if (theme !== root.dataset.theme) show(theme);
             else report();
         };
         window.addEventListener("pageshow", (event) => {
             if (event.persisted) reread();
         });
-        window.addEventListener("storage", reread);
         system.addEventListener("change", reread);
     }
 </script>

@@ -3,7 +3,7 @@
  * it, and the strip that says how fast it was. A finisher patch and a DNF box read the same rows, so
  * the two cannot come to differ (`tests/training-page.test.ts`).
  *
- * NOTHING A READER CAN DIVIDE CROSSES TWO SOURCES, as on the wall: a row holds one source's distance
+ * NOTHING A READER CAN DIVIDE CROSSES TWO SOURCES, as in a race's ledger: a row holds one source's distance
  * beside the same source's clock.
  */
 import {PATCHES} from "../content/races"

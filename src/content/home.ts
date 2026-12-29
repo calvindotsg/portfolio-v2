@@ -1,7 +1,7 @@
 /**
- * THE HOME PAGE'S CARDS, IN THEIR OWN WORDS: the intro card's hero stack, the About card's
- * bullets, the two career entries, the open-source list that reaches no card at all, and
- * the Now card. Copy that belongs to no single card is next door in `src/content/site.ts`.
+ * THE HOME PAGE'S BLOCKS, IN THEIR OWN WORDS: the Who block's lines, the two career entries,
+ * the open-source list, the year so far and the next event deck. Copy that belongs to no
+ * single block is next door in `src/content/site.ts`.
  *
  * `uno.config.ts` READS THIS MODULE THROUGH unconfig/jiti RATHER THAN VITE, and that is a
  * standing constraint on what may ever be written here: no `import.meta.glob`, no
@@ -11,17 +11,6 @@
  * executed. The collector over `src/data/races/` is the module that constraint is really
  * about; the rule and the failure are written out above `EVENTS` in `src/data/races/index.ts`.
  */
-
-/**
- * TYPE-ONLY, AND ONLY SO THE `{@link}`s BELOW RESOLVE — the same device, for the same
- * reason, as the import at the head of `src/content/races.ts`, where the argument is
- * written out. `import type` MUST STAY `import type`: `verbatimModuleSyntax` is on, so a
- * value import here would be emitted, and `src/content/site.ts` already imports this
- * module for real — the pair would become a cycle inside the graph `uno.config.ts` drags
- * through jiti, whose failure names no source file.
- */
-import type {METADATA, NEW_TAB_NOTICE} from "./site"
-import type {GOALS} from "../lib/goal"
 
 /**
  * `CAREER[0].job_name` IS THE SITE'S ONLY RECORD OF THE CURRENT JOB, and five surfaces derive from
@@ -244,17 +233,6 @@ export const WELCOME: {
 }
 
 /**
- * THE WORD THE LIVE INDICATOR'S SPECIMEN WEARS ON `/design`. The Now card it once headed is
- * gone (the C2 home page, record 826a80e8); its status line and its link out to "what a /now
- * page is" went with it. The home page's own live line is `WORK.now_label` in the Work block.
- */
-export const NOW: {
-    heading: string
-} = {
-    heading: "Now",
-}
-
-/**
  * THE C2 HOME PAGE'S OWN WORDS (design plan section 7 row 5, his pick of layout C2, record
  * 826a80e8). Each string is either his or a label the plan's mock drew, and the two that
  * are his are named: the year heading and the link under it are his pick of 14 December
@@ -286,14 +264,14 @@ export const YEAR_SO_FAR: {
  * is the signed home mockup's (v12b, sign-off 501b9bed), and labels stay in sentence case by
  * his ruling fce443b3.
  *
- * THE STATE WORDS ARE THE WALL'S, with one added. A race not earned prints the word its bib
- * prints (`PATCHES.booked_label`, `dnf_result`, `cancelled_label`), so the chart and the wall
- * never call one race two things. "Finished" is new because a bib never needs it: there the
+ * THE STATE WORDS ARE THE TRAINING PAGE'S, with one added. A race not earned prints the word
+ * its box prints (`PATCHES.booked_label`, `dnf_result`, `cancelled_label`), so the chart and
+ * that page never call one race two things. "Finished" is new because a bib never needs it: there the
  * patch itself says so, and a lane mark is only 8px.
  *
  * `{n}` is the ISO week number and `{dates}` its Monday to Sunday; `{max}` is the busiest
- * week drawn, printed on that week's own bar, which is the bar that sets the scale (his pick
- * 1198fa51, and the Data Visualization rule in `design.ts`).
+ * week drawn, rounded up to a whole kilometre: the top the bars are drawn against, printed on that
+ * week's own bar (his pick 1198fa51, and the Data Visualization rule in `design.ts`).
  */
 export const YEAR_SCRUB: {
     heading: string
@@ -341,8 +319,7 @@ export const YEAR_SCRUB: {
 
 /**
  * The races booked in ANY sport and ANY year, soonest first, one card each in the Next event
- * deck: a different question from a goal's next race (`nextRace` in `src/lib/projection.ts` is
- * one sport inside one goal year). A card reads "In 95 days", in days rather than weeks,
+ * deck. A card reads "In 95 days", in days rather than weeks,
  * because his ruling fce443b3 kept those words; its place in the row stands beside the buttons.
  * `prev_label` and `next_label` name the deck's two buttons; `go_icon` is the arrow glued to
  * a card's last word, the mark that says the card is a link.

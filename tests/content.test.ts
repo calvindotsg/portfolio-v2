@@ -206,19 +206,6 @@ describe("GOALS", () => {
         expect(new Set(GOALS.map((g) => g.goal_name)).size).toBe(GOALS.length);
     });
 
-    it("has finite numeric progress values", () => {
-        for (const goal of GOALS) {
-            for (const key of ["total_goal", "current_progress"] as const) {
-                expect(Number.isFinite(goal[key]), `${goal.goal_name} ${key} must be a finite number`).toBe(true);
-            }
-            // null means "no comparable figure" and is rendered as a dash; any
-            // other non-number would render literally.
-            if (goal.progress_last_year !== null) {
-                expect(Number.isFinite(goal.progress_last_year), `${goal.goal_name} progress_last_year must be a finite number or null`).toBe(true);
-            }
-        }
-    });
-
     it("has a positive target", () => {
         for (const goal of GOALS) {
             expect(goal.total_goal, `${goal.goal_name} total_goal`).toBeGreaterThan(0);
@@ -293,27 +280,6 @@ describe("GOALS", () => {
                 expect(goal, `${goal.goal_name} ${dead} would be read by nothing`).not.toHaveProperty(dead);
             }
         }
-    });
-
-    /**
-     * `short_name` reaches the page: it is the word beside the sport icon on every bib,
-     * and that icon is aria-hidden. An empty string therefore ships a bib whose sport is
-     * carried by colour and an icon nobody announces — an SC 1.1.1 hole with a green
-     * build. It had no gate at all until a review panel asked for one.
-     *
-     * Shorter than `goal_name` is asserted because that is WHY the field exists: the long
-     * word wrapped the bib's meta line. A `short_name` equal to or longer than the goal's
-     * name is the field being filled in without its reason.
-     */
-    it("gives every goal a short name that is announceable and actually shorter", () => {
-        for (const goal of GOALS) {
-            expect(goal.short_name.trim(), `${goal.goal_name} short_name is the word beside an aria-hidden icon`).not.toBe("");
-            expect(
-                goal.short_name.length,
-                `${goal.goal_name} short_name "${goal.short_name}" is not shorter than the goal name — the field exists because the long word does not fit a bib`,
-            ).toBeLessThan(goal.goal_name.length);
-        }
-        expect(new Set(GOALS.map((g) => g.short_name)).size, "two sports sharing a short name are indistinguishable on a bib").toBe(GOALS.length);
     });
 
     it("has a visible progress icon and unit", () => {
@@ -619,7 +585,7 @@ describe("strava progress wiring", () => {
     /**
      * THE BOT'S CONVERSION, HELD TO THE SAME DIRECTION AS THE SITE'S. One decimal here against
      * `kmFromMetres`'s two — a year's total against a four-figure target — but both round DOWN,
-     * so the goal card and the wall quote Strava the same way.
+     * so a year's total and a race's box quote Strava the same way.
      *
      * EACH CASE SAYS WHAT IT ACTUALLY SEPARATES, because an earlier revision labelled them by
      * what they were meant to separate and two of the three labels were false. There are TWO

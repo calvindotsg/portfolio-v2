@@ -185,7 +185,6 @@ A residual's reason expires: derive it again before quoting it. Known, open and 
 
 - **`main()` in `scripts/fetch-strava-progress.mjs` has no test**, so swapping ride and run passes. The
   swapped figures would show on the home page the next morning. Fix it with the next change to that file.
-- **The pre-paint theme script calls `localStorage.getItem` unguarded** — a throw leaves the light theme.
 - **The Pages project also serves the site on its `pages.dev` address** — the canonical tag covers it. A
   redirect is the maintainer's decision.
 

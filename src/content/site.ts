@@ -31,7 +31,7 @@ import {CAREER, FULL_NAME, WELCOME} from "./home"
  * `STRAVA_ATHLETE_ID`, the repository *variable* that
  * `scripts/fetch-strava-progress.mjs` reads. The two hold the same value for
  * different jobs — this decides where a visitor lands, that decides whose
- * kilometres the goal cards show — so changing accounts means editing both, and
+ * kilometres the year block shows — so changing accounts means editing both, and
  * updating only the variable publishes a stranger's distances under a link to the
  * old profile. README.md's Configuration section is where that is explained; this
  * is the pointer, because this is the half a person edits here.
@@ -61,13 +61,6 @@ import {CAREER, FULL_NAME, WELCOME} from "./home"
  * oversight, and do not delete this evidence as obsolete. What it still rules out is a
  * second link to the PROFILE — that one adds a wall and reaches nothing the intro card's
  * social link does not already reach.
- *
- * THAT NEVER SETTLED WHAT A GOAL CARD MAY LINK TO, and the note used to read as
- * though it did. This site serves its own per-sport page — `/patches/cycling` and
- * `/patches/running`, one prerendered route each, no login anywhere — and each goal
- * card now carries a link to its own, so "there is nowhere to send them" has stopped
- * being true twice over. The paragraph above is still the answer for STRAVA: a second
- * Strava control would go to this same profile and meet the same wall.
  */
 const STRAVA_PROFILE_URL = "https://www.strava.com/athletes/37641259/";
 
@@ -208,7 +201,7 @@ export const PAGE_HEADER: {
  *
  * IT IS SITE CHROME NOW, WHICH IS WHY IT MOVED OUT OF `src/content/design.ts`. It was one
  * page's furniture while `/design` was the only page with a twin; the header puts the same
- * chip on the wall's three routes, so the string belongs with the frame rather than with
+ * chip on the training pages, so the string belongs with the frame rather than with
  * the one page that happened to need it first. `src/content/` is split by KIND, and the
  * frame is the kind this is.
  *
