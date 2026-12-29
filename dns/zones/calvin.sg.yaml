@@ -62,17 +62,6 @@
       - google-site-verification=l7o6u3vVat-T_oPwXJQjdAabpMlVVUZvfmRygupTsY0
       - v=spf1 include:_spf.mx.cloudflare.net ~all
 
-# Bing Webmaster Tools' proof that calvin.sg is ours, added 2026-12-29. Bing re-checks it, so
-# removing it un-verifies the site there. NOT proxied: Cloudflare would answer a proxied name
-# with its own addresses, and Bing reads the CNAME itself.
-6828765745632efa929cabfbcf0fe627:
-  octodns:
-    cloudflare:
-      auto-ttl: true
-  ttl: 300
-  type: CNAME
-  value: verify.bing.com.
-
 # The Telegram Mini App at today.calvin.sg. THERE IS NO ORIGIN BEHIND THIS RECORD, and that is
 # what it is for: `100::` is the IPv6 discard prefix (RFC 6666), a documented Cloudflare pattern
 # for a hostname answered entirely by a Worker. `proxied: true` is therefore load-bearing here —

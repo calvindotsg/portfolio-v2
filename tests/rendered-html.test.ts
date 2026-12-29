@@ -172,6 +172,11 @@ describe("document head", () => {
         expect(doc.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(METADATA.description);
     });
 
+    it("carries Bing's ownership tag, without which Bing un-verifies the site", () => {
+        expect(doc.querySelectorAll('meta[name="msvalidate.01"]').length).toBe(1);
+        expect(doc.querySelector('meta[name="msvalidate.01"]')?.getAttribute("content")).toMatch(/^[0-9A-F]{32}$/);
+    });
+
     it("renders a canonical link", () => {
         expect(doc.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBeTruthy();
     });
