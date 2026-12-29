@@ -25,7 +25,7 @@ const {year, heading, totals} = Astro.props;
                 {bar && <GoalBar sport={lane} fill={bar.fill} at={bar.at}/>
                 <span class="goal-line" style={`--at:${bar.at}%`}><span>{bar.line}</span></span>}
                 {past && <details class="past">
-                    <summary class="turns"><span class="past-label"><span class="sr-only">{name}, </span>{TRAINING.past_label}</span><span
+                    <summary class="turns tint-press"><span class="past-label"><span class="sr-only">{name}, </span>{TRAINING.past_label}</span><span
                             class="figure">{past.sentence}</span></summary>
                     <div aria-hidden="true">
                         <div class="climb">

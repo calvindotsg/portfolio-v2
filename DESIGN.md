@@ -191,7 +191,8 @@ patch. Control sizes are minimums: a control grows with its label.
 One moving moment per page, from the design, in view when the page opens: on the home page the
 chart of the last 52 weeks draws in, here the lead patch's split bars. Nothing else moves on load; the live dot's halo,
 further down, starts only once the dot is on screen, and stops after 3 pulses. Under `prefers-reduced-motion: reduce` nothing moves and every part is complete.
-A press snaps: a pressed colour never eases. Hover needs a pointer (`@media (hover: hover)`), so a
+A press snaps: a pressed colour never eases. A row, a sport button or a card shows its own ink at
+12% over its ground while it is held, and a card that leaves the page keeps it until the page goes. Hover needs a pointer (`@media (hover: hover)`), so a
 phone never keeps a hover stuck on the last thing tapped. Focus is drawn on every device, apart
 from hover.
 
@@ -286,7 +287,7 @@ Its parts, from the top:
 
 - the brand chip;
 - the quote, and under it who said it;
-- the day's cap, `Your plan:` and the figure, only on a day the week's plan holds one;
+- the day's cap, `My plan:` and the figure, only on a day the week's plan holds one;
 - the body map;
 - at the foot, the key, the line that says what the shading came from, the session code and the
   counter of the block, such as `5/5`.

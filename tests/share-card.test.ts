@@ -8,6 +8,7 @@ import {
     BACK_SLUGS, CARD_PX, CARD_SLOTS, cardHtml, CHIP_CORNER, FRONT_SLUGS, PROVENANCE, PUBLISHER,
     shareDescription, stationsOf, TYPE_FLOOR_PX, workedBy, type Session,
 } from "../src/lib/share-card";
+import {OPACITIES} from "../src/lib/body-map";
 import {PALETTE, valueIn} from "../src/lib/palette";
 
 /**
@@ -236,9 +237,29 @@ describe("the share card", () => {
      */
     it("prints the day's cap under the credit, and no line where there is no cap", () => {
         const capped = cardText(cardHtml({...SPECIMEN, plan: "as written on the day"}, {theme: "light"}));
-        expect(capped).toContain("Your plan: as written on the day");
-        expect(capped.indexOf("Your plan:")).toBeGreaterThan(capped.indexOf("\u2014"));
-        expect(cardText(cardHtml({...SPECIMEN, plan: undefined}, {theme: "light"}))).not.toContain("Your plan");
+        expect(capped).toContain("My plan: as written on the day");
+        expect(capped.indexOf("My plan:")).toBeGreaterThan(capped.indexOf("\u2014"));
+        expect(cardText(cardHtml({...SPECIMEN, plan: undefined}, {theme: "light"}))).not.toContain("My plan");
+    });
+
+    /** The three quiet lines of the foot take one ink, the darkest step the key already had. */
+    it("draws the line about the shading and the counter as dark as the key", () => {
+        const doc = parseHTML(CARD).document;
+        for (const name of ["shading", "progression"]) {
+            expect(doc.querySelector(`[data-slot="${name}"]`)!.getAttribute("style"), name)
+                .toMatch(/color:color-mix\(in srgb, #[0-9a-f]{6} 70%, transparent\)/i);
+        }
+    });
+
+    /** The "not worked" square is drawn as the muscles it names are: the track at the map's own unlit strength. */
+    it("keys 'not worked' with the pale fill of an unlit muscle and a line round it", () => {
+        const doc = parseHTML(CARD).document;
+        const [worked, unworked] = [...doc.querySelector('[data-slot="legend"]')!.children]
+            .map((entry) => entry.firstElementChild!.getAttribute("style")!);
+        expect(unworked).toContain("width:24px;height:12px;box-sizing:border-box");
+        expect(unworked).toContain(`${OPACITIES.unlit * 100}%, transparent)`);
+        expect(unworked).toMatch(/border:1px solid color-mix\(in srgb, #[0-9a-f]{6} 55%, transparent\)/i);
+        expect(worked).not.toContain("border");
     });
 
     /** `/design` says what the card holds by showing it, so a slot the sample leaves empty is one a reader never sees. */

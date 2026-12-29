@@ -485,7 +485,7 @@ describe("the design system this site publishes", () => {
     it("names the share card's parts and its plan line for an agent", () => {
         const doc = readFileSync(DESIGN_DOC, "utf8");
         const section = (doc.split("\n## Share Cards\n")[1]?.split("\n## ")[0] ?? "").replace(/\s+/g, " ");
-        for (const part of ["brand chip", "quote", "who said it", "Your plan:", "body map", "key", "shading", "session code", "counter"]) {
+        for (const part of ["brand chip", "quote", "who said it", "My plan:", "body map", "key", "shading", "session code", "counter"]) {
             expect(section, part).toContain(part);
         }
     });

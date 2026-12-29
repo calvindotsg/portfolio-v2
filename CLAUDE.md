@@ -187,7 +187,7 @@ block above it before giving either consumer the other's list.
 - **UnoCSS**: Atomic CSS. `uno.config.ts` holds the icon safelist, the
   `blocklist`, the presets, and a `theme` key holding **only** the five
   breakpoints. Those are presetWind3's own defaults restated in `rem`, which is
-  load-bearing rather than cosmetic — see the note there. No colour or shadow
+  load-bearing rather than cosmetic — see the note there. No colour
   token lives in `theme`; those are CSS custom properties in `BasicLayout.astro`.
   **The **four shortcuts** live in `src/lib/shortcuts.ts`**, with the prose that says what each one is
   for, because that object has two readers: the engine composes them and
