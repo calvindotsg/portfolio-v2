@@ -10,7 +10,7 @@
  *   order     a block of a page hidden on a phone, or in another order than the one he signed
  *   rows      a row that moves from under the press that opened it
  *   print     a printed page that leaves out what is closed
- *   current   a page that shows an old theme after Back, another tab or a change of the system's
+ *   current   a page that shows an old theme after Back or a change of the system's, or keeps a press past its tab
  *   script off a button drawn that only a script can answer
  *   scheme    a browser not told which theme the page is in
  *   count     a card row's count a screen reader does not hear, or hears when nothing changed
@@ -348,9 +348,17 @@ async function print(browser) {
     }
 }
 
+/** Reload the page and wait for it. */
+async function reload(browser) {
+    const url = await browser.run("location.href");
+    await browser.send("Page.reload");
+    await sleep(300);
+    for (let i = 0; i < 100 && await browser.run("document.readyState + ' ' + location.href").catch(() => "") !== `complete ${url}`; i++) await sleep(100);
+}
+
 /**
- * A page shows the reader's theme as it is now: brought back by Back, after another tab, and after the system. This
- * browser has the back/forward cache switched off by its host, so the restore is sent to the page as its event.
+ * A page shows the reader's theme as it is now: the system's, or what this tab pressed. This browser has the
+ * back/forward cache switched off by its host, so the restore is sent to the page as its event.
  */
 async function current(browser) {
     const faults = [];
@@ -361,37 +369,40 @@ async function current(browser) {
         const want = JSON.stringify([theme, String(theme === "dark")]);
         if (got !== want) faults.push(`${when} it shows ${got}, not ${want}`);
     };
+    const system = (theme) => browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: theme}, {name: "prefers-reduced-motion", value: "reduce"}]});
     try {
-        // what another page of the site left behind, and then Back to this one
-        await browser.run(`localStorage.setItem("theme", "dark"); window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))`);
+        // what another page of this tab left behind, and then Back to this one
+        await browser.run(`sessionStorage.setItem("theme", "dark"); window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))`);
         await expect("restored by Back", "dark");
-        // another tab is another document of this origin: a frame is one
-        await browser.run(`(async () => {
-            const tab = document.createElement("iframe"); tab.src = "/404.html";
-            await new Promise((done) => { tab.onload = done; document.body.append(tab); });
-            tab.contentWindow.localStorage.setItem("theme", "light");
-            window.tab = tab;
-        })()`);
-        await expect("after another tab chose light", "light");
-        await browser.run("window.tab.remove(); localStorage.clear()");
-        await browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: "dark"}, {name: "prefers-reduced-motion", value: "reduce"}]});
+        await browser.run("sessionStorage.clear()");
+        await system("dark");
         await expect("after the system turned dark", "dark");
+        await system("light");
+        await expect("after the system turned light", "light");
+        await browser.run(`document.getElementById("theme-toggle").click()`);
+        await system("dark");
+        await system("light");
+        await expect("pressed, then the system changed twice", "dark");
+        await reload(browser);
+        await expect("pressed, then reloaded", "dark");
+        // a new tab has no press, and the choice an earlier version kept for good is dropped
+        await browser.run(`sessionStorage.clear(); localStorage.setItem("theme", "dark")`);
+        await reload(browser);
+        await expect("on a new visit with an old stored choice", "light");
+        if (await browser.run(`localStorage.getItem("theme")`) !== null) faults.push("the old stored choice is still kept");
     } finally {
-        await browser.run("localStorage.clear()");
+        await browser.run("sessionStorage.clear(); localStorage.clear()");
     }
     return {count: 1, faults};
 }
 
 /** With script off, no button that only a script can answer is drawn. */
 async function scriptOff(browser) {
-    const url = await browser.run("location.href");
     // the reload drops the sheet `show` added, which is how a fault is put on this check
     const added = await browser.run("document.querySelector('style[data-added]').textContent");
     await browser.send("Emulation.setScriptExecutionDisabled", {value: true});
     try {
-        await browser.send("Page.reload");
-        await sleep(300);
-        for (let i = 0; i < 100 && await browser.run("document.readyState + ' ' + location.href").catch(() => "") !== `complete ${url}`; i++) await sleep(100);
+        await reload(browser);
         await browser.run(`{ const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(added)}; document.head.append(sheet); }`);
         return await browser.run(`(() => { ${PAGE_TOOLS}
             const all = [...document.querySelectorAll("button:not(form button, [popovertarget], [command])")];
@@ -549,7 +560,7 @@ const BREAKS = {
     // anchoring off on the root alone leaves it working on every out-of-flow box, which is how the rows moved
     rows: [{what: "anchoring left on", css: "*, ::before, ::after { overflow-anchor: auto !important; } html { overflow-anchor: none !important; }", on: "/training/"}],
     print: [{what: "closed rows left closed", css: "@media print { details:not([open])::details-content { content-visibility: hidden !important; display: none !important; } }", on: "/training/"}],
-    current: [{what: "a page that keeps its old theme", js: 'window.addEventListener("pageshow", () => document.documentElement.dataset.theme = "light"); window.addEventListener("storage", () => setTimeout(() => document.documentElement.dataset.theme = "dark", 50));'}],
+    current: [{what: "a page that keeps its old theme", js: 'window.addEventListener("pageshow", () => document.documentElement.dataset.theme = "light");'}],
     "script off": [{what: "the theme button drawn", css: ".theme-toggle { visibility: visible !important; }"}],
     scheme: [{what: "no color-scheme", css: "html { color-scheme: normal !important; }"}],
     count: [{what: "a silent count", js: 'for (const e of document.querySelectorAll(".place")) e.setAttribute("aria-hidden", "true");', on: "/"}],

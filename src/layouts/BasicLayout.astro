@@ -256,9 +256,12 @@ const schema = {
     <link rel="sitemap" href="/sitemap-index.xml"/>
     <script is:inline>
         (() => {
-            const stored = localStorage.getItem("theme");
-            const theme = stored === "light" || stored === "dark"
-                ? stored
+            // an earlier version kept a press for good; storage can throw where it is blocked
+            try { localStorage.removeItem("theme"); } catch {}
+            let pressed = null;
+            try { pressed = sessionStorage.getItem("theme"); } catch {}
+            const theme = pressed === "light" || pressed === "dark"
+                ? pressed
                 : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
             document.documentElement.dataset.theme = theme;
         })();

@@ -2172,7 +2172,7 @@ describe("dist/index.html is prerendered", () => {
             // the script also reads the system's theme and listens for a choice made elsewhere
             const system = {matches: theme === "dark", addEventListener: () => {}};
             const window = {matchMedia: () => system, addEventListener: () => {}};
-            for (const src of syncing) new Function("document", "localStorage", "window", src)(stub, storage, window);
+            for (const src of syncing) new Function("document", "sessionStorage", "window", src)(stub, storage, window);
             const button = stub.querySelector("#theme-toggle")!;
             const state = () => ({
                 theme: stub.querySelector("html")?.getAttribute("data-theme"),
