@@ -156,10 +156,7 @@ DESIGN_VENDOR="vendor/claude-code-user-config@5e472022"
 DESIGN_SKILL="${DESIGN_SKILL:-$DESIGN_VENDOR/skills/design}"
 # The vendored copy is byte for byte the commit SOURCE names. Checked always, even when DESIGN_SKILL points
 # elsewhere, so a hand edit to the copy is caught before a hosted run uses it.
-DISCOVERY_VENDOR="vendor/claude-code-user-config@75f671e0"
-design_pinned() { pinned "$DESIGN_VENDOR"; }
-discovery_pinned() { pinned "$DISCOVERY_VENDOR"; }
-pinned() { (cd "$1" && "$PY" -c '
+design_pinned() { (cd "$DESIGN_VENDOR" && "$PY" -c '
 import hashlib, sys
 bad = [n for h, n in (l.split() for l in open("SHA256SUMS") if l.strip())
        if hashlib.sha256(open(n, "rb").read()).hexdigest() != h]
@@ -201,6 +198,9 @@ design_a11y() { local port urls f rc out
   echo "note: a11y $(echo $urls | wc -w | tr -d ' ') pages; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
   [ "$rc" = 0 ] && echo "$out" | tail -1 | grep -qx 'a11y_check: no block findings'
 }
+# The same pin test on the discovery copy: the subshell keeps the swapped folder to this call.
+DISCOVERY_VENDOR="vendor/claude-code-user-config@75f671e0"
+discovery_pinned() { (DESIGN_VENDOR="$DISCOVERY_VENDOR"; design_pinned); }
 # Share-card, description, profile markup and canonical facts of every page. One finding passes: the 404 has no
 # canonical link on purpose (it is noindex, and the build tests assert it carries none). Exit 2 is an error.
 discovery() { local out rc left
