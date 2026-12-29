@@ -492,7 +492,8 @@ describe("METADATA", () => {
      * name must actually be more than one word.
      */
     it("states a full name that agrees with the domain and is more than a first name", () => {
-        const [first, ...rest] = METADATA.full_name.trim().split(/\s+/);
+        expect(METADATA.full_name, "no stray space").toBe(METADATA.full_name.trim());
+        const [first, ...rest] = METADATA.full_name.split(/\s+/);
         expect(rest.length, "the full name is one word").toBeGreaterThanOrEqual(1);
         const domain = new URL(METADATA.site_url).hostname.split(".")[0];
         expect(first).toBe(domain[0].toUpperCase() + domain.slice(1));
