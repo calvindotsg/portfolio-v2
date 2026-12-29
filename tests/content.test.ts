@@ -487,15 +487,14 @@ describe("METADATA", () => {
      * to "" and the suite stayed green at 363 while the title shipped as " — Founding
      * Business Systems Analyst | Road Cyclist" and llms.txt opened with a bare "#".
      *
-     * `METADATA.handle` is an independent literal, so relating the two is the cheapest
-     * non-tautological check available: the handle opens with the first name, and the full
+     * `METADATA.site_url` is an independent literal, so relating the two is the cheapest
+     * non-tautological check available: the domain is the first name, whole, and the full
      * name must actually be more than one word.
      */
-    it("states a full name that agrees with the handle and is more than a first name", () => {
+    it("states a full name that agrees with the domain and is more than a first name", () => {
         const [first, ...rest] = METADATA.full_name.trim().split(/\s+/);
         expect(rest.length, "the full name is one word").toBeGreaterThanOrEqual(1);
-        expect(first.length, "the full name must be set").toBeGreaterThan(1);
-        expect(METADATA.handle.startsWith(first.toLowerCase()), METADATA.handle).toBe(true);
+        expect(new URL(METADATA.site_url).hostname.split(".")[0]).toBe(first.toLowerCase());
     });
 
     /*
