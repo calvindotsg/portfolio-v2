@@ -202,6 +202,10 @@ const schema = {
     <title>{title}</title>
     <meta name="description" content={description}/>
     <meta name="robots" content={noindex ? "noindex, follow" : "index, follow"}/>
+    {/* Bing Webmaster Tools' proof that calvin.sg is ours. Bing re-reads it, so removing it
+         un-verifies the site there. HOME PAGE ONLY: that is the page Bing reads. A meta tag and
+         not Bing's CNAME, because every CNAME in the zone file is proxied and Bing's cannot be. */}
+    {Astro.url.pathname === "/" && <meta name="msvalidate.01" content="AB4FA1E2940D5764191D35B6A91565A8"/>}
     {/* Basic OG tags for sharing your website's content on platforms like Facebook and LinkedIn */}
     <meta property="og:title" content={title}/>
     <meta property="og:description" content={description}/>
