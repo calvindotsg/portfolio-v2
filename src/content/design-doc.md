@@ -32,7 +32,7 @@ Reach for the token whose job matches what you are drawing, never the one whose 
   because a patch is an object, not a page surface. **patch-booked** is the hairline of an event not earned, one value
   for each theme.
 
-Dark is not light inverted: progress-fill and progress-track trade places between the themes.
+Dark is not light inverted.
 Never type a hex, even one printed here. Only the token carries both values.
 
 One colour has one meaning: red is a ride, blue is a run, teal is a swim, on every page and every part.
