@@ -588,6 +588,8 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
             location.replace(home.pathname + location.hash);
             return;
         }
+        // a month named by the address: a browser opens what holds its target, never the target itself
+        if (named instanceof HTMLDetailsElement) named.open = true;
         const target = named?.closest<HTMLElement>("[data-event]");
         const sport = target && document.querySelector<HTMLInputElement>(`#sport-${target.dataset.event}`);
         if (!sport || sport.checked) return;

@@ -16,6 +16,7 @@
  *   count     a card row's count a screen reader does not hear, or hears when nothing changed
  *   tap ring  a focus ring left by a finger's tap, or none for the keys that follow
  *   swipe     one swipe that runs through a row of cards
+ *   month link  a link to a month that leaves it closed, on arrival or on a page already open
  *
  * node scripts/gate/browser.mjs          check every page
  * node scripts/gate/browser.mjs --prove  also break the home page and the training page on purpose, in every
@@ -297,6 +298,20 @@ async function oldLinks(browser) {
     return {count: races.length, faults};
 }
 
+/** A link to a month opens it, on arrival and on a page already open: a browser opens only what holds its target. */
+async function monthLinks(browser) {
+    const here = await browser.run("location.origin + location.pathname");
+    const id = await browser.run(`document.querySelector("details.month:not([open])[id]")?.id ?? ""`);
+    if (!id) return {count: 0, faults: []};
+    const faults = [];
+    const isOpen = `new Promise((done) => setTimeout(() => done(document.getElementById(${JSON.stringify(id)}).open), 120))`;
+    await browser.run(`location.hash = ${JSON.stringify(id)}`);
+    if (!await browser.run(isOpen)) faults.push(`#${id} stays closed when the address changes`);
+    await show(browser, `${here}#${id}`, {width: PHONE});
+    if (!await browser.run(isOpen)) faults.push(`#${id} stays closed on arrival`);
+    return {count: 1, faults};
+}
+
 // ── what a press, a restore and a printer do ─────────────────────────────────────────────────
 
 const frames = "await new Promise((done) => setTimeout(done, 120));";
@@ -499,6 +514,7 @@ const CHECKS = {
     // each sport in turn: a phone draws one, and which one a page opens on changes with the calendar
     sideways: {views: SPORTS.flatMap((view) => [view, {...view, width: 320, text: "200%"}]), ask: (b) => b.run(sideways), only: () => true},
     "old links": {views: [{width: PHONE}], ask: oldLinks, only: (path) => path === "/training/"},
+    "month link": {views: [{width: PHONE}], ask: monthLinks, only: (path) => kindOf(path) === "training"},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
     rows: {views: [{width: PHONE}, {width: 1280}], ask: (b) => b.run(rows), only: (path) => kindOf(path) === "training"},
     print: {views: [{width: 1280}], ask: print, only: (path) => path === "/training/"},
@@ -539,6 +555,7 @@ const BREAKS = {
         {what: "wide week lists", css: ".weeks { min-width: 900px !important; }", on: "/training/"},
     ],
     "old links": [{what: "a page that does not pass the link on", js: 'for (const e of document.querySelectorAll(".year-item")) e.removeAttribute("href");', on: "/training/"}],
+    "month link": [{what: "a month that will not open", js: 'for (const d of document.querySelectorAll("details.month")) new MutationObserver(() => d.open = false).observe(d, {attributeFilter: ["open"]});', on: "/training/"}],
     order: [
         {what: "blocks moved", css: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }"},
         {what: "blocks hidden", css: ".totals, .sports, .up-next, .months, .g-year { display: none !important; }"},
