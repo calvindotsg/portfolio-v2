@@ -508,8 +508,8 @@ jobs:
           # would sit for ever waiting on a check that never reports — an outcome dressed as
           # patience. The App opens this one, so `ci.yml` runs on it and the wait terminates.
           # gh merges immediately when nothing is pending and enables auto-merge when something
-          # is, so this one spelling covers both `main` as it is today, with no required check,
-          # and `main` with one.
+          # is, so this one spelling covers both `main` as it is today, with a required check,
+          # and `main` without one.
           #
           # AN ENABLED AUTO-MERGE IS NOT A MERGE, and that is the whole reason for the loop
           # below rather than trusting this call's exit status. `gh` exits 0 having ARMED the
