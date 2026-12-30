@@ -67,6 +67,8 @@ grid parent. A page that has chrome puts it in a header outside `<main>`: the wa
 markdown twin, the theme toggle. Keep 16px clear round the theme toggle, and 16px (phone) or 20px
 (computer) between a photo and the words beside it.
 
+Totals always show. On a phone, one sport shows at a time, with its race patches. Detail that few readers need waits behind one press: a month's weeks, past years, each day of an event. The closed row says what it holds.
+
 ## Shapes
 
 Three corners: 0.5rem on a card, 2px on a chip and an outline bib, 3px on a finisher
