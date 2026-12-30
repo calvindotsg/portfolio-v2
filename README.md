@@ -5,7 +5,8 @@
 [![Last commit](https://img.shields.io/github/last-commit/calvindotsg/portfolio-v2/main?label=last%20commit)](https://github.com/calvindotsg/portfolio-v2/commits/main/)
 [![License](https://img.shields.io/github/license/calvindotsg/portfolio-v2)](./LICENSE)
 
-Hi, I am Calvin. Business Systems Analyst by day, road cyclist before sunrise. This is my
+My personal site, calvin.sg, with pages that update themselves from Strava overnight.
+I am Calvin. Business Systems Analyst by day, road cyclist before sunrise. This is my
 [landing page](https://calvin.sg): who I am, what I am working on now, and a live tracker for
 this year's cycling and running goals. It also keeps a week-by-week log of my training,
 with every race I have entered.
