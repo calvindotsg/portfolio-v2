@@ -82,10 +82,11 @@ enlarges the text.
 - `./gate` runs every check a pull request runs (the `build` job's steps, plus `dns.yml`'s
   `filter semantics`) and ends with one line, `GATE <passed>/<total> failed=<n> notrun=<n>
   needs-calvin=<reason|none>`; it exits 0 only when that line has nothing failed or not run.
-  **It also runs three rows that `ci.yml` does not**: the design skill's lint, its accessibility
-  check and its discovery check (share cards, descriptions, markup, canonical links), over `dist/`, from
-  copies pinned under `vendor/` (each `SOURCE` names its commit). So a
-  green `build and test` says nothing about either; the `gate / linux` check does, because
+  **It also runs four rows that `ci.yml` does not**: the design skill's lint, its accessibility
+  check, his design rulings (at every phone width) and its discovery check (share cards,
+  descriptions, markup, canonical links), over `dist/`, from copies pinned under `vendor/` (each `SOURCE`
+  names its commit). A ruling joins the list in `./gate` with a red page in `scripts/gate/design-red/`. So a
+  green `build and test` says nothing about any of them; the `gate / linux` check does, because
   `.github/workflows/gate.yml` runs the whole of `./gate` through the shared workflow in
   `calvindotsg/.github`, with `scripts/gate/hosted.sh` putting Node, pnpm, uv and a headless
   Chromium on the runner first. **That check is not required and does not gate the deploy.**

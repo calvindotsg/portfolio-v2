@@ -49,9 +49,9 @@ describe("gate check() prints a passing row's notes", () => {
     expect(out).toContain("S01 block x");
   });
 
-  it("both design rows write their findings as notes", () => {
+  it("the design rows write their findings as notes", () => {
     const body = (name: string) => new RegExp(`^${name}\\(\\) \\{[\\s\\S]*?\\n\\}`, "m").exec(gate)?.[0] ?? "";
     expect(body("design_lint")).toContain('print "note: lint warn ');
-    expect(body("design_a11y")).toContain('echo "note: a11y ');
+    expect(body("over_dist")).toContain('echo "note: $name ');
   });
 });

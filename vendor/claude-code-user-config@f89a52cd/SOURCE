@@ -1,0 +1,12 @@
+repository: calvindotsg/claude-code-user-config
+commit:     f89a52cd847eee235e746e255321c57f3cd6b9ce
+path:       skills/design
+files:      the scripts ./gate runs, the two modules a11y_check.mjs imports and the axe-core build it injects;
+            SHA256SUMS pins each
+axe-core:   4.14.1 (Deque Systems), MPL-2.0, from its npm release, unmodified, with the v4.14.1 tag's LICENSE.
+            The source's provenance note for it (vendor/axe-core/README.md there) is left out: nothing runs it.
+changes:    lines that are only a comment are left out of the scripts, because they cite private notes. The code is the
+            commit's. The fixtures stay in the source repository, so --fixtures does not run here;
+            scripts/gate/design-red/ holds this repository's own red page for each sign the gate enforces.
+refresh:    python3 scripts/gate/vendor-design.py <checkout> <commit>, when a change next touches the gate's design
+            rows, and at the latest at the yearly goals change in January 2028.

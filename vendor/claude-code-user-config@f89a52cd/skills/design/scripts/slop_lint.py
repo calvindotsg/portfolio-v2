@@ -22,7 +22,6 @@ from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# id -> (level, short name). Levels are section 3's.
 RULES = {
     "S01": ("block", "gradient between two hues"),
     "S02": ("block", "gradient text"),
@@ -46,8 +45,8 @@ RULES = {
     "S20": ("warn", "copy density on a scanning surface"),
     "S41": ("block", "an empty-data line in place of blank rows"),
 }
-# Known, not implemented here: they need a rendered page (a11y_check.mjs). Levels are section 3's.
 RENDERED = {
+    "S47": "block", "S48": "block", "S49": "block", "S50": "block", "S51": "block", "S52": "block", "S53": "block", "S54": "block",
     "S21": "block", "S22": "warn", "S23": "block", "S24": "block", "S25": "block", "S26": "block",
     "S27": "block", "S28": "block", "S29": "block", "S30": "block", "S31": "block", "S32": "block",
     "S33": "block", "S34": "block", "S35": "block", "S36": "warn", "S37": "warn",
@@ -71,7 +70,6 @@ class Finding:
         return "%s %s %s: %s" % (self.id, self.level, self.path, self.snippet)
 
 
-# ---------------------------------------------------------------- CSS
 
 class Rule:
     def __init__(self, sel, decls, ctx):
@@ -160,7 +158,6 @@ def coloured(value):
     return False
 
 
-# ---------------------------------------------------------------- HTML
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -244,7 +241,6 @@ def ui_text_nodes(root):
     return out
 
 
-# ---------------------------------------------------------------- DESIGN.md
 
 class Design:
     def __init__(self):
@@ -292,7 +288,6 @@ def parse_design_md(path):
     return d
 
 
-# ---------------------------------------------------------------- the rules
 
 HYPE_RE = re.compile(
     r"\b(revolutionary|seamless(?:ly)?|cutting[- ]edge|game[- ]chang(?:ing|er)|supercharge[d]?|unleash(?:es|ed)?|"
@@ -317,7 +312,6 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
         props = dict(r.decls)
         for prop, val in r.decls:
             full = "%s: %s" % (prop, val)
-            # S01 gradient between two hues (anywhere, tokens included)
             for gm in re.finditer(r"(?:linear|radial|conic)-gradient\(((?:[^()]|\([^()]*\))*)\)", val):
                 hues = []
                 for cm in COLOR_RE.finditer(gm.group(1)):
@@ -326,16 +320,13 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
                         hues.append(hsv[0])
                 if any(hue_gap(a, b) >= 40 for i, a in enumerate(hues) for b in hues[i + 1:]):
                     add("S01", full)
-            # S04 glow: zero offset, blur 12px or more, coloured
             if prop in ("box-shadow", "text-shadow", "filter", "-webkit-filter", "drop-shadow"):
                 for sm in re.finditer(r"(?<![\w-])0(?:px)?\s+0(?:px)?\s+(\d+)px([^,;]*)", val):
                     if int(sm.group(1)) >= 12 and coloured(sm.group(2)):
                         add("S04", full)
                         break
-            # S06 literal colour outside the token block
             if not token and not in_frames and COLOR_RE.search(val) and not (prop.startswith("--") and token):
                 add("S06", "%s { %s }" % (r.sel[:40], full))
-            # S16 bookkeeping and S07 count
             if prop.startswith("--") and COLOR_RE.search(val):
                 if is_dark_rule(r) or "[data-theme" in r.sel:
                     dark_vars.setdefault(prop, full)
@@ -345,15 +336,12 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
                 base_vars.add(prop)
             if not token and re.search(r"var\(\s*--accent\b", val):
                 accent_uses += 1
-            # S05 glass on a card
             if prop in ("backdrop-filter", "-webkit-backdrop-filter") and "blur" in val and \
                     re.search(r"card|panel|tile|glass|box", r.sel, re.I):
                 add("S05", "%s { %s }" % (r.sel[:40], full))
-            # S08 heading weight
             if prop == "font-weight" and val.strip() in ("800", "900", "extrabold", "black") and \
                     re.search(r"(^|[\s,>])h[1-6]\b|heading|title", r.sel, re.I):
                 add("S08", "%s { %s }" % (r.sel[:40], full))
-            # S11
             if prop == "transition" and re.match(r"all\b", val) or prop == "transition-property" and val.strip() == "all":
                 add("S11", full)
             if prop in ("transition", "transition-property") and re.search(r"\b(width|height|top|left)\b", val):
@@ -364,10 +352,8 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
                 add("S11", "@keyframes %s: %s" % (prop, val))
             if prop == "transform" and "scale(" in val and ":hover" in r.sel and re.search(r"card|tile|panel", r.sel, re.I):
                 add("S11", "%s { %s }" % (r.sel[:40], full))
-            # S02 gradient text
             if prop in ("background-clip", "-webkit-background-clip") and val.strip().startswith("text"):
                 add("S02", "%s { %s }" % (r.sel[:40], full))
-        # S14 coloured rail on a rounded card
         radius = props.get("border-radius", "").strip()
         rounded = bool(radius) and not re.match(r"^0(px|rem|em)?$", radius)
         for prop, val in r.decls:
@@ -387,7 +373,6 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
         judge_s16({"base": base_vars, "dark": {p: (full, path) for p, full in dark_vars.items()}}, out=out)
     if accent_uses > 2:
         add("S07", "var(--accent) used %d times" % accent_uses)
-    # S17 display face not named by the design system (only when DESIGN.md names faces)
     if design.fonts:
         named = [f.lower() for f in design.fonts]
         for r in rules:
@@ -415,12 +400,9 @@ def check_html(tree, path, ctx_rules, design, out):
     add = lambda rid, snip: out.append(Finding(rid, path, snip))
     nodes = list(tree.root.walk())
     texts = ui_text_nodes(tree.root)
-    # S03 emoji as icons; the sparkle anywhere (CSS content counts too, checked by the caller)
     for t in texts:
         if EMOJI_RE.search(t):
             add("S03", t)
-    # S09 hype, greeting, exclamation marks, except copy on the exemption list
-    # an entry exempts only its own words: the rest of the text node is still checked
     for t in texts:
         rest = t
         for e in design.exempt:
@@ -431,18 +413,13 @@ def check_html(tree, path, ctx_rules, design, out):
             add("S09", t)
         elif "!" in rest:
             add("S09", t)
-    # S41 an empty-data line ("No swims in 2026.") where his rule is blank rows: queued message fa2eba8e, 17 Dec 18:39
-    # SGT, "consider showing blank rows instead of No {{activity}} in {{year}}". A totals line saying "none in 2026" passes.
     for t in texts:
         if EMPTY_DATA_RE.search(t):
             add("S41", t)
-    # S10 fake data; "10x" counts only with no source named in the same text
     for t in texts:
         m = FAKE_RE.search(t)
         if m and not (re.fullmatch(r"\d+x", m.group(0), re.I) and re.search(r"source|according|study", t, re.I)):
             add("S10", t)
-    # inline styles join the CSS rules
-    # S12 round elements
     round_classes = set()
     for r in ctx_rules:
         if any(ROUND_RE.search("border-radius: " + v) for p, v in r.decls if p == "border-radius"):
@@ -454,7 +431,6 @@ def check_html(tree, path, ctx_rules, design, out):
             n_round += 1
     if n_round > 8:
         add("S12", "%d fully round elements" % n_round)
-    # S13 every section centred; S18 every block plated
     centred_cls, centred_tag, plated_cls = set(), False, set()
     for r in ctx_rules:
         props = dict(r.decls)
@@ -480,7 +456,6 @@ def check_html(tree, path, ctx_rules, design, out):
     blocks = [n for n in nodes if n.tag in ("section", "article")]
     if len(blocks) >= 3 and all(set(b.classes()) & plated_cls for b in blocks):
         add("S18", "%d blocks, all with border, fill, radius and shadow" % len(blocks))
-    # S15 digits in a column without tabular-nums
     all_css = " ".join("%s:%s" % (p, v) for r in ctx_rules for p, v in r.decls)
     if not re.search(r"tabular-nums|\"tnum\"|'tnum'", all_css):
         for tbl in (n for n in nodes if n.tag == "table"):
@@ -488,7 +463,6 @@ def check_html(tree, path, ctx_rules, design, out):
             if sum(1 for c in cells if NUMERIC_CELL.match(c)) >= 3:
                 add("S15", "table with numeric cells and no tabular-nums")
                 break
-    # S19 a list of one item; two sections with the same text
     for lst in (n for n in nodes if n.tag in ("ul", "ol")):
         items = [k for k in lst.kids if not isinstance(k, str) and k.tag == "li"]
         if len(items) == 1:
@@ -500,7 +474,6 @@ def check_html(tree, path, ctx_rules, design, out):
             if t in seen:
                 add("S19", "section text repeats another: %s" % t)
             seen[t] = True
-    # S20 copy density: an item over 18 words, or 3 in a row that open alike
     for lst in (n for n in nodes if n.tag in ("ul", "ol")):
         items = [k.text() for k in lst.kids if not isinstance(k, str) and k.tag == "li"]
         for it in items:
@@ -530,7 +503,6 @@ def inline_rules(tree):
     return rules
 
 
-# ---------------------------------------------------------------- driver
 
 def read(path):
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -546,8 +518,6 @@ def gather(paths):
                 files += [os.path.join(d, n) for n in sorted(names) if n.lower().endswith((".html", ".htm", ".css"))]
         else:
             files.append(p)
-    # Codex on #807 (P2): a page alone was checked without the stylesheets it links, so an S06 literal in its CSS
-    # passed. Local <link rel="stylesheet"> files join the run; one that is not there is named on stderr.
     for f in list(files):
         if f.lower().endswith(".css") or not os.path.isfile(f):
             continue
@@ -575,9 +545,6 @@ def lint(paths, design):
     files, links = gather(paths)
     css_files = {f: parse_css(read(f)) for f in files if f.lower().endswith(".css")}
     shared = [r for rs in css_files.values() for r in rs]
-    # Codex on #788 (P1): S16 was judged per file, so a page with its base tokens in base.css and its dark tokens in
-    # dark.css was blocked. A stylesheet a page links is judged with that page's other styles; one no page links is
-    # judged alone.
     linked = set(c for cs in links.values() for c in cs)
     themes, pending = {}, []
     out = []
@@ -605,7 +572,6 @@ def lint(paths, design):
         pending.append((page_theme, links.get(f, [])))
     for page_theme, cs in pending:
         judge_s16(page_theme, *[themes.get(c, {}) for c in cs], out=out)
-    # one line per finding, a waived rule suppressed
     seen, final, waived = set(), [], []
     for fd in out:
         key = (fd.id, fd.path, fd.snippet)
@@ -685,17 +651,14 @@ def fixtures():
     for rid in RULES:
         if rid not in covered:
             problems.append("no red fixture for %s" % rid)
-    # S09 exemption pair: same greeting, with and without an entry
     a, b = os.path.join(fx, "red", "S09-greeting.html"), os.path.join(fx, "green", "exempt-greeting.html")
     if not (os.path.exists(a) and os.path.exists(b) and read(a) == read(b)):
         problems.append("S09 exemption pair: red/S09-greeting.html and green/exempt-greeting.html must be the same page")
     if not os.path.exists(os.path.join(fx, "green", "exempt-greeting.design.md")):
         problems.append("S09 exemption pair: green/exempt-greeting.design.md is missing")
-    # a waiver without a reason or a record is refused
     bad = os.path.join(fx, "bad-waiver.design.md")
     if not (os.path.exists(bad) and parse_design_md(bad).errors):
         problems.append("fixtures/bad-waiver.design.md must be refused by the waiver parser")
-    # --design-md with no value is a usage error, not a run with no DESIGN.md
     for argv in (["--design-md"], [fx, "--design-md"], ["--design-md", "--design-md", fx]):
         with open(os.devnull, "w") as null:
             saved = sys.stdout, sys.stderr
