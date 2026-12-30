@@ -188,37 +188,37 @@ design_lint() { local out rc
 # to load; its last line counts what it found.
 design_a11y() { over_dist a11y --sizes --only "$A11Y_ONLY"; }
 design_signs() { over_dist signs --phones --design-md DESIGN.md --only "$A11Y_SIGNS"; }
-# over_dist <name in its note> <a11y_check options...>: two halves of the pages side by side, for time. Each half must
-# end on its own clean last line.
-over_dist() { local name="$1" port urls="" odd="" even="" f half out="" bad=0; shift
+# over_dist <name in its note> <a11y_check options...>: one process a page, several at once, because the hosted job
+# has five minutes and a sign mostly waits for its page to settle. Every page must end on its own clean last line.
+DESIGN_POOL="${DESIGN_BROWSERS:-6}"
+over_dist() { local name="$1" port urls="" f out bad=0; shift
   [ -d dist ] || { echo "no dist/: the pnpm test row builds it"; return 1; }
   port="$("$PY" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
   "$PY" -m http.server "$port" --bind 127.0.0.1 --directory dist > /dev/null 2>&1 & SERVE_PID=$!
-  for f in $(cd dist && find . -name '*.html' | sort); do
-    f="${f#./}"; f="${f%index.html}"; f="http://127.0.0.1:$port/$f"; urls="$urls $f"
-    if [ "${#odd}" -le "${#even}" ]; then odd="$odd $f"; else even="$even $f"; fi
-  done
+  for f in $(cd dist && find . -name '*.html' | sort); do f="${f#./}"; urls="$urls http://127.0.0.1:$port/${f%index.html}"; done
   for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.3; done
-  # shellcheck disable=SC2086 # one word per URL
-  node "$DESIGN_SKILL/scripts/a11y_check.mjs" "$@" $odd > "$LOG/odd" 2>&1 & half=$!
-  # shellcheck disable=SC2086
-  node "$DESIGN_SKILL/scripts/a11y_check.mjs" "$@" $even > "$LOG/even" 2>&1 || bad=1
-  wait "$half" || bad=1
+  mkdir "$LOG/$name"
+  # shellcheck disable=SC2016 # the inner shell expands these
+  echo "$urls" | xargs -n 1 -P "$DESIGN_POOL" bash -c 'node "${@:2}" > "$(mktemp "$1/XXXXXX")" 2>&1' over_dist \
+    "$LOG/$name" "$DESIGN_SKILL/scripts/a11y_check.mjs" "$@" || bad=1
   kill "$SERVE_PID" 2> /dev/null; wait "$SERVE_PID" 2> /dev/null; SERVE_PID=
-  for f in odd even; do tail -1 "$LOG/$f" | grep -qx 'a11y_check: no block findings' || bad=1; done
-  out="$(cat "$LOG/odd" "$LOG/even")"
-  echo "$out" | grep -v '^axe review '
-  echo "note: $name $(echo $urls | wc -w | tr -d ' ') pages; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
+  for f in "$LOG/$name"/*; do tail -1 "$f" | grep -qx 'a11y_check: no block findings' || bad=1; done
+  out="$(cat "$LOG/$name"/*)"
+  echo "$out" | grep -v '^axe review ' | sort -u
+  set -- "$LOG/$name"/*
+  [ "$#" = "$(echo "$urls" | wc -w | tr -d ' ')" ] || { bad=1; echo "$# pages gave a result, of $(echo "$urls" | wc -w)"; }
+  echo "note: $name $# pages; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
   [ "$bad" = 0 ]
 }
 # Each sign must be caught on its own red page, or a sign that stopped seeing would pass every page.
 design_signs_red() { local id bad=0
-  for id in $(echo "$A11Y_SIGNS" | tr , ' '); do
-    node "$DESIGN_SKILL/scripts/a11y_check.mjs" --phones --design-md DESIGN.md --only "$id" "scripts/gate/design-red/$id.html" > "$LOG/red" 2>&1
-    grep "^$id block " "$LOG/red" || { bad=1; echo "$id found nothing on its red page:"; cat "$LOG/red"; }
+  # shellcheck disable=SC2016
+  echo "$A11Y_SIGNS" | tr , '\n' | xargs -n 1 -P "$DESIGN_POOL" bash -c \
+    'node "$2" --phones --design-md DESIGN.md --only "$3" "scripts/gate/design-red/$3.html" > "$1/red-$3" 2>&1; :' red "$LOG" "$DESIGN_SKILL/scripts/a11y_check.mjs"
+  "$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md scripts/gate/design-red/S17.html > "$LOG/red-S17" 2>&1
+  for id in S17 $(echo "$A11Y_SIGNS" | tr , ' '); do
+    grep -E "^$id (block|warn) " "$LOG/red-$id" || { bad=1; echo "$id found nothing on its red page:"; cat "$LOG/red-$id"; }
   done
-  "$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md scripts/gate/design-red/S17.html > "$LOG/red" 2>&1
-  grep "^S17 warn " "$LOG/red" || { bad=1; echo "S17 found nothing on its red page:"; cat "$LOG/red"; }
   [ "$bad" = 0 ]
 }
 # The same pin test on the discovery copy: the subshell keeps the swapped folder to this call.
