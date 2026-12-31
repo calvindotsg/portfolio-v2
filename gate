@@ -210,7 +210,7 @@ over_dist() { local name="$1" opts port pages f out want ran=0 bad=0
   opts="$(cat)"
   [ -d dist ] || { echo "no dist/: the pnpm test row builds it"; return 1; }
   port="$("$PY" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
-  "$PY" -m http.server "$port" --bind 127.0.0.1 --directory dist > /dev/null 2>&1 & SERVE_PID=$!
+  "$PY" scripts/gate/serve.py "$port" dist > /dev/null 2>&1 & SERVE_PID=$!
   for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.3; done
   pages="$(cd dist && find . -name '*.html' | sort | sed "s|^\./|http://127.0.0.1:$port/|; s|/index\.html$|/|")"
   want=$(($(echo "$pages" | wc -l) * $(echo "$opts" | wc -l)))
