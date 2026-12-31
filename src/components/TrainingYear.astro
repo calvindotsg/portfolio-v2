@@ -9,7 +9,8 @@
  *
  * ON A PHONE ONE SPORT AT A TIME IS DRAWN, its bars and its events, and each button says how many events
  * it holds; on a wide screen, every sport with something in it or a goal, together with every event. A MONTH
- * OR WEEK STILL TO COME SAYS `Ahead` ONCE, not once for each sport.
+ * OR WEEK STILL TO COME SAYS `Ahead` ONCE, not once for each sport. A week's `data-none` names the one it does not draw,
+ * bars or `Ahead`, so the design check S31 (a part missing on one item of a kind) reads a half-passed month right.
  */
 import EventPatch from "./EventPatch.astro";
 import EventTitle from "./EventTitle.astro";
@@ -78,7 +79,8 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
                         : <TrainingCells cells={drawn(m.cells)} spare={spare}/>}</summary>
                 <div class="weeks">
                     {m.weeks.map((w) => (
-                            <div class:list={["row", "week", {"ahead": w.ahead}]} id={w.id} aria-current={w.current ? "date" : undefined}>
+                            <div class:list={["row", "week", {"ahead": w.ahead}]} id={w.id} aria-current={w.current ? "date" : undefined}
+                                 data-none={w.ahead ? "span.cell" : "span.to-come"}>
                                 <span class="week-name">
                                     <span class="num">{w.label}{w.dates && <><span class="join"> · </span><span class="dates">{w.dates}</span></>}</span>
                                     {w.tags.map((t) => <span class="tag" data-lane={t.lane}>{t.text}</span>)}
