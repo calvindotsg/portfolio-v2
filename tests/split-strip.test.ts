@@ -11,7 +11,8 @@ import {decl, pageCss, parseRules} from "./helpers/css";
  * The one strip under test is laid out 10px a bar from x = 0: its figures' row from y = 0, its bars under them, its rail
  * to y = 60, and the words of its axis below that.
  */
-const PAGE = "dist/training/index.html";
+// A finished year, by its own address: /training/ itself holds no event from 1 January until the new year has one.
+const PAGE = "dist/training/2026/index.html";
 
 const visit = () => {
     const html = readFileSync(PAGE, "utf8");
