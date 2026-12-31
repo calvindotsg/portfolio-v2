@@ -17,7 +17,7 @@ const {cells, spare} = Astro.props;
             <span class="channel" aria-hidden="true"><i class:list={["fill", {"some": c.km}]} style={`width:${c.width}%`}>{c.eventWidth
                     && <b class="event-part" style={`width:${c.eventWidth}%`}></b>}</i></span>
             <span class:list={["value", {"most": c.most}]}><span class="sr-only">{c.name} </span>{
-                c.km === undefined ? <>–<span class="sr-only"> {TRAINING.none}</span></>
+                c.km === undefined ? <><span aria-hidden="true">–</span><span class="sr-only"> {TRAINING.none}</span></>
                         : <>{c.km}<span class="sr-only"> {TRAINING.unit}{c.eventKm && `, ${TRAINING.event_part.replace("{km}", `${c.eventKm} ${TRAINING.unit}`)}`}</span></>
             }</span>
         </span>
