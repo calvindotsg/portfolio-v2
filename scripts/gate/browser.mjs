@@ -594,7 +594,8 @@ const BREAKS = {
         {what: "the sport switch gone", js: 'document.querySelector(".sports").remove(); document.querySelector(".months").classList.add("solo");', on: "/training/"},
     ],
     // anchoring off on the root alone leaves it working on every out-of-flow box, which is how the rows moved
-    rows: [{what: "anchoring left on", css: "*, ::before, ::after { overflow-anchor: auto !important; } html { overflow-anchor: none !important; }", on: "/training/"}],
+    // and only a page long enough to scroll shows it: a finished year, since this year's is short in January
+    rows: [{what: "anchoring left on", css: "*, ::before, ::after { overflow-anchor: auto !important; } html { overflow-anchor: none !important; }", on: "/training/2026/"}],
     print: [{what: "closed rows left closed", css: "@media print { details:not([open])::details-content { content-visibility: hidden !important; display: none !important; } }", on: "/training/"}],
     "print bars": [{what: "the 52 weeks flat in print", css: "@media print { .cols .up::before, .cols .dn::before { transform: scaleY(0) !important; } }", on: "/"}],
     current: [{what: "a page that keeps its old theme", js: 'window.addEventListener("pageshow", () => document.documentElement.dataset.theme = "light");'}],
@@ -635,7 +636,7 @@ async function main() {
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
             lines.push(`${id}: ${looked} looked at`);
             for (const {what, on, needs, ...broken} of process.argv.includes("--prove") ? BREAKS[id] : []) {
-                const asked = ["/", "/training/"].filter((p) => !on || p === on);
+                const asked = on ? [on] : ["/", "/training/"];
                 const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
                 const put = [];
                 for (const path of asked) if (!needs || await has(path)) put.push(path);
