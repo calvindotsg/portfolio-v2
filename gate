@@ -195,11 +195,12 @@ design_lint() { local out rc
 design_a11y() { echo "--sizes --only $A11Y_ONLY" | over_dist a11y; }
 design_signs() { sign_runs | over_dist signs; }
 # a11y_runs <folder>: each line of stdin is one a11y_check.mjs run, its output a file in the folder. Several at once,
-# because the hosted job has five minutes and a sign mostly waits for its page to settle.
+# because the hosted job has five minutes and a sign mostly waits for its page to settle. A run that fails ends on its
+# exit code, whatever it printed first.
 a11y_runs() {
   mkdir "$1" || return 1
   # shellcheck disable=SC2016 # the inner shell expands these
-  xargs -L 1 -P "${DESIGN_BROWSERS:-6}" bash -c 'node "$1" "${@:3}" > "$(mktemp "$2/XXXXXX")" 2>&1; :' a11y_runs "$DESIGN_SKILL/scripts/a11y_check.mjs" "$1"
+  xargs -L 1 -P "${DESIGN_BROWSERS:-6}" bash -c 'f="$(mktemp "$2/XXXXXX")"; node "$1" "${@:3}" > "$f" 2>&1 || echo "exit $?" >> "$f"' a11y_runs "$DESIGN_SKILL/scripts/a11y_check.mjs" "$1"
 }
 # over_dist <name in its note>: every page, once for each line of a11y_check options on stdin. Each run must end on its
 # own clean last line.
@@ -219,6 +220,7 @@ over_dist() { local name="$1" opts port pages f out want ran=0 bad=0
   out="$(cat "$LOG/$name"/*)"
   echo "$out" | grep -Ev '^(axe review|a11y_check: (sizes|no block)) '
   [ "$ran" = "$want" ] || { bad=1; echo "$ran of $want runs ended clean"; }
+  echo "$out" | grep -E '^S[0-9]+ review ' | sort -u | sed 's/^/note: /'   # what a sign ran out of time for
   echo "note: $name $(echo "$pages" | wc -l | tr -d ' ') pages in $ran runs; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
   [ "$bad" = 0 ]
 }
