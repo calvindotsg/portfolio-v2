@@ -84,11 +84,11 @@ export const CAREER: {
  *
  * THE MEMBERSHIP, THE ORDER AND EVERY WORD ARE HIS, and each has a record. The list and its
  * order are the Building block he sent on 15 Dec 2026 09:53:00 SGT (record dc68f159), which
- * also dropped `granola-to-minutes` and `homebrew-tap`. Each repo's line is the one he picked on
- * 28 Nov (record d07b8c78): that repo's own line from his profile README, cut to one line, so
- * the site and the READMEs say the same; mac-upkeep's is his first-person rewording of 30 Nov
- * (record 9e507e4e). The LLM wiki line is his "Describe, no name" of 28 Nov (record bf1968ec),
- * and the Claude Code line is his pick of 15 Dec 09:59:22 SGT (record 1c7b4113), with no name.
+ * also dropped `granola-to-minutes` and `homebrew-tap`. portfolio-v2's line is the one he picked on
+ * 28 Nov (record d07b8c78). The other three are his answer of 31 Dec 2026 (record 63c1ea9c): each leads
+ * with what the project does for its reader or for him, not with what it is. The repository's About
+ * box, its README opening and his profile README hold the same words, so change them together. The
+ * LLM wiki has no repository name here: "Describe, no name", 28 Nov (record bf1968ec).
  * No line ends with a period: each is a caption, not a sentence.
  *
  * DO NOT REBUILD IT FROM THE GITHUB REPOS API. Membership is his editorial choice, not a rule
@@ -115,13 +115,13 @@ export const PROJECTS: Project[] = [{
     repo_url: "https://github.com/calvindotsg/portfolio-v2"
 }, {
     name: "LLM wiki",
-    description: "My AI agents keep it on the Karpathy LLM-wiki pattern: training first, now much more"
+    description: "My AI agents remember my life so I don’t repeat myself, and learn from each wrong forecast"
 }, {
     name: "Claude Code orchestrator",
-    description: "My private Claude Code setup, with an orchestrator that runs my sessions and asks only what needs me"
+    description: "My AI agents work while I’m away: one orchestrator runs them and asks only what needs me"
 }, {
     name: "mac-upkeep",
-    description: "One CLI, no config: caches, updates, Brewfile and git sync, on boot and weekly via launchd",
+    description: "Keeps your Mac clean and current by itself: caches, updates, Brewfile and the git repos you list",
     repo_url: "https://github.com/calvindotsg/mac-upkeep"
 }]
 
