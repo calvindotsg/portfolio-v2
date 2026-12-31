@@ -20,7 +20,7 @@
 #     into a throwaway venv, on the workflow's PYTHON_VERSION.
 #
 # Four rows ci.yml does not run, three of them over the dist/ the pnpm test row builds. They run the design skill's
-# scripts from the copy vendored under vendor/claude-code-user-config@f89a52cd/ (its SOURCE names the commit and what
+# scripts from the copy vendored under vendor/claude-code-user-config@7558a94a/ (its SOURCE names the commit and what
 # was left out; DESIGN_SKILL overrides the path, for example to a newer skill). They are Linux rows: the hosted `gate / linux` job
 # (.github/workflows/gate.yml) runs them, and so does a local run on a Mac. A copy that differs from its
 # SHA256SUMS fails its own row. On Linux, a11y_check.mjs finds no Chromium by itself, so A11Y_CHROME is set
@@ -30,11 +30,11 @@
 #     A block finding fails; warn findings print and pass, as the skill's steps say.
 #   accessibility: a11y_check.mjs on every page in dist/, served on a loopback port, at its four sizes in
 #     both themes: axe, keyboard, alt, title, h1, main.
-#   design signs: the same script and pages, at every phone width too, for the ids in A11Y_SIGNS. S21 and S31 are out:
-#     both still find a fault on a live page (31 Dec 2026), and each joins the list when it passes here. S24 and S39
-#     read `data-grp` and `[role="tab"][data-sport]`, which no page here carries yet, so today they guard new markup.
-#   design signs can fail: scripts/gate/design-red/ holds one page for each id, and each must be caught. S42's page
-#     is wrong on the 440px phone alone, so a run that drops the phone widths fails too.
+#   design signs: the same script and pages, at every phone width too, for the ids in A11Y_SIGNS and S42. S21 is out: it
+#     still finds a fault on a live page (31 Dec 2026), and joins the list when it passes here. S24 and S39 read
+#     `data-grp` and `[role="tab"][data-sport]`, which no page here carries yet, so today they guard new markup.
+#   design signs can fail: scripts/gate/design-red/ holds one page for each id, and each must be caught by the runs the
+#     site gets. S42's page is wrong on the 440px phone alone, so a run that drops the phone widths fails too.
 # A third row, from its own copy under vendor/claude-code-user-config@75f671e0/:
 #   discovery: discovery_check.py over dist/. Share picture size, text and address, a description of its own on
 #     every page with no typed figure, the Person's picture, JSON-LD that parses, and one canonical link.
@@ -154,7 +154,7 @@ dns_install() { # exit status is its contract
 }
 # octodns-validate's contract is its exit status; the token is the same placeholder dns.yml sets.
 dns_validate() { CLOUDFLARE_DNS_TOKEN=unused-by-validate "$DNS_VENV/bin/octodns-validate" --config-file dns/config.yaml; }
-DESIGN_VENDOR="vendor/claude-code-user-config@f89a52cd"
+DESIGN_VENDOR="vendor/claude-code-user-config@7558a94a"
 DESIGN_SKILL="${DESIGN_SKILL:-$DESIGN_VENDOR/skills/design}"
 # The vendored copy is what scripts/gate/vendor-design.py wrote. Checked always, even when DESIGN_SKILL points
 # elsewhere, so a hand edit to the copy is caught before a hosted run uses it.
@@ -172,7 +172,13 @@ if [ -z "${A11Y_CHROME:-}" ] && [ "$(uname -s)" = Linux ]; then
   [ -n "${A11Y_CHROME:-}" ] && export A11Y_CHROME
 fi
 A11Y_ONLY="axe,keyboard,alt,title,h1,main"
-A11Y_SIGNS="S23,S24,S38,S39,S40,S42,S48"
+A11Y_SIGNS="S23,S24,S31,S38,S39,S40,S48"
+# The runs the signs take, one a line. S42 presses every control at three text sizes, over three minutes on the home page
+# alone, so it takes one size a run.
+sign_runs() { local at
+  echo "--phones --design-md DESIGN.md --only $A11Y_SIGNS"
+  for at in 1440x900 1280x800 440x956 430x932 393x852 390x844 360x780; do echo "--at $at --only S42"; done
+}
 # slop_lint's contract: exit 0 and its own summary line with 0 block, so a lint that exits 0 early does not pass.
 design_lint() { local out rc
   cat DESIGN.md design-lint.md > "$LOG/design.md"
@@ -186,39 +192,45 @@ design_lint() { local out rc
 # Serve dist/ on a free loopback port (the pages link /_astro/ from the root, so file:// would lose the CSS),
 # then check every page. a11y_check.mjs exits 1 on a block finding and 2 with no Chromium or a page that fails
 # to load; its last line counts what it found.
-design_a11y() { over_dist a11y --sizes --only "$A11Y_ONLY"; }
-design_signs() { over_dist signs --phones --design-md DESIGN.md --only "$A11Y_SIGNS"; }
-# over_dist <name in its note> <a11y_check options...>: one process a page, several at once, because the hosted job
-# has five minutes and a sign mostly waits for its page to settle. Every page must end on its own clean last line.
-DESIGN_POOL="${DESIGN_BROWSERS:-6}"
-over_dist() { local name="$1" port urls="" f out bad=0; shift
+design_a11y() { echo "--sizes --only $A11Y_ONLY" | over_dist a11y; }
+design_signs() { sign_runs | over_dist signs; }
+# a11y_runs <folder>: each line of stdin is one a11y_check.mjs run, its output a file in the folder. Several at once,
+# because the hosted job has five minutes and a sign mostly waits for its page to settle.
+a11y_runs() {
+  mkdir "$1" || return 1
+  # shellcheck disable=SC2016 # the inner shell expands these
+  xargs -L 1 -P "${DESIGN_BROWSERS:-6}" bash -c 'node "$1" "${@:3}" > "$(mktemp "$2/XXXXXX")" 2>&1; :' a11y_runs "$DESIGN_SKILL/scripts/a11y_check.mjs" "$1"
+}
+# over_dist <name in its note>: every page, once for each line of a11y_check options on stdin. Each run must end on its
+# own clean last line.
+over_dist() { local name="$1" opts port pages f out want ran=0 bad=0
+  opts="$(cat)"
   [ -d dist ] || { echo "no dist/: the pnpm test row builds it"; return 1; }
   port="$("$PY" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
   "$PY" -m http.server "$port" --bind 127.0.0.1 --directory dist > /dev/null 2>&1 & SERVE_PID=$!
-  for f in $(cd dist && find . -name '*.html' | sort); do f="${f#./}"; urls="$urls http://127.0.0.1:$port/${f%index.html}"; done
   for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.3; done
-  mkdir "$LOG/$name"
-  # shellcheck disable=SC2016 # the inner shell expands these
-  echo "$urls" | xargs -n 1 -P "$DESIGN_POOL" bash -c 'node "${@:2}" > "$(mktemp "$1/XXXXXX")" 2>&1' over_dist \
-    "$LOG/$name" "$DESIGN_SKILL/scripts/a11y_check.mjs" "$@" || bad=1
+  pages="$(cd dist && find . -name '*.html' | sort | sed "s|^\./|http://127.0.0.1:$port/|; s|/index\.html$|/|")"
+  want=$(($(echo "$pages" | wc -l) * $(echo "$opts" | wc -l)))
+  echo "$pages" | while read -r f; do echo "$opts" | sed "s|$| $f|"; done | a11y_runs "$LOG/$name"
   kill "$SERVE_PID" 2> /dev/null; wait "$SERVE_PID" 2> /dev/null; SERVE_PID=
-  for f in "$LOG/$name"/*; do tail -1 "$f" | grep -qx 'a11y_check: no block findings' || bad=1; done
+  for f in "$LOG/$name"/*; do
+    if tail -1 "$f" | grep -qx 'a11y_check: no block findings'; then ran=$((ran + 1)); else bad=1; fi
+  done
   out="$(cat "$LOG/$name"/*)"
-  echo "$out" | grep -v '^axe review ' | sort -u
-  set -- "$LOG/$name"/*
-  [ "$#" = "$(echo "$urls" | wc -w | tr -d ' ')" ] || { bad=1; echo "$# pages gave a result, of $(echo "$urls" | wc -w)"; }
-  echo "note: $name $# pages; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
+  echo "$out" | grep -Ev '^(axe review|a11y_check: (sizes|no block)) '
+  [ "$ran" = "$want" ] || { bad=1; echo "$ran of $want runs ended clean"; }
+  echo "note: $name $(echo "$pages" | wc -l | tr -d ' ') pages in $ran runs; warn findings $(echo "$out" | grep -Ec '^[A-Za-z0-9]+ warn '); axe needs-review lines (for the reviewer, not gating) $(echo "$out" | grep -c '^axe review ')"
   [ "$bad" = 0 ]
 }
-# Each sign must be caught on its own red page, or a sign that stopped seeing would pass every page.
-design_signs_red() { local id bad=0
-  # shellcheck disable=SC2016
-  echo "$A11Y_SIGNS" | tr , '\n' | xargs -n 1 -P "$DESIGN_POOL" bash -c \
-    'node "$2" --phones --design-md DESIGN.md --only "$3" "scripts/gate/design-red/$3.html" > "$1/red-$3" 2>&1; :' red "$LOG" "$DESIGN_SKILL/scripts/a11y_check.mjs"
-  "$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md scripts/gate/design-red/S17.html > "$LOG/red-S17" 2>&1
-  for id in S17 $(echo "$A11Y_SIGNS" | tr , ' '); do
-    grep -E "^$id (block|warn) " "$LOG/red-$id" || { bad=1; echo "$id found nothing on its red page:"; cat "$LOG/red-$id"; }
+# Each sign must be caught on its own red page, by the same runs the site gets, or a sign that stopped seeing would
+# pass every page.
+design_signs_red() { local id red=scripts/gate/design-red bad=0
+  for id in $(echo "$A11Y_SIGNS,S42" | tr , ' '); do sign_runs | grep -w "$id" | sed "s|$| $red/$id.html|"; done | a11y_runs "$LOG/red"
+  "$PY" "$DESIGN_SKILL/scripts/slop_lint.py" --design-md DESIGN.md "$red/S17.html" > "$LOG/red/S17" 2>&1
+  for id in S17 S42 $(echo "$A11Y_SIGNS" | tr , ' '); do
+    grep -hE "^$id (block|warn) .*$id.html" "$LOG/red"/* || { bad=1; echo "$id found nothing on its red page"; }
   done
+  [ "$bad" = 0 ] || grep -h 'a11y_check: ' "$LOG/red"/* | grep -v ' sizes ' | sort | uniq -c
   [ "$bad" = 0 ]
 }
 # The same pin test on the discovery copy: the subshell keeps the swapped folder to this call.

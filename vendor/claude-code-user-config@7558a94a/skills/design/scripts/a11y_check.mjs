@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, existsSync, rmSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -416,13 +417,14 @@ const PARTS = `(() => {
   }
   const kinds = new Map(); const push = (k, e, where) => { if (!kinds.has(k)) kinds.set(k, { where, items: [] }); kinds.get(k).items.push(e); };
   const cl = (e) => (typeof e.className === 'string' ? e.className : '').trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.');
+  const chapter = (e) => e.localName === 'section' && [...e.querySelectorAll('h2')].some((h) => h.closest('section, article, aside, nav') === e);
   let n = 0;
   for (const p of document.querySelectorAll('body, body *')) {
     n++;
     for (const c of p.children) {
       if (cards.includes(c) || art(c) || c.closest('svg, [aria-hidden="true"]') || !shown(c)) continue;
       if (c.dataset.sameParts) push('data-same-parts ' + c.dataset.sameParts, c, 'data-same-parts ' + c.dataset.sameParts);
-      else if (cl(c)) push(n + c.tagName + '.' + cl(c), c, lab(p) + ' > ' + c.tagName.toLowerCase() + '.' + cl(c));
+      else if (cl(c) && !chapter(c)) push(n + c.tagName + '.' + cl(c), c, lab(p) + ' > ' + c.tagName.toLowerCase() + '.' + cl(c));
     }
   }
   const partsOf = (e) => { const s = new Map();
@@ -431,12 +433,13 @@ const PARTS = `(() => {
     for (const x of e.querySelectorAll('[data-part]')) add(x.dataset.part, x);
     for (const x of e.children) if (!x.matches('a, [data-part], [aria-hidden="true"], .sr-only') && cl(x)) add(x.tagName.toLowerCase() + '.' + cl(x).split('.')[0], x);
     return s; };
+  const saysNone = (e) => [...e.children].some((x) => shown(x) && /^none in 20\\d\\d$/i.test(txt(x)));
   for (const { where, items } of kinds.values()) {
     const sure = where.startsWith('data-same-parts ');
     if (items.length < (sure ? 2 : 3)) continue;
     const have = items.map(partsOf);
     for (const k of new Set(have.flatMap((m) => [...m.keys()]))) {
-      const lack = items.filter((e, i) => !have[i].has(k) && !names(e, k));
+      const lack = items.filter((e, i) => !have[i].has(k) && !names(e, k) && (sure || !k.endsWith('.figure') || !saysNone(e)));
       const has = items.filter((e, i) => have[i].has(k));
       if (lack.length && (sure || has.length * 2 > items.length)) out.push(where + ': ' + has.length + ' of ' + items.length + ' items show ' + k + '; "' + txt(has[0]).slice(0, 24) + '" has it, "' + txt(lack[0]).slice(0, 24) + '" does not');
     }
@@ -750,6 +753,7 @@ const FX = [
   { f: 's31-arrow-mixed-red.html', sizes: SIZES_PHONES, ids: ['S31'], at: { S31: ['1440x900', '1280x800', '440x956', '430x932', '393x852', '390x844', '360x780'] }, has: ['"Home" has one, "My training" has none'], warns: ['S37'] },
   { f: 's31-card-no-links-red.html', ids: ['S31'], at: { S31: S4 }, has: ['"City Run" shows no Results link, no Strava link'], not: ['Official'], only: ['S31'] },
   { f: 's31-card-parts-red.html', ids: ['S31'], at: { S31: S4 }, has: ['"Island Ride" shows no Official row, no Results link', '"Harbour Run" says data-none="results" and shows it', 'data-none "splits"', '"Coast Ride" shows no place'], not: ['Johor'], only: ['S31'] },
+  { f: 's31-none-chapter-red.html', ids: ['S31'], at: { S31: S4 }, has: ['2 of 3 items show b.figure', '3 of 4 items show ul.rules', 'data-same-parts total: 1 of 2 items show goal', '2 of 3 items show a link', '2 of 3 items show p.when', '3 of 4 items show p.month', '2 of 3 items show p.place'], only: ['S31'] },
   { f: 's31-kind-part-red.html', ids: ['S31'], at: { S31: S4 }, has: ['3 of 4 items show span.km', 'data-same-parts total: 1 of 2 items show goal'], only: ['S31'] },
   { f: 's31-patch-cards-red.html', ids: ['S31'], at: { S31: S4 }, has: ['"City Run" shows no Official row, no Results link, no Strava link', '"Johor Ride" shows no Strava link',
     '"Bay Run" shows no date, no Official row', '"Hill Run" shows no Official row'], not: ['Harbour', 'Highland', 'no name', 'no place'], only: ['S31'] },
@@ -813,6 +817,7 @@ const FX = [
   { f: 's21-stacked-table-green.html', green: true, only: ['S21'] },
   { f: 's31-arrow-same-green.html', green: true, sizes: SIZES_PHONES, warns: ['S37'] },
   { f: 's31-card-parts-green.html', green: true, only: ['S31'] },
+  { f: 's31-none-chapter-green.html', green: true, only: ['S31'] },
   { f: 's31-kind-part-green.html', green: true, only: ['S31'] },
   { f: 's31-patch-cards-green.html', green: true, only: ['S31'] },
   { f: 's32-main-2024.html', set: ['s32-main-2025.html'], green: true, only: ['S32'] },
@@ -967,6 +972,14 @@ async function fixtures(chrome, only) {
     if (!nred && !ngreen) console.log('PROBLEM no fixture starts with that');
     return problems.length || !(nred + ngreen) ? 1 : 0;   // never "fixtures ok": the gate wants the whole list
   }
+  const self = (...a) => { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(chrome ? ['--chrome', chrome] : []), ...a], { encoding: 'utf8' }); return { rc: r.status, out: r.stdout, found: r.stdout.split('\n').filter((l) => /^\w+ (block|warn|review) /.test(l)) }; };
+  const wideRed = [join(dir, 's42-clipped-red.html'), '--only', 'S21,S31,S42'], whole = self('--phones', ...wideRed), apart = [];
+  for (const part of [SIZES_PHONES.slice(0, 3), SIZES_PHONES.slice(3)]) apart.push(...self('--at', part.map((s) => s.join('x')).join(','), ...wideRed).found);
+  if (!whole.found.length || whole.found.join('\n') !== apart.join('\n')) problems.push(`--at: the sizes run apart find ${apart.length} lines, one --phones run ${whole.found.length}, or not the same ones`);
+  const green = join(dir, 'a11y-green.html');
+  for (const s of ['441x956', '390x844,390x844', '', '390x844']) if (self('--at', s, ...(s === '390x844' ? [] : ['--only', 'h1']), green).rc !== 2) problems.push(`--at "${s}" was not refused`);
+  for (const s of ['--sizes', '--phones']) if (self('--at', '440x956', s, '--only', 'h1', green).rc !== 2) problems.push(`--at with ${s} was not refused`);
+  const both = self('--at', '390x844', '--at', '1440x900', '--only', 'h1', green); if (!both.out.includes('sizes 1440x900 390x844;')) problems.push('--at twice does not run both sizes');
   const PAGE = '<!doctype html><html lang="en"><head><title>Served</title><meta name="viewport" content="width=device-width"></head><body><main><h1>Served</h1><p>Part one.</p>';
   const SERVED = [
     { n: 'stalled page', re: /cannot load/, loadMs: 2000, h: (req, res) => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.write(PAGE + ' '.repeat(4096)); const t = setTimeout(() => res.end('<img src="me.png" width="40" height="40"></main></body></html>'), 30000); req.on('close', () => clearTimeout(t)); } },
@@ -1049,11 +1062,15 @@ async function shots(exe, arg, outdir) {
 }
 
 async function main() {
-  const argv = process.argv.slice(2); const opt = { sizes: SIZES_DEFAULT, only: null }; const files = [], beside = []; let fx = false, chrome, shotDir;
+  const argv = process.argv.slice(2); const opt = { sizes: SIZES_DEFAULT, only: null }; const files = [], beside = [], at = []; let fx = false, chrome, shotDir;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--sizes') { if (opt.sizes !== SIZES_PHONES) opt.sizes = SIZES_ALL; }
     else if (a === '--phones') opt.sizes = SIZES_PHONES;
+    else if (a === '--at') {
+      at.push(...(argv[++i] || '').split(',')); opt.sizes = SIZES_PHONES.filter((s) => at.includes(s.join('x')));
+      if (opt.sizes.length !== at.length) { console.error('a11y_check: --at takes sizes, each once, from ' + SIZES_PHONES.map((s) => s.join('x')).join(',')); return 2; }
+    }
     else if (a === '--fixtures') fx = true;
     else if (a === '--only') {
       opt.only = (argv[++i] || '').split(',');
@@ -1066,10 +1083,14 @@ async function main() {
     }
     else if (a === '--chrome') chrome = argv[++i];
     else if (a === '--shots') shotDir = argv[++i];
-    else if (a.startsWith('--')) { console.error('usage: a11y_check.mjs [--sizes] [--phones] [--only id,id] [--design-md <file>] [--beside <file-or-url>]... <file-or-url>... | --fixtures'); return 2; }
+    else if (a.startsWith('--')) { console.error('usage: a11y_check.mjs [--sizes | --phones | --at WxH,WxH] [--only id,id] [--design-md <file>] [--beside <file-or-url>]... <file-or-url>... | --fixtures'); return 2; }
     else files.push(a);
   }
-  if (!fx && !files.length) { console.error('usage: a11y_check.mjs [--sizes] [--phones] [--only id,id] [--design-md <file>] [--beside <file-or-url>]... <file-or-url>... | --fixtures'); return 2; }
+  if (!fx && !files.length) { console.error('usage: a11y_check.mjs [--sizes | --phones | --at WxH,WxH] [--only id,id] [--design-md <file>] [--beside <file-or-url>]... <file-or-url>... | --fixtures'); return 2; }
+  if (at.length && argv.some((a) => a === '--sizes' || a === '--phones')) { console.error('a11y_check: --at names the sizes itself: leave out --sizes and --phones'); return 2; }
+  if (at.length && (!opt.only || opt.only.includes('S36')) && !['1440x900', '360x780'].every((s) => at.includes(s))) {
+    console.error('a11y_check: S36 compares 1440x900 with 360x780: name both in one --at, or leave S36 out with --only'); return 2;
+  }
   const exe = findChrome(chrome);
   if (!exe) { console.error('a11y_check: no Chromium found (looked for chrome-headless-shell under ~/Library/Caches/ms-playwright, --chrome and A11Y_CHROME); nothing was checked'); return 2; }
   if (shotDir !== undefined) {

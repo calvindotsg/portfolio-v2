@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Layer A of the design anti-slop standard (plans/design-orchestration.md section 3): static rules S01 to S20 and S41.
 
-Reads built HTML and CSS files, or a dist/ folder. One line per finding: id, level, file, snippet.
+Reads built HTML and CSS files, or a dist/ folder. A README is read too when named (README.md): only the rules on
+words and lists (README_IDS), since GitHub draws the rest. One line per finding: id, level, file, snippet.
 Exit 1 on any block finding, 2 on a usage or DESIGN.md error, 0 otherwise.
 
     slop_lint.py [--design-md DESIGN.md] <file-or-folder>...
@@ -18,6 +19,7 @@ import colorsys
 import os
 import re
 import sys
+from html import escape
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,6 +60,9 @@ COLOR_RE = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch
 ROUND_RE = re.compile(r"border-radius\s*:\s*(?:50%|100%|9999px|999px|100vmax)", re.I)
 TOKEN_SEL_RE = re.compile(r"(^|[\s,>])(:root|html|:host)\b|\[data-theme|\.dark\b|\.light\b")
 DARK_SEL_RE = re.compile(r"\[data-theme[^\]]*\]|\.dark\b")
+
+
+README_IDS = ("S03", "S09", "S10", "S19", "S20")
 
 
 class Finding:
@@ -239,6 +244,77 @@ def ui_text_nodes(root):
                 go(k, skip or k.tag in ("script", "style", "code", "pre", "noscript"))
     go(root, False)
     return out
+
+
+MD_SKIP_RE = re.compile(
+    r"^(?P<lead>[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?)(?P<fence>`{3,}(?=[^`\n]*$)|~{3,}).*?(?:^[ \t>]*(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|(?P<code>(?<!`)(?P<tick>`+)(?!`)[^\n]*?(?<!`)(?P=tick)(?!`))"
+    r"|<!--.*?-->", re.S | re.M)
+
+
+def readme_html(text):
+    """The words of a Markdown README as plain HTML: headings, paragraphs and lists. Code blocks are left out, a link
+    keeps its words, and each depth of a nested list is its own list, so a parent item is not counted with its children."""
+    text = MD_SKIP_RE.sub(lambda m: m.group("code") or m.group("lead") or "", text.expandtabs(4))
+    text = re.sub(r"^( *)(?:> ?)+(?:\[!\w+\])?", r"\1", text, flags=re.M)
+    text = re.sub(r"^ {0,3}\[[^\]^][^\]]*\]:.*$", "", text, flags=re.M)    # "[badge]: https://...", never drawn
+    out, lists, starts, para = [], {}, {}, []
+
+    def inline(s):
+        s = re.sub(r"(`+)(.+?)\1", lambda m: "<code>%s</code>" % escape(m.group(2)), s)
+        s = re.sub(r"!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])?", "", s)
+        s = re.sub(r"\[([^\[\]]*)\](?:\([^)]*\)|\[[^\]]*\])", r"\1", s)
+        return re.sub(r"\*\*|__", "", s)
+
+    def flush():
+        if para:
+            out.append("<p>%s</p>" % inline(" ".join(para)))
+        for depth in sorted(lists):
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % inline(i) for i in lists[depth]))
+        para[:] = []
+        lists.clear()
+
+    def close_below(depth):
+        for deeper in [d for d in lists if d > depth]:
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % inline(i) for i in lists.pop(deeper)))
+
+    depth, blank = None, True
+    for ln in text.splitlines():
+        indent = len(ln) - len(ln.lstrip())
+        if ln.strip() and blank and indent - max([starts[d] for d in lists if starts[d] <= indent] or [0]) >= 4:
+            continue    # an indented code block, measured from the text of the item that holds it
+        rule = re.match(r" {0,3}([-*_])(?: *\1){2,} *$", ln)
+        item = re.match(r"( *(?:[-*+]|\d+[.)]))( +|$)(?:\[[ xX]\] )?(.*)", ln)
+        if item and para and not re.match(r" *(?:[-*+]|1[.)]) +\S", ln):
+            item = None    # a wrapped line that opens with a number: only "1." starts a list inside a paragraph
+        head = re.match(r"(#{1,6})\s+(.*)", ln)
+        if rule:
+            flush()
+        elif item:
+            if para:
+                flush()
+            depth = indent
+            close_below(depth)
+            lists.setdefault(depth, []).append(item.group(3))
+            starts[depth] = len(item.group(1)) + (len(item.group(2)) if 0 < len(item.group(2)) < 5 else 1)
+        elif head:
+            flush()
+            out.append("<h%d>%s</h%d>" % (len(head.group(1)), inline(head.group(2)), len(head.group(1))))
+        elif not ln.strip():
+            if para:
+                flush()
+        elif lists and (ln[0].isspace() or not blank):
+            if blank:    # a new paragraph belongs to the item its indent reaches, not to the last nested one
+                depth = max([d for d in lists if starts[d] <= indent] or [min(lists)])
+                close_below(depth)
+            lists[depth][-1] += " " + ln.strip()
+        else:
+            if lists:
+                flush()
+            para.append(ln.strip())
+        blank = not ln.strip() or bool(head or rule)
+    flush()
+    return "\n".join(out)
 
 
 
@@ -557,6 +633,11 @@ def lint(paths, design):
                     out.append(Finding("S03", f, "content: " + m.group(2)))
             continue
         text = read(f)
+        if f.lower().endswith(".md"):
+            words = []
+            check_html(parse_html(readme_html(text)), f, [], design, words)
+            out += [w for w in words if w.id in README_IDS]
+            continue
         tree = parse_html(text)
         own = parse_css("\n".join(tree.styles)) + inline_rules(tree)
         page_theme = {}
@@ -594,7 +675,8 @@ def run_cli(args):
         else:
             paths.append(a)
     if not paths:
-        print("usage: slop_lint.py [--design-md DESIGN.md] <file-or-folder>... | --fixtures | --ids", file=sys.stderr)
+        print("usage: slop_lint.py [--design-md DESIGN.md] <file-or-folder-or-README.md>... | --fixtures | --ids",
+              file=sys.stderr)
         return 2
     design = parse_design_md(design_md)
     if design.errors:
@@ -622,7 +704,7 @@ def fixtures():
     for kind in ("red", "green"):
         d = os.path.join(fx, kind)
         for name in sorted(os.listdir(d)):
-            if not name.endswith(".html"):
+            if not name.endswith((".html", ".md")) or name.endswith(".design.md"):
                 continue
             path = os.path.join(d, name)
             design = parse_design_md(sidecar(path))
@@ -646,8 +728,9 @@ def fixtures():
                     problems.append("red/%s: also fired block rule %s" % (name, extra))
             else:
                 ngreen += 1
-                if blocks:
-                    problems.append("green/%s: block findings %s" % (name, blocks))
+                bad = ids if name.endswith(".md") else blocks    # a misread README shows first as a list warning
+                if bad:
+                    problems.append("green/%s: findings %s" % (name, bad))
     for rid in RULES:
         if rid not in covered:
             problems.append("no red fixture for %s" % rid)

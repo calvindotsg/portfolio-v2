@@ -1,5 +1,5 @@
 repository: calvindotsg/claude-code-user-config
-commit:     f89a52cd847eee235e746e255321c57f3cd6b9ce
+commit:     7558a94a825d5d29c056bbedaed55f035b9bb2f9
 path:       skills/design
 files:      the scripts ./gate runs, the two modules a11y_check.mjs imports and the axe-core build it injects;
             SHA256SUMS pins each
