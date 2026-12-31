@@ -20,11 +20,10 @@ import {METADATA} from "./site"
 /**
  * THE PAGE'S NAME, WORN THREE TIMES ON PURPOSE — the browser tab, the heading a reader
  * lands on, and the words on the link that reaches it. They are one constant because the
- * site already learned what happens when they are three strings: a goal card offered "My
+ * site already learned what happens when they are three strings: a home page control once offered "My
  * cycling events" and the page that opened was headed "Cycling patches", so the vocabulary
- * broke at the click. `tests/build-output.test.ts` holds that pairing for the goal cards
- * and cannot see this one, which is exactly why it is made impossible here rather than
- * merely checked.
+ * broke at the click. Holding all three in one constant makes that impossible here rather
+ * than merely checked.
  */
 const NAME = "How this site is drawn"
 
@@ -38,7 +37,7 @@ export const DESIGN_PAGE: {
     do_label: string
     dont_label: string
 } = {
-    title: `${NAME} — ${METADATA.name}`,
+    title: `${NAME} — ${METADATA.full_name}`,
     heading: NAME,
     link_label: NAME,
     lede: "Every part on this page is the real one, drawn by the code that draws the site. It starts "
@@ -50,12 +49,8 @@ export const DESIGN_PAGE: {
     dont_label: "Don't",
 }
 
-/** THE THEMES, and the attribute that picks one. The design agent's brief prints it. */
+/** THE THEMES the stylesheet defines. */
 export const THEMING: {
-    heading: string
-    lede: string
-    /** The line to copy, with `{theme}` standing in for one of {@link THEMING.themes}. */
-    example: string
     /**
      * THE ONLY TWO LEGAL VALUES, AND THE ONE PLACE IN THIS MODULE THAT NAMES SOMETHING THE
      * STYLESHEET ALSO NAMES. That makes it a second home, so it is gated rather than trusted:
@@ -68,20 +63,8 @@ export const THEMING: {
      */
     themes: readonly string[]
 } = {
-    heading: "Set data-theme, or nothing is styled",
-    lede: "Every token is defined only under the two theme blocks, with no bare :root "
-        + "fallback, so every color in a page without the attribute is invalid. Both themes "
-        + "are equal citizens and every design has to work in each; light is what the site "
-        + "serves by default. Put it on the root element:",
-    example: `<html data-theme="{theme}">`,
     themes: ["light", "dark"],
 }
-
-/**
- * A TOKEN NOBODY WEARS SAYS SO. `tests/palette.test.ts` holds these words to exactly the tokens no page
- * of the build uses, so a role gains or loses them when a page changes.
- */
-export const NOT_WORN_YET = "not worn by any page yet"
 
 /** WHAT EACH COLOUR IS FOR, one line a token, in the order the layout declares them. */
 export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
@@ -90,23 +73,17 @@ export const TOKEN_ROLES: readonly {token: string, role: string}[] = [
     {token: "--card-border", role: "that plate's edge"},
     {token: "--accent", role: "what you can press: a focus ring, a hover"},
     {token: "--text", role: "body ink"},
-    {token: "--progress-fill", role: `the marked region of a progress bar — ${NOT_WORN_YET}`},
-    {token: "--progress-track", role: "the unmarked remainder of that bar"},
+    {token: "--progress-track", role: "the unfilled part of the brand mark's bar"},
     {token: "--status-live", role: "the live indicator's dot"},
     {token: "--status-halo", role: "that dot's decorative pulsing halo"},
     {token: "--brand-ink", role: "a brand-colored glyph standing in for a word in prose"},
     {token: "--sport-ride", role: "the cycling mark where it sits on a card"},
-    {token: "--sport-ride-on-ink", role: `the same mark on an ink-colored surface — ${NOT_WORN_YET}`},
     {token: "--sport-run", role: "the running mark on a card"},
-    {token: "--sport-run-on-ink", role: `the same mark on ink — ${NOT_WORN_YET}`},
     {token: "--muted", role: "secondary text: dates, captions, legends"},
-    {token: "--sport-swim", role: `the swimming figure and mark on a card — ${NOT_WORN_YET}`},
     {token: "--chart-ride", role: "a ride bar or dot in a chart"},
     {token: "--chart-run", role: "a run bar or dot in a chart"},
     {token: "--chart-swim", role: "a swim bar or dot in a chart, the same aqua as the figure"},
     {token: "--track", role: "the empty channel a chart bar is drawn in"},
-    {token: "--run-track", role: `the run goal bar's own channel — ${NOT_WORN_YET}`},
-    {token: "--swim-track", role: `the swim goal bar's own channel — ${NOT_WORN_YET}`},
     {token: "--patch-ground", role: "a finisher patch's own ground, the same in both themes"},
     {token: "--patch-ink", role: "the words on a finisher patch"},
     {token: "--patch-ride", role: "the rider mark on a finisher patch, the same in both themes"},

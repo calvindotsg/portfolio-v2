@@ -22,7 +22,6 @@
  * of them; storing the sessions cannot.
  */
 import {MS_PER_DAY} from "./dates"
-import {kmFromMetres} from "./race"
 import type {Sport} from "./goal"
 
 /**
@@ -175,14 +174,6 @@ export const isoWeekMonday = (key: string): string => {
     return monday.toISOString().slice(0, 10)
 }
 
-/** How many ISO weeks a week-year has — 52, or 53 when a year holds 53 Thursdays. */
-export const isoWeeksInYear = (year: number): number =>
-    partsOf(isoWeekKey(`${year}-12-28`)).week
-
-/** Every ISO week key of one week-year, in order. `2026` yields `2026-W01`…`2026-W53`. */
-export const isoWeekKeysOfYear = (year: number): readonly string[] =>
-    Array.from({length: isoWeeksInYear(year)}, (_, i) => `${year}-W${String(i + 1).padStart(2, "0")}`)
-
 /**
  * WHICH GOAL A STRAVA `sport_type` PAYS INTO, OR NEITHER.
  *
@@ -210,17 +201,6 @@ const SPORT_OF: Readonly<Record<string, Sport>> = {
 }
 
 export const sportOf = (sportType: string): Sport | null => SPORT_OF[sportType] ?? null
-
-/**
- * ONE SESSION'S DISTANCE, AS A FIGURE THE SITE WOULD PRINT.
- *
- * IT REUSES `kmFromMetres` AND DOES NOT RESTATE IT. Plan 045 asked for a `kmOf(metres)`; this
- * is the same function under the name the rest of the repository already uses for a wrapper —
- * `recordingKm` in `./race.ts` is its sibling, taking the record rather than a bare number.
- * The rounding rule has been reversed twice and now lives on exactly one line; a second
- * spelling of it here is the thing that note exists to forbid.
- */
-export const sessionKm = (session: TrainingSession): number => kmFromMetres(session.metres)
 
 /** What a week adds up to. Every field is derived on read; none is stored. */
 export type WeekTotals = {

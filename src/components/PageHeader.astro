@@ -4,15 +4,15 @@ import {MARKDOWN_TWIN, PAGE_HEADER} from "../content/site";
 import {iconClass} from "../lib/icons";
 
 /*
- * ONE HEADER, FOUR CONSUMERS, AND NO PAGE DRAWS ITS OWN WAY BACK ANY MORE.
+ * ONE HEADER, AND NO PAGE DRAWS ITS OWN WAY BACK ANY MORE.
  *
- * `/design` and the wall's three routes each hand-drew a way back, and only one of them also
- * carried a theme toggle — so a reader arriving on the wall from a search result could not
- * change the theme without navigating to a different page first. That is the functional gap
+ * Pages once hand-drew their own way back, and only one of them also carried a theme toggle,
+ * so a reader arriving on another from a search result could not change the theme without
+ * navigating to a different page first. That is the functional gap
  * this closes, and the duplication is what made it possible: two pages drawing one object is
  * the vocabulary break this repository keeps closing.
  *
- * A FIFTH PAGE GETS THIS BY SETTING THE LAYOUT'S PROP. Do not draw a sixth way back by hand.
+ * A NEW PAGE GETS THIS BY SETTING THE LAYOUT'S PROP. Do not draw a way back by hand.
  *
  * EVERY ITEM IS A CHIP. Going home, switching theme and fetching a markdown rendering are furniture:
  * the chrome recedes so the page's own subject stays the loudest thing on it.
@@ -57,8 +57,8 @@ const {markdown, themeOnly = false} = Astro.props;
 
          `break-anywhere` AND NOT THE FAMILIAR ONE. That class is `overflow-wrap: anywhere`,
          which is the same break behaviour as `break-word` WITH the intrinsic minimum included —
-         and the intrinsic minimum is the whole of what is wrong here. The wall's heading
-         carries the same class for the same reason and its note records the measurement. */}
+         and the intrinsic minimum is the whole of what is wrong here. The measurements are
+         beside the chip label gate in `tests/build-output.test.ts`. */}
     {!themeOnly && <a href="/" class="chip">
         <span class={`${iconClass(PAGE_HEADER.home_icon)} shrink-0`} aria-hidden="true"></span><span
             class="break-anywhere">{PAGE_HEADER.home_label}</span>

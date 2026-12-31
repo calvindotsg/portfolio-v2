@@ -62,8 +62,7 @@ const SPORT_BY_STRAVA_TYPE = {
  * nothing could ask it anything. MEASURED: changing that line to read `start_date` — the UTC
  * instant — was green across the whole suite. Singapore is UTC+8, so a 06:00 SGT start is
  * 22:00 the PREVIOUS day in UTC; a New Year's Day race would scaffold as 31 December, which
- * is not merely the wrong date but the wrong YEAR, and `eventsInYear` would drop it out of
- * `GOAL_YEAR` — off the goal card, off the countdown, off the required rate.
+ * is not merely the wrong date but the wrong YEAR, and would be counted in the wrong year.
  *
  * Strava's `start_date_local` is an ISO string carrying a `Z` that is a lie: the instant is
  * already shifted into the athlete's own zone and the suffix is left on. So the day is TAKEN

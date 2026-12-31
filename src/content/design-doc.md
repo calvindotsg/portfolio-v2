@@ -26,14 +26,13 @@ Reach for the token whose job matches what you are drawing, never the one whose 
 - **brand-ink** over **progress-track**: the brand mark only. In light, brand-ink equals accent; in
   dark they differ, so never use brand-ink for something pressable.
 - **chart-ride**, **chart-run**, **chart-swim** on **track**: a bar's filled part over its channel,
-  one hue per sport and one grey channel for all. **run-track** and **swim-track** are not worn by any page yet. **sport-*** colour a sport's mark; the
-  **-on-ink** variants are for a surface flooded with text colour, and nowhere else.
+  one hue per sport and one grey channel for all. **sport-*** colour a sport's mark.
 - **status-live** and **status-halo**: the live dot and its halo, in the text ink. Red would say ride.
 - **patch-ground**, **patch-ink**, **patch-ride**, **patch-run**: the finisher patch. The same value in both themes,
   because a patch is an object, not a page surface. **patch-booked** is the hairline of an event not earned, one value
   for each theme.
 
-Dark is not light inverted: progress-fill and progress-track trade places between the themes.
+Dark is not light inverted.
 Never type a hex, even one printed here. Only the token carries both values.
 
 One colour has one meaning: red is a ride, blue is a run, teal is a swim, on every page and every part.
@@ -67,6 +66,8 @@ moves markup. No block has a fixed height; the page scrolls. Space groups with a
 grid parent. A page that has chrome puts it in a header outside `<main>`: the way back, the
 markdown twin, the theme toggle. Keep 16px clear round the theme toggle, and 16px (phone) or 20px
 (computer) between a photo and the words beside it.
+
+Totals always show. On a phone, one sport shows at a time, with its race patches. Detail that few readers need waits behind one press: a month's weeks, past years, each day of an event. The closed row says what it holds.
 
 ## Shapes
 

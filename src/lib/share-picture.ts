@@ -20,6 +20,6 @@ export const SHARE_PICTURE = {
     url: new URL(`/brand/share-${shareHash(shareBytes())}.jpg`, METADATA.site_url).href,
     width: 1200,
     height: 630,
-    /** The words drawn on the picture, from where the page keeps them. */
-    alt: `${FULL_NAME}. ${WELCOME.description.join(" ")}`,
+    /** The words drawn on the picture, from where the page keeps them. Their first line is the name. */
+    alt: `${FULL_NAME}. ${WELCOME.description.slice(1).join(" ")}`,
 }

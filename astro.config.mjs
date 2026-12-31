@@ -25,12 +25,12 @@ export default defineConfig({
     // FALSE NEGATIVE, which is the harmful direction. Freeze the kilometres and let the
     // calendar run six days: every one of the four pages changes — countdowns tick and the
     // 2026-08-02 bib flips outline to earned through `patchState` — while `lastmod` still
-    // reads 2026-07-29. The one day the wall genuinely changed is the day the feed says
+    // reads 2026-07-29. The one day a page genuinely changed is the day the feed says
     // nothing happened, and a frozen `lastmod` is an instruction not to come back.
     //
-    // The home page is no exception, which is what settled it. On that same rest week its
-    // cycling card goes from "Next race in 3 days" to "in 13 weeks" because a race passed
-    // — a change to the main content by any reading — with the stamp unmoved.
+    // The home page is no exception, which is what settled it. In that same rest week a race
+    // passes and its next event deck moves on to another one, a change to the main content by
+    // any reading, with the stamp unmoved.
     //
     // SO THE HONEST OPTIONS WERE TWO, and this is the cheap one. An absent `lastmod` is
     // simply ignored, at no cost; that is what the base revision did and what this does.

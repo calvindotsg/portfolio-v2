@@ -176,8 +176,8 @@ rule about the identity acting rather than about the act, so the merge is suppre
 the direct push it replaced was — so the commit reaches `main` and, on its own, nothing builds.
 It is independent of whether
 anything was committed because the site has a clock as well as a distance: `BUILD_DATE` in
-`src/lib/today.ts` feeds the countdown, `patchState`, `patchWall` and `nextRace`, and every one
-of those turns over at Singapore midnight whether or not the owner trained. Firing only on a
+`src/lib/today.ts` feeds the countdown and `patchState`, and both
+turn over at Singapore midnight whether or not the owner trained. Firing only on a
 commit froze the home page's countdown for as long as the owner rested. A failed fetch or a
 failed merge must not cost the day's build either: the dispatch names a ref, so CI checks out
 `main` and builds whatever is on it, and the runner's own checkout never reaches the deploy.

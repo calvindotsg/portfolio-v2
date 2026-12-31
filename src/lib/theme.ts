@@ -1,9 +1,10 @@
 /**
- * THE THEME A PAGE SHOWS: the reader's stored choice, else what their system asks for. The script in
- * `BasicLayout.astro`'s head says the same before first paint; it is inline and cannot import this.
+ * THE THEME A PAGE SHOWS: what the reader pressed in this tab, else what their system asks for, so a new visit
+ * follows the system. The script in `BasicLayout.astro`'s head says the same before first paint; it is inline
+ * and cannot import this.
  */
-export const themeFor = (stored: string | null, systemDark: boolean): "light" | "dark" =>
-    stored === "light" || stored === "dark" ? stored : systemDark ? "dark" : "light"
+export const themeFor = (pressed: string | null, systemDark: boolean): "light" | "dark" =>
+    pressed === "light" || pressed === "dark" ? pressed : systemDark ? "dark" : "light"
 
 /**
  * ONE FADE FOR A SWITCH BETWEEN LIGHT AND DARK. A theme is a set of custom properties, so every element that

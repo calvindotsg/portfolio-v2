@@ -5,7 +5,8 @@
 [![Last commit](https://img.shields.io/github/last-commit/calvindotsg/portfolio-v2/main?label=last%20commit)](https://github.com/calvindotsg/portfolio-v2/commits/main/)
 [![License](https://img.shields.io/github/license/calvindotsg/portfolio-v2)](./LICENSE)
 
-Hi, I am Calvin. Business Systems Analyst by day, road cyclist before sunrise. This is my
+My personal site, calvin.sg, with pages that update themselves from Strava overnight.
+I am Calvin. Business Systems Analyst by day, road cyclist before sunrise. This is my
 [landing page](https://calvin.sg): who I am, what I am working on now, and a live tracker for
 this year's cycling and running goals. It also keeps a week-by-week log of my training,
 with every race I have entered.
@@ -78,7 +79,7 @@ of their own.
 | `src/content/site.ts` | Copy every page wears: social links, the 404 page, SEO metadata, and the security contact `/.well-known/security.txt` publishes |
 | `src/content/training.ts` | The copy on the training pages. The headings, the lede, and the labels around the weekly bars |
 | `src/content/design.ts` | The copy on `/design`. What each token is for, and the guidance under each heading |
-| `src/content/races.ts` | The racing copy and the next-race line |
+| `src/content/races.ts` | The words for a race's state and its accounts |
 | `src/data/goals.ts` | The targets, by year. Add the new year's before 1 January |
 | `src/data/races/` | One module per race. The procedure, and every field a race may carry, are in [`src/data/races/README.md`](src/data/races/README.md) — read that rather than this |
 | `astro.config.mjs` | `site`, the origin the sitemap and the canonical URLs are built from. `METADATA.site_url` in `src/content/site.ts` carries the same origin for the structured data, so change both |

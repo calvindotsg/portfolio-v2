@@ -19,10 +19,10 @@
  * written out.
  */
 import type {RaceEvent} from "../lib/race"
-import type {ABOUT_ME, WELCOME} from "./home"
+import type {ABOUT_ME} from "./home"
 import type {PATCHES} from "./races"
 
-import {CAREER, FULL_NAME} from "./home"
+import {CAREER, FULL_NAME, WELCOME} from "./home"
 
 /**
  * The one Strava destination, reached from exactly one control — the social link
@@ -31,7 +31,7 @@ import {CAREER, FULL_NAME} from "./home"
  * `STRAVA_ATHLETE_ID`, the repository *variable* that
  * `scripts/fetch-strava-progress.mjs` reads. The two hold the same value for
  * different jobs — this decides where a visitor lands, that decides whose
- * kilometres the goal cards show — so changing accounts means editing both, and
+ * kilometres the year block shows — so changing accounts means editing both, and
  * updating only the variable publishes a stranger's distances under a link to the
  * old profile. README.md's Configuration section is where that is explained; this
  * is the pointer, because this is the half a person edits here.
@@ -61,13 +61,6 @@ import {CAREER, FULL_NAME} from "./home"
  * oversight, and do not delete this evidence as obsolete. What it still rules out is a
  * second link to the PROFILE — that one adds a wall and reaches nothing the intro card's
  * social link does not already reach.
- *
- * THAT NEVER SETTLED WHAT A GOAL CARD MAY LINK TO, and the note used to read as
- * though it did. This site serves its own per-sport page — `/patches/cycling` and
- * `/patches/running`, one prerendered route each, no login anywhere — and each goal
- * card now carries a link to its own, so "there is nowhere to send them" has stopped
- * being true twice over. The paragraph above is still the answer for STRAVA: a second
- * Strava control would go to this same profile and meet the same wall.
  */
 const STRAVA_PROFILE_URL = "https://www.strava.com/athletes/37641259/";
 
@@ -208,7 +201,7 @@ export const PAGE_HEADER: {
  *
  * IT IS SITE CHROME NOW, WHICH IS WHY IT MOVED OUT OF `src/content/design.ts`. It was one
  * page's furniture while `/design` was the only page with a twin; the header puts the same
- * chip on the wall's three routes, so the string belongs with the frame rather than with
+ * chip on the training pages, so the string belongs with the frame rather than with
  * the one page that happened to need it first. `src/content/` is split by KIND, and the
  * frame is the kind this is.
  *
@@ -350,32 +343,17 @@ export const METADATA: {
      * render test does NOT read the built page, which a reviewer proved by corrupting
      * `dist/index.html` by hand and watching it stay green.
      *
-     * THE BUDGET IS PIXELS, AND THIS TITLE HAS NEVER FIT ONE. A desktop Google result
-     * renders a title link in Arial 20px and cuts what does not fit. **~600px is an SEO
-     * convention, not a documented constant** — Google states only that a title link is
-     * "truncated… typically to fit the device width", and the vendor figures in circulation
-     * disagree (580–600px, and a 2014 measurement of 482px at 18px Arial). Treat it as an
-     * estimate that tells you to front-load, not as a specification with slack to spend.
-     * Against that estimate, measured in Chrome: the four-part title this replaces ran
-     * **724px**, and the pre-promotion one it inherited from ran **635px**, so on a desktop
-     * result "Enthusiastic Learner" was never shown to anyone. The copy here runs **489px**,
-     * and every figure in the paragraph below predates that: they were all measured while
-     * `CAREER[0].job_name` still carried a "Founding " prefix, worth **89px** of this string.
+     * THE BUDGET IS PIXELS. A desktop Google result renders a title link in Arial 20px and cuts what
+     * does not fit. **~600px is an SEO convention, not a documented constant** — Google states only
+     * that a title link is "truncated… typically to fit the device width", and the vendor figures in
+     * circulation disagree. Treat it as an estimate that tells you to front-load.
      *
-     * WHAT THE REWRITE DROPPED AND WHY. "Enthusiastic Learner" went first because no card,
-     * page, goal or event on this site is about it, and it is now cut from {@link WELCOME}
-     * too rather than surviving in the copy the title had to drop for width. Cycling stayed
-     * because it is what the intro card's own h1 claims and what half the site is — a goal
-     * card and a wall of race bibs. Running has an equal claim and was cut for width alone:
-     * five phrasings naming both sports were measured and the cheapest was 601px — against
-     * the longer job title, so that reason has expired rather than been overturned. Naming
-     * both sports is now a copy decision; re-measure the phrasings before calling it a
-     * width one again. The name is the FULL one because a title is where a search engine
-     * decides which Calvin this is, which is the same reason
-     * {@link METADATA.full_name} exists for the schema. The em dash is the separator every
-     * other page's title already uses — those pages are `<heading> — Calvin`, so this one
-     * inverts the order and takes the full name deliberately: the home page is the entity,
-     * not a section of it.
+     * WHAT IS IN IT: his name, then running, then his job — his pick of 29 December 2026, record
+     * 903f4b0f ("People who know my running or job"). Cycling is left to the page. The name is the
+     * FULL one because a title is where a search engine decides which Calvin this is, which is the
+     * same reason {@link METADATA.full_name} exists for the schema. The em dash is the separator
+     * every other page's title uses; those are `<heading> — <full name>`, so this one inverts the
+     * order: the home page is the entity, not a section of it.
      *
      * A LONGER JOB TITLE NOW LENGTHENS THIS AUTOMATICALLY, which is the cost of deriving it,
      * and `tests/content.test.ts` measures the width rather than counting characters. It
@@ -392,28 +370,14 @@ export const METADATA: {
      */
     description: string
     site_url: string
-    name: string
     /**
-     * The entity name: schema.org's `name`, `/llms.txt`'s H1, and the HOME page's title.
-     *
-     * SEPARATE FROM {@link METADATA.name} BECAUSE THEY HAVE DIFFERENT JOBS, and the split
-     * is by page rather than by audience. `name` is the site-name slot in a SECONDARY
-     * page's title — "Page not found — Calvin", "My cycling events — Calvin" — where the
-     * surname would be stiff and the reader already knows whose site they are on. The home
-     * page is the opposite case, and it is the one a stranger meets first: "Calvin" alone
-     * is a first name shared by millions and is close to useless as an entity for a search
-     * or answer engine trying to decide which Calvin this is. The `sameAs` profiles already
-     * say `calvin-loh`; the title and the schema should agree with them.
-     *
-     * This comment used to say `name` is "what a page title says" full stop, which
-     * {@link METADATA.title} then made false — a rule and the code disagreeing, with
-     * nothing to catch it. If a future title changes which name it takes, change this
-     * sentence in the same edit.
-     *
-     * Read from his own profile README (github.com/calvindotsg/calvindotsg), which opens
-     * "Hi, I'm Calvin Loh".
+     * The entity name: schema.org's `name`, `/llms.txt`'s H1, and the end of every page's title.
+     * THE FULL ONE EVERYWHERE: "Calvin" alone is a first name shared by millions, so a search or
+     * answer engine cannot tell which Calvin it is. The `sameAs` profiles already say `calvin-loh`.
      */
     full_name: string
+    /** His handle on GitHub and elsewhere: the Person's `alternateName`, so the two names are tied. */
+    handle: string
     /**
      * One sentence on the work, in his own words, for `/llms.txt`.
      *
@@ -431,11 +395,11 @@ export const METADATA: {
     address_country: string
     email_obfuscated: string
 } = {
-    title: `${FULL_NAME} — ${CAREER[0].job_name} | Road Cyclist`,
+    title: `${FULL_NAME} — ${WELCOME.description[1].replace(/\.$/, "")} | ${CAREER[0].job_name}`,
     description: "Calvin Loh, Singapore. Follow my journey here: Business Systems Analyst at HeyMax by day. Marathon training and road cycling by night.",
     site_url: "https://calvin.sg/",
-    name: "Calvin",
     full_name: FULL_NAME,
+    handle: "calvindotsg",
     professional_summary: "I build the systems that keep operations running and improving: docs-as-code platforms, workflow automation, and tooling that helps teams work with less friction.",
     address_locality: "Singapore",
     address_country: "SG",

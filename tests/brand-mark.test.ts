@@ -26,7 +26,7 @@ import {pageCss} from "./helpers/css";
  *
  * The fill is checked against `GOALS` rather than against a number, because a figure typed
  * here would be a third home for the year's progress and would go stale on the bot's next
- * commit — the same reason `tests/derived-figures.test.ts` computes rather than quotes.
+ * commit — the same reason the nightly's figures computes rather than quotes.
  */
 
 /** Every hex-like token in a string, uppercased, so a comparison is case-insensitive. */

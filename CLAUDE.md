@@ -50,10 +50,8 @@ disagreement is the point. `OfficialResult` in `src/lib/race.ts` has the argumen
 `EventRecord.astro` has the drawing, with the container arms that restack it as the reader
 enlarges the text.
 
-**The one scope rule**: the training pages are the whole calendar; a goal card is `GOAL_YEAR`
-alone. `EVENTS` feeds both, and `eventsInYear` in `projection.ts` is what keeps a
-race booked for next November from paying off this year's required rate. Read the
-block above it before giving either consumer the other's list.
+**The one scope rule**: the training pages are the whole calendar. A year's goals are `GOAL_YEAR` alone
+(`src/lib/year-so-far.ts`), and the next event deck counts down to every booked race in any year.
 
 ## Commands
 
@@ -84,8 +82,9 @@ block above it before giving either consumer the other's list.
 - `./gate` runs every check a pull request runs (the `build` job's steps, plus `dns.yml`'s
   `filter semantics`) and ends with one line, `GATE <passed>/<total> failed=<n> notrun=<n>
   needs-calvin=<reason|none>`; it exits 0 only when that line has nothing failed or not run.
-  **It also runs two rows that `ci.yml` does not**: the design skill's lint and its accessibility
-  check, over `dist/`, from a copy pinned under `vendor/` (its `SOURCE` names the commit). So a
+  **It also runs three rows that `ci.yml` does not**: the design skill's lint, its accessibility
+  check and its discovery check (share cards, descriptions, markup, canonical links), over `dist/`, from
+  copies pinned under `vendor/` (each `SOURCE` names its commit). So a
   green `build and test` says nothing about either; the `gate / linux` check does, because
   `.github/workflows/gate.yml` runs the whole of `./gate` through the shared workflow in
   `calvindotsg/.github`, with `scripts/gate/hosted.sh` putting Node, pnpm, uv and a headless
@@ -324,9 +323,8 @@ block above it before giving either consumer the other's list.
   an ATTRIBUTE, never a class**: the orphan gate reads a selector's leading class token
   and its state-class excuse needs a scoped selector, which UnoCSS output never is, so
   `.is-leaving` would redden a correct build. The twin may differ from the press where
-  holding it would be wrong — the current sport chip is the one case, and says why in
-  place. Held-eligibility is derived from the script's own refusals (`target="_blank"` is
-  what excludes every link on a bib), so it follows the markup rather than a list
+  holding it would be wrong. Held-eligibility is derived from the script's own refusals (`target="_blank"` is
+  one), so it follows the markup rather than a list
 - **Text-relative sizing**: every breakpoint and the control box are
   font-relative, and no block on the home page has a height, so the page grows with
   the reader's text instead of clipping it. The home layout suites forbid an
@@ -345,9 +343,9 @@ block above it before giving either consumer the other's list.
   **Those two blocks are also READ AT BUILD TIME, as text, by `src/lib/palette.ts`**,
   which is what lets `/design` and `DESIGN.md` print what each token IS without a
   second home for any value. Their selector shape is therefore load-bearing for
-  three readers rather than one — that module, `themeTokens()` in
-  `tests/design-system.test.ts`, and `.design-sync/prepare-css.mjs` — so
-  de-anchoring `:root` or moving the block retargets all three
+  two readers rather than one — that module and `themeTokens()` in
+  `tests/design-system.test.ts` — so
+  de-anchoring `:root` or moving the block retargets both
 
 ### Layout Hierarchy
 - `src/layouts/BasicLayout.astro` wraps every page
@@ -436,33 +434,15 @@ block above it before giving either consumer the other's list.
   `--prove` breaks each one on purpose and fails unless the check catches it.
 - **The site has TWO clocks and they answer different questions.** `UPDATED_AT` is
   the bot's stamp — "the day the kilometres last MOVED", frozen on purpose when they
-  do not — and it stays on the dateline and the required rate, whose numerator and
-  denominator must age together. `BUILD_DATE` (`src/lib/today.ts`, the one place in
+  do not — and it stays on the dateline. `BUILD_DATE` (`src/lib/today.ts`, the one place in
   `src/` that reads a clock) is what day it is, and the calendar questions take it, the goal year included
   (`goalYearOn` in `src/data/goals.ts`; `tests/new-year.test.ts` asks both sides of midnight):
-  `patchState`, `patchWall`, `patchesEarned`, `nextRace`. Using the stamp for those
-  froze every race and the countdown for as long as the owner rested — the home page
-  said "in 5 days" on the day it was 4. **`tests/clock-split.test.ts` is what holds the
-  split**, and it mocks the bot's JSON on purpose: the gates in `projection.ts`'s "the
-  site's clock" block can only discriminate on a day the two clocks differ, so the bot
-  stamping today silently switched them off — reverting the whole split was green at 314
-  before that file existed. Mutate one default at a time when you touch this; flipping all
-  four at once only proves the union is covered, which is how `patchWall` stayed uncovered
+  `patchState` and `countFrom`. Using the stamp for those froze every race and the countdown for as long as the
+  owner rested — the home page said "in 5 days" on the day it was 4. **`tests/clock-split.test.ts` is what holds the
+  split**, and it mocks the bot's JSON on purpose: a test can only discriminate on a day the two clocks differ
 - **A race with BOTH `elapsed_time` and a `recordings` entry is finished because it
   was run**, whatever the clock says — that pair is the only way a race can be
-  recorded on the day it happened. **`bookedAhead` books ONLY what `patchState` calls
-  `booked`**, and it asks `patchState` to find out rather than re-deriving the reasons:
-  the two consumers have to agree about every race or the card promises kilometres the
-  training page says are not coming. Asking `hasRecording` instead was complete only while the
-  site had two states — it skips an abandoned race that was recorded and books one that
-  was not. Recording a race you have just run is a
-  two-step edit, and **which step goes first depends on whether the race is already in
-  `EVENTS`**: a race not yet listed — fetch first (`gh workflow run strava-progress.yml -f dry_run=false`),
-  then add it; a race already listed — add the recording first and let the cron follow.
-  Fetching first on an already-listed race counts its distance twice, measured at 66 km/wk
-  against an honest 71. There is no order that is right at both moments; read the note
-  above `EVENTS` in `src/data/races/index.ts` before doing either, and `hasRecording` in
-  `projection.ts` for why the pair means "run"
+  recorded on the day it happened. See `hasRecording` in `projection.ts` for why the pair means "run"
 - **A race can be recorded as MORE THAN ONE Strava activity, and its box follows
   the count.** `recordings` is a list — a mechanical, a lost signal or a watch that died
   splits one race across several files. Count the rows rather than trusting any sentence
@@ -517,23 +497,15 @@ The entries below are the ones carrying non-obvious constraints:
   `/Title` — what a browser tab and a search result show — is held to this value by
   `tests/content.test.ts`, which also refuses a title from further down the list. Its BODY text
   is unreachable from here and is still owed by hand on every re-export
-- `NEXT_RACE`: the countdown ladder and the control's label — width-budgeted,
-  and the label is also the heading of the page it opens; see the note there
 - `EVENTS`: every race entered, in any year, collected from `src/data/races/` by the
-  `index.ts` beside them — read by both the projection and the training pages, at two
-  different scopes (see the rule above). Adding a past race is writing one module:
+  `index.ts` beside them — read by the home page's decks and the training pages. Adding a past race is writing one module:
   `elapsed_time` and `recordings` are optional, so a race remembered without a
   recording is still a complete box. **A race is one of TWO SHAPES and the type enforces it:**
   recorded, carrying each activity's `metres` exactly as the API reported them, or booked,
   carrying no recordings. Every consumer reads `raceKm`, which rounds the metres DOWN to two
   places — Strava's own rule, and the input is the API's `distance` rather than anything
   Strava renders. That rounding has been reversed twice and is now one line in `kmFromMetres`
-  rather than a figure in every row, which is the point of storing the metres. **WHETHER an
-  offline run catches a mistyped `metres` depends on the race's YEAR**, and knowing which
-  half you are editing is the useful part: a row inside `GOAL_YEAR` feeds the projection's
-  published figures, so `tests/derived-figures.test.ts` reddens on it — measured by adding a
-  kilometre to one recording, which took exactly that one test red. A past-year row feeds no
-  derived figure and is green everywhere; only
+  rather than a figure in every row, which is the point of storing the metres. **An offline run does not catch a mistyped `metres`**; only
   `tests/strava-verify.test.ts` reads the API, and it is opt-in.
   **`advertised_km` IS THE ORGANISER'S DISTANCE AND MAY SIT BESIDE THE METRES**, because the
   pair is the ledger's whole subject, so the type does not enforce which one wins. That
@@ -551,7 +523,7 @@ The entries below are the ones carrying non-obvious constraints:
 - `PATCHES`: the words for a race's state and its accounts
 - `src/content/design.ts` and `src/content/design-doc.md`: the design system in two signed texts, the
   page's words and the words of the document for agents. Tokens, controls and marks are derived in both.
-  **`DESIGN.md`, `design_tokens.json`, `design-lint.md` and `.design-sync/conventions.md` are generated**
+  **`DESIGN.md`, `design_tokens.json` and `design-lint.md` are generated**
   by `src/lib/design-doc.ts` and held by file snapshots in `tests/design-system.test.ts`:
   `pnpm test:update` writes them, and an edit by hand is lost. A new section, sample or token role that
   does not reach the page is red. **A section's key is a public address** (`#design-<key>`), so it does not

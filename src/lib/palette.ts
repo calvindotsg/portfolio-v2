@@ -61,11 +61,11 @@ export type TokenValues = {token: string, light: string, dark: string}
 /**
  * The two theme blocks, keyed by the name in their own selector.
  *
- * The selector shape is the same one `themeTokens()` in `tests/design-system.test.ts` and the
- * single-sheet detector in `.design-sync/prepare-css.mjs` match, and quoting is accepted or
- * absent the way both of those accept it — the source writes single quotes and the minifier
+ * The selector shape is the same one `themeTokens()` in `tests/design-system.test.ts`
+ * matches, and quoting is accepted or
+ * absent the way that accepts it — the source writes single quotes and the minifier
  * drops them. A plan that de-anchors `:root`, moves this block into a `.css` file or generates it
- * from TypeScript has to retarget all three readers, not one.
+ * from TypeScript has to retarget both readers, not one.
  */
 function themeBlocks(source: string): Record<string, Record<string, string>> {
     const blocks: Record<string, Record<string, string>> = {}

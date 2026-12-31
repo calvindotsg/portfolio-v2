@@ -738,8 +738,8 @@ describe("the race scaffold's output", () => {
      * This was a line inside `main` with a comment asserting it was right, reachable by nothing:
      * changing it to read `start_date` — the UTC instant — was green across the whole suite. A
      * 06:00 SGT start is 22:00 the PREVIOUS day in UTC, so a New Year's Day race would scaffold
-     * as 31 December: not merely the wrong day but the wrong YEAR, and `eventsInYear` would drop
-     * it off the goal card, the countdown and the required rate.
+     * as 31 December: not merely the wrong day but the wrong YEAR, and it would stand on the
+     * wrong year's training page.
      *
      * THE FIXTURE IS SGT-SHAPED ON PURPOSE. An hour-apart pair passes under both spellings; the
      * two fields here fall on different days AND different years, which is the only shape that
