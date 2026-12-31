@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Layer A of the design anti-slop standard (plans/design-orchestration.md section 3): static rules S01 to S20 and S41.
 
-Reads built HTML and CSS files, or a dist/ folder. One line per finding: id, level, file, snippet.
+Reads built HTML and CSS files, or a dist/ folder. A README is read too when named (README.md): only the rules on
+words and lists (README_IDS), since GitHub draws the rest. One line per finding: id, level, file, snippet.
 Exit 1 on any block finding, 2 on a usage or DESIGN.md error, 0 otherwise.
 
     slop_lint.py [--design-md DESIGN.md] <file-or-folder>...
@@ -18,11 +19,11 @@ import colorsys
 import os
 import re
 import sys
+from html import escape
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# id -> (level, short name). Levels are section 3's.
 RULES = {
     "S01": ("block", "gradient between two hues"),
     "S02": ("block", "gradient text"),
@@ -46,8 +47,8 @@ RULES = {
     "S20": ("warn", "copy density on a scanning surface"),
     "S41": ("block", "an empty-data line in place of blank rows"),
 }
-# Known, not implemented here: they need a rendered page (a11y_check.mjs). Levels are section 3's.
 RENDERED = {
+    "S47": "block", "S48": "block", "S49": "block", "S50": "block", "S51": "block", "S52": "block", "S53": "block", "S54": "block",
     "S21": "block", "S22": "warn", "S23": "block", "S24": "block", "S25": "block", "S26": "block",
     "S27": "block", "S28": "block", "S29": "block", "S30": "block", "S31": "block", "S32": "block",
     "S33": "block", "S34": "block", "S35": "block", "S36": "warn", "S37": "warn",
@@ -61,6 +62,9 @@ TOKEN_SEL_RE = re.compile(r"(^|[\s,>])(:root|html|:host)\b|\[data-theme|\.dark\b
 DARK_SEL_RE = re.compile(r"\[data-theme[^\]]*\]|\.dark\b")
 
 
+README_IDS = ("S03", "S09", "S10", "S19", "S20")
+
+
 class Finding:
     def __init__(self, rid, path, snippet):
         self.id, self.path = rid, path
@@ -71,7 +75,6 @@ class Finding:
         return "%s %s %s: %s" % (self.id, self.level, self.path, self.snippet)
 
 
-# ---------------------------------------------------------------- CSS
 
 class Rule:
     def __init__(self, sel, decls, ctx):
@@ -160,7 +163,6 @@ def coloured(value):
     return False
 
 
-# ---------------------------------------------------------------- HTML
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -244,7 +246,77 @@ def ui_text_nodes(root):
     return out
 
 
-# ---------------------------------------------------------------- DESIGN.md
+MD_SKIP_RE = re.compile(
+    r"^(?P<lead>[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?)(?P<fence>`{3,}(?=[^`\n]*$)|~{3,}).*?(?:^[ \t>]*(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|(?P<code>(?<!`)(?P<tick>`+)(?!`)[^\n]*?(?<!`)(?P=tick)(?!`))"
+    r"|<!--.*?-->", re.S | re.M)
+
+
+def readme_html(text):
+    """The words of a Markdown README as plain HTML: headings, paragraphs and lists. Code blocks are left out, a link
+    keeps its words, and each depth of a nested list is its own list, so a parent item is not counted with its children."""
+    text = MD_SKIP_RE.sub(lambda m: m.group("code") or m.group("lead") or "", text.expandtabs(4))
+    text = re.sub(r"^( *)(?:> ?)+(?:\[!\w+\])?", r"\1", text, flags=re.M)
+    text = re.sub(r"^ {0,3}\[[^\]^][^\]]*\]:.*$", "", text, flags=re.M)    # "[badge]: https://...", never drawn
+    out, lists, starts, para = [], {}, {}, []
+
+    def inline(s):
+        s = re.sub(r"(`+)(.+?)\1", lambda m: "<code>%s</code>" % escape(m.group(2)), s)
+        s = re.sub(r"!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])?", "", s)
+        s = re.sub(r"\[([^\[\]]*)\](?:\([^)]*\)|\[[^\]]*\])", r"\1", s)
+        return re.sub(r"\*\*|__", "", s)
+
+    def flush():
+        if para:
+            out.append("<p>%s</p>" % inline(" ".join(para)))
+        for depth in sorted(lists):
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % inline(i) for i in lists[depth]))
+        para[:] = []
+        lists.clear()
+
+    def close_below(depth):
+        for deeper in [d for d in lists if d > depth]:
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % inline(i) for i in lists.pop(deeper)))
+
+    depth, blank = None, True
+    for ln in text.splitlines():
+        indent = len(ln) - len(ln.lstrip())
+        if ln.strip() and blank and indent - max([starts[d] for d in lists if starts[d] <= indent] or [0]) >= 4:
+            continue    # an indented code block, measured from the text of the item that holds it
+        rule = re.match(r" {0,3}([-*_])(?: *\1){2,} *$", ln)
+        item = re.match(r"( *(?:[-*+]|\d+[.)]))( +|$)(?:\[[ xX]\] )?(.*)", ln)
+        if item and para and not re.match(r" *(?:[-*+]|1[.)]) +\S", ln):
+            item = None    # a wrapped line that opens with a number: only "1." starts a list inside a paragraph
+        head = re.match(r"(#{1,6})\s+(.*)", ln)
+        if rule:
+            flush()
+        elif item:
+            if para:
+                flush()
+            depth = indent
+            close_below(depth)
+            lists.setdefault(depth, []).append(item.group(3))
+            starts[depth] = len(item.group(1)) + (len(item.group(2)) if 0 < len(item.group(2)) < 5 else 1)
+        elif head:
+            flush()
+            out.append("<h%d>%s</h%d>" % (len(head.group(1)), inline(head.group(2)), len(head.group(1))))
+        elif not ln.strip():
+            if para:
+                flush()
+        elif lists and (ln[0].isspace() or not blank):
+            if blank:    # a new paragraph belongs to the item its indent reaches, not to the last nested one
+                depth = max([d for d in lists if starts[d] <= indent] or [min(lists)])
+                close_below(depth)
+            lists[depth][-1] += " " + ln.strip()
+        else:
+            if lists:
+                flush()
+            para.append(ln.strip())
+        blank = not ln.strip() or bool(head or rule)
+    flush()
+    return "\n".join(out)
+
+
 
 class Design:
     def __init__(self):
@@ -292,7 +364,6 @@ def parse_design_md(path):
     return d
 
 
-# ---------------------------------------------------------------- the rules
 
 HYPE_RE = re.compile(
     r"\b(revolutionary|seamless(?:ly)?|cutting[- ]edge|game[- ]chang(?:ing|er)|supercharge[d]?|unleash(?:es|ed)?|"
@@ -317,7 +388,6 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
         props = dict(r.decls)
         for prop, val in r.decls:
             full = "%s: %s" % (prop, val)
-            # S01 gradient between two hues (anywhere, tokens included)
             for gm in re.finditer(r"(?:linear|radial|conic)-gradient\(((?:[^()]|\([^()]*\))*)\)", val):
                 hues = []
                 for cm in COLOR_RE.finditer(gm.group(1)):
@@ -326,16 +396,13 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
                         hues.append(hsv[0])
                 if any(hue_gap(a, b) >= 40 for i, a in enumerate(hues) for b in hues[i + 1:]):
                     add("S01", full)
-            # S04 glow: zero offset, blur 12px or more, coloured
             if prop in ("box-shadow", "text-shadow", "filter", "-webkit-filter", "drop-shadow"):
                 for sm in re.finditer(r"(?<![\w-])0(?:px)?\s+0(?:px)?\s+(\d+)px([^,;]*)", val):
                     if int(sm.group(1)) >= 12 and coloured(sm.group(2)):
                         add("S04", full)
                         break
-            # S06 literal colour outside the token block
             if not token and not in_frames and COLOR_RE.search(val) and not (prop.startswith("--") and token):
                 add("S06", "%s { %s }" % (r.sel[:40], full))
-            # S16 bookkeeping and S07 count
             if prop.startswith("--") and COLOR_RE.search(val):
                 if is_dark_rule(r) or "[data-theme" in r.sel:
                     dark_vars.setdefault(prop, full)
@@ -345,15 +412,12 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
                 base_vars.add(prop)
             if not token and re.search(r"var\(\s*--accent\b", val):
                 accent_uses += 1
-            # S05 glass on a card
             if prop in ("backdrop-filter", "-webkit-backdrop-filter") and "blur" in val and \
                     re.search(r"card|panel|tile|glass|box", r.sel, re.I):
                 add("S05", "%s { %s }" % (r.sel[:40], full))
-            # S08 heading weight
             if prop == "font-weight" and val.strip() in ("800", "900", "extrabold", "black") and \
                     re.search(r"(^|[\s,>])h[1-6]\b|heading|title", r.sel, re.I):
                 add("S08", "%s { %s }" % (r.sel[:40], full))
-            # S11
             if prop == "transition" and re.match(r"all\b", val) or prop == "transition-property" and val.strip() == "all":
                 add("S11", full)
             if prop in ("transition", "transition-property") and re.search(r"\b(width|height|top|left)\b", val):
@@ -364,10 +428,8 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
                 add("S11", "@keyframes %s: %s" % (prop, val))
             if prop == "transform" and "scale(" in val and ":hover" in r.sel and re.search(r"card|tile|panel", r.sel, re.I):
                 add("S11", "%s { %s }" % (r.sel[:40], full))
-            # S02 gradient text
             if prop in ("background-clip", "-webkit-background-clip") and val.strip().startswith("text"):
                 add("S02", "%s { %s }" % (r.sel[:40], full))
-        # S14 coloured rail on a rounded card
         radius = props.get("border-radius", "").strip()
         rounded = bool(radius) and not re.match(r"^0(px|rem|em)?$", radius)
         for prop, val in r.decls:
@@ -387,7 +449,6 @@ def check_css(rules, path, design, out, spec_ctx=True, theme=None):
         judge_s16({"base": base_vars, "dark": {p: (full, path) for p, full in dark_vars.items()}}, out=out)
     if accent_uses > 2:
         add("S07", "var(--accent) used %d times" % accent_uses)
-    # S17 display face not named by the design system (only when DESIGN.md names faces)
     if design.fonts:
         named = [f.lower() for f in design.fonts]
         for r in rules:
@@ -415,12 +476,9 @@ def check_html(tree, path, ctx_rules, design, out):
     add = lambda rid, snip: out.append(Finding(rid, path, snip))
     nodes = list(tree.root.walk())
     texts = ui_text_nodes(tree.root)
-    # S03 emoji as icons; the sparkle anywhere (CSS content counts too, checked by the caller)
     for t in texts:
         if EMOJI_RE.search(t):
             add("S03", t)
-    # S09 hype, greeting, exclamation marks, except copy on the exemption list
-    # an entry exempts only its own words: the rest of the text node is still checked
     for t in texts:
         rest = t
         for e in design.exempt:
@@ -431,18 +489,13 @@ def check_html(tree, path, ctx_rules, design, out):
             add("S09", t)
         elif "!" in rest:
             add("S09", t)
-    # S41 an empty-data line ("No swims in 2026.") where his rule is blank rows: queued message fa2eba8e, 17 Dec 18:39
-    # SGT, "consider showing blank rows instead of No {{activity}} in {{year}}". A totals line saying "none in 2026" passes.
     for t in texts:
         if EMPTY_DATA_RE.search(t):
             add("S41", t)
-    # S10 fake data; "10x" counts only with no source named in the same text
     for t in texts:
         m = FAKE_RE.search(t)
         if m and not (re.fullmatch(r"\d+x", m.group(0), re.I) and re.search(r"source|according|study", t, re.I)):
             add("S10", t)
-    # inline styles join the CSS rules
-    # S12 round elements
     round_classes = set()
     for r in ctx_rules:
         if any(ROUND_RE.search("border-radius: " + v) for p, v in r.decls if p == "border-radius"):
@@ -454,7 +507,6 @@ def check_html(tree, path, ctx_rules, design, out):
             n_round += 1
     if n_round > 8:
         add("S12", "%d fully round elements" % n_round)
-    # S13 every section centred; S18 every block plated
     centred_cls, centred_tag, plated_cls = set(), False, set()
     for r in ctx_rules:
         props = dict(r.decls)
@@ -480,7 +532,6 @@ def check_html(tree, path, ctx_rules, design, out):
     blocks = [n for n in nodes if n.tag in ("section", "article")]
     if len(blocks) >= 3 and all(set(b.classes()) & plated_cls for b in blocks):
         add("S18", "%d blocks, all with border, fill, radius and shadow" % len(blocks))
-    # S15 digits in a column without tabular-nums
     all_css = " ".join("%s:%s" % (p, v) for r in ctx_rules for p, v in r.decls)
     if not re.search(r"tabular-nums|\"tnum\"|'tnum'", all_css):
         for tbl in (n for n in nodes if n.tag == "table"):
@@ -488,7 +539,6 @@ def check_html(tree, path, ctx_rules, design, out):
             if sum(1 for c in cells if NUMERIC_CELL.match(c)) >= 3:
                 add("S15", "table with numeric cells and no tabular-nums")
                 break
-    # S19 a list of one item; two sections with the same text
     for lst in (n for n in nodes if n.tag in ("ul", "ol")):
         items = [k for k in lst.kids if not isinstance(k, str) and k.tag == "li"]
         if len(items) == 1:
@@ -500,7 +550,6 @@ def check_html(tree, path, ctx_rules, design, out):
             if t in seen:
                 add("S19", "section text repeats another: %s" % t)
             seen[t] = True
-    # S20 copy density: an item over 18 words, or 3 in a row that open alike
     for lst in (n for n in nodes if n.tag in ("ul", "ol")):
         items = [k.text() for k in lst.kids if not isinstance(k, str) and k.tag == "li"]
         for it in items:
@@ -530,7 +579,6 @@ def inline_rules(tree):
     return rules
 
 
-# ---------------------------------------------------------------- driver
 
 def read(path):
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -546,8 +594,6 @@ def gather(paths):
                 files += [os.path.join(d, n) for n in sorted(names) if n.lower().endswith((".html", ".htm", ".css"))]
         else:
             files.append(p)
-    # Codex on #807 (P2): a page alone was checked without the stylesheets it links, so an S06 literal in its CSS
-    # passed. Local <link rel="stylesheet"> files join the run; one that is not there is named on stderr.
     for f in list(files):
         if f.lower().endswith(".css") or not os.path.isfile(f):
             continue
@@ -575,9 +621,6 @@ def lint(paths, design):
     files, links = gather(paths)
     css_files = {f: parse_css(read(f)) for f in files if f.lower().endswith(".css")}
     shared = [r for rs in css_files.values() for r in rs]
-    # Codex on #788 (P1): S16 was judged per file, so a page with its base tokens in base.css and its dark tokens in
-    # dark.css was blocked. A stylesheet a page links is judged with that page's other styles; one no page links is
-    # judged alone.
     linked = set(c for cs in links.values() for c in cs)
     themes, pending = {}, []
     out = []
@@ -590,6 +633,11 @@ def lint(paths, design):
                     out.append(Finding("S03", f, "content: " + m.group(2)))
             continue
         text = read(f)
+        if f.lower().endswith(".md"):
+            words = []
+            check_html(parse_html(readme_html(text)), f, [], design, words)
+            out += [w for w in words if w.id in README_IDS]
+            continue
         tree = parse_html(text)
         own = parse_css("\n".join(tree.styles)) + inline_rules(tree)
         page_theme = {}
@@ -605,7 +653,6 @@ def lint(paths, design):
         pending.append((page_theme, links.get(f, [])))
     for page_theme, cs in pending:
         judge_s16(page_theme, *[themes.get(c, {}) for c in cs], out=out)
-    # one line per finding, a waived rule suppressed
     seen, final, waived = set(), [], []
     for fd in out:
         key = (fd.id, fd.path, fd.snippet)
@@ -628,7 +675,8 @@ def run_cli(args):
         else:
             paths.append(a)
     if not paths:
-        print("usage: slop_lint.py [--design-md DESIGN.md] <file-or-folder>... | --fixtures | --ids", file=sys.stderr)
+        print("usage: slop_lint.py [--design-md DESIGN.md] <file-or-folder-or-README.md>... | --fixtures | --ids",
+              file=sys.stderr)
         return 2
     design = parse_design_md(design_md)
     if design.errors:
@@ -656,7 +704,7 @@ def fixtures():
     for kind in ("red", "green"):
         d = os.path.join(fx, kind)
         for name in sorted(os.listdir(d)):
-            if not name.endswith(".html"):
+            if not name.endswith((".html", ".md")) or name.endswith(".design.md"):
                 continue
             path = os.path.join(d, name)
             design = parse_design_md(sidecar(path))
@@ -680,22 +728,20 @@ def fixtures():
                     problems.append("red/%s: also fired block rule %s" % (name, extra))
             else:
                 ngreen += 1
-                if blocks:
-                    problems.append("green/%s: block findings %s" % (name, blocks))
+                bad = ids if name.endswith(".md") else blocks    # a misread README shows first as a list warning
+                if bad:
+                    problems.append("green/%s: findings %s" % (name, bad))
     for rid in RULES:
         if rid not in covered:
             problems.append("no red fixture for %s" % rid)
-    # S09 exemption pair: same greeting, with and without an entry
     a, b = os.path.join(fx, "red", "S09-greeting.html"), os.path.join(fx, "green", "exempt-greeting.html")
     if not (os.path.exists(a) and os.path.exists(b) and read(a) == read(b)):
         problems.append("S09 exemption pair: red/S09-greeting.html and green/exempt-greeting.html must be the same page")
     if not os.path.exists(os.path.join(fx, "green", "exempt-greeting.design.md")):
         problems.append("S09 exemption pair: green/exempt-greeting.design.md is missing")
-    # a waiver without a reason or a record is refused
     bad = os.path.join(fx, "bad-waiver.design.md")
     if not (os.path.exists(bad) and parse_design_md(bad).errors):
         problems.append("fixtures/bad-waiver.design.md must be refused by the waiver parser")
-    # --design-md with no value is a usage error, not a run with no DESIGN.md
     for argv in (["--design-md"], [fx, "--design-md"], ["--design-md", "--design-md", fx]):
         with open(os.devnull, "w") as null:
             saved = sys.stdout, sys.stderr

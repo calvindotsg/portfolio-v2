@@ -159,6 +159,13 @@ the year's totals (`text-3xl`), so a race's distance is never larger. A status, 
 code (404) are small. A year still ahead leads with its goals. From 1 January it leads with what is done,
 and a zero is then the answer.
 
+## Fonts
+
+- `-apple-system`: every word on every page, headings included. It is the first face of the system sans stack; other
+  systems take their own, such as Segoe UI or Roboto.
+- `PingFang TC`: the Chinese characters in a race's title, after `-apple-system`. Other systems take Noto Sans TC or
+  Microsoft JhengHei.
+
 ## Layout
 
 One column on a phone; two on a wide screen where the page has two kinds of thing. The order in
@@ -250,6 +257,18 @@ both, each with its own distance beside its own clock, and never divide across t
   LinkedIn is Remix Icon's `linkedin-box-fill`, the other five are Simple Icons. A mark takes its
   size from the text around it, and is paired with a word wherever the mark alone would be a guess.
 
+## Controls
+
+Every kind of control the site draws. Use one of these before you add a kind.
+
+- **button**: the theme toggle, and the two arrows of a row of cards. Each is a chip-icon.
+- **radio**: one choice of a set: a sport on the training page on a phone, or a week in the home page's chart. The input
+  is hidden from sight; its label or its bar is what a reader sees and presses.
+- **slider**: the splits of an event, which take a slide or the arrow keys.
+- **summary**: a row that opens: a month, past years, the parts or days of an event, and the closed lists on `/design`.
+
+A link only leads somewhere. It never does a button's job.
+
 ## Brand Mark
 
 A sunrise over a bar, in brand-ink over progress-track. The bar fills as the year's two goals fill,
@@ -289,8 +308,9 @@ surviving forced colours, and nothing a sighted reader can act on is hidden from
 tree. A reader can double the text and nothing clips. A page brought back by Back shows the theme chosen since, the
 browser is told the theme (`color-scheme`), and with script off no button that needs it is drawn.
 
-The design lint's settings (copy exemptions, waivers, fonts) live in `design-lint.md` in the
-repository, not here: this file is for agents that draw the site, not for the lint.
+The design lint's settings (copy exemptions, waivers) live in `design-lint.md` in the repository, not
+here. The checks read two sections of this file, Fonts and Controls, and report a heading's face or a
+kind of control that is not listed there.
 
 ## Do's and Don'ts
 

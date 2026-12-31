@@ -207,7 +207,16 @@ describe("the design system this site publishes", () => {
         await expect(renderLintSettings()).toMatchFileSnapshot("../design-lint.md");
         expect(renderLintSettings()).toMatch(/^## Copy exemptions$[\s\S]*^## Waivers$/m);
         expect(readFileSync("gate", "utf8"), "the design lint row of ./gate reads another file")
-            .toContain("--design-md design-lint.md dist");
+            .toContain("cat DESIGN.md design-lint.md >");
+    });
+
+    /** The design checks find these two sections by heading, and a section they cannot find is one they skip. */
+    it("lists the faces and the kinds of control under the headings the design checks read", () => {
+        const items = (heading: string) => (renderDesignDoc().split(`\n## ${heading}\n`)[1] ?? "").split("\n## ")[0]!
+            .split("\n").filter((line) => line.startsWith("- "));
+        expect(items("Fonts").map((line) => /^- `([^`]+)`/.exec(line)?.[1])).toEqual(["-apple-system", "PingFang TC"]);
+        expect(items("Controls").map((line) => /^- \*\*([a-z]+)\*\*/.exec(line)?.[1]))
+            .toEqual(["button", "radio", "slider", "summary"]);
     });
 
     /** A snapshot agrees with an empty file too, so each document is asked for what it exists to carry. */

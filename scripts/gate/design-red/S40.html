@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two things that move on load</title>
+<style>
+body { font: 1rem/1.5 system-ui, sans-serif; margin: 1rem; color: #111; background: #fff }
+@keyframes slide { from { transform: translateX(3rem) } }
+@keyframes grow { from { transform: scale(.5) } }
+.first { animation: slide 1s }
+.second { animation: grow 1s 1.5s backwards }
+</style>
+</head>
+<body>
+<main>
+<h1>Two things that move on load</h1>
+<p class="first">One moment</p>
+<p class="second">And another</p>
+</main>
+</body>
+</html>

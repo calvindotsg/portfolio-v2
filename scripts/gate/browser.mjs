@@ -10,6 +10,7 @@
  *   order     a block of a page hidden on a phone, or in another order than the one he signed
  *   rows      a row that moves from under the press that opened it
  *   print     a printed page that leaves out what is closed
+ *   print bars  a printed page whose bars were still waiting to be seen, so they print as empty room
  *   current   a page that shows an old theme after Back or a change of the system's
  *   script off a button drawn that only a script can answer
  *   scheme    a browser not told which theme the page is in
@@ -363,6 +364,35 @@ async function print(browser) {
     }
 }
 
+/** Bars that draw in when first seen are there on a page printed before that. */
+async function printBars(browser) {
+    const url = await browser.run("location.href");
+    // the reload drops the sheet `show` added, which is how a fault is put on this check
+    const added = await browser.run("document.querySelector('style[data-added]').textContent");
+    // a window too short to show them, with motion allowed: the draw-in is armed and never starts
+    await browser.send("Emulation.setDeviceMetricsOverride", {width: PHONE, height: 200, deviceScaleFactor: 1, mobile: true});
+    await browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-reduced-motion", value: "no-preference"}]});
+    try {
+        await browser.send("Page.reload");
+        await sleep(300);
+        for (let i = 0; i < 100 && await browser.run("document.readyState + ' ' + location.href").catch(() => "") !== `complete ${url}`; i++) await sleep(100);
+        const flat = `(() => {
+            const bars = [...document.querySelectorAll(".cols .up, .cols .dn")].filter((e) => parseFloat(getComputedStyle(e).getPropertyValue("--h")) > 0).map((e) => [e, "::before"])
+                .concat([...document.querySelectorAll(".strip .bar")].map((e) => [e, null]));
+            return [bars.length, bars.filter(([e, part]) => /^matrix\\(1, 0, 0, 0,/.test(getComputedStyle(e, part).transform)).length];
+        })()`;
+        await browser.run(`{ const sheet = document.createElement("style"); sheet.textContent = ${JSON.stringify(added)}; document.head.append(sheet); }`);
+        const [, waiting] = await browser.run(flat);
+        await browser.send("Emulation.setEmulatedMedia", {media: "print", features: [{name: "prefers-reduced-motion", value: "no-preference"}]});
+        const [bars, missing] = await browser.run(flat);
+        const faults = missing > 0 ? [`${missing} of ${bars} bars print flat`] : [];
+        if (waiting === 0) faults.push("no bar was waiting to draw in, so this proves nothing");
+        return {count: bars, faults};
+    } finally {
+        await browser.send("Emulation.setEmulatedMedia", {media: ""});
+    }
+}
+
 /**
  * A page shows the reader's theme as it is now: the system's, or what this tab pressed. This browser has the
  * back/forward cache switched off by its host, so the restore is sent to the page as its event.
@@ -518,6 +548,7 @@ const CHECKS = {
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
     rows: {views: [{width: PHONE}, {width: 1280}], ask: (b) => b.run(rows), only: (path) => kindOf(path) === "training"},
     print: {views: [{width: 1280}], ask: print, only: (path) => path === "/training/"},
+    "print bars": {views: [{width: PHONE}], ask: printBars, only: (path) => path === "/" || path === "/design/"},
     current: {views: [{width: PHONE}], ask: current, only: (path) => path === "/" || path === "/training/"},
     "script off": {views: [{width: PHONE}], ask: scriptOff, only: () => true},
     scheme: {views: [{width: 1280}, {width: PHONE, theme: "dark"}], ask: (b) => b.run(scheme), only: () => true},
@@ -565,6 +596,7 @@ const BREAKS = {
     // anchoring off on the root alone leaves it working on every out-of-flow box, which is how the rows moved
     rows: [{what: "anchoring left on", css: "*, ::before, ::after { overflow-anchor: auto !important; } html { overflow-anchor: none !important; }", on: "/training/"}],
     print: [{what: "closed rows left closed", css: "@media print { details:not([open])::details-content { content-visibility: hidden !important; display: none !important; } }", on: "/training/"}],
+    "print bars": [{what: "the 52 weeks flat in print", css: "@media print { .cols .up::before, .cols .dn::before { transform: scaleY(0) !important; } }", on: "/"}],
     current: [{what: "a page that keeps its old theme", js: 'window.addEventListener("pageshow", () => document.documentElement.dataset.theme = "light");'}],
     "script off": [{what: "the theme button drawn", css: ".theme-toggle { visibility: visible !important; }"}],
     scheme: [{what: "no color-scheme", css: "html { color-scheme: normal !important; }"}],
