@@ -1022,7 +1022,8 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         }
     }
 
-    @media (prefers-reduced-motion: no-preference) {
+    /* `screen`: a page printed before the bars came into view prints the bars, not the room for them */
+    @media screen and (prefers-reduced-motion: no-preference) {
         .lead:global([data-draw="wait"]) :global(.bar) {
             transform: scaleY(0);
         }
