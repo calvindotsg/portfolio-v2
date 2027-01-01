@@ -75,6 +75,18 @@ export const TRAINING: {
     tag_state: string
     tag_under_way: string
     patch_label: string
+    /** After the state word, where the organiser published a time: "Finished in 4:54:52". */
+    finished_in: string
+    /** THE ROW THAT OPENS A CARD STARTS WITH A VERB and names what it holds, of these. */
+    more_open: string
+    more_result: string
+    more_close: string
+    more_speed: string
+    more_pace: string
+    more_days: string
+    more_parts: string
+    /** What the row says once it is open, and the one at the foot of an opened card on a phone. */
+    close_row: string
     elapsed: string
     results: string
     strava: string
@@ -95,6 +107,8 @@ export const TRAINING: {
     halves: string
     average_pace: string
     speed_name: string
+    /** The heading a reader sees: short enough for one line on a phone. The average under the bars names the clock. */
+    speed_caption: string
     speed_say: string
     average_speed: string
     extremes: string
@@ -166,6 +180,15 @@ export const TRAINING: {
     tag_state: "{state}: {event}",
     tag_under_way: "Under way",
     patch_label: "{event}, {distance}, {country}, {sport}",
+    finished_in: "in {time}",
+    more_open: "See {parts}",
+    more_result: "the result",
+    more_close: "another photo",
+    more_speed: "speed",
+    more_pace: "pace",
+    more_days: "days",
+    more_parts: "parts",
+    close_row: "Close",
     elapsed: "elapsed",
     results: "Results",
     strava: "Strava",
@@ -186,6 +209,7 @@ export const TRAINING: {
     halves: "1st half {first} · 2nd half {second}",
     average_pace: "Average elapsed {pace} /km",
     speed_name: "Moving speed per {n} km",
+    speed_caption: "Speed per {n} km, km/h",
     speed_say: "Speed while moving, km/h, per {n} km. {list}",
     average_speed: "Average moving {speed} km/h",
     extremes: "Slowest {slow} · fastest {fast}",
@@ -196,7 +220,7 @@ export const TRAINING: {
     rest_say: "Rest day, {date}",
     cancelled_word: "Cancelled",
     cancelled_say: "Cancelled by the organiser, {date}",
-    scrub_hint: "Slide to read each {part}",
+    scrub_hint: "Slide to read",
     spoken_pace: "kilometre {n}, {time} per kilometre",
     spoken_km: "kilometre {a}",
     spoken_kms: "kilometres {a} to {b}",

@@ -290,15 +290,15 @@ describe("dist/", () => {
             // clause entirely and this asserts the omission rather than demanding a number.
             if (patchState(event) === "dnf" && recordingsOf(event).length === 0) {
                 expect(row, `${event.name} was abandoned with nothing recorded, so no distance may be claimed`)
-                    .not.toMatch(/\d+\.\d\d km/);
+                    .not.toMatch(/\d(\.\d\d)? km/);
             } else if (patchState(event) === "cancelled") {
                 // The same omission for a race the organiser called off: nobody rode it, so the
                 // advertised figure would claim a distance that was never covered.
                 expect(row, `${event.name} was cancelled, so no distance may be claimed`)
-                    .not.toMatch(/\d+\.\d\d km/);
+                    .not.toMatch(/\d(\.\d\d)? km/);
             } else {
                 expect(row, `${event.name}'s distance must be on its own line`)
-                    .toContain(`${raceKm(event).toFixed(2)} km`);
+                    .toContain(`${raceKm(event).toFixed(2).replace(".00", "")} km`);
             }
             expect(row, `${event.name}'s country must be on its own line`).toContain(event.country);
         }
@@ -485,7 +485,7 @@ describe("dist/", () => {
             const km = parts.length > 0
                 ? Math.floor(Math.round(metres * 1e6) / 1e6 / 10) / 100
                 : (event as {advertised_km?: number}).advertised_km ?? NaN;
-            return km.toFixed(2);
+            return km.toFixed(2).replace(".00", "");
         };
 
         /*
@@ -549,7 +549,7 @@ describe("dist/", () => {
             if (clause === "") {
                 expect(row, `${event.name} (${state}) has no ridden distance to give, so its row must claim no `
                     + `distance at all — the advertised figure would say he covered a route he did not finish`)
-                    .not.toMatch(/\d+\.\d\d km/);
+                    .not.toMatch(/\d(\.\d\d)? km/);
             } else {
                 expect(row, `${event.name} (${state}) must print "${clause}"`).toContain(clause);
             }
@@ -1322,6 +1322,17 @@ describe("dist/", () => {
                 expect(rule.at ?? "", `${page}: the halo moves for a reader who asked for less motion`).toMatch(/prefers-reduced-motion:\s*no-preference/);
                 expect(ruleDecl(rule.body, "animation"), "three pulses, then still").toMatch(/(^|\s)3(\s|$)/);
             }
+        }
+    });
+
+    /** The browser check cannot hold this one: a row moves for want of it only at some heights of screen and page. */
+    it("turns scroll anchoring off on every box, not on the root alone", () => {
+        for (const page of builtPages()) {
+            const told = parseRules(pageCss(page)).filter((r) => ruleDecl(r.body, "overflow-anchor") !== undefined);
+            const off = told.filter((r) => !r.nested && ruleDecl(r.body, "overflow-anchor") === "none")
+                .flatMap((r) => r.selectors.map((s) => s.replace("::", ":")));
+            expect(off, page).toEqual(expect.arrayContaining(["*", ":before", ":after"]));
+            expect(told.filter((r) => ruleDecl(r.body, "overflow-anchor") !== "none"), `${page}: a rule turns it on again`).toEqual([]);
         }
     });
 
@@ -2814,6 +2825,13 @@ describe("a press is acknowledged, and the acknowledgement outlives the finger",
             + "touch device that has no other affordance for it",
         ).toBe(false);
         expect(winner, "the surviving tap highlight is not the themed one").toContain("--accent");
+    });
+
+    it.each(builtPages())("lets nothing on a page switch that flash off again (%s)", (page) => {
+        // a highlight is inherited, so one card with none takes it from every link inside the card too
+        const off = parseRules(pageCss(page)).filter((r) => decl(r.body, "-webkit-tap-highlight-color") !== undefined
+            && !/--accent/.test(decl(r.body, "-webkit-tap-highlight-color")!)).flatMap((r) => r.selectors);
+        expect(off.filter((sel) => !["html", ":host"].includes(sel.trim())), "a finger sees no press there").toEqual([]);
     });
 
 });

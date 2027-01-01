@@ -22,14 +22,18 @@ const clockOf = (total: number): string =>
 
 export type AccountRow = {source: string, distance: string, clock?: string}
 
-/** The organiser's account where there is one, then the recording's. */
+/**
+ * The organiser's account where there is one, then the recording's. An event with no official time whose published distance
+ * is far from the recorded one has that distance as a row with no clock, so a reader meets one format for a distance.
+ */
 export function accountsOf(entry: Entry): AccountRow[] {
     const [first] = entry.legs
     const alone = entry.legs.length === 1
     const official = alone ? officialAccount(first) : undefined
     const elapsed = alone ? first.elapsed_time : first.tour_elapsed_time
     return [
-        ...(official === undefined || first.advertised_km === undefined ? []
+        ...(official === undefined || first.advertised_km === undefined
+            ? PATCH_LOOKS[entry.id]?.distance_source ? [{source: PATCHES.event_row, distance: kmText(Number.parseFloat(patchDistance(entry).replaceAll(",", "")))}] : []
             : [{source: PATCHES.official_row, distance: kmText(first.advertised_km), clock: `${official.time} ${official.clock}`}]),
         ...(entry.legs.every((leg) => recordingsOf(leg).length > 0)
             ? [{source: PATCHES.recorded_row, distance: kmText(entryKm(entry)), clock: elapsed && `${elapsed} ${TRAINING.elapsed}`}] : []),
@@ -105,12 +109,12 @@ export function partsOf(entry: Entry): {summary: string, rows: PartRow[]} | unde
     }
 }
 
-/** "1,022 km": whole kilometres without decimals, and a race still to come as its organiser says it, "21.1 km". */
+/** A race still to come has its distance as its organiser says it, "21.1 km". */
 export function patchDistance(entry: Entry): string {
     const [first] = entry.legs
     const km = (entry.legs.length === 1 ? first.advertised_km : undefined) ?? entryKm(entry)
     return PATCH_LOOKS[entry.id]?.distance
-        ?? (Number.isInteger(km) || recordingsOf(first).length === 0 ? `${km.toLocaleString("en-US")} ${TRAINING.unit}` : kmText(km))
+        ?? (recordingsOf(first).length === 0 ? `${km.toLocaleString("en-US")} ${TRAINING.unit}` : kmText(km))
 }
 
 // ── the strip ────────────────────────────────────────────────────────────────────────────────
@@ -170,7 +174,7 @@ function paceView(strip: PaceStrip): StripView {
     const quickest = Math.min(...strip.bars.map(seconds))
     const bars = marked(strip.bars.map((pace, i) => {
         return {
-            reads: waited(strip, i, `km ${i + 1} · ${pace}/km`),
+            reads: waited(strip, i, `km ${i + 1} · ${pace} /km`),
             spoken: waited(strip, i, TRAINING.spoken_pace.replace("{n}", String(i + 1)).replace("{time}", spokenPace(pace))),
             height: share(quickest / seconds(pace)), column: i + 1, tag: pace,
         }
@@ -185,8 +189,8 @@ function paceView(strip: PaceStrip): StripView {
         bars, gaps: [], averageAt: share(quickest / seconds(strip.average)), averageSpans: ["1 / -1"],
         axis: kms.filter(({n}) => kms.length <= 10 || n === 1 || n % 10 === 0)
             .map(({n}) => ({span: String(n), words: [String(n)]})),
-        foot: [TRAINING.halves.replace("{first}", strip.halves[0]).replace("{second}", strip.halves[1]),
-            TRAINING.average_pace.replace("{pace}", strip.average)],
+        foot: [TRAINING.average_pace.replace("{pace}", strip.average),
+            TRAINING.halves.replace("{first}", strip.halves[0]).replace("{second}", strip.halves[1])],
         note: strip.start_wait && TRAINING.pace_wait_note.replace("{pace}", strip.bars[0]),
     }
 }
@@ -264,7 +268,7 @@ function speedView(strip: SpeedStrip, entry: Entry): StripView {
     const done = marked(bars, {slow: true}, strip)
     const speedAt = (mark: StripBar["mark"]) => done.find((b) => b.mark === mark)?.tag ?? ""
     return {
-        kind: "speed", name: TRAINING.speed_name.replace("{n}", n), caption: `${TRAINING.speed_name.replace("{n}", n)}, km/h`,
+        kind: "speed", name: TRAINING.speed_name.replace("{n}", n), caption: TRAINING.speed_caption.replace("{n}", n),
         extremes: TRAINING.extremes.replace("{slow}", speedAt("slow")).replace("{fast}", speedAt("fast")),
         says: TRAINING.speed_say.replace("{n}", n).replace("{list}", says.join("; ")),
         columns: columns.join(" "), bars: done, gaps, averageAt: share(Number(strip.average) / quickest), averageSpans, axis,

@@ -2,8 +2,11 @@ import {experimental_AstroContainer as AstroContainer} from "astro/container";
 import {parseHTML} from "linkedom";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import type {RaceEvent} from "../src/lib/race";
-import {pageCss} from "./helpers/css";
+import EventPatch from "../src/components/EventPatch.astro";
+import {TRAINING} from "../src/content/training";
+import {entriesOf, type RaceEvent} from "../src/lib/race";
+import {eventBox} from "../src/lib/training-year";
+import {pageCss, parseRules} from "./helpers/css";
 
 /**
  * WHAT THIS SUITE IS FOR: the pages as a build on a later day draws them, in the two states today's build cannot
@@ -60,5 +63,37 @@ describe("a build with nothing booked", () => {
         const worn = [...block.querySelectorAll("[class]")].flatMap((el) => [...el.classList]);
         expect(worn.length).toBeGreaterThan(3);
         expect(worn.filter((name) => !styled.has(name))).toEqual([]);
+    });
+});
+
+describe("a race whose day is over", () => {
+    const card = async (over: Partial<RaceEvent>) => {
+        const box = eventBox(entriesOf([race("2027-04-20", over)])[0], NOW);
+        const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}});
+        return parseHTML(`<html><body>${html}</body></html>`).document.querySelector("[data-event]")!;
+    };
+
+    it("has no row to open until there is something behind it", async () => {
+        const bare = await card({});
+        expect(bare.classList.contains("patch"), "it is drawn as a finish").toBe(true);
+        expect(bare.querySelector("details, summary, .press")).toBeNull();
+    });
+
+    it.each([
+        ["a recording", {elapsed_time: "4:00:00", recordings: [{id: "1", metres: 100000, elapsed_time: "4:00:00"}]}],
+        ["a results page", {official: {url: "https://example.com/results"}}],
+    ] as [string, Partial<RaceEvent>][])("has the row with %s, and names the result", async (_, over) => {
+        const row = (await card(over)).querySelector(".more > summary")!;
+        expect(row.textContent).toContain(TRAINING.more_result);
+        expect(row.parentElement!.querySelector(".facts a[href], .facts .account")).not.toBeNull();
+    });
+});
+
+describe("a page with its scripts off", () => {
+    it("hides a card's row only in a browser that can show what is behind it", () => {
+        const sheet = pageCss("dist/training/index.html");
+        const rules = parseRules(sheet).filter((r) => /scripting:\s*none/.test(r.at) && r.selectors.some((sel) => /\.more|\.photographed|\.dnf|\.patch/.test(sel)));
+        expect(rules.length, "no rule for a page with no row").toBeGreaterThan(3);
+        for (const r of rules) expect(r.at, r.selectors.join()).toMatch(/selector\(::details-content\)/);
     });
 });

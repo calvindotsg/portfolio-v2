@@ -67,7 +67,7 @@ describe("the addresses a tour's box answers to", () => {
         expect([box?.lane, card.sport, card.country], "the box and the card tell the sport of a leg still on").toEqual(["ride", "cycling", "Thailand"]);
         const {document} = parseHTML(`<html><body>${await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}})}</body></html>`);
         const said = (document.querySelector(`[id="${id}"]`)?.textContent ?? "").replace(/\s+/g, " ");
-        expect(said, "the box and the card tell the same two legs").toContain("2 to 3 Jan 2027 · Thailand · 180.00 km");
+        expect(said, "the box and the card tell the same two legs").toContain("2 to 3 Jan 2027 · Thailand · 180 km");
         expect(said).toContain("Booked");
         expect([card.date, card.km, card.daysAway]).toEqual(["2 to 3 Jan 2027", 180, 13]);
         for (const e of events) expect(document.querySelectorAll(`[id="${raceAnchor(e)}"]`).length, e.name).toBe(1);

@@ -107,7 +107,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                 <p class="lede mt-0 mb-4">{ledeOf(section)}</p>
 
                 {key === "patch" && (<>
-                    <div class="lead"><EventPatch box={lead}/></div>
+                    <div class="lead"><EventPatch box={lead} level="h3" open/></div>
                     <h3 class="sub">{SAMPLES.not_earned}</h3>
                     <div class="states">
                         {booked && <figure class="state">
@@ -115,7 +115,7 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
                             <figcaption>{SAMPLES.booked}</figcaption>
                         </figure>}
                         {dnf && <figure class="state">
-                            <EventPatch box={dnf}/>
+                            <EventPatch box={dnf} form="sample"/>
                             <figcaption>{SAMPLES.dnf}</figcaption>
                         </figure>}
                     </div>
@@ -396,6 +396,11 @@ const ledeOf = (section: Section) => section.lede.replace("{count}", String(MARK
         margin: 1.25rem 0 0.75rem;
         font-size: 1rem;
         font-weight: 700;
+    }
+
+    /* the sample opens with a photo, which needs more room under the words than a drawn box does */
+    .lead {
+        margin-top: 1.25rem;
     }
 
     .lead > :global(.patch) {

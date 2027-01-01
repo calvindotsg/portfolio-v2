@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 
 import {EVENTS} from "../src/data/races";
 import {FLAGS, PATCH_LOOKS} from "../src/data/patch-looks";
+import {kmText} from "../src/lib/distance";
 import {eventCount, latestFinishes, nextEvents, raceHref} from "../src/lib/finishes";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {decl, pageCss, parseRules} from "./helpers/css";
@@ -38,7 +39,7 @@ describe("the finishes, from the race records", () => {
         const legs = [race({date: "2026-05-02", name: "Tour - two", tour: "Tour"}), race({date: "2026-05-01", name: "Tour - one", tour: "Tour"})];
         const [card, ...rest] = latestFinishes("2026-06-01", legs);
         expect(rest).toEqual([]);
-        expect([card.name, card.result, card.place]).toEqual(["Tour", "20.23 km", "1 to 2 May 2026 · Singapore"]);
+        expect([card.name, card.distance, card.time, card.date, card.country]).toEqual(["Tour", "20.23 km", undefined, "1 to 2 May 2026", "Singapore"]);
         expect(card.href, "a tour opens its first leg").toContain("2026-05-01-tour-one");
         expect(latestFinishes("2026-06-01", [legs[0], {...legs[1], outcome: "dnf"} as RaceEvent])).toEqual([]);
         expect(eventCount([...legs, race({})]), "a tour counts as one event").toBe(2);
@@ -84,17 +85,18 @@ describe("the finishes, from the race records", () => {
 
     it("prints a time only beside the organiser's own distance", () => {
         const [timed] = latestFinishes("2026-06-01", [race({advertised_km: 10, official: {net_time: "0:59:00"}} as Partial<RaceEvent>)]);
-        expect([timed.result, timed.place]).toEqual(["10.00 km · 0:59:00", "1 Mar 2026 · Singapore"]);
+        expect([timed.distance, timed.time]).toEqual(["10 km", "0:59:00"]);
         const [untimed] = latestFinishes("2026-06-01", [race({})]);
-        expect(untimed.result, "a recorded race prints its distance and no time").toBe("10.11 km");
+        expect([untimed.distance, untimed.time], "a recorded race prints its distance and no time").toEqual(["10.11 km", undefined]);
     });
 
-    it("says the event's own distance where its patch does", () => {
-        const looks = Object.entries(PATCH_LOOKS).filter(([, {distance}]) => distance !== undefined);
+    it.each(["distance", "title"] as const)("says the event's own %s where its patch does", (fact) => {
+        const looks = Object.entries(PATCH_LOOKS).filter(([, look]) => look[fact] !== undefined);
         expect(looks.length, "no such patch, so this holds nothing").toBeGreaterThan(0);
         const cards = latestFinishes(DAY);
-        for (const [id, {distance}] of looks) {
-            expect(cards.find((c) => c.href.endsWith(`#${id}`))?.result.split(" · ")[0], id).toBe(distance);
+        for (const [id, look] of looks) {
+            const card = cards.find((c) => c.href.endsWith(`#${id}`));
+            expect(fact === "title" ? card?.name : card?.distance, id).toBe(look[fact]);
         }
     });
 
@@ -184,14 +186,38 @@ describe("the deck as the home page ships it", () => {
     const text = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
     const cards = [...document.querySelectorAll('[data-deck="latest-finish"] a.finish')];
 
-    it("draws each finish in order with its name, result and place, then one card to every event", () => {
+    it("draws each finish in order with its facts in the order of a race card, then one card to every event", () => {
         const wanted = latestFinishes(DAY);
         expect(wanted.length).toBeGreaterThan(0);
-        expect(cards.map((c) => [c.getAttribute("href"), text(c.querySelector(".ev-name")), text(c.querySelector(".card-lead")), text(c.querySelector(".card-rest"))]))
-            .toEqual(wanted.map((f, i) => [f.href, f.name, f.result, `${f.place} · ${i + 1} of ${wanted.length}`]));
+        expect(cards.map((c) => [c.getAttribute("href"), ...[...c.querySelector(".words")!.children].map(text)]))
+            .toEqual(wanted.map((f, i) => [f.href, f.name, f.distance, `Finished${f.time ? ` in ${f.time}` : ""} · ${f.date}`, `${f.country} · ${i + 1} of ${wanted.length}`]));
+        expect(cards.filter((c) => c.querySelector(".card-place > .flag-line")).length, "the flag's line stands with its country").toBe(wanted.filter((f) => f.flag).length);
         const track = document.querySelector("#latest-finish")!;
         expect(text(track.lastElementChild)).toBe(`All ${eventCount()} events, on Training →`);
         expect(track.lastElementChild!.getAttribute("href")).toBe("/training/");
+    });
+
+    it("has the facts in the order its race card on a training page prints them", () => {
+        for (const card of cards) {
+            const [path, id] = card.getAttribute("href")!.split("#");
+            const patch = parseHTML(readFileSync(`dist${path}index.html`, "utf8")).document.getElementById(id)!;
+            const facts = `${text(card.querySelector(".card-far"))} · ${text(card.querySelector(".card-lead"))}`;
+            expect(text(patch.querySelector(".patch-date")), id).toBe(facts);
+        }
+    });
+
+    it("prints a booked race's facts in that order too, and its country last", () => {
+        const booked = [...document.querySelectorAll('[data-deck="next-event"] a.ev')];
+        const wanted = nextEvents(DAY);
+        expect(booked.map((c) => text(c.querySelector(".card-far")))).toEqual(wanted.map((r) => kmText(r.km)));
+        expect(booked.map((c) => [...c.children].map((e) => e.className.match(/ev-title|card-\w+/)?.[0]))).toEqual(wanted.map(() => ["ev-title", "card-far", "card-lead", "card-rest"]));
+        expect(booked.map((c) => text(c.querySelector(".card-rest")).split(" · ")[0])).toEqual(wanted.map((r) => r.country));
+    });
+
+    it("lets no card of either row be dragged, or a mouse that slips in a press opens nothing", () => {
+        const all = [...document.querySelectorAll(".deck .track > a, .deck .track > a img")];
+        expect(all.length).toBeGreaterThan(cards.length);
+        expect(all.filter((e) => e.getAttribute("draggable") !== "false").map((e) => e.outerHTML.slice(0, 120))).toEqual([]);
     });
 
     it("contains its cards' hidden text, which would widen the page from a card out of view", () => {
