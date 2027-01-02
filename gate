@@ -30,8 +30,7 @@
 #     A block finding fails; warn findings print and pass, as the skill's steps say.
 #   accessibility: a11y_check.mjs on every page in dist/, served on a loopback port, at its four sizes in
 #     both themes: axe, keyboard, alt, title, h1, main.
-#   design signs: the same script and pages, at every phone width too, for the ids in A11Y_SIGNS and S42. S21 is out: it
-#     still finds a fault on a live page (31 Dec 2026), and joins the list when it passes here. S24 and S39 read
+#   design signs: the same script and pages, at every phone width too, for the ids in A11Y_SIGNS and S42. S24 and S39 read
 #     `data-grp` and `[role="tab"][data-sport]`, which no page here carries yet, so today they guard new markup.
 #   design signs can fail: scripts/gate/design-red/ holds one page for each id, and each must be caught by the runs the
 #     site gets. S42's page is wrong on the 440px phone alone, so a run that drops the phone widths fails too.
@@ -172,7 +171,7 @@ if [ -z "${A11Y_CHROME:-}" ] && [ "$(uname -s)" = Linux ]; then
   [ -n "${A11Y_CHROME:-}" ] && export A11Y_CHROME
 fi
 A11Y_ONLY="axe,keyboard,alt,title,h1,main"
-A11Y_SIGNS="S23,S24,S31,S38,S39,S40,S48"
+A11Y_SIGNS="S21,S23,S24,S31,S38,S39,S40,S48"
 # The runs the signs take, one a line. S42 presses every control at three text sizes, over three minutes on the home page
 # alone, so it takes one size a run.
 sign_runs() { local at
