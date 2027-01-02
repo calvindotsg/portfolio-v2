@@ -99,7 +99,7 @@ describe("a year's page with a tour whose first leg is cancelled", () => {
     it("writes the same event in the page's markdown", () => {
         const [before, after] = renderTrainingYear(2999).split("## Jun:");
         expect(before).not.toContain("Tour");
-        expect(after).toContain("- **Tour** · 12 Jun 2999 · Malaysia · Booked · 100.00 km");
+        expect(after).toContain("- **Tour** · 12 Jun 2999 · Malaysia · Booked · 100 km");
     });
 
     it("counts the days, the distance and the links from the leg still on, once that one is ridden", () => {
@@ -143,12 +143,12 @@ describe("a tour with a cancelled leg, once its other legs are over", () => {
     const off = (date: string, name: string) => leg(date, name, {sport: "running", country: "Thailand", outcome: "cancelled"});
     const said = (events: RaceEvent[], iso = "2026-06-20") => {
         const {state, drawn, id, lane} = eventBox(entriesOf(events)[0], iso);
-        return {state, legs: drawn.legs.length, id, lane, deck: latestFinishes(iso, events).map((c) => [c.name, c.result, c.place, c.sport, c.href])};
+        return {state, legs: drawn.legs.length, id, lane, deck: latestFinishes(iso, events).map((c) => [c.name, c.distance, c.date, c.country, c.sport, c.href])};
     };
 
     it("is finished, and counts only the legs that ran, whichever one was cancelled", () => {
         const [one, two, three] = [["2026-06-01", "Tour - one"], ["2026-06-02", "Tour - two"], ["2026-06-03", "Tour - three"]] as const;
-        const card = (dates: string) => [["Tour", "180.00 km", `${dates} Jun 2026 · Malaysia`, "cycling", "/training/2026/#2026-06-01-tour-one"]];
+        const card = (dates: string) => [["Tour", "180 km", `${dates} Jun 2026`, "Malaysia", "cycling", "/training/2026/#2026-06-01-tour-one"]];
         const all = {state: "finished", legs: 2, id: "2026-06-01-tour-one", lane: "ride"};
         expect(said([off(...one), ridden(...two), ridden(...three)])).toEqual({...all, deck: card("2 to 3")});
         expect(said([ridden(...one), off(...two), ridden(...three)])).toEqual({...all, deck: card("1 to 3")});

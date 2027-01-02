@@ -7,7 +7,7 @@
 import {kmText} from "./distance"
 import {NEXT_EVENT} from "../content/home"
 import {EVENTS} from "../data/races"
-import {FLAGS, PATCH_LOOKS, type Flag} from "../data/patch-looks"
+import {FLAGS, PATCH_LOOKS, type Flag, type HomeCuts} from "../data/patch-looks"
 import {countFrom, officialAccount, patchState, type NextRace} from "./projection"
 import {entriesOf, entryKm, raceAnchor, recordingsOf, stillOn, type Entry, type RaceEvent} from "./race"
 import {BUILD_DATE} from "./today"
@@ -27,11 +27,14 @@ export type FinishCard = {
     href: string
     name: string
     sport: Sport
-    /** What a reader asks first: "42.20 km · 4:54:52". */
-    result: string
-    /** Then when and where: "6 Dec 2026 · Singapore". */
-    place: string
+    /** "42.20 km". */
+    distance: string
+    /** The organiser's own, where there is one. */
+    time?: string
+    date: string
+    country: string
     flag?: Flag
+    home?: HomeCuts
 }
 
 /**
@@ -76,7 +79,7 @@ export function nextEvents(iso: string = BUILD_DATE, events: readonly RaceEvent[
  * THE DISTANCE IS THE EVENT'S OWN, as its finisher patch says it (`PATCH_LOOKS`) or as the organiser
  * published it, and the recorded distance otherwise. THE TIME IS ONLY EVER THE ORGANISER'S, so a time
  * never stands beside a distance from another source (`OfficialResult` in `./race.ts`). The race's own
- * patch has both accounts: the 2026 tour of Taiwan reads 1,022.00 km here and its recorded 937.31 km there.
+ * patch has both accounts: the 2026 tour of Taiwan reads 1,022 km here and its recorded 937.31 km there.
  */
 export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEvent[] = EVENTS): FinishCard[] {
     return entriesOf(events)
@@ -88,13 +91,17 @@ export function latestFinishes(iso: string = BUILD_DATE, events: readonly RaceEv
             const alone = entry.legs.length === 1
             const official = alone ? officialAccount(first) : undefined
             const km = (alone ? first.advertised_km : undefined) ?? entryKm(entry)
+            const look = PATCH_LOOKS[raceAnchor(whole.legs[0])]
             return {
                 href,
-                name: entry.name,
+                name: look?.title ?? entry.name,
                 sport: first.sport,
-                result: [PATCH_LOOKS[raceAnchor(whole.legs[0])]?.distance ?? kmText(km), official?.time].filter(Boolean).join(" · "),
-                place: `${eventDates(entry)} · ${first.country}`,
+                distance: look?.distance ?? kmText(km),
+                time: official?.time,
+                date: eventDates(entry),
+                country: first.country,
                 flag: FLAGS[first.country],
+                home: look?.home,
             }
         })
 }

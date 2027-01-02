@@ -12,11 +12,17 @@
  *   print     a printed page that leaves out what is closed
  *   print bars  a printed page whose bars were still waiting to be seen, so they print as empty room
  *   current   a page that shows an old theme after Back or a change of the system's
- *   script off a button drawn that only a script can answer
+ *   script off a button drawn that only a script can answer, or a patch left closed
  *   scheme    a browser not told which theme the page is in
  *   count     a card row's count a screen reader does not hear, or hears when nothing changed
  *   tap ring  a focus ring left by a finger's tap, or none for the keys that follow
  *   swipe     one swipe that runs through a row of cards
+ *   photo     a race photo that cuts the person it is of, lies over the row that opens its patch, has words on its faces, or is soft on a sharp screen;
+ *             or, once its card is open, one with too little room to the words under it, or a second one to the row over it
+ *   home photo  a finish on the home page whose photo is the wrong cut for the width, is not as tall as its card, or has a word past the card's edge
+ *   cards      a card that its photo, name or facts do not open and close, or that a press inside it closes
+ *   patch gap  a patch that touches its month's row, as one did behind a patch of the other sport
+ *   race link  a link to a race that leaves its patch closed, on arrival or on a page already open
  *   month link  a link to a month that leaves it closed, on arrival or on a page already open
  *
  * node scripts/gate/browser.mjs          check every page
@@ -112,11 +118,11 @@ async function show(browser, url, {width, theme = "light", text = "", lists = fa
     await browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: theme}, {name: "prefers-reduced-motion", value: "reduce"}]});
     await browser.send("Page.navigate", {url: "about:blank"});
     await browser.send("Page.navigate", {url});
-    for (let i = 0; ; i++) {
+    for (const from = Date.now(); ;) {
         const state = await browser.run("document.readyState + ' ' + location.href").catch(() => "");
         if (state === `complete ${url}`) break;
-        if (i > 200) throw new Error(`${url} did not finish loading in 20 s`);
-        await sleep(100);
+        if (Date.now() - from > 20_000) throw new Error(`${url} did not finish loading in 20 s`);
+        await sleep(10);
     }
     await browser.run(`(async () => {
         document.documentElement.style.fontSize = ${JSON.stringify(text)};
@@ -279,13 +285,14 @@ async function focus(browser) {
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};
 }
 
-/** A link to one race on the wall of bibs that is gone comes to /training/#<race>, and must end on the race's own year. */
-async function oldLinks(browser) {
+/** A link to one race on the wall of bibs that is gone comes to /training/#<race>, and must end on the race's own year. `first`: stop at the first fault, which is all a proof asks for. */
+async function oldLinks(browser, path, first = false) {
     const faults = [];
     const here = await browser.run("location.origin + location.pathname");
     const races = readdirSync(join(DIST, "training"), {withFileTypes: true}).filter((d) => d.isDirectory() && /^\d{4}$/.test(d.name))
         .map((d) => [d.name, /id="(\d{4}-\d\d-\d\d-[^"]+)"/.exec(readFileSync(join(DIST, "training", d.name, "index.html"), "utf8"))?.[1]]).filter(([, id]) => id);
     for (const [year, id] of races) {
+        if (first && faults.length > 0) break;
         if (await browser.run("location.origin + location.pathname") !== here) await show(browser, here, {width: PHONE});
         await browser.run(`location.hash = ${JSON.stringify(id)}`);
         let at = "";
@@ -298,6 +305,105 @@ async function oldLinks(browser) {
     }
     return {count: races.length, faults};
 }
+
+/** The same for a race: its patch opens, and stands on the screen. */
+async function raceLinks(browser) {
+    const here = await browser.run("location.origin + location.pathname");
+    const id = await browser.run(`document.querySelector("article:has(.more)")?.id ?? ""`);
+    if (!id) return {count: 0, faults: []};
+    const faults = [];
+    const isOpen = `new Promise((done) => setTimeout(() => { const e = document.getElementById(${JSON.stringify(id)}), r = e.getBoundingClientRect();
+        done(e.querySelector(".more").open && r.height > 0 && r.top < innerHeight && r.bottom > 0); }, 200))`;
+    await browser.run(`location.hash = ${JSON.stringify(id)}`);
+    if (!await browser.run(isOpen)) faults.push(`#${id} stays closed when the address changes`);
+    await show(browser, `${here}#${id}`, {width: PHONE});
+    if (!await browser.run(isOpen)) faults.push(`#${id} stays closed on arrival`);
+    return {count: 1, faults};
+}
+
+/** Every photo as it is drawn, against the box its data says must stay whole (`PatchPhoto` in patch-looks.ts). */
+const photo = `(async () => { ${PAGE_TOOLS}
+    const faults = [], all = [...document.querySelectorAll("img[data-whole]")];
+    let looked = 0;
+    for (const img of all) {
+        const sport = document.querySelector("#sport-" + img.closest("[data-event]").dataset.event);
+        if (sport) sport.checked = true;
+        // a card with a photo for each kind of screen hides the other one
+        if (!img.checkVisibility()) continue;
+        looked += 1;
+        img.loading = "eager";
+        await img.decode();
+        const [x, y, w, h] = img.dataset.whole.split(" ").map(Number);
+        const style = getComputedStyle(img), r = box(img), clip = box(img.closest("article"));
+        // where the whole file would lie, with the part the box cuts away counted in
+        const scale = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight);
+        const [wide, high] = [img.naturalWidth * scale, img.naturalHeight * scale];
+        const [px, py] = style.objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+        const left = r.left + (r.width - wide) * px, top = r.top + (r.height - high) * py;
+        const past = {left: Math.max(r.left, clip.left) - (left + x * wide), top: Math.max(r.top, clip.top) - (top + y * high),
+            right: left + (x + w) * wide - Math.min(r.right, clip.right), bottom: top + (y + h) * high - Math.min(r.bottom, clip.bottom)};
+        for (const [side, px] of Object.entries(past)) if (px > 1) faults.push("the photo in #" + img.closest("article").id + " cuts " + Math.round(px) + " px off its subject at the " + side);
+        // the file the page asks for, and the largest there is, on a screen with two pixels to each of these
+        const drawn = Math.round(wide), widest = Math.max(...img.srcset.split(",").map((s) => parseInt(s.trim().split(" ")[1], 10)));
+        // an original that holds no more pixels is told in the data, and the page then asks for all it has
+        const most = "small" in img.dataset && img.naturalWidth >= widest;
+        if (scale > 1.02 && !most) faults.push("the photo in #" + img.closest("article").id + " asks for a file " + img.naturalWidth + " px wide and draws it " + drawn + " px wide");
+        if (widest < 2 * drawn && !("small" in img.dataset)) faults.push("the photo in #" + img.closest("article").id + " is drawn " + drawn + " px wide and its largest file is " + widest + " px, soft on a sharp screen");
+        // words that stand on the photo stay under the faces and the medals its box holds
+        const name = img.closest(".wide") && img.closest("article").querySelector(".title");
+        if (name && name.getBoundingClientRect().top < top + (y + h) * high - 1) faults.push("the words in #" + img.closest("article").id + " stand on its subject by " + Math.round(top + (y + h) * high - name.getBoundingClientRect().top) + " px");
+        // the row that opens and closes the patch, where the photo would take the press
+        const more = img.closest("article").querySelector("details");
+        if (!more) continue;
+        const row = more.querySelector("summary"), was = more.open;
+        more.open = true;
+        row.scrollIntoView({block: "center"});
+        const q = row.getBoundingClientRect();
+        if (!document.elementFromPoint(q.right - 4, (q.top + q.bottom) / 2)?.closest("summary")) faults.push("the photo in #" + img.closest("article").id + " lies over the row that opens it");
+        // the first words behind the row: 16 px under the photo, and 20 on a screen wider than 900
+        const told = document.createTreeWalker(more.querySelector(".full"), NodeFilter.SHOW_TEXT, (text) => text.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP).nextNode();
+        const lines = document.createRange();
+        lines.selectNodeContents(told);
+        const room = lines.getBoundingClientRect().top - img.closest(".photo").getBoundingClientRect().bottom, least = innerWidth > 900 ? 20 : 16;
+        if (room < least) faults.push("the words behind the row of #" + img.closest("article").id + " start " + room.toFixed(1) + " px under its photo");
+        const second = more.querySelector(".close-at img");
+        if (second) {
+            const gap = second.getBoundingClientRect().top - row.getBoundingClientRect().bottom;
+            if (gap < 16) faults.push("the second photo in #" + img.closest("article").id + " stands " + gap.toFixed(1) + " px under the row that opens it");
+        }
+        more.open = was;
+    }
+    return {count: looked, faults: first(faults)};
+})()`;
+
+/** The finishes on the home page: one cut each, the close one only beside a second column, and top to foot of its card. */
+const homePhoto = `(async () => {
+    const faults = [], cards = [...document.querySelectorAll("#latest-finish .pictured")], want = innerWidth > 896 ? "side" : "group";
+    for (const card of cards) {
+        const id = card.getAttribute("href").split("#")[1], shots = [...card.querySelectorAll(".shot")].filter((e) => e.checkVisibility());
+        if (shots.length !== 1 || !shots[0].classList.contains(want)) { faults.push(id + " draws " + (shots.map((e) => e.className.replace("shot ", "")).join(" and ") || "no photo") + ", not its " + want + " cut"); continue; }
+        const img = shots[0].querySelector("img"), c = card.getBoundingClientRect(), p = img.getBoundingClientRect();
+        if (p.top - c.top > 1 || c.bottom - p.bottom > 1 || c.right - p.right > 1) faults.push("the photo of " + id + " is " + Math.round(p.height) + " px high on a card of " + Math.round(c.height));
+        // a whole picture in a box less high than it is shrinks, and the card's black shows at its sides
+        if (getComputedStyle(img).objectFit === "contain" && p.height * img.getAttribute("width") / img.getAttribute("height") < c.width - 1) faults.push("the photo of " + id + " is narrower than its card");
+        const words = document.createRange();
+        words.selectNodeContents(card.querySelector(".words"));
+        for (const r of words.getClientRects()) if (r.width > 2 && (r.right > c.right + 1 || r.bottom > c.bottom + 1 || (innerWidth > 896 && r.right > p.left + 1))) { faults.push("words of " + id + " run past their place"); break; }
+    }
+    if (new Set(cards.map((e) => Math.round(e.getBoundingClientRect().height))).size > 1) faults.push("the cards of one row have different heights");
+    return {count: cards.length, faults: faults.length > 4 ? [...faults.slice(0, 4), "and " + (faults.length - 4) + " more"] : faults};
+})()`;
+
+/** How far each patch stands off the month's row over it. The patch before it can be hidden: a phone shows one sport. */
+const patchGap = `(() => {
+    const faults = [], seen = [...document.querySelectorAll(".months > *")].filter((e) => e.getClientRects().length);
+    const after = seen.map((e, i) => [seen[i - 1], e]).filter(([row, e]) => e.matches(".patch") && row?.matches(".month"));
+    for (const [row, e] of after) {
+        const gap = e.getBoundingClientRect().top - row.getBoundingClientRect().bottom;
+        if (gap < 12) faults.push("#" + e.id + " stands " + Math.round(gap) + " px off its month");
+    }
+    return {count: after.length, faults};
+})()`;
 
 /** A link to a month opens it, on arrival and on a page already open: a browser opens only what holds its target. */
 async function monthLinks(browser) {
@@ -321,15 +427,14 @@ const drawn = "await new Promise((done) => requestAnimationFrame(() => requestAn
 
 /**
  * Press each row that opens and see that it stays where it was pressed. A page that ends before the row can stay is
- * let off: the browser has to scroll back. So is a card's day list once the card is two columns, whose foot is
- * aligned with its strip, so the list opens upward into the room there.
+ * let off: the browser has to scroll back.
  */
 const rows = `(async () => { ${PAGE_TOOLS}
     const faults = [], lists = [...document.querySelectorAll("details")], was = lists.map((d) => d.open);
     let count = 0;
     for (const [i, list] of lists.entries()) {
-        const row = list.querySelector(":scope > summary"), card = list.closest(".patch");
-        if (!seen(row) || (card && getComputedStyle(card).display === "grid")) continue;
+        const row = list.querySelector(":scope > summary");
+        if (!seen(row)) continue;
         lists.forEach((d, k) => d.open = was[k]);
         row.scrollIntoView({block: "center", behavior: "instant"});
         ${drawn}
@@ -344,6 +449,132 @@ const rows = `(async () => { ${PAGE_TOOLS}
     lists.forEach((d, k) => d.open = was[k]);
     return {count, faults: first(faults)};
 })()`;
+
+/**
+ * EVERY CARD OPENS AND CLOSES FROM ITS TOP: a real press on its photo, its name, its facts and its row, a finger's on a
+ * phone, and Enter and Space on the row. It stays where it was pressed. A press in the opened part closes nothing, a drag
+ * over the name selects it and no more, and the row at a phone's foot closes the card and shows its top again. A press
+ * that moves 12 px on its way is a press: a thumb rolls. A mouse's is stamped 200 ms long, so a Mac drags what is selected
+ * as Linux and Windows do at once. `first`: stop after the first card with a fault, which is all a
+ * proof asks for.
+ */
+async function cards(browser, first = false) {
+    const faults = [];
+    const phone = await browser.run(`innerWidth <= ${PHONE}`);
+    const pick = (i, part = "") => `const card = [...document.querySelectorAll("[data-event]:has(> .more)")].filter((e) => e.checkVisibility())[${i}], more = card.querySelector(".more"), row = more.querySelector("summary"), part = ${JSON.stringify(part)};`;
+    const all = await browser.run('[...document.querySelectorAll("[data-event]:has(> .more)")].filter((e) => e.checkVisibility()).length');
+    const state = (i) => browser.run(`(() => { ${pick(i)} return {id: card.id, open: more.open, top: card.getBoundingClientRect().top, onRow: document.activeElement === row, words: getSelection().toString()}; })()`);
+    // the middle of a part's first line, on the screen; nothing where the card has no such part
+    const spot = (i, part, still = false) => browser.run(`(async () => { ${pick(i, part)}
+        const el = [...card.querySelectorAll(part)].find((e) => e.checkVisibility());
+        if (!el) return null;
+        if (!${still}) { el.scrollIntoView({block: "center", behavior: "instant"}); ${drawn} }
+        const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => n.data.trim() && !n.parentElement.closest(".sr-only") ? 1 : 3).nextNode();
+        const range = document.createRange();
+        if (text) range.selectNodeContents(text);
+        const r = text ? range.getClientRects()[0] : el.getBoundingClientRect();
+        return {x: r.x + r.width / 2, y: r.y + r.height / (text ? 2 : 3), left: r.left, right: r.right};
+    })()`);
+    const mouse = (type, x, y, buttons = 1, late = 0) => browser.send("Input.dispatchMouseEvent", {type, x, y, button: "left", buttons, clickCount: 1, timestamp: Date.now() / 1000 + late});
+    const press = async ({x, y}, drift = 0) => {
+        if (phone) {
+            await browser.run('window.tapped = new Promise((done) => addEventListener("click", () => done(), {capture: true, once: true})); undefined');
+            await browser.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x, y}]});
+            if (drift) await browser.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: x + drift, y}]});
+            await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+            // the click follows the finger a moment later, and a tap that makes none gets 60 ms
+            await browser.run("Promise.race([window.tapped, new Promise((done) => setTimeout(done, 60))])");
+        } else {
+            await mouse("mousePressed", x, y);
+            for (const share of drift ? [0.5, 1] : []) await mouse("mouseMoved", x + drift * share, y, 1, 0.2);
+            await mouse("mouseReleased", x + drift, y, 0, drift ? 0.2 : 0);
+        }
+        await browser.run(`(async () => { ${drawn} })()`);
+    };
+    const key = async (name) => {
+        const text = {Enter: "\r", " ": " "}[name];
+        await browser.send("Input.dispatchKeyEvent", {type: "keyDown", key: name, code: name === " " ? "Space" : name, text, windowsVirtualKeyCode: text.charCodeAt(0)});
+        await browser.send("Input.dispatchKeyEvent", {type: "keyUp", key: name, code: name === " " ? "Space" : name, windowsVirtualKeyCode: text.charCodeAt(0)});
+        await browser.run(`(async () => { ${drawn} })()`);
+    };
+    for (let i = 0; i < all && !(first && faults.length > 0); i++) {
+        const shut = () => browser.run(`(() => { ${pick(i)} more.open = false; getSelection().removeAllRanges(); })()`);
+        await shut();
+        for (const part of [".photo", ".title-name, .unearned-title", ".patch-date, .unearned-meta", ".more > summary"]) {
+            const at = await spot(i, part);
+            if (!at) continue;
+            for (const want of [true, false]) {
+                const before = await state(i);
+                await press(at);
+                const after = await state(i);
+                if (after.open !== want) faults.push(`a press on ${part} of #${after.id} leaves it ${after.open ? "open" : "closed"}`);
+                // closing can end the page before the card can stay
+                else if (want && Math.abs(after.top - before.top) > 2) faults.push(`#${after.id} moved ${Math.round(after.top - before.top)} px when its ${part} was pressed`);
+            }
+            await shut();
+            for (const want of [true, false]) {
+                await press(at, 12);
+                const {id, open} = await state(i);
+                if (open !== want) faults.push(`a press on ${part} of #${id} that moved 12 px leaves it ${open ? "open" : "closed"}`);
+            }
+            await shut();
+        }
+        // the last line of the photo too, which on a wide card lies under the row that stands on it
+        const foot = await browser.run(`(async () => { ${pick(i)}
+            const photo = [...card.querySelectorAll(":scope > .photo")].find((e) => e.checkVisibility());
+            if (!photo) return null;
+            photo.scrollIntoView({block: "end", behavior: "instant"}); scrollBy(0, 80); ${drawn}
+            const r = photo.getBoundingClientRect();
+            return {x: r.x + r.width / 3, y: r.bottom - 4};
+        })()`);
+        for (const want of foot ? [true, false] : []) {
+            await press(foot);
+            const {id, open} = await state(i);
+            if (open !== want) faults.push(`a press on the foot of the photo of #${id} leaves it ${open ? "open" : "closed"}`);
+        }
+        await shut();
+        for (const name of ["Enter", " "]) for (const want of [true, false]) {
+            await browser.run(`(() => { ${pick(i)} row.focus(); })()`);
+            await key(name);
+            const {id, open} = await state(i);
+            if (open !== want) faults.push(`${name === " " ? "Space" : name} on the row of #${id} leaves it ${open ? "open" : "closed"}`);
+        }
+        await browser.run(`(() => { ${pick(i)} more.open = true; })()`);
+        for (const part of [".facts .source", ".strip-at .caption", ".parts-at li"]) {
+            const at = await spot(i, part);
+            if (!at) continue;
+            await press(at);
+            const {id, open} = await state(i);
+            if (!open) faults.push(`a press in the opened part of #${id} (${part}) closes it`);
+        }
+        if (phone) {
+            const at = await spot(i, ".shut");
+            if (at) await press(at);
+            const {id, open, top, onRow} = await state(i);
+            if (!at || open) faults.push(`the row at the foot of #${id} does not close it`);
+            else if (top < -1 || top > await browser.run("innerHeight")) faults.push(`#${id} closes from its foot and its top is not on the screen`);
+            else if (!onRow) faults.push(`#${id} closes from its foot and the keys lose their place`);
+            continue;
+        }
+        for (const was of [false, true]) {
+            // words still selected would be dragged along, not selected again
+            await browser.run(`(() => { ${pick(i)} more.open = ${was}; getSelection().removeAllRanges(); })()`);
+            const {y, left, right} = await spot(i, ".title-name, .unearned-title");
+            await mouse("mousePressed", left + 1, y);
+            for (const share of [0.5, 0.95]) await mouse("mouseMoved", left + (right - left) * share, y);
+            await mouse("mouseReleased", left + (right - left) * 0.95, y, 0);
+            const {id, open, words} = await state(i);
+            if (open !== was) faults.push(`a drag over the name of #${id} ${open ? "opens" : "closes"} it`);
+            if (!words) faults.push(`the name of #${id} cannot be selected${was ? " while it is open" : ""}`);
+            // what was selected before is no part of the next press
+            const at = await spot(i, ".photo", true);
+            if (at) await press(at);
+            if (at && (await state(i)).open === was) faults.push(`a press on #${id} does nothing while its name is selected`);
+        }
+        await shut();
+    }
+    return {count: all, faults: faults.slice(0, 6)};
+}
 
 /** A printed page holds what is closed. */
 async function print(browser) {
@@ -440,6 +671,7 @@ async function scriptOff(browser) {
         return await browser.run(`(() => { ${PAGE_TOOLS}
             const all = [...document.querySelectorAll("button:not(form button, [popovertarget], [command])")];
             const faults = all.filter((e) => e.checkVisibility({visibilityProperty: true})).map((e) => name(e) + " is drawn and does nothing");
+            for (const e of document.querySelectorAll(".more > .full")) if (e.closest("article").checkVisibility() && !(e.checkVisibility() && box(e).height > 0)) faults.push(name(e) + " is closed with no script");
             return {count: all.length, faults: first(faults)};
         })()`);
     } finally {
@@ -545,8 +777,14 @@ const CHECKS = {
     sideways: {views: SPORTS.flatMap((view) => [view, {...view, width: 320, text: "200%"}]), ask: (b) => b.run(sideways), only: () => true},
     "old links": {views: [{width: PHONE}], ask: oldLinks, only: (path) => path === "/training/"},
     "month link": {views: [{width: PHONE}], ask: monthLinks, only: (path) => kindOf(path) === "training"},
+    "race link": {views: [{width: PHONE}], ask: raceLinks, only: (path) => kindOf(path) === "training"},
+    photo: {views: [{width: PHONE}, {width: 360}, {width: 700}, {width: 800}, {width: 1440}], ask: (b) => b.run(photo), only: (path) => kindOf(path) === "training"},
+    "home photo": {views: [{width: PHONE}, {width: 360}, {width: 540}, {width: 768}, {width: 900}, {width: 1280}, {width: 1440}], ask: (b) => b.run(homePhoto), only: (path) => path === "/"},
+    "patch gap": {views: [...["ride", "run", "swim"].map((sport) => ({width: PHONE, sport})), {width: 1280}], ask: (b) => b.run(patchGap), only: (path) => kindOf(path) === "training"},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
     rows: {views: [{width: PHONE}, {width: 1280}], ask: (b) => b.run(rows), only: (path) => kindOf(path) === "training"},
+    cards: {views: [{width: 1280}, {width: 800}, ...["ride", "run"].map((sport) => ({width: PHONE, sport}))], ask: (b, path, first) => b.run(`innerWidth > ${PHONE}`).then((wide) => wide ? cards(b, first) : withFinger(b, () => cards(b, first))),
+        only: (path) => kindOf(path) === "training"},
     print: {views: [{width: 1280}], ask: print, only: (path) => path === "/training/"},
     "print bars": {views: [{width: PHONE}], ask: printBars, only: (path) => path === "/" || path === "/design/"},
     current: {views: [{width: PHONE}], ask: current, only: (path) => path === "/" || path === "/training/"},
@@ -587,19 +825,49 @@ const BREAKS = {
     ],
     "old links": [{what: "a page that does not pass the link on", js: 'for (const e of document.querySelectorAll(".year-item")) e.removeAttribute("href");', on: "/training/"}],
     "month link": [{what: "a month that will not open", js: 'for (const d of document.querySelectorAll("details.month")) new MutationObserver(() => d.open = false).observe(d, {attributeFilter: ["open"]});', on: "/training/"}],
+    "race link": [{what: "a patch that will not open", js: 'for (const d of document.querySelectorAll(".more")) new MutationObserver(() => d.open = false).observe(d, {attributeFilter: ["open"]});', on: "/training/2026/"}],
+    photo: [
+        {what: "a photo cut to the head", needs: "img[data-whole]", css: ".photo img { object-fit: cover !important; height: 40% !important; object-position: 50% 30% !important; }", on: "/training/"},
+        {what: "the box moved off to one side", needs: "img[data-whole]", css: ".photo img { width: 40% !important; }", on: "/training/"},
+        {what: "a photo that asks for too small a file", needs: "img[data-whole]", js: 'for (const e of document.querySelectorAll(".photo img")) e.sizes = "120px";', on: "/training/"},
+        {what: "a photo with no file for a sharp screen", needs: "img[data-whole]", js: 'for (const e of document.querySelectorAll(".photo img")) e.srcset = e.srcset.split(",")[0];', on: "/training/"},
+        {what: "a row that lies under the photo", needs: "img[data-whole]", css: '.photographed::before { content: ""; position: absolute; inset: 0; z-index: 3; }', on: "/training/"},
+        {what: "words close under the photo", needs: "img[data-whole]", width: 1440, css: ".full { margin-top: -1rem !important; }", on: "/training/"},
+        {what: "a second photo close under its row", needs: ".close-at img", css: ".full > .close-at { order: -1; margin-top: -12px !important; }", on: "/training/"},
+    ],
+    "home photo": [
+        {what: "the close cut on a phone", css: ".side { display: block !important; } .group { display: none !important; }", on: "/"},
+        {what: "the whole group beside a second column", width: 1280, css: ".group { display: block !important; } .side { display: none !important; }", on: "/"},
+        {what: "both cuts at once", width: 1280, css: ".group { display: block !important; }", on: "/"},
+        {what: "a photo that stops over the card's foot", css: ".shot img { height: 80% !important; }", on: "/"},
+        {what: "black beside the photo", width: 540, css: ".shot img { height: 100% !important; }", on: "/"},
+        {what: "words wider than their place", width: 1280, css: ".words, .words * { text-wrap: nowrap !important; }", on: "/"},
+    ],
+    "patch gap": [{what: "patches with no room over them", needs: '.patch[data-event="ride"]', css: ".patch { margin-top: 0 !important; }", on: "/training/"}],
     order: [
         {what: "blocks moved", css: ".g-ev, .months { order: -1 !important; } .home-top { display: flex !important; flex-direction: column; }"},
         {what: "blocks hidden", css: ".totals, .sports, .up-next, .months, .g-year { display: none !important; }"},
         {what: "the column heads gone with their bars", js: 'for (const e of document.querySelectorAll(".columns, .cell")) e.remove();', on: "/training/"},
         {what: "the sport switch gone", js: 'document.querySelector(".sports").remove(); document.querySelector(".months").classList.add("solo");', on: "/training/"},
     ],
-    // anchoring off on the root alone leaves it working on every out-of-flow box, which is how the rows moved
-    // and only a page long enough to scroll shows it: a finished year, since this year's is short in January
-    rows: [{what: "anchoring left on", css: "*, ::before, ::after { overflow-anchor: auto !important; } html { overflow-anchor: none !important; }", on: "/training/2026/"}],
+    // moved by hand: anchoring left on moves a row only at some heights of screen and page, so on some days it proved nothing
+    rows: [{what: "a row that moves when pressed", js: 'for (const e of document.querySelectorAll("summary")) e.addEventListener("click", () => requestAnimationFrame(() => scrollBy({top: 100, behavior: "instant"})));', on: "/training/2026/"}],
+    cards: [
+        {what: "a top that only its row opens", js: 'document.addEventListener("click", (e) => { if (e.target.closest("[data-event]") && !e.target.closest("summary")) e.stopPropagation(); }, true);', on: "/training/2026/"},
+        {what: "a row that takes no press from a hand that moved", js: 'let x = 0; document.addEventListener("pointerdown", (e) => x = e.clientX, true); document.addEventListener("click", (e) => { if (e.target.closest(".more > summary") && Math.abs(e.clientX - x) > 6) e.preventDefault(); });', on: "/training/2026/"},
+        {what: "an opened part that closes its card", js: 'for (const d of document.querySelectorAll(".more")) d.querySelector(".full").addEventListener("click", () => d.open = false);', on: "/training/2026/"},
+        {what: "a photo whose foot closes nothing", width: 1280, js: 'document.addEventListener("click", (e) => { const row = e.target.closest("[data-event]")?.querySelector(".more[open] > summary"); if (row && !e.target.closest(".full") && e.clientY > row.getBoundingClientRect().bottom) e.stopPropagation(); }, true);', on: "/training/2026/"},
+        {what: "a press that leaves its letters selected", js: "Selection.prototype.removeAllRanges = () => {};", on: "/training/2026/"},
+        {what: "a name that cannot be selected", css: "[data-event] { user-select: none !important; }", on: "/training/2026/"},
+        {what: "a card with no row at its foot", width: PHONE, sport: "ride", css: ".shut { display: none !important; }", on: "/training/2026/"},
+    ],
     print: [{what: "closed rows left closed", css: "@media print { details:not([open])::details-content { content-visibility: hidden !important; display: none !important; } }", on: "/training/"}],
     "print bars": [{what: "the 52 weeks flat in print", css: "@media print { .cols .up::before, .cols .dn::before { transform: scaleY(0) !important; } }", on: "/"}],
     current: [{what: "a page that keeps its old theme", js: 'window.addEventListener("pageshow", () => document.documentElement.dataset.theme = "light");'}],
-    "script off": [{what: "the theme button drawn", css: ".theme-toggle { visibility: visible !important; }"}],
+    "script off": [
+        {what: "the theme button drawn", css: ".theme-toggle { visibility: visible !important; }"},
+        {what: "a patch left closed", css: ".more::details-content { content-visibility: hidden !important; display: none !important; }", on: "/training/2026/"},
+    ],
     scheme: [{what: "no color-scheme", css: "html { color-scheme: normal !important; }"}],
     count: [{what: "a silent count", js: 'for (const e of document.querySelectorAll(".place")) e.setAttribute("aria-hidden", "true");', on: "/"}],
     "tap ring": [{what: "a ring on any focus", css: ".scrub input:focus + .c { outline: 2px solid red !important; }", on: "/"}],
@@ -617,41 +885,46 @@ async function main() {
     const {server, at} = await serve();
     const words = ({width: w, theme = "light", text}) => `${w} px ${theme}${text ? `, text ${text}` : ""}`;
     let passed = 0;
-    const failed = [];
-    // Three browsers take the checks from one list, so the hosted job stays inside its five minutes. Each has its own
-    // profile, so a theme one stores is not another's. A check's lines are printed together, when it is done.
-    const queue = Object.entries(CHECKS);
-    const worker = async (browser) => {
-        for (let next; (next = queue.shift());) {
-            const [id, {views, ask, only}] = next;
-            const lines = [];
-            let looked = 0;
-            for (const path of pages.filter(only)) for (const view of views) {
-                await show(browser, at + path, view);
-                const {count, faults} = await ask(browser, path);
-                looked += count;
-                if (faults.length === 0) passed++;
-                else failed.push(`${id} ${path} at ${words(view)}: ${faults.join("; ")}`);
+    const failed = [], queue = [];
+    // Three browsers take the work from one list, a page at one width or one proof at a time, so the hosted job stays
+    // inside its five minutes. Each has its own profile, so a theme one stores is not another's. A check's lines are
+    // printed together, when its last part is done. The cards take the longest, so they go first.
+    for (const [id, {views, ask, only}] of Object.entries(CHECKS).sort(([a], [b]) => (b === "cards") - (a === "cards"))) {
+        const parts = [], proofs = [];
+        let looked = 0;
+        for (const path of pages.filter(only)) for (const view of views) parts.push(async (browser) => {
+            await show(browser, at + path, view);
+            const {count, faults} = await ask(browser, path);
+            looked += count;
+            if (faults.length === 0) passed++;
+            else failed.push(`${id} ${path} at ${words(view)}: ${faults.join("; ")}`);
+        });
+        for (const [i, {what, on, needs, ...broken}] of (process.argv.includes("--prove") ? BREAKS[id] : []).entries()) parts.push(async (browser) => {
+            const asked = on ? [on] : ["/", "/training/"];
+            const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
+            const put = [];
+            for (const path of asked) if (!needs || await has(path)) put.push(path);
+            for (const path of pages.filter(only).reverse()) if (put.length < asked.length && !put.includes(path) && await has(path)) put.push(path);
+            if (put.length === 0) failed.push(`${id} has no page to put ${what} on`);
+            proofs[i] = [];
+            for (const path of put) {
+                await show(browser, at + path, {...views[0], ...broken});
+                const {faults} = await ask(browser, path, true);
+                if (faults.length > 0) { passed++; proofs[i].push(`  ${what}, caught on ${path}: ${faults[0]}`); }
+                else failed.push(`${id} did not notice ${what} on ${path}`);
             }
+        });
+        let left = parts.length;
+        // a check with no page of its own still has to say so
+        if (left === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
+        for (const part of parts) queue.push(async (browser) => {
+            await part(browser);
+            if (--left > 0) return;
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
-            lines.push(`${id}: ${looked} looked at`);
-            for (const {what, on, needs, ...broken} of process.argv.includes("--prove") ? BREAKS[id] : []) {
-                const asked = on ? [on] : ["/", "/training/"];
-                const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
-                const put = [];
-                for (const path of asked) if (!needs || await has(path)) put.push(path);
-                for (const path of pages.filter(only).reverse()) if (put.length < asked.length && !put.includes(path) && await has(path)) put.push(path);
-                if (put.length === 0) failed.push(`${id} has no page to put ${what} on`);
-                for (const path of put) {
-                    await show(browser, at + path, {...views[0], ...broken});
-                    const {faults} = await ask(browser, path);
-                    if (faults.length > 0) { passed++; lines.push(`  ${what}, caught on ${path}: ${faults[0]}`); }
-                    else failed.push(`${id} did not notice ${what} on ${path}`);
-                }
-            }
-            console.log(lines.join("\n"));
-        }
-    };
+            console.log([`${id}: ${looked} looked at`, ...proofs.flat()].join("\n"));
+        });
+    }
+    const worker = async (browser) => { for (let next; (next = queue.shift());) await next(browser); };
     const browsers = await Promise.all([1, 2, 3].map(() => open(browserPath)));
     try {
         await Promise.all(browsers.map(worker));

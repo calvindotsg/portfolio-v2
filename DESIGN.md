@@ -175,7 +175,7 @@ grid parent. A page that has chrome puts it in a header outside `<main>`: the wa
 markdown twin, the theme toggle. Keep 16px clear round the theme toggle, and 16px (phone) or 20px
 (computer) between a photo and the words beside it.
 
-Totals always show. On a phone, one sport shows at a time, with its race patches. Detail that few readers need waits behind one press: a month's weeks, past years, each day of an event. The closed row says what it holds.
+Totals always show. On a phone, one sport shows at a time, with its race patches. Detail that few readers need waits behind one press: a month's weeks, past years, a race's result, splits and days. What every reader needs, the race and what I did, is never behind it. The closed row says what it holds.
 
 ## Shapes
 
@@ -204,24 +204,83 @@ both, each with its own distance beside its own clock, and never divide across t
 
 ## Components
 
-- **Finisher patch**: the lead object. A finished race on a near-black ground (patch-ground), its
-  name (`text-xl`), its distance (`text-3xl`), the place, a flag line in the flag's colours, the word Finished and the date, the ledger, a strip
-  of splits for a run or a ride, then the links. On a wide screen the strip stands on the right. The mark wears its
-  sport's colour. The average is a 1px dashed line
-  behind the splits, and its words name the clock: average elapsed or average moving. Not earned is an outline: no
-  ground, a 32% text hairline (patch-booked), and a word: Booked, DNF or Cancelled.
+- **Finisher patch**: the lead object. A finished race on a near-black ground (patch-ground). Closed, it answers three
+  questions and no more: which race, what I did, and what it was like. So it holds one photo where there is one, the name
+  (24px on a phone, 28px on a computer), the distance on a line of its own (22px, 24px on a computer), one line (`text-lg`: Finished with the official time where there is one, date), a
+  flag line in the flag's colours with the place beside it, and one row that opens the rest and names what it holds. The mark wears its sport's
+  colour. A name in the event's own language stands large, with the race's name right under it (`text-lg`).
+  Opened: the ledger, its links right under it, a strip of splits for a run or a ride, and each day of an
+  event over days. Nothing in there is closed again: two levels, never three. Where the distance is the organiser's and
+  the recording is far from it, it is a row of the ledger, in the format of the recorded one: Event, and the distance, with no time. A distance has two decimals, and a whole one has none: 42.20 km, 1,022 km. The average is a 1px dashed line behind the splits, and its
+  words name the clock: average elapsed or average moving. A link to a race opens its patch, and a page with no script or on paper shows it all.
+- **Opening and closing a card**: what opens a card closes it: its photo, name, facts and row are one thing to press, and a press in the
+  opened part never closes it. The row is the control, for the keys (Enter or Space) and a screen reader too, and it looks like one: a hairline box at
+  least 44px high, a verb with what waits ("See another photo, the result and pace"), and a chevron down. A small cut of the second photo is
+  joined to its left. Opened, the same box says Close and its chevron points up. Hover: a hand, the box in full ink and its words underlined, open
+  or closed. A drag selects words and presses nothing. The card stays where it was pressed. An opened card on a phone is two screens
+  long, so its foot has one more Close, the same box, which leads back to the card's top; a wider screen has none.
+- **A patch's photo**: across the top on a phone. On a wide screen the words stand on it, or beside it where they would touch a face. Beside it, the photo stands on the right, so
+  every name starts at one edge, and down to the foot of the row that opens, so a press leaves it as it was. The photo leads:
+  on a computer it takes five eighths of the patch. Beside it the name stands at the top and what I did at the foot. One file
+  (4:3, cut to 3:2 on a computer) serves every screen, or only a phone where the photo has a second file, cut 2:1, for wider ones. Every face is whole in both. A group as wide as its picture, or two heads
+  that fill it, keeps the file's own shape on every screen, because any cut would take a person.
+  Faces set the crop, then medals: it comes as close as the people in it allow, and legs, bikes and ground go first. A sign, a bell or a
+  view never widens it. It stays where it falls inside that crop. The people who matter stand
+  as one balanced group: in the middle, or on a clear third for a reason, such as the way they look. No main person loses the top of the
+  head or part of a limb at an odd place; a crop at the waist is fine. A stranger behind never shifts or squeezes a crop, and no
+  empty side is added to avoid one. But an edge that cuts through a stranger's face is a fault, and a small move of the crop fixes it. My own face reads at the card's
+  real size, or the photo may not lead: 24px from brow to chin on a phone, 40px on a computer, each judged on its own. Both sizes are set by eye. A photo of the
+  whole group often fails that, and I may still choose it to lead. Only the crop and the tone of a photo change: no face is altered,
+  and no person or thing is taken out. Cutting a stranger off at the edge is a crop; painting out, blurring or removing
+  anything is not allowed, dust included. A photo with dark faces may be lightened, on a copy: one moderate change over the whole
+  frame, with a little contrast and white balance. No mask on a face, no beauty filter, nothing hidden and no detail lost. Skin
+  stays true to the person. A photo that is fine stays as it is. Its text for a screen reader is two
+  sentences at most and does not repeat the words of the patch. A file keeps its colours and stands upright. On a wide screen the photo
+  fills the card at 2:1 and the words stand in one place on every card, a low band at the bottom left, never on a face, a medal
+  or a body that matters. They are real text on a black shade of their own, which grows with them: at least 4.5:1 against the lightest
+  pixel that can be behind them, at every card width and with the text at 200%. A narrower card leaves only the name on the photo, and text too
+  large for a low band stands under it. A crop too tight for the band has its words beside it. On a phone the words never stand on the photo. On a
+  phone its foot runs into the ground, towards the words under it; on a wide screen its sides are clean edges, and the
+  outer one is the patch's own. No file holds a place or a time. A photo, and the whole file behind it, shows nothing that can identify a private home: no corridor, door,
+  window, unit, block number, view or street sign nearby. A tighter crop is the only fix; if none is clean, the photo is not used. A patch with no photo draws its own pace or speed in the photo's place: the chart's name, a bar for each stretch
+  and the fastest in white with its figure. One with neither has the name on the left and the facts on the right on a wide screen. Not earned is an outline: no ground, a 32% text hairline (patch-booked), and
+  a word: Booked, DNF or Cancelled.
+- **A finish on the home page**: the patch as one card of a row, and all of it one link to its race. Its facts stand in the
+  order of the race card: name, distance, Finished with the official time where there is one, date, then the flag line and the place. Its
+  photo is the race card's own, as tall as the card, and the words give the card its height. On a phone the whole group fills the card, and here alone the words stand on the photo, on
+  the same black shade, from under the faces down. From a tablet up the photo stands at the right, edge to edge: the whole group
+  where the row is wide, and beside a second column a close cut, which has to keep me in it. No edge cuts a face, and no word
+  stands on one. The photo has no text for a screen reader, since the card names the race and the race's own page describes the photo. A
+  race with no photo is its words on the patch. The last card, as tall as the others, is a link to every event.
+  A booked race's card has the same order, in an outline, with the days to go in the place of Finished.
+- **The second photo**: the opened part of a patch or a DNF can have one more photo, right after the result, and the row that opens it says
+  "another photo" first, with a small cut of it in the row's box while the card is closed (none under 360px). No line of words stands under it: its alt text says what it shows. The first says what I did; the second shows what it was like to be there: a rest, a meal, a laugh, the road. It is another
+  moment of the same event, never the first one's scene, pose or medal again. A candid one beats a posed one, and my face need not
+  lead. It is smaller than the first, there is never more than one, and where nothing passes there is none.
+- **An attempt's photo**: a DNF has a photo too, for I trained for that day, set out and rode, and the people I was with
+  are as true as at a finish. The outcome is a word, and the day is more than its outcome. The card reads in
+  a patch's order and sizes, the same on a phone and a computer: the photo, the name, how far I went, the state with its date, the place, the row
+  that opens. On a phone the photo is on top; on a wider screen it stands on the right, in the same shape and a little narrower than a patch's (55% of the card on
+  a computer), and the room it leaves is shared over and under the figures. Everything else stays an outline: the photo is set inside the hairline with the page's own ground
+  round it, never out to the edge, with no fade and no black. A photo that says finished, such as one of a medal, is not for a DNF. With no photo the
+  outline stands as it always did, its state on top. A cancelled event has none, for it did not take place, and a booked one has none yet.
+- **An opened DNF**: it opens like a patch, from one row that names what it holds: another photo, the result, the speed and the days or
+  parts, where the record has them. Closed, it says how far I went and by whose count ("Recorded 78.59 km"), for the ledger
+  is behind the row. Open or closed it stays an outline and says DNF in words on its closed face, so it is never dressed as a finish.
 - **Ledger and links**: the same on a finisher patch and a DNF, in one order. The ledger has a row for each source that
-  has figures, Official then Recorded: distance, time, and the word for the clock (net, gun or elapsed). The links come
-  last: Results, then Strava, because a results page opens without a login. A link shows only when the race's record
+  has figures, Official then Recorded: distance, time, and the word for the clock (net, gun or elapsed). The links stand
+  right under it, by the figures they prove: Results, then Strava, because a results page opens without a login. A link shows only when the race's record
   holds its address: never guess one, and print nothing in its place. The card's `data-none` names each part the record
   has no value for (official, results), so a true absence is never taken for a forgotten link. A link's accessible
-  name adds the race and the date. A race recorded in parts, or over days, lists each recording under "Show each part"
-  or "Show each day", with its own figures and its own Strava link. On a phone the list is one
-  column, in time order. On a wide screen a DNF's is two, read down the left, then down the right; a
-  finisher patch keeps one, beside its strip. Each label says where its row belongs ("Day 1, part 2", "Stop after
+  name adds the race and the date. A race recorded in parts, or over days, lists each recording with its own figures and
+  its own Strava link, at the foot of the opened part. Beside a second photo on a computer, a patch's list of up to
+  six rows stands in one column under the chart instead, so the photo leaves no empty room beside it; an attempt's keeps the foot. On a phone
+  the list is one column, in time order. On a wide screen it is two, read down the left, then down the right, and up to
+  three parts stand in one line. Each figure stands right beside its own label, and the room left over is after the link. Each label says where its row belongs ("Day 1, part 2", "Stop after
   part 1"), never a bare "Stop".
 - **Activity logo**: the runner or rider beside a race's title. Its middle is level with the middle of the whole title,
-  top to bottom, however many lines the title takes: on a finisher patch, a DNF, a booked race and the home page's list.
+  top to bottom, however many lines the title takes: on a DNF with no photo, a booked race and the home page's list. On a
+  finisher patch with a photo or a chart, and on a DNF with a photo, it stands on the title's first line.
 - **text-link**: a link inside words: an underline, and an arrow when it leads to another page.
 - **chip**: a quiet labelled control for chrome: page header items, filters.
 - **chip-icon**: one mark in a 44px box, for a member of a set (the social links) or a preference
@@ -234,13 +293,15 @@ both, each with its own distance beside its own clock, and never divide across t
   the rail, and picks nothing. Slide: a press on a bar or the rail picks it and follows the pointer; a mouse click
   elsewhere in the area picks the bar being read; a finger that starts downward scrolls the page. Tap: a finger picks
   the bar under it, and no focus ring is left. Keys: the arrows step one bar, Home and End go to the first and last.
-  Esc: on the splits, puts the caption back; the 52 weeks always have one week picked, and Esc does nothing there.
+  Esc: on the splits, puts the caption back and keeps the focus; the 52 weeks always have one week picked, and Esc does nothing there.
+- **The lines under a chart**: one order on every card: the hint to slide, the average, then a run's two halves. The hint and the average
+  share the first line on a phone; what does not fit beside them starts its own line at the left edge.
 - **A row of cards**: one card in view. Hover: only the card's name is underlined. Slide: a swipe, a trackpad or a
   sideways wheel moves the row, and it stops on a card; one swipe moves one card. Tap: a button moves one card; a card
   opens its page. Keys: the arrows scroll the focused row, Enter or Space presses a button. Esc: nothing. The place
   ("1 of 4") is read aloud when it changes.
 - **State words**: Finished, Booked, Cancelled and DNF look the same: `text-sm`, 600, text ink, never in capitals.
-- **A row that opens**: one mark, a chevron that turns down. The row stays where it was pressed, unless the page ends
+- **A row that opens**: one mark, a chevron that turns down; a card's row is a box (Opening and closing a card). The row stays where it was pressed, unless the page ends
   first. Print shows what is closed.
 - **One job, one part**: when two pages draw the same thing for the same job, they share one part, and sharing it
   changes no pixel. Look for a part that is here before you make a new one. Things that look alike but change for
@@ -261,7 +322,8 @@ both, each with its own distance beside its own clock, and never divide across t
 
 Every kind of control the site draws. Use one of these before you add a kind.
 
-- **button**: the theme toggle, and the two arrows of a row of cards. Each is a chip-icon.
+- **button**: the theme toggle, and the two arrows of a row of cards. Each is a chip-icon. The Close at the foot of an opened card
+  on a phone is one too, drawn as the row that opened it.
 - **radio**: one choice of a set: a sport on the training page on a phone, or a week in the home page's chart. The input
   is hidden from sight; its label or its bar is what a reader sees and presses.
 - **slider**: the splits of an event, which take a slide or the arrow keys.
@@ -303,7 +365,7 @@ Its parts, from the top:
 ## Accessibility
 
 Every boxed control is at least 44px on both sides. Each region a reader may skip to has its landmark, and
-the page's name is its one h1. Reading order equals visual order. Nothing depends on a colour
+the page's name is its one h1. A race's name is a heading under its month, and its card is named by it. Reading order equals visual order. Nothing depends on a colour
 surviving forced colours, and nothing a sighted reader can act on is hidden from the accessibility
 tree. A reader can double the text and nothing clips. A page brought back by Back shows the theme chosen since, the
 browser is told the theme (`color-scheme`), and with script off no button that needs it is drawn.
@@ -317,8 +379,8 @@ kind of control that is not listed there.
 - Do draw the finisher patch as the house form: near-black ground in both themes, and colour on the mark
   only, to say its sport.
 - Do link every finisher patch and every DNF to its Strava recording, and to its results page where the record has one.
-- Do print the state on every event, first on its line: Finished, Booked, DNF or Cancelled. A heading may say it for all
-  its cards, as Latest finish does. Only a finished event says Finished.
+- Do print the state on every event, first on its line: Finished, Booked, DNF or Cancelled. Only a
+  finished event says Finished.
 - Do give every link a mark you can see: an underline, an arrow or a border.
 - Do keep one moving moment per page, in view when it opens, and none under reduced motion.
 - Do make every boxed control at least 44px on both sides, and keep reading order equal to visual order.
