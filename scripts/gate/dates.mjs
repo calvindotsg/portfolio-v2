@@ -78,7 +78,7 @@ async function suite(day, out) {
     const child = spawn("pnpm", ["test", "--reporter=dot", "--reporter=json", "--outputFile=suite.json"], {cwd, env, stdio: ["ignore", "pipe", "pipe"]});
     let log = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { log += part; });
-    await new Promise((done) => child.on("close", done));
+    const code = await new Promise((done) => child.on("close", done));
     const home = join(cwd, "dist/index.html");
     if (!existsSync(join(cwd, "suite.json")) || !existsSync(home)) return {day, titles: [], failed: [{title: `the suite did not run:\n${log.slice(-1500)}`}]};
     const {testResults} = JSON.parse(readFileSync(join(cwd, "suite.json"), "utf8"));
@@ -91,6 +91,7 @@ async function suite(day, out) {
     const stray = log.indexOf("Unhandled Errors");
     if (stray >= 0) failed.push({title: `an error outside any test:\n${log.slice(stray, stray + 800)}`});
     if (!readFileSync(home, "utf8").includes(`<meta name="build-date" content="${day}"`)) failed.push({title: "the build is not of that day"});
+    if (code !== 0 && !failed.length) failed.push({title: `no test failed, and the run ended with exit ${code}:\n${log.slice(-800)}`});
     return {day, titles: tests.map((test) => test.title), failed};
 }
 
@@ -99,16 +100,18 @@ async function main() {
     const results = await Promise.all((await days()).map((day) => suite(day, out)));
 
     let red = 0;
-    const first = new Map();
+    const first = new Map(), verdicts = [];
     for (const {day, failed} of results) {
         const others = failed.filter(({title}) => !(title in REMINDERS));
         for (const {title} of failed) {
             if (title in REMINDERS && !first.has(REMINDERS[title])) first.set(REMINDERS[title], day);
         }
         for (const {title, why = ""} of others) console.log(`${day} FAIL ${title}\n  ${why.split("\n")[0].slice(0, 300)}`);
-        if (!others.length) console.log(`${day} suite ok`);
         red += others.length;
+        // ./gate shows the end of the output, so each day has its one line there, after every detail
+        verdicts.push(others.length ? `${day} FAIL suite, ${others.length}: ${others.map(({title}) => title.split("\n")[0]).join("; ").slice(0, 300)}` : `${day} suite ok`);
     }
+    for (const line of verdicts) console.log(line);
     for (const [reason, day] of first) console.log(`note: a build on ${day} is red by design: ${reason}`);
     const titles = new Set(results.flatMap((result) => result.titles));
     for (const name of Object.keys(REMINDERS)) {
