@@ -397,11 +397,11 @@ describe("the design system this site publishes", () => {
         }
     });
 
-    /** An authored line the page does not show is a rule nobody reads. The booked sample needs a booked race. */
+    /** An authored line the page does not show is a rule nobody reads. The booked sample needs a race still to start. */
     it("shows every authored line on the page", () => {
         const page = designPageText();
         const {booked, ...samples} = SAMPLES;
-        expect(page.includes(booked), "the booked sample stands exactly when a race is booked").toBe(nextEvents().length > 0);
+        expect(page.includes(booked), "the booked sample stands exactly when a race is still to start").toBe(nextEvents().some((race) => !race.underWay));
         const lines = [
             DESIGN_PAGE.lede, CARD_SPECIMEN_CAPTION, ...Object.values(SECTIONS).flatMap(sectionLines),
             ...Object.values(samples), ...Object.values(PAIRS).flatMap((pair) => Object.values(pair)),

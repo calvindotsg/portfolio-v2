@@ -91,7 +91,8 @@ enlarges the text.
   `calvindotsg/.github`, with `scripts/gate/hosted.sh` putting Node, pnpm, uv and a headless
   Chromium on the runner first. **That check is not required and does not gate the deploy.**
   `.github/mac-paths` lists the paths whose change still needs the gate on Calvin's Mac; it is
-  empty, because every row runs on Linux. The lint reads its exceptions out of `design-lint.md`, which is generated: author them as
+  empty. One row runs on the Mac alone, `days to come`: it builds and tests the site as of the day
+  after the next race and the next 1 January (`scripts/gate/dates.mjs`), and the hosted job has no room for it. The lint reads its exceptions out of `design-lint.md`, which is generated: author them as
   `LINT_EXCEPTIONS` in `src/content/design.ts`, never in the document. A waiver turns a rule off
   site-wide, so its reason must name every place the rule fires
 - `pnpm preview` serves the built `dist/` directory locally on
