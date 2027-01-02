@@ -43,6 +43,9 @@
 #     the sheet cannot show: a bar nobody can see, a bar at the wrong length, a focus outline that is gone, a
 #     page a phone scrolls sideways, and the order of the blocks on a phone.
 #     More have joined since; the head of that script lists each one.
+# And one that runs on the Mac alone, because the hosted job's five minutes have no room for it:
+#   days to come: scripts/gate/dates.mjs builds and tests the site as of the day after the next race and as of the next
+#     1 January, then the design signs read both builds. A calendar can turn a good build red with no commit.
 #
 # Out, never counted, each with its reason:
 #   - ci.yml "the deploy token must be unreadable outside a deployment environment": asserts the repository's
@@ -252,6 +255,15 @@ discovery() { local out rc left
 # What only a browser can see (scripts/gate/browser.mjs says what). --prove breaks each check's subject on purpose, so a
 # check that stopped seeing fails here. Its last line is a count, held by suite.
 browser_pages() { node scripts/gate/browser.mjs --prove; }
+# The phone signs over each build dates.mjs leaves. Not in a subshell, for the reason over_dist gives.
+days_to_come() { local root="$PWD" day bad=0
+  node scripts/gate/dates.mjs "$LOG/days" || bad=1
+  for day in "$LOG"/days/*; do
+    cd "$day" && over_dist "signs-${day##*/}" <<< "$(sign_runs | head -1)" || { bad=1; echo "${day##*/}: the signs above are of that day"; }
+    cd "$root" || return 1
+  done
+  [ "$bad" = 0 ]
+}
 # A missing skill is "not run", which check() reports for a tool it cannot find: name the skill as the tool.
 DESIGN_TOOL="design-skill-at-$DESIGN_SKILL"
 [ -f "$DESIGN_SKILL/scripts/slop_lint.py" ] && [ -f "$DESIGN_SKILL/scripts/a11y_check.mjs" ] && DESIGN_TOOL=node
@@ -278,6 +290,7 @@ check "design signs can fail"          "linux" "$DESIGN_TOOL" design_signs_red
 check "discovery copy matches its pin" "linux" ""   discovery_pinned
 check "discovery check over dist/"     "linux" ""   discovery
 check "pages in a browser"             "linux" node suite browser_pages
+check "days to come"                   "macos" "$DESIGN_TOOL" days_to_come
 
 # The needs-Calvin rules (plan § 3.4). Run only when the vendored copy matches its pin.
 if applies linux; then
