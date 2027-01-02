@@ -533,6 +533,8 @@ async function cards(browser, first = false) {
             if (open !== want) faults.push(`a press on the foot of the photo of #${id} leaves it ${open ? "open" : "closed"}`);
         }
         await shut();
+        // Chromium lets go of a tap up to 150 ms after it, and a row let go of while Space is down ignores the key
+        if (!await browser.run(`(async () => { const from = Date.now(); while (document.querySelector(":active")) { if (Date.now() - from > 5000) return false; ${drawn} } return true; })()`)) faults.push("a press before the keys is not let go of in 5 s");
         for (const name of ["Enter", " "]) for (const want of [true, false]) {
             await browser.run(`(() => { ${pick(i)} row.focus(); })()`);
             await key(name);
