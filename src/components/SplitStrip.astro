@@ -20,13 +20,13 @@ const {strip} = Astro.props;
 const dense = strip.kind === "pace" && strip.bars.length > 10;
 // On narrow bars two named ones can stand closer than their figures are wide, so the figures lean apart.
 const [left, right] = strip.bars.filter((b) => b.tag);
-const close = dense && right !== undefined && right.column - left.column < 10;
-const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /, ""));
+const close = right !== undefined && right.column - left.column < (dense ? 10 : 2);
 ---
 <div class:list={["strip", {dense}]} data-kind={strip.kind} style={`--cols:${strip.columns}`}>
     <div class="caption"><span>{strip.caption}</span><span class="num">{strip.extremes}</span></div>
+    {strip.note && <div class="caption"><span>{strip.note}</span></div>}
     <div class:list={["grid tags num", {close}]} aria-hidden="true">{strip.bars.map((b) => b.tag && <span style={`grid-column:${b.column}`}>{b.tag}</span>)}</div>
-    <div class="grid bars" role="img" aria-label={strip.says} data-scrub={strip.name} data-hint={hint}>
+    <div class="grid bars" role="img" aria-label={strip.says} data-scrub={strip.name} data-hint={TRAINING.scrub_hint}>
         {strip.bars.map((b) => <i class="bar" data-reads={b.reads} data-spoken={b.spoken} data-mark={b.mark} style={`grid-column:${b.column};height:${b.height}%`}></i>)}
         {strip.gaps.map((g) => <span class="gap" role="img" aria-label={g.says} style={`grid-column:${g.column}`}>{g.word}</span>)}
         {strip.averageSpans.map((span) => <span class="average" aria-hidden="true" style={`grid-column:${span};--at:${strip.averageAt / 100}`}></span>)}
@@ -36,14 +36,14 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
                 a.words.length > 1 ? a.words.map((w) => <span>{w}</span>) : a.words[0]
             }</span>
     ))}</div>
-    <div class="caption foot">{strip.foot.map((line, i) => <span class:list={["num", {mean: i === strip.foot.length - 1}]}>{line}</span>)}</div>
-    {strip.note && <div class="caption"><span>{strip.note}</span></div>}
+    <div class="caption foot">{strip.foot.map((line, i) => <span class:list={["num", {mean: i === 0}]}>{line}</span>)}</div>
     <span class={`${iconClass(YEAR_SCRUB.hint_icon)} hint-icon`} hidden></span>
 </div>
 
 <style>
     .strip {
         --thumb-ring: var(--patch-ground);
+        container: strip / inline-size;
         display: flex;
         flex-direction: column;
         gap: 0.3rem;
@@ -66,12 +66,11 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         font-size: 0.875rem;
     }
 
+    /* THE LINES UNDER THE BARS, in one order on every card: the hint, for it speaks of the rail above it, the average, and a
+       run's halves. What does not fit beside the ones before it starts a line of its own at the left edge. */
     .foot {
-        margin-top: 0.2rem;
-    }
-
-    .mean {
-        margin-left: auto;
+        gap: 0.15rem 0.75rem;
+        margin-top: 0.3rem;
     }
 
     .mean::before {
@@ -117,24 +116,19 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         opacity: 0.8;
     }
 
-    [data-kind="speed"] .axis > span:not(:first-child) {
-        overflow: hidden;
-    }
-
-    /* a figure wider than its own bar stays centred on it */
-    /* a figure takes no width, so at large text it stays over its own bar */
-    .tags > span, .dense .axis > span {
+    /* a figure takes no width: at large text it stays whole, centred on its own bar or day */
+    .tags > span, .dense .axis > span, [data-kind="speed"] .axis > span:not(:first-child) {
         justify-self: center;
         width: 0;
         display: flex;
         justify-content: center;
     }
 
-    .dense .close > span:first-child {
+    .tags.close > span:first-child {
         justify-content: flex-end;
     }
 
-    .dense .close > span:last-child {
+    .tags.close > span:last-child {
         justify-content: flex-start;
     }
 
@@ -228,7 +222,6 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         display: flex;
         align-items: center;
         gap: 0.3rem;
-        margin-top: 0.3rem;
         opacity: 0.85;
     }
 
@@ -288,7 +281,8 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
         rail.setAttribute("aria-hidden", "true");
         const thumb = make("thumb", rail);
         strip.after(rail, list);
-        const hint = make("scrub-hint", box);
+        const hint = make("scrub-hint");
+        box.querySelector(".foot")!.prepend(hint);
         hint.setAttribute("aria-hidden", "true");
         const icon = box.querySelector<HTMLElement>(".hint-icon")!;
         icon.hidden = false;
@@ -372,7 +366,8 @@ const hint = TRAINING.scrub_hint.replace("{part}", strip.name.replace(/^.* per /
             else if (e.key === "Home") show(0);
             else if (e.key === "End") show(bars.length - 1);
             else if (e.key === "Escape") {
-                strip.blur();
+                // the focus stays, so the next arrow reads on
+                hide();
                 return;
             } else return;
             e.preventDefault();

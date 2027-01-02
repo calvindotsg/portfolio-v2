@@ -7,19 +7,32 @@
  * EVERY CARD SAYS ITS STATE ONCE, IN WORDS: `Finished`, `Booked`, `Cancelled` or `DNF`. It never says what it is:
  * a reader can see a patch, and cannot see from one that the race was finished (his line, record 64a416d0).
  *
+ * A PATCH LEADS WITH THE PHOTO, THE NAME AND ONE LINE of what he did. Everything else is behind one row that says
+ * what it holds, and nothing in there is closed again: two levels, never three. With no script it stands open, in
+ * print too, and an address that names the race opens it (`TrainingYear.astro`). A patch with no photo has its own
+ * pace or speed in the photo's place, and one with neither is the same card without either. A race he started and did
+ * not finish opens the same way, inside its outline, and with a
+ * photo it reads in a patch's order too: how far he went, then his state.
+ *
+ * WHAT OPENS A CARD CLOSES IT: its photo, name, facts and row, a second time. The row is the control, for the keys and a screen reader; the script below lets a
+ * press on the rest do the same. Nothing in the opened part closes it but the row at its foot, which only a phone draws.
+ *
  * What a patch prints that its race does not say is in `src/data/patch-looks.ts`.
  */
 import EventRecord from "./EventRecord.astro";
+import FlagLine from "./FlagLine.astro";
 import PatchFace from "./PatchFace.astro";
 import SplitStrip from "./SplitStrip.astro";
 import {PATCHES} from "../content/races";
 import {TRAINING} from "../content/training";
+import {Image} from "astro:assets";
 import {FLAGS, PATCH_LOOKS} from "../data/patch-looks";
 import {kmText} from "../lib/distance";
 import {goalForSport} from "../lib/goal";
 import {iconClass} from "../lib/icons";
 import {entryKm, raceAnchor} from "../lib/race";
-import {patchDistance, stripOf} from "../lib/event-view";
+import {accountsOf, linksOf, partsOf, patchDistance, stripOf} from "../lib/event-view";
+import {officialAccount} from "../lib/projection";
 import {eventDates, type EventBox} from "../lib/training-year";
 
 type Props = {
@@ -28,13 +41,18 @@ type Props = {
     form?: "row" | "sample"
     /** `/design` draws the mistake beside the rule: a booked race without its word, a patch flooded with a brand's blue. */
     wrong?: boolean
+    /** Drawn opened, where the page is about one patch. */
+    open?: boolean
+    /** The heading its name is: one under the heading it stands below. */
+    level?: "h3" | "h4"
 };
-const {box: {entry: whole, drawn: entry, state, underWay, lane, id}, form = "row", wrong = false} = Astro.props;
+const {box: {entry: whole, drawn: entry, state, underWay, lane, id}, form = "row", wrong = false, open = false, level = "h4"} = Astro.props;
 const [first] = entry.legs;
 const look = PATCH_LOOKS[id];
 const distance = patchDistance(entry);
 const title = look?.native?.text ?? look?.title ?? entry.name;
-const strip = state === "finished" ? stripOf(entry) : undefined;
+const ridden = state === "finished" || state === "dnf";
+const strip = ridden ? stripOf(entry) : undefined;
 const icon = iconClass(goalForSport(first.sport).goal_logo);
 const word = underWay ? TRAINING.tag_under_way : {finished: PATCHES.finished_name, booked: PATCHES.booked_label, dnf: PATCHES.dnf_line, cancelled: PATCHES.cancelled_label}[state];
 const says = TRAINING.patch_label.replace("{event}", look?.native ? `${entry.name} (${title})` : title).replace("{distance}", distance)
@@ -47,49 +65,141 @@ const none = [
 const row = form === "row";
 /* a tour has one box, and an address that names a later leg still finds it */
 const legIds = row ? whole.legs.slice(1).map(raceAnchor) : [];
-const own = {id: row ? id : undefined, "data-event": lane};
+const parts = ridden ? partsOf(entry) : undefined;
+const close = row ? look?.close : undefined;
+/* a photo is as tall as the chart and a short list together. A longer list would run past its foot, and an attempt's would make
+   its photo larger than the one that leads: both have the card's foot */
+const beside = close !== undefined && parts !== undefined && parts.rows.length <= 6 && state !== "dnf";
+/* as wide as makes it as tall as the words beside it */
+const shape = close && close.src.width / close.src.height;
+const tall = 15 + (look?.official_note ? 5 : 0) + (strip?.note ? 1 : 0) + (beside ? 1 + 1.95 * parts!.rows.length : 0) + (ridden && accountsOf(entry).length > 1 ? 1.75 : 0);
+const holds = [
+    close && TRAINING.more_close,
+    ridden && accountsOf(entry).length + linksOf(entry).length > 0 && TRAINING.more_result,
+    strip && (strip.kind === "pace" ? TRAINING.more_pace : TRAINING.more_speed),
+    parts && (parts.summary === TRAINING.show_days ? TRAINING.more_days : TRAINING.more_parts),
+].filter((held) => typeof held === "string");
+const more = TRAINING.more_open.replace("{parts}", new Intl.ListFormat("en-GB").format(holds));
+const time = entry.legs.length === 1 ? officialAccount(first)?.time : undefined;
+/* a sample is a picture of one, with no record in it */
+const Card = row || state !== "finished" ? "article" : "div";
+const shot = look?.photo && {
+    src: look.photo.src, alt: look.photo.alt, "data-whole": look.photo.whole.join(" "), "data-small": look.photo.small && "", format: "webp" as const, loading: "lazy" as const,
+    /* a mouse that drifts on a photo would drag the picture away, and no click would follow */
+    draggable: "false" as const,
+    widths: [480, 800, 1200, 1440], sizes: `(min-width: 60rem) 36rem, (min-width: 43.76rem) ${look.photo.at === undefined ? 60 : 50}vw, 100vw`,
+};
+const wide = row ? look?.photo?.wide : undefined;
+const at = look?.photo?.at === undefined ? undefined : `--at:${look.photo.at}%`;
+/* he set out and rode, so an attempt has a photo too; a cancelled event did not take place, and a booked one has not been */
+const shown = row && state === "dnf" && look?.photo !== undefined;
+/* a photo with no cut of its own for a computer keeps its shape on every screen */
+const own = row && look?.photo && at === undefined;
+/* the ledger is behind the row, so a closed attempt says how far he went, and by whose count */
+const went = row && state === "dnf" ? accountsOf(entry).find(({source}) => source === PATCHES.recorded_row) : undefined;
+const nameId = row ? `${id}-name` : undefined;
+const Name = row ? level : "p";
+const sport = TRAINING.lanes[lane].toLowerCase();
+const frame = {id: row ? id : undefined, "aria-labelledby": nameId && (look?.native && state === "finished" ? `${nameId} ${nameId}-also` : nameId), "data-event": lane, style: own ? `--own:${(look.photo!.src.width / look.photo!.src.height).toFixed(4)}` : undefined};
 ---
-{state === "finished" && !row ? (
-        <div class:list={["patch", "on-patch", "face-only", {flooded: wrong}]}>
-            <PatchFace title={title} distance={distance} country={first.country} icon={icon} lane={lane} says={says}
-                       lang={look?.native?.lang} flag={FLAGS[first.country]}/>
+<Card class:list={state === "finished"
+    ? ["patch", "on-patch", {photographed: row && (look?.photo || strip), own, "face-only": !row, flooded: wrong}]
+    : ["unearned", {dnf: state === "dnf", own: own && shown}]} {...frame} data-none={state === "dnf" || (row && state === "finished") ? none : undefined}>
+    {state === "finished" ? <>
+        {row && shot && (
+            <div class="photo" style={at}>
+                <Image {...shot}/>
+            </div>
+        )}
+        {/* a phone draws the first and a wider screen this one: `display: none` keeps the other out of the page's words */}
+        {shot && wide && (
+            <div class="photo wide">
+                <Image {...shot} src={wide.src} data-whole={wide.whole.join(" ")} data-small={wide.small && ""} widths={[960, 1368, 1824]} sizes="(min-width: 60rem) 57rem, 100vw"/>
+            </div>
+        )}
+        {/* a drawing of the strip behind the press, which holds every reading in words */}
+        {row && !look?.photo && strip && (
+            <div class="photo chart" aria-hidden="true" style={`--cols:${strip.columns}`}>
+                <span>{strip.caption}</span>
+                <div class="chart-bars">
+                    {strip.bars.map((bar) => <i class:list={{fast: bar.mark === "fast"}} style={`grid-column:${bar.column};height:${bar.height}%`}></i>)}
+                    {strip.bars.filter((bar) => bar.mark === "fast").map((bar) => <b style={`grid-column:${bar.column}`}>{bar.tag}</b>)}
+                    {strip.gaps.map((gap) => <span class="chart-gap" style={`grid-column:${gap.column}`}>{gap.word}</span>)}
+                </div>
+                {strip.note && <span>{strip.note}</span>}
+            </div>
+        )}
+        <div class="head">
+            <PatchFace title={title} icon={icon} lane={lane} says={says} lang={look?.native?.lang} also={look?.native && entry.name} legIds={legIds} heading={nameId ? {as: level, id: nameId, sport} : undefined}/>
+            <p class="patch-date"><span>{distance}</span> <span><i>·</i> <b>{word}</b>{time && ` ${TRAINING.finished_in.replace("{time}", time)}`}</span> <span><i>·</i> {eventDates(entry)}</span></p>
+            <p class="country">{FLAGS[first.country] && <FlagLine flag={FLAGS[first.country]}/>}{first.country}</p>
         </div>
-) : state === "finished" ? (
-        <article class="patch on-patch" {...own} data-none={none}>
-            <PatchFace title={title} distance={distance} country={first.country} icon={icon} lane={lane} says={says}
-                       lang={look?.native?.lang} flag={FLAGS[first.country]} legIds={legIds}/>
-            {look?.native && <p class="patch-name">{entry.name}</p>}
-            <p class="patch-date"><b>{word}</b> · {eventDates(entry)}</p>
+    </> : <>
+        {/* read in the order a patch is: the photo, the name, how far, the state with its date, the place */}
+        {shown && shot && went ? <>
+            <div class="photo" style={at}>
+                <Image {...shot}/>
+            </div>
+            <Name id={nameId} class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{legIds.map((leg) => <span id={leg}></span>)}{entry.name}{row && <span class="sr-only">, {sport}</span>}</b></Name>
+            <p class="went">{went.source} <span>{went.distance}</span></p>
+            <p class="patch-date"><span><b class="word">{word}</b></span> <span><i>·</i> {eventDates(entry)}</span></p>
+            <p class="country" data-part="place">{first.country}</p>
+        </> : <>
+            {!wrong && <p class="word">{legIds.map((leg) => <span id={leg}></span>)}{word}</p>}
+            <Name id={nameId} class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{entry.name}{row && <span class="sr-only">, {sport}</span>}</b></Name>
+            <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : kmText(entryKm(entry))].filter(Boolean).join(" · ")}
+                {went && <span class="went">{went.source} {went.distance.replace(" ", "\u00a0")}</span>}</p>
+        </>}
+        {/* a sample opens nothing, so it prints its record as it stands */}
+        {state === "dnf" && !row && <>
             <div class="accounts-at"><EventRecord entry={entry} part="accounts"/></div>
-            {strip && <div class="strip-at"><SplitStrip strip={strip}/></div>}
             <div class="links-at"><EventRecord entry={entry} part="links"/></div>
             <div class="parts-at"><EventRecord entry={entry} part="parts"/></div>
-        </article>
-) : (
-        <article class:list={["unearned", {dnf: state === "dnf"}]} {...own} data-none={state === "dnf" ? none : undefined}>
-            {!wrong && <p class="word">{legIds.map((leg) => <span id={leg}></span>)}{word}</p>}
-            <p class="unearned-name"><span class={`${icon} unearned-mark`} aria-hidden="true"></span><b class="unearned-title">{entry.name}</b></p>
-            <p class="unearned-meta">{[eventDates(entry), first.country, state === "dnf" ? undefined : kmText(entryKm(entry))]
-                .filter(Boolean).join(" · ")}</p>
-            {state === "dnf" && <>
-                <div class="accounts-at"><EventRecord entry={entry} part="accounts"/></div>
-                <div class="links-at"><EventRecord entry={entry} part="links"/></div>
-                <div class="parts-at"><EventRecord entry={entry} part="parts"/></div>
-            </>}
-        </article>
-)}
+        </>}
+    </>}
+    {/* the day after a race its recording may not be in yet, and a row that opens nothing is a broken promise */}
+    {row && ridden && holds.length > 0 && <details class="more" open={open}>
+        <summary class="press turns tint-press">{close && <span class="stub" aria-hidden="true"><Image src={close.stub} alt="" draggable="false" width={160} height={120} format="webp" loading="lazy"/></span>}<span class="to-open">{more}</span><span class="to-close">{TRAINING.close_row}</span><span class="sr-only">: {title}</span></summary>
+        <div class:list={["full", {beside, few: parts && parts.rows.length <= 3}]} style={close && `--wide:${(shape! * tall).toFixed(2)}rem;--tablet:${(shape! * 14).toFixed(2)}rem;--shape:${shape!.toFixed(4)};--at:${close.at ?? 50}%`}>
+            <div class="facts">
+                {look?.official_note && <p class="note">{look.official_note}</p>}
+                <EventRecord entry={entry} part="accounts"/>
+                <EventRecord entry={entry} part="links"/>
+            </div>
+            {close && <div class:list={["close-at", {cut: shape! < 1.1}]}>
+                <Image src={close.src} alt={close.alt} widths={[480, 800, 1368]} format="webp" loading="lazy" sizes="(min-width: 43.76rem) 32rem, 100vw"/>
+            </div>}
+            {strip && <div class="strip-at"><SplitStrip strip={strip}/></div>}
+            {parts && <div class="parts-at"><EventRecord entry={entry} part="parts" open/></div>}
+            <button class="press shut tint-press" type="button">{TRAINING.close_row}<span class="sr-only">: {title}</span></button>
+        </div>
+    </details>}
+</Card>
 
 <style>
-    .patch {
+    /* a length worked out on the card: unregistered, its `cqw` would be the chart's inside the chart */
+    @property --high {
+        syntax: "<length>";
+        inherits: true;
+        initial-value: 0px;
+    }
+
+    .patch, .dnf {
         --record-phone: 1rem;
         container: patch / inline-size;
-        display: flex;
-        flex-direction: column;
-        gap: 0.3rem;
+    }
+
+    .patch {
+        position: relative;
         margin-block: 0.6rem;
         padding: 1rem;
         border-radius: 3px;
         break-inside: avoid;
+    }
+
+    /* the row that opens is the box's own foot */
+    .patch:has(> .more) {
+        padding-bottom: 0;
     }
 
     /* every card stands the same way off its month: two in one month share the space between them */
@@ -102,81 +212,741 @@ const own = {id: row ? id : undefined, "data-event": lane};
         --patch-ground: #335FF6;
     }
 
-    .patch-date, .patch-name {
+    .patch p {
         margin: 0;
-        font-variant-numeric: tabular-nums;
     }
 
-    .patch-name {
-        margin-top: 0;
-        font-size: 0.875rem;
-        font-weight: 600;
+    .head {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
     }
 
     .patch-date {
-        margin-top: 0.4rem;
+        font-size: 1.125rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
     }
 
-    .patch-date b {
-        font-weight: 600 !important;
+    /* the line breaks between two facts, never inside one, and the dot between them goes where it would start a line.
+       A full line ends 0.25em past its box, by the margin each fact gives back, and the clip leaves that in. */
+    :is(.patch, .dnf) p.patch-date {
+        margin-left: -0.9em;
+        clip-path: inset(0 -0.25em 0 0.9em);
     }
 
-    .accounts-at:empty, .links-at:empty, .parts-at:empty {
+    .patch-date span {
+        position: relative;
+        display: inline-block;
+        margin-right: -0.25em;
+        padding-left: 0.9em;
+    }
+
+    .patch-date i {
+        position: absolute;
+        left: 0.32em;
+        font-style: normal;
+    }
+
+    /* with a photo the distance has a line of its own, second to the name */
+    .photographed .patch-date span:first-child {
+        display: block;
+        margin-right: 0;
+        padding-left: 1.0125rem;
+        font-size: 1.375rem;
+        font-weight: 600;
+    }
+
+    .country {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.6rem;
+        line-height: 1.4;
+    }
+
+    /* THE ROW IS A CONTROL AND LOOKS IT: the site's hairline box round a small cut of the other photo, a verb with what waits, and a
+       chevron. Plain text with a chevron can read as a caption.
+       The box is as high open as closed, so a press moves nothing. */
+    .press {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        width: fit-content;
+        max-width: 100%;
+        min-height: 2.75rem;
+        margin: 0;
+        padding: 0 0.75rem;
+        border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+        border-radius: 2px;
+        background-color: var(--patch-ground);
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        line-height: 1.3;
+        cursor: pointer;
+        /* a slow or a quick double press is still a press: it selects no words, opens no menu and zooms nothing */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+    }
+
+    .press::before {
+        position: static;
+        flex: none;
+        order: 1;
+        box-sizing: border-box;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin: -0.25rem 0 0 auto;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+        content: "";
+    }
+
+    [open] > .press::before, .shut::before {
+        margin-top: 0.25rem;
+        transform: rotate(225deg);
+    }
+
+    .more > summary {
+        min-height: 3.5rem;
+        margin-block: 0.9rem 1rem;
+        text-wrap: balance;
+    }
+
+    .more[open] > summary > :is(.stub, .to-open), .more:not([open]) > summary > .to-close {
         display: none;
     }
 
-    /* the links' own height already holds the box's foot */
-    .links-at, .parts-at {
-        margin-bottom: -0.75rem;
+    /* the other photo, joined to the words that lead to it */
+    .stub {
+        flex: none;
+        align-self: stretch;
+        width: 4.5rem;
+        /* 16px from the words with the box's own gap, and 20px on a wide screen */
+        margin: 0 0.35rem 0 -0.75rem;
+    }
+
+    @media (min-width: 56.3rem) {
+        .stub {
+            margin-right: 0.6rem;
+        }
+    }
+
+    .stub > :global(img) {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 3.375rem;
+        object-fit: cover;
+        border-radius: 1px 0 0 1px;
+    }
+
+    .to-open {
+        min-width: 0;
+        overflow-wrap: break-word;
+    }
+
+    /* the narrowest phones have no room for it beside the words, and neither has large text */
+    @media (max-width: 22.4rem) {
+        .stub {
+            display: none;
+        }
+    }
+
+    @container patch (max-width: 17rem) {
+        .stub {
+            display: none;
+        }
+    }
+
+    @media (min-width: 43.76rem) {
+        @container patch (max-width: 30rem) {
+            .stub {
+                display: none;
+            }
+        }
+    }
+
+    /* THE TOP OF A CARD IS ONE THING TO PRESS, closed and open, and the opened part, out to the card's edges, is not */
+    :is(.patch, .dnf):has(> .more) {
+        cursor: pointer;
+    }
+
+    .full {
+        cursor: auto;
+    }
+
+    @media (hover: hover) {
+        [data-event]:hover:not(:has(.full:hover)) > .more > summary, .press:hover {
+            border-color: currentColor;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+
+    /* the row takes the tint of a press anywhere on the top, as `.tint-press` draws it */
+    [data-event]:active:not(:has(.full:active)) > .more > summary {
+        background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent),
+            color-mix(in srgb, currentColor 12%, transparent));
+        transition: none;
+    }
+
+    /* an opened card on a phone is two screens long, so its foot has the row again, and it leads back to the card's top */
+    .shut {
+        display: none;
+    }
+
+    @media screen and (max-width: 43.75rem) and (scripting: enabled) {
+        .shut {
+            display: flex;
+            grid-column: 1 / -1;
+            min-height: 3.5rem;
+            margin-top: 0.4rem;
+        }
+
+        /* one width on every card, so the chevrons of a page stand in one line */
+        .more:not([open]) > summary {
+            width: 100%;
+        }
+    }
+
+    .press:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .full {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin-inline: calc(-1 * var(--edge, 1rem));
+        padding: 0 var(--edge, 1rem) 1rem;
+    }
+
+    .dnf .full {
+        --edge: 0.9rem;
+    }
+
+    .note {
+        text-wrap: pretty;
+    }
+
+    /* ANOTHER PART OF THE STORY, AFTER THE RESULT, with no words of its own. On a phone it is smaller than the first photo: a square
+       one is cut to 4:3, and so is an upright one, where `at` says. */
+    .close-at {
+        margin: 0.4rem 0;
+    }
+
+    .close-at > :global(img) {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: var(--shape);
+        object-fit: cover;
+        object-position: 50% var(--at);
+        border-radius: 2px;
+    }
+
+    .close-at.cut > :global(img) {
+        aspect-ratio: 1.3333;
+    }
+
+    /* the words on the left and the photo on the right, as the card itself stands, and the photo as tall as the words */
+    @media (min-width: 43.76rem) {
+        /* large text leaves one column here too, and the photo stays under the first one's size */
+        .close-at > :global(img), .close-at.cut > :global(img) {
+            width: 44cqw;
+        }
+
+    @container patch (min-width: 36rem) {
+        .full:has(> .close-at) {
+            display: grid !important;
+            /* the words keep the room their longest line under the chart takes */
+            --second: min(var(--most, 100cqw - 28.5rem), var(--wide));
+            grid-template: auto 1fr / minmax(0, 1fr) var(--second);
+            column-gap: 1.25rem;
+        }
+
+        /* the first photo of an attempt is smaller, and the second stays under it */
+        .dnf .full {
+            --most: 49cqw;
+        }
+
+        .full > .close-at {
+            display: block;
+            grid-area: 1 / 2 / 3 / 3;
+            margin: 0;
+        }
+
+        /* down to the foot of the words where they are a little taller than it: more would cut a face at its side */
+        .full > .close-at > :global(img) {
+            width: 100%;
+            height: 100%;
+            max-height: calc(1.09 * var(--second) / var(--shape));
+            aspect-ratio: var(--shape);
+        }
+
+        .full:has(> .close-at) > :is(.facts, .strip-at) {
+            grid-column: 1;
+        }
+
+        .full:has(> .close-at) > .facts {
+            gap: 0.75rem 1rem;
+        }
+
+        .full:has(> .close-at) > .facts > p:first-child:not(:global(.accounts)) {
+            flex: 0 0 100%;
+        }
+
+        .full:has(> .close-at) > .strip-at {
+            align-self: start;
+        }
+
+        .full:has(> .close-at) > .parts-at {
+            grid-column: 1 / -1;
+        }
+
+        /* a short list stands under its chart */
+        .full.beside:has(> .close-at) {
+            grid-template-rows: auto auto 1fr;
+        }
+
+        .full.beside > .close-at {
+            grid-row: 1 / 4;
+        }
+
+        .full.beside:has(> .close-at) > .parts-at {
+            grid-column: 1;
+        }
+
+        /* two or three rows stand in one line, and go under each other whole */
+        .full.few:not(.beside):has(> .close-at) > .parts-at :global(.parts ul) {
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: 2.25rem;
+        }
+
+        .full.few:not(.beside):has(> .close-at) > .parts-at :global(.parts li) {
+            display: flex;
+        }
+
+        .full.beside > .parts-at :global(.parts ul) {
+            --across: 1;
+            grid-auto-flow: row;
+            grid-template-rows: none;
+        }
+    }
+
+    /* A TABLET: the words and a photo of their height do not fit side by side, so the result has the top, the photo and the chart
+       share one height, and the list has the foot. */
+    @container patch (min-width: 36rem) and (max-width: 53.99rem) {
+        .full:has(> .close-at), .full.beside:has(> .close-at) {
+            --second: min(var(--most, 52cqw), var(--tablet));
+            grid-template: auto auto / minmax(0, 1fr) var(--second);
+            row-gap: 1.25rem;
+        }
+
+        :is(.dnf, .photographed:not(:has(> .wide))) .full {
+            --most: 44cqw;
+        }
+
+        .full:has(> .close-at) > .facts, .full:has(> .close-at) > .parts-at, .full.beside:has(> .close-at) > .parts-at {
+            grid-column: 1 / -1;
+        }
+
+        .full > .close-at, .full.beside > .close-at {
+            grid-area: 2 / 2;
+        }
+
+        .full:has(> .close-at) > .strip-at {
+            /* the photo's height less the chart's own words, which take a line more where the chart is narrow */
+            --said: 10.3rem;
+            --high: calc(var(--second) / var(--shape));
+            --bar-height: clamp(2.6rem, var(--high) - var(--said), 5.1rem);
+            grid-area: 2 / 1;
+        }
+
+        .full:has(> .close-at) > .strip-at:has(:global([data-kind="pace"])) {
+            --said: 10.3rem;
+        }
+
+        .full.beside > .parts-at :global(.parts ul) {
+            --across: 2;
+            grid-auto-flow: column;
+            grid-template-rows: repeat(var(--half), auto);
+        }
+
+        @container strip (min-width: 18.6rem) {
+            .strip-at :global([data-kind="speed"] .bars) {
+                --bar-height: clamp(2.6rem, var(--high) - 8.9rem, 5.1rem);
+            }
+        }
+    }
+    }
+
+    /* the links' own height is most of the room round them */
+    .facts > :global(.record-links) {
+        margin-bottom: -0.6rem;
+    }
+
+    /* A PAGE WITH NO SCRIPT SHOWS IT ALL, and draws no row that would close it. A browser that cannot be told to keep it open
+       keeps the row, which opens by itself, so every rule for a page with no row asks for that first. */
+    @supports selector(::details-content) {
+        @media (scripting: none) {
+            .more > summary {
+                display: none;
+            }
+
+            :is(.patch, .dnf):has(> .more) {
+                cursor: auto;
+            }
+
+            .more::details-content {
+                display: block;
+                content-visibility: visible;
+                block-size: auto;
+            }
+
+            .full {
+                padding-top: 0.75rem;
+            }
+        }
     }
 
     .dnf > .links-at, .dnf > .parts-at {
         margin-bottom: -0.6rem;
     }
 
-    /* A WIDE PATCH IS TWO COLUMNS: what it was on the left, how it went on the right, both ending on one line. */
+    /* The pull above trims a closed row's touch area. Open, the last line is text, and needs the card's own padding. */
+    .dnf > .parts-at:has([open]) {
+        margin-bottom: 0;
+    }
+
+    .dnf > :is(.accounts-at, .links-at, .parts-at):empty {
+        display: none;
+    }
+
+    .photo {
+        display: block;
+        overflow: hidden;
+    }
+
+    .photo :global(img) {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .chart {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        box-sizing: border-box;
+        padding: 1rem 1rem 0.8rem;
+        font-size: 0.875rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .chart-bars {
+        flex: 1;
+        display: grid;
+        grid-template: auto minmax(0, 1fr) / var(--cols);
+        align-items: end;
+        column-gap: 2px;
+        min-height: 5rem;
+    }
+
+    .chart-bars > * {
+        grid-row: 2;
+    }
+
+    .chart-bars > i {
+        background-color: rgb(255 255 255 / 0.32);
+    }
+
+    .chart-bars > .fast {
+        background-color: currentColor;
+    }
+
+    /* wider than its bar, and centred on it */
+    .chart-bars > b {
+        grid-row: 1;
+        display: flex;
+        justify-content: center;
+        justify-self: center;
+        width: 0;
+    }
+
+    .chart-gap {
+        display: flex;
+        align-items: center;
+        align-self: stretch;
+        justify-content: center;
+        border: 1px dashed currentColor;
+        border-radius: 2px;
+    }
+
+    /* beside a photo the mark stands on the name's first line: half way down three lines it belonged to none of them */
+    .photographed :global(.title) {
+        align-items: flex-start;
+    }
+
+    .photographed :global(.mark) {
+        margin-top: 0.15rem;
+    }
+
+    /* a phone at the largest text: the name takes the mark's room, or its words break inside */
+    @container patch (max-width: 10rem) {
+        .photographed :global(.title) {
+            flex-direction: column;
+            gap: 0.25rem;
+            font-size: 1.25rem;
+        }
+
+        .photographed :global(.title-name) {
+            max-width: 100%;
+        }
+    }
+
+    @container patch (max-width: 8rem) {
+        .photographed :global(.title) {
+            font-size: 1.15rem;
+        }
+    }
+
+    /* the dark theme's hairline is a shadow of the patch, which a photo would cover */
+    .photographed::after {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inherit;
+        pointer-events: none;
+        content: "";
+    }
+
+    @media (max-width: 43.75rem) {
+        /* a phone shows one sport, so a patch behind one of the other sport stands straight under its month */
+        .patch[data-event="ride"] + .patch[data-event="run"], .patch[data-event="run"] + .patch[data-event="ride"] {
+            margin-top: 0.6rem;
+        }
+
+        .photographed > .photo {
+            width: calc(100% + 2rem);
+            aspect-ratio: var(--own, 1.3333);
+            margin: -1rem -1rem 1.25rem;
+            border-radius: 3px 3px 0 0;
+            mask-image: linear-gradient(#000 94%, transparent);
+        }
+
+        /* 0.6rem with the head's own gap, as on a wider screen: at less, the distance read as part of the name */
+        .photographed > .head > .patch-date {
+            margin-top: 0.35rem;
+        }
+
+        /* a chart says nothing until its race has a name */
+        .photographed:has(> .chart) {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .photographed > .chart {
+            order: 1;
+            aspect-ratio: 2;
+            margin-block: 0.25rem 0;
+            mask-image: none;
+        }
+
+        .photographed > .chart ~ .more {
+            order: 2;
+        }
+    }
+
     @media (min-width: 43.76rem) {
-        .patch:not(.face-only) {
-            display: grid;
-            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-            grid-template-rows: repeat(4, auto) 1fr auto;
-            gap: 0 2rem;
+        .full {
+            gap: 0.75rem;
             font-size: 0.875rem;
         }
 
-        .patch > :global(*) {
-            grid-column: 1;
+        /* the figures in one row over the chart: beside it they left a hole under them */
+        .full > .facts {
+            display: flex;
+            flex-wrap: wrap;
+            /* the links right after the figures they prove, on the last line of them */
+            align-items: flex-end;
+            column-gap: 2rem;
         }
 
-        .patch > .patch-name {
-            grid-row: 2;
-            margin-top: 0.5rem;
+        .facts > :global(.record-links) {
+            margin-block: -0.6rem;
         }
 
-        .patch > .patch-date {
-            grid-row: 3;
-        }
-
-        .patch > .accounts-at {
-            grid-row: 4;
-        }
-
-        .patch > .links-at {
-            grid-row: 5;
-            align-self: end;
-            margin-top: 0.25rem;
-        }
-
-        .patch > .parts-at {
-            grid-row: 6;
-            align-self: end;
-            margin: 0.25rem 0 0;
-        }
-
-        .patch > .strip-at {
+        .full > .strip-at {
             --bar-height: 3.5rem;
-            grid-area: 1 / 2 / 7 / 3;
+        }
+
+        /* neither photo nor chart: the name on the left and what was done on the right, or half the card stood empty */
+        .patch:not(.photographed, .face-only) > .head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) min(22rem, 50%);
+            column-gap: 1rem;
+        }
+
+        .patch:not(.photographed, .face-only) > .head > :global(.face) {
+            grid-area: 1 / 1 / 3 / 2;
+            align-self: center;
+        }
+
+        .patch:not(.photographed, .face-only) > .head > .patch-date {
+            grid-area: 1 / 2;
+            align-self: end;
+        }
+
+        .patch:not(.photographed, .face-only) > .head > .country {
+            grid-area: 2 / 2;
             align-self: start;
+        }
+
+        /* A PHOTO STANDS ON THE RIGHT, so every name on the page starts at one edge, and it runs down to the foot of
+           the row that opens, so a press leaves it as it was. Its outer edge is the patch's own: a hand cut there by the
+           file reads as the end of the picture, and beside the words it read as cut off by them. */
+        .photographed {
+            --row: 5.4rem;
+            display: grid;
+        }
+
+        /* on the children: the patch is the container, so on itself the unit would be its parent's */
+        .photographed > * {
+            --photo: 48cqw;
+            --shape: 1.3333;
+            --words: calc(100cqw - 0.25rem - var(--photo));
+        }
+
+        /* in the flow, where it makes the patch's height: out of it, a printed page drew it on the first sheet */
+        .photographed > .photo {
+            position: relative;
+            grid-area: 1 / 1;
+            justify-self: end;
+            width: var(--photo);
+            min-height: calc(var(--photo) / var(--shape));
+            margin: -1rem -1rem calc(-1 * var(--row)) 0;
+            border-radius: 0 3px 0 0;
+        }
+
+        .photographed:has(> .more:not([open])) > .photo {
+            border-radius: 0 3px 3px 0;
+        }
+
+        .photographed > .photo :global(img) {
+            position: absolute;
+            inset: 0;
+        }
+
+        /* a taller patch cuts the photo on the words' side */
+        .photo :global(img) {
+            object-position: 100% 50%;
+        }
+
+        .photographed > .head {
+            position: relative;
+            grid-area: 1 / 1;
+            align-self: start;
+            gap: 0.6rem;
+            width: var(--words);
+        }
+
+        /* the name at the top and what was done at the foot, so a short name leaves no empty corner under the words */
+        .photographed:not(:has(> .chart)) > .head {
+            box-sizing: border-box;
+            min-height: calc(var(--photo) / var(--shape) - 1rem - var(--row));
+        }
+
+        .photographed:not(:has(> .chart)) > .head > .patch-date {
+            margin-top: auto;
+        }
+
+        /* no wider than the words: under the photo a press would land on the photo */
+        .photographed > .more > summary {
+            max-width: min(20rem, var(--words) - 1rem);
+        }
+
+        .photographed > .more > .full {
+            padding-top: 1.25rem;
+        }
+    }
+
+    @media (min-width: 60rem) {
+        .photographed > * {
+            --photo: 41cqw;
+        }
+
+        /* the photo leads: as wide as the longest line of a name beside it allows. A chart has less to show */
+        .photographed:not(:has(> .chart)) > * {
+            --photo: 63.5cqw;
+            --shape: 1.5;
+        }
+
+        .photographed > .photo:not(.chart) :global(img) {
+            object-position: 100% var(--at);
+        }
+
+        /* the name starts as far down as on a patch with no photo */
+        .photographed > .head {
+            gap: 1rem;
+            padding-top: 0.4rem;
+        }
+
+        .photographed .patch-date span:first-child {
+            font-size: 1.5rem;
+        }
+    }
+
+    /* A photo in its own shape stands about as high as the others, and as wide as the words leave it. */
+    @media (min-width: 43.76rem) {
+        .photographed.own > * {
+            --photo: min(60cqw, 36cqw * var(--own));
+            --shape: var(--own);
+        }
+
+        /* words taller than it, and it stays as it is: to fill the height it would lose the people at its sides */
+        .photographed.own > .photo {
+            align-self: start;
+        }
+    }
+
+    @media (min-width: 60rem) {
+        .photographed.own > * {
+            --photo: min(63.5cqw, 44cqw * var(--own));
+        }
+    }
+
+    /* no row is drawn there, so the photo ends where the figures begin */
+    @supports selector(::details-content) {
+        @media (min-width: 43.76rem) and (scripting: none) {
+            .photographed {
+                --row: 0px;
+            }
+
+            .photographed:has(> .more:not([open])) > .photo {
+                border-radius: 0 3px 0 0;
+            }
+        }
+    }
+
+    /* beside a photo there is little room, and a name on three lines would make the patch taller than its photo's crop */
+    @media (min-width: 43.76rem) and (max-width: 59.99rem) {
+        .photographed :global(.title) {
+            font-size: 1.5rem;
+        }
+
+        .photographed > .head {
+            gap: 0.4rem;
         }
     }
 
@@ -198,13 +968,15 @@ const own = {id: row ? id : undefined, "data-event": lane};
         margin: 0;
     }
 
-    /* a state is written one way on every card */
+    /* an outline's state; beside its photo it takes the size of a patch's */
     .word {
         font-size: 0.875rem;
         font-weight: 600;
     }
 
     .unearned-name {
+        margin: 0;
+        font-size: inherit;
         display: flex;
         gap: 0.6rem;
     }
@@ -212,6 +984,7 @@ const own = {id: row ? id : undefined, "data-event": lane};
     /* at the largest text on the smallest phone one long word is wider than the box */
     .unearned-title {
         min-width: 0;
+        font-weight: 700;
         overflow-wrap: anywhere;
     }
 
@@ -230,6 +1003,10 @@ const own = {id: row ? id : undefined, "data-event": lane};
     .unearned-meta {
         color: var(--muted);
         font-variant-numeric: tabular-nums;
+    }
+
+    .went {
+        display: block;
     }
 
     /* a race not finished stands as a patch does: what it was on the left, its figures on the right */
@@ -262,6 +1039,431 @@ const own = {id: row ? id : undefined, "data-event": lane};
         }
     }
 
+    /* AN ATTEMPT OPENS AS A PATCH DOES, on the page's own ground and in its own ink: the outline is what says not earned. */
+    .dnf {
+        --patch-ground: var(--background);
+        --patch-meta: var(--muted);
+        position: relative;
+    }
+
+    .dnf:has(> .more) {
+        padding-bottom: 0;
+    }
+
+    /* AN ATTEMPT WITH A PHOTO READS AS A PATCH DOES, in a patch's sizes, and its outline and its state say not earned. The
+       photo is set inside the outline with the page's own ground all round it: out to the edge it read as a finish on the
+       dark theme, whose ground is close to a patch's. */
+    .dnf:has(> .photo) {
+        gap: 0;
+        padding: 0.9rem 0.9rem 0;
+    }
+
+    .dnf > .photo {
+        aspect-ratio: var(--own, 1.3333);
+        margin-bottom: 1.1rem;
+        border-radius: 2px;
+    }
+
+    .dnf:has(> .photo) > .unearned-name {
+        margin-bottom: 0.6rem;
+    }
+
+    .dnf:has(> .photo) .unearned-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    .dnf:has(> .photo) .unearned-mark {
+        align-self: flex-start;
+        width: 1.625rem;
+        height: 1.625rem;
+        margin-top: 0.15rem;
+    }
+
+    .dnf > .went {
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dnf > .went > span {
+        display: block;
+        color: var(--text);
+        font-size: 1.375rem;
+        font-weight: 600;
+    }
+
+    .dnf > .patch-date, .dnf > .country {
+        margin-top: 0.25rem;
+    }
+
+    .patch-date > span > .word {
+        font-size: inherit;
+    }
+
+    /* the largest text on a phone, as on a patch */
+    @container patch (max-width: 10rem) {
+        .dnf:has(> .photo) > .unearned-name {
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .dnf:has(> .photo) .unearned-title {
+            font-size: 1.25rem;
+        }
+    }
+
+    @media (min-width: 43.76rem) {
+        /* the room the photo leaves stands over the figures and under them, never in one piece */
+        .dnf:has(> .photo) {
+            --row: 5.4rem;
+            grid-template: auto 1fr auto auto auto 1fr auto / minmax(0, 1fr) auto;
+            column-gap: 1.25rem;
+            padding-bottom: 0.9rem;
+        }
+
+        .dnf > * {
+            --photo: min(48cqw, 25.5rem);
+            --shape: 1.3333;
+        }
+
+        .dnf > .photo {
+            position: relative;
+            grid-area: 1 / 2 / 7 / 3;
+            /* its own shape where large text makes the words taller, or the crop would cut a face */
+            align-self: start;
+            width: var(--photo);
+            aspect-ratio: auto;
+            min-height: calc(var(--photo) / var(--shape));
+            /* down to the foot of the row that opens, so a press leaves it as it was */
+            margin: 0 0 calc(-1 * var(--row));
+        }
+
+        .dnf:has(> .photo) > .unearned-name {
+            grid-row: 1;
+            margin-bottom: 0.9rem;
+        }
+
+        .dnf > .went {
+            grid-row: 3;
+        }
+
+        .dnf > .patch-date {
+            grid-row: 4;
+        }
+
+        .dnf > .country {
+            grid-row: 5;
+            margin-top: 0.75rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .dnf:has(> .photo) > .more {
+            grid-area: 7 / 1 / 8 / 3;
+        }
+
+        /* no wider than the words: under the photo a press would land on the photo */
+        .dnf:has(> .photo) > .more > summary {
+            max-width: min(20rem, 100cqw - 1.25rem - var(--photo));
+        }
+
+        .dnf > .more > .full {
+            margin-bottom: -0.9rem;
+            padding: 1.25rem 0.9rem 0.9rem;
+        }
+
+        .dnf > .photo :global(img) {
+            position: absolute;
+            inset: 0;
+        }
+
+        /* a name keeps the measure it has on a patch: on one long line it left the room under it */
+        @container patch (min-width: 48rem) {
+            .dnf:has(> .photo) .unearned-title {
+                max-width: 15rem;
+            }
+        }
+    }
+
+    @media (min-width: 60rem) {
+        /* narrower than a patch's: at that size it stood over more room than the words fill */
+        .dnf > * {
+            --photo: 55cqw;
+            --shape: 1.5;
+        }
+
+        .dnf > .photo :global(img) {
+            object-position: 100% var(--at);
+        }
+
+        .dnf:has(> .photo) > .unearned-name {
+            margin-bottom: 0.5rem;
+        }
+
+        .dnf:has(> .photo) .unearned-title {
+            max-width: 17rem;
+            font-size: 1.75rem;
+        }
+
+        .dnf > .went > span {
+            font-size: 1.5rem;
+        }
+
+        .dnf > .country {
+            padding-bottom: 0.25rem;
+        }
+    }
+
+    @media (min-width: 43.76rem) {
+        .dnf.own > * {
+            --photo: min(60cqw, 36cqw * var(--own));
+            --shape: var(--own);
+        }
+    }
+
+    @media (min-width: 60rem) {
+        .dnf.own > * {
+            --photo: min(63.5cqw, 44cqw * var(--own));
+        }
+    }
+
+    /* no row is drawn there, so the photo ends where the figures begin */
+    @supports selector(::details-content) {
+        @media (min-width: 43.76rem) and (scripting: none) {
+            .dnf:has(> .photo) {
+                --row: 0px;
+            }
+        }
+    }
+
+    /* THE WORDS ON THE PHOTO, from a tablet up. A patch whose photo has no wide cut keeps them beside it. */
+    .photo.wide {
+        display: none;
+    }
+
+    @media (min-width: 43.76rem) {
+        .patch:has(> .wide) {
+            --shade: linear-gradient(transparent, rgb(10 10 10 / 0.34) 2.2rem, rgb(10 10 10 / 0.78) 4.5rem, rgb(10 10 10 / 0.9));
+        }
+
+        .patch:has(> .wide) > .photo:not(.wide) {
+            display: none;
+        }
+
+        .photographed > .photo.wide {
+            position: relative;
+            display: block;
+            grid-area: 1 / 1;
+            justify-self: stretch;
+            align-self: start;
+            width: auto;
+            min-height: 0;
+            aspect-ratio: 2;
+            margin: 0;
+            border-radius: 3px;
+        }
+
+        .photographed:has(> .more[open]) > .photo.wide {
+            border-radius: 3px 3px 0 0;
+        }
+
+        .photo.wide :global(img) {
+            position: absolute;
+            inset: 0;
+            object-position: 50% 50%;
+        }
+
+        /* ONE PLACE FOR THE WORDS ON EVERY CARD: a low band across the foot, under the faces and the medals. The shade is the
+           words' own, so it grows with them, and white on it over a white pixel has 4.5:1 from the top of the name down. */
+        .patch.photographed:has(> .wide) {
+            --row: 3.5rem;
+            padding: 0;
+        }
+
+        .photographed:has(> .wide) > .head {
+            z-index: 1;
+            box-sizing: border-box;
+            display: flex;
+            flex-flow: row wrap;
+            align-items: center;
+            align-self: end;
+            gap: 0.15rem 1.25rem;
+            width: 100%;
+            min-height: 0;
+            padding: 0 1rem 2.9rem;
+            pointer-events: none;
+        }
+
+        /* its words can be selected, and the room round them lets a press through to the row */
+        .photographed:has(> .wide) > .head > :global(*) {
+            pointer-events: auto;
+        }
+
+        .photographed:has(> .wide) > .head::before {
+            position: absolute;
+            inset: -4.5rem 0 0;
+            z-index: -1;
+            border-radius: 0 0 3px 3px;
+            background: var(--shade);
+            content: "";
+        }
+
+        .photographed:has(> .wide) > .head > :global(.face) {
+            flex: 0 0 100%;
+            flex-flow: row wrap;
+            align-items: baseline;
+            column-gap: 1rem;
+        }
+
+        .photographed:has(> .wide) > .head :global(.title) {
+            font-size: clamp(1.375rem, 3.2cqw, 1.75rem);
+        }
+
+        .photographed:has(> .wide) > .head > .patch-date {
+            margin-top: 0;
+            /* the last fact has a negative margin of its own, and here the line is as wide as its words */
+            clip-path: inset(0 -0.5em 0 0.9em);
+        }
+
+        .photographed:has(> .wide) .patch-date span:first-child {
+            display: inline-block;
+            margin-right: -0.25rem;
+            font-size: 1.375rem;
+        }
+
+        .photographed:has(> .wide) > .more {
+            position: relative;
+            z-index: 1;
+            grid-area: 2 / 1;
+            margin-top: calc(-1 * var(--row));
+        }
+
+        .photographed:has(> .wide) > .more:not([open]) {
+            position: static;
+        }
+
+        .photographed:has(> .wide) > .more > summary {
+            position: relative;
+            z-index: 1;
+            max-width: 18.5rem;
+            margin-inline: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .photographed:has(> .wide) > .more:not([open]) > summary {
+            position: static;
+        }
+
+        /* 20px under the photo, as in an attempt, and 1rem from every other edge */
+        .photographed:has(> .wide) > .more > .full {
+            margin-inline: 0;
+            padding: 1.25rem 1rem 1rem;
+        }
+
+        /* the row's line lies over the foot of the words */
+        .photographed:has(> .wide) > .more {
+            pointer-events: none;
+        }
+
+        .photographed:has(> .wide) > .more > :is(summary, .full) {
+            pointer-events: auto;
+        }
+    }
+
+    /* A narrow card's photo is lower, and three lines of words reached its medals: only the name stands on it there. */
+    @media (min-width: 43.76rem) {
+        @container patch (max-width: 53.99rem) {
+            .photographed:has(> .wide) > .head {
+                padding-bottom: 0.7rem;
+            }
+
+            /* here the row stands under the photo, and its own room is most of the gap */
+            .photographed:has(> .wide) > .more > .full {
+                padding-top: 0.25rem;
+            }
+
+            .photographed:has(> .wide) > .more {
+                margin-top: 0;
+            }
+
+            .photographed:has(> .wide) > .photo.wide {
+                margin-bottom: 2.1rem;
+            }
+
+            .photographed:has(> .wide) > .photo.wide, .photographed:has(> .wide) > .head::before {
+                border-bottom-left-radius: 0;
+                border-bottom-right-radius: 0;
+            }
+        }
+    }
+
+    /* The card's own width against the reader's text size decides, so enlarged text cannot run one fact into the next. The control
+       stands beside the facts and under the name, for a long name needs the card's whole width. */
+    @container patch (min-width: 54rem) {
+        .photographed:has(> .wide) > .head {
+            row-gap: 0.65rem;
+            padding-bottom: 1.1rem;
+        }
+
+        .photographed:has(> .wide) > .more > summary {
+            min-height: 2.75rem;
+            margin: 0 1rem 0.75rem auto;
+            line-height: 1.2;
+        }
+
+        .photographed:has(> .wide) .stub {
+            width: 3.5rem;
+        }
+
+        .photographed:has(> .wide) .stub > :global(img) {
+            min-height: 2.625rem;
+        }
+
+        /* two lines, and the box no wider than they are */
+        .photographed:has(> .wide) .to-open {
+            width: 9.9rem;
+        }
+    }
+
+    /* text too large for a low band: the words stand under the photo */
+    @media (min-width: 43.76rem) {
+        @container patch (max-width: 39.99rem) {
+            .photographed:has(> .wide) > .head {
+                grid-area: 2 / 1;
+                padding-block: 0.9rem 0;
+            }
+
+            .photographed:has(> .wide) > .photo.wide {
+                margin-bottom: 0;
+            }
+
+            .photographed:has(> .wide) > .head::before {
+                display: none;
+            }
+
+            .photographed:has(> .wide) > .more {
+                grid-area: 3 / 1;
+                margin-top: 0;
+            }
+        }
+    }
+
+    /* no row to stand on the photo's foot, so the figures start under it */
+    @supports selector(::details-content) {
+        @media (min-width: 43.76rem) and (scripting: none) {
+            .photographed:has(> .wide) > .more {
+                margin-top: 0;
+            }
+
+            .photographed:has(> .wide) > .head {
+                padding-bottom: 0.9rem;
+            }
+        }
+    }
+
     /* a patch is a picture of one event: it keeps its own ink and ground, all of them high contrast */
     @media (forced-colors: active) {
         .patch {
@@ -273,3 +1475,39 @@ const own = {id: row ? id : undefined, "data-event": lane};
         }
     }
 </style>
+
+<script>
+    // The row opens and closes a card by itself, and nothing here may stop it: a thumb rolls, so a click can land well away from
+    // where the press began. This lets a press on the card's photo, name and facts do what the row does.
+    for (const more of document.querySelectorAll<HTMLDetailsElement>("[data-event] > .more")) {
+        const card = more.parentElement!;
+        const row = more.querySelector<HTMLElement>("summary")!;
+        let from = {x: 0, y: 0, mouse: false};
+        card.addEventListener("pointerdown", (e) => {
+            from = {x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse"};
+        });
+        card.addEventListener("click", (e) => {
+            const at = e.target as Element;
+            if (at.closest(".shut")) {
+                more.open = false;
+                row.focus({preventScroll: true});
+                if (card.getBoundingClientRect().top < 0) card.scrollIntoView({block: "start", behavior: "instant"});
+                return;
+            }
+            if (row.contains(at) || at.closest("a, button, input, label, .full")) return;
+            // a mouse's drag that selected words in this card ends in a click too, and its second click selects one. A hand that
+            // drifted up to 12 px takes a letter or two with it, and that is a press; so is any press of a finger.
+            const words = getSelection();
+            if (from.mouse && (e.detail > 1 || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 12)
+                && card.contains(words?.anchorNode ?? null) && words!.toString().trim().length > 2) return;
+            // a letter left selected would be dragged by the next press that drifts, and a drag makes no click: Chrome starts one
+            // at once on Linux and Windows, and after a moment on a Mac
+            if (from.mouse) words?.removeAllRanges();
+            // the words that stand on a photo leave a strip of it under the row, and that is photo too
+            const photo = [...card.querySelectorAll(":scope > .photo")].map((one) => one.getBoundingClientRect())
+                .some((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+            if (more.open && !photo && e.clientY > row.getBoundingClientRect().bottom) return;
+            more.open = !more.open;
+        });
+    }
+</script>

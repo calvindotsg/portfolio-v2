@@ -47,6 +47,13 @@ const {year, heading, totals} = Astro.props;
 </div>
 
 <style>
+    @media (hover: hover) {
+        summary:hover .past-label {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+
     .totals {
         display: flex;
         flex-direction: column;

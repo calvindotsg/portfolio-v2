@@ -28,7 +28,8 @@ const cellWords = (cells: readonly Cell[]): string => {
 function eventLines({drawn: entry, state, underWay}: EventBox): string[] {
     const accounts = accountsOf(entry).map((a) => [a.source, a.distance, a.clock].filter(Boolean).join(" "))
     // the event's own distance leads its patch, and is left out here where an account already says it
-    const own = state === "finished" && !accounts.some((a) => a.includes(patchDistance(entry))) ? [patchDistance(entry)] : []
+    const told = accountsOf(entry).some((a) => a.source !== PATCHES.recorded_row) || accounts.some((a) => a.includes(patchDistance(entry)))
+    const own = state === "finished" && !told ? [patchDistance(entry)] : []
     const facts = [eventDates(entry), entry.legs[0].country, underWay ? TRAINING.tag_under_way : STATE[state], ...own,
         ...(state === "finished" || state === "dnf" ? accounts : [kmText(entryKm(entry))])]
     return [`- **${entry.name}** · ${facts.join(" · ")}`, ...linksOf(entry).map((l) => `  - [${l.name}](${l.href})`),

@@ -1,5 +1,6 @@
 /**
- * HOW FAST EACH FINISHED EVENT WAS, PART BY PART: the strip on its Finisher Patch.
+ * HOW FAST EACH EVENT WAS, PART BY PART: the strip inside its card. A race he did not finish has one too: he
+ * rode those kilometres, and the card's word is what says DNF.
  *
  * A run is elapsed pace for each kilometre. A ride is speed while moving over equal stretches, one
  * list for each day or part. Both were worked out from the recordings' own second-by-second data,
@@ -47,11 +48,24 @@ export const SPLITS: Readonly<Record<string, PaceStrip | SpeedStrip>> = {
             {km: 22, bars: [14, 20, 16, 19, 20, 18, 12, 18, 17, 17, 9]},
         ],
     },
+    "2023-08-06-pesta-sukan-round-island-bike-adventure": {
+        kind: "speed", per_km: 10, average: "14.6", fastest: 5,
+        parts: [
+            {km: 87, bars: [15, 16, 15, 12, 16, 16, 15, 13, 13]},
+            {km: 22, bars: [14, 14, 13]},
+        ],
+    },
     "2024-08-04-pesta-sukan-round-island-bike-adventure": {
         kind: "speed", per_km: 10, average: "24.8",
         parts: [
             {km: 17, bars: [28, 25]},
             {km: 117, bars: [25, 27, 23, 27, 29, 22, 28, 29, 24, 20, 23, 22]},
+        ],
+    },
+    "2025-12-14-ocbc-cycle-johor-bahru": {
+        kind: "speed", per_km: 10, average: "20.6",
+        parts: [
+            {km: 78, bars: [28, 19, 18, 22, 19, 21, 19, 23]},
         ],
     },
     "2026-05-09-ocbc-cycle-singapore-virtual-ride": {

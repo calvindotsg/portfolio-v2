@@ -46,7 +46,7 @@ export default defineConfig({
      * rules use the words. A future element that wants one reddens the
      * gate that asks every class token for a rule, which is the safety net for this list.
      */
-    blocklist: ["absolute", "block", "blur", "border", "contents", "flex-wrap", "h1", "h2", "hidden", "isolate", "justify-between", "px", "relative", "shadow", "text-wrap", "underline", "visible"],
+    blocklist: ["absolute", "b", "block", "blur", "border", "contents", "flex-wrap", "h1", "h2", "h3", "h4", "hidden", "isolate", "justify-between", "px", "relative", "shadow", "text-wrap", "underline", "visible"],
     /**
      * EVERY BREAKPOINT IS TEXT-RELATIVE, and these five values are presetWind3's
      * own defaults restated in `rem`: 640/768/1024/1280/1536 CSS pixels are

@@ -54,6 +54,8 @@ export const PATCHES: {
      * row true of one thing, so a reader who divides a row gets a speed that source would recognise.
      */
     official_row: string
+    /** The distance the organiser published for an event that has no official time. */
+    event_row: string
     /** See {@link official_row}. The rider's own account: the metres and the watch. No sport's verb. */
     recorded_row: string
     /** The word for a chip time. See {@link OfficialResult.net_time}. */
@@ -68,6 +70,7 @@ export const PATCHES: {
     dnf_name: "Did not finish",
     finished_name: "Finished",
     official_row: "Official",
+    event_row: "Event",
     recorded_row: "Recorded",
     net_clock: "net",
     gun_clock: "gun",

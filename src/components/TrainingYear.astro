@@ -256,6 +256,12 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         .this-week:hover .this-week-name, .this-week:hover .go, .up-next:hover :global(.go) {
             color: var(--accent);
         }
+
+        /* a row that opens says so in its name, as a patch's row does */
+        .month > summary:hover h3 {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
     }
 
     .this-week:active .this-week-name, .this-week:active .go, .up-next:active :global(.go), .up-next[data-leaving] :global(.go) {
@@ -596,6 +602,9 @@ const weekWords = thisWeek?.words.split(" ") ?? [];
         }
         // a month named by the address: a browser opens what holds its target, never the target itself
         if (named instanceof HTMLDetailsElement) named.open = true;
+        // a race's address is its patch, and what it came to read is inside
+        const more = named?.closest("[data-event]")?.querySelector<HTMLDetailsElement>(".more");
+        if (more) more.open = true;
         const target = named?.closest<HTMLElement>("[data-event]");
         const sport = target && document.querySelector<HTMLInputElement>(`#sport-${target.dataset.event}`);
         if (!sport || sport.checked) return;

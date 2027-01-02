@@ -9,7 +9,8 @@ import {TRAINING} from "../src/content/training";
 import {GOAL_YEAR} from "../src/data/goals";
 import {EVENTS} from "../src/data/races";
 import {WEEKS} from "../src/data/weeks";
-import {accountsOf} from "../src/lib/event-view";
+import {accountsOf, patchDistance} from "../src/lib/event-view";
+import {PATCH_LOOKS} from "../src/data/patch-looks";
 import {PALETTE, valueIn} from "../src/lib/palette";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
 import {describeYear, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
@@ -233,10 +234,48 @@ describe("the training pages as they ship", () => {
             const box = doc.getElementById(id)!;
             expect(box.getAttribute("data-event"), id).toBe(lane);
             expect(box.classList.contains("patch"), `${id} is ${state}`).toBe(state === "finished");
+            const name = box.querySelector("h4")!;
+            expect(text(name), `${id} is a heading under its month`).not.toBe("");
+            expect(box.getAttribute("aria-labelledby")?.split(" ")[0], `${id} is named by its heading`).toBe(name.id);
             expect(text(box.querySelector(".word, .patch-date b"))).toBe(underWay ? TRAINING.tag_under_way : word[state]);
             for (const leg of entry.legs) expect(doc.getElementById(raceAnchor(leg))?.closest("[data-event]"), "a leg's own address lands on its tour").toBe(box);
             if (state !== "finished" && state !== "dnf") continue;
             for (const a of accountsOf(entry)) expect(text(box.querySelector(".accounts"))).toContain(`${a.distance}${a.clock ?? ""}`);
+        }
+    });
+
+    it("says the organiser's distance as a row of the ledger, in the format of the recorded one, and never in a sentence", () => {
+        let told = 0;
+        for (const year of TRAINING_YEARS) for (const {id, drawn: entry, state} of trainingYear(year, {iso: DAY}).months.flatMap((m) => m.events)) {
+            if (state !== "finished" && state !== "dnf") continue;
+            const rows = accountsOf(entry).filter((a) => a.source !== PATCHES.recorded_row);
+            expect(rows.length, `${id}: whose distance`).toBe(PATCH_LOOKS[id]?.distance_source !== undefined || rows[0]?.source === PATCHES.official_row ? 1 : 0);
+            for (const row of accountsOf(entry)) expect(row.distance, id).toMatch(/^[\d,]+(\.(?!00)\d\d)? km$/);
+            if (rows[0]?.source !== PATCHES.event_row) continue;
+            told++;
+            expect(rows[0].clock, `${id}: a time the organiser never gave`).toBeUndefined();
+            const first = docOf(`dist/training/${year}/index.html`).getElementById(id)!.querySelector(".account")!;
+            expect(text(first)).toBe(`${PATCHES.event_row}${rows[0].distance}`);
+        }
+        expect(told, "no event has one left to look at").toBeGreaterThan(0);
+    });
+
+    it("opens a race he did not finish from one row, like a patch, and still says so", () => {
+        const dnfs = TRAINING_YEARS.flatMap((year) => trainingYear(year, {iso: DAY}).months.flatMap((m) => m.events)
+            .filter((b) => b.state === "dnf").map((b) => ({...b, box: docOf(`dist/training/${year}/index.html`).getElementById(b.id)!})));
+        expect(dnfs.length, "no DNF is left to look at").toBeGreaterThan(0);
+        for (const {box, id, entry} of dnfs) {
+            expect(box.classList.contains("patch"), `${id} is dressed as a finish`).toBe(false);
+            expect(text(box.querySelector(".word")), id).toBe(PATCHES.dnf_line);
+            expect(box.querySelectorAll("details"), `${id}: one row, and nothing closed inside it`).toHaveLength(1);
+            const [more] = box.querySelectorAll("details.more");
+            for (const part of [".accounts", ".strip-at", "a[href]"]) expect(more.querySelector(part), `${id} ${part}`).not.toBeNull();
+            const row = text(more.querySelector("summary")).toLowerCase();
+            for (const [held, there] of [[TRAINING.more_result, ".accounts"], [TRAINING.more_speed, ".strip-at"], [TRAINING.more_parts, ".parts-at"]]) {
+                expect(row.includes(held), `${id}: the row and "${held}"`).toBe(more.querySelector(there) !== null);
+            }
+            const went = accountsOf(entry).find((a) => a.source === PATCHES.recorded_row)!;
+            expect(text(box.querySelector(".went")).replaceAll("\u00a0", " ")).toContain(`${went.source} ${went.distance}`);
         }
     });
 

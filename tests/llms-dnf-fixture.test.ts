@@ -118,6 +118,6 @@ describe("llms.txt on a race abandoned with nothing recorded", () => {
         const row = (await render()).split("\n")
             .find((l) => l.includes(recordedDnf!.name) && l.includes(recordedDnf!.date))!;
         expect(row, `${recordedDnf!.name} (${recordedDnf!.date}) must have a row of its own`).toBeDefined();
-        expect(row).toContain(`${PATCHES.recorded_row.toLowerCase()} ${raceKm(recordedDnf!).toFixed(2)} km`);
+        expect(row).toContain(`${PATCHES.recorded_row.toLowerCase()} ${raceKm(recordedDnf!).toFixed(2).replace(".00", "")} km`);
     });
 });

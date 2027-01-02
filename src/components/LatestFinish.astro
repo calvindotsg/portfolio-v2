@@ -2,14 +2,22 @@
 /**
  * THE LATEST FINISH DECK: every finished event as its Finisher Patch, latest first, then one card to
  * all of them. The patch is an object, so its ground and ink are the same in both themes. Its mark wears its
- * sport's colour and its flag line the flag's own. The heading says "finish", so no card says it again.
+ * sport's colour and its flag line the flag's own. The facts stand in the order of a race card on a training page.
+ *
+ * THE PHOTO IS AS TALL AS ITS CARD, so it is never a small picture in a black box, and the words give the card its
+ * height, never the photo. On a phone the whole group fills the card and the words stand on its foot. From a tablet up
+ * the photo stands at the right, edge to edge: the whole group where the row is wide, a close cut of it where the row
+ * is one of the page's two columns. A race with no cuts is its words on the patch.
  *
  * It is turned by hand. The chart's draw-in is this page's one moving moment.
  */
+import {Image} from "astro:assets";
 import Deck from "./Deck.astro";
 import EventTitle from "./EventTitle.astro";
 import FlagLine from "./FlagLine.astro";
 import {LATEST_FINISH, NEXT_EVENT} from "../content/home";
+import {PATCHES} from "../content/races";
+import {TRAINING} from "../content/training";
 import {eventCount, latestFinishes} from "../lib/finishes";
 
 const finishes = latestFinishes();
@@ -17,20 +25,33 @@ const finishes = latestFinishes();
 {finishes.length > 0 && <Deck id="latest-finish" heading={LATEST_FINISH.heading} trackLabel={LATEST_FINISH.track_label}
       prevLabel={LATEST_FINISH.prev_label} nextLabel={LATEST_FINISH.next_label} count={finishes.length + 1} more>
     {finishes.map((f, i) => (
-            <a class="deck-card finish on-patch tint-press" href={f.href} data-sport={f.sport}>
-                <EventTitle name={f.name} sport={f.sport}/>
-                <p class="card-lead">{f.result}</p>
-                <p class="card-rest">{f.place}<span class="sr-only"> · {NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</span></p>
-                {f.flag && <FlagLine flag={f.flag}/>}
+            <a class:list={["deck-card finish on-patch tint-press", {pictured: f.home}]} href={f.href} data-sport={f.sport} draggable="false">
+                {/* `display: none` keeps the cut that is not drawn from loading. Neither has words: the card's own name the race */}
+                {f.home && <>
+                    <span class="shot side" style={`--at:${f.home.at}%`}><Image src={f.home.side} alt="" widths={[136, 272, 408, 544]} sizes="8rem" format="webp" loading="lazy" draggable="false"/></span>
+                    <span class="shot group"><Image src={f.home.group} alt="" widths={[360, 540, 720, 1080]} sizes="(min-width: 42rem) 15rem, 100vw" format="webp" loading="lazy" draggable="false"/></span>
+                </>}
+                <div class="words">
+                    <EventTitle name={f.name} sport={f.sport}/>
+                    <p class="card-far">{f.distance}</p>
+                    <p class="card-lead"><span><b>{PATCHES.finished_name}</b>{f.time && ` ${TRAINING.finished_in.replace("{time}", f.time)}`}</span> <span><i>·</i> {f.date}</span></p>
+                    <p class="card-place">{f.flag && <FlagLine flag={f.flag}/>}{f.country}<span class="sr-only"> · {NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(finishes.length))}</span></p>
+                </div>
             </a>
     ))}
-    <a class="all tint-press" href="/training/">{LATEST_FINISH.all.replace("{n}", String(eventCount()))}</a>
+    <a class="all tint-press" href="/training/" draggable="false">{LATEST_FINISH.all.replace("{n}", String(eventCount()))}</a>
 </Deck>}
 
 <style>
+    /* every width below is the row's own, so a reader's larger text turns the card as a narrower screen does */
+    :global(#latest-finish) {
+        container: finishes / inline-size;
+    }
+
+    /* as tall as the tallest of the row, so the patch never changes height from card to card */
     .finish {
-        --flag-lift: 0.1rem;
-        container-type: inline-size;
+        position: relative;
+        align-self: stretch;
         padding: 0.75rem calc(1rem + 1px) 0.875rem;
     }
 
@@ -42,14 +63,172 @@ const finishes = latestFinishes();
         --ev-mark: var(--patch-run);
     }
 
-    .card-rest {
-        margin-bottom: 0.375rem;
-        color: var(--patch-meta);
+    .words {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        min-width: 0;
     }
 
-    /* the end card is one link line, not a race: it keeps its own height */
+    /* as on a training card: the line breaks between two facts, and the dot goes where it would start a line */
+    .card-lead {
+        margin-left: -0.9em;
+        clip-path: inset(0 -0.25em 0 0.9em);
+    }
+
+    .card-lead span {
+        position: relative;
+        display: var(--fact, inline-block);
+        margin-right: -0.25em;
+        padding-left: 0.9em;
+    }
+
+    .card-lead i {
+        position: absolute;
+        left: 0.32em;
+        display: var(--dot, block);
+        font-style: normal;
+    }
+
+    .card-place {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        font-size: var(--small);
+        line-height: 1.5;
+    }
+
+    /* THE PHOTO AT THE RIGHT, which is every card but a phone's. */
+    .finish.pictured {
+        --shot: 6.75rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--shot);
+        padding: 0;
+    }
+
+    /* a short name leaves its room over all the words, so the facts stand in one place on every card */
+    .finish.pictured > .words {
+        grid-area: 1 / 1;
+        justify-content: flex-end;
+        padding: 0.75rem var(--beside, 0.75rem) 0.875rem calc(1rem + 1px);
+    }
+
+    /* no height of its own: the words make the card, and the photo takes what they made, top to foot */
+    .shot {
+        grid-area: 1 / 2;
+        min-height: 0;
+        contain: size;
+    }
+
+    .shot > :global(img) {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 0 2px 2px 0;
+        object-fit: cover;
+        object-position: 50% var(--at, 0%);
+    }
+
+    @media (max-width: 56rem) {
+        .side {
+            display: none;
+        }
+    }
+
+    @media (min-width: 56.01rem) {
+        .group {
+            display: none;
+        }
+
+        /* the date has its own line on every card, so the lines of one card are the lines of the next */
+        @container finishes (max-width: 26rem) {
+            .finish.pictured {
+                --fact: block;
+                --dot: none;
+            }
+        }
+
+        @container finishes (min-width: 25rem) {
+            .finish.pictured {
+                --shot: 8rem;
+            }
+        }
+    }
+
+    /* the narrowest pair of columns: every pixel of width goes to the names, so none of them takes a fourth line */
+    @media (min-width: 56.01rem) and (max-width: 64rem) {
+        .finish.pictured {
+            --shot: 6.5rem;
+            --beside: 0.4rem;
+        }
+    }
+
+    @container finishes (min-width: 32rem) {
+        .finish.pictured {
+            --shot: 15rem;
+        }
+    }
+
+    /* THE WORDS START UNDER THE FACES, at any width and any text size: every group cut has its faces in the part that is
+       44% of the card's width high, and the card is that part and its words. The shade is the one of a race card on a
+       computer, so white on it keeps 4.5:1 over a white pixel. */
+    @media (max-width: 56rem) {
+        @container finishes (max-width: 31.99rem) {
+            .finish.pictured {
+                grid-template-columns: minmax(0, 1fr);
+                overflow: hidden;
+            }
+
+            .finish.pictured > .shot {
+                grid-area: 1 / 1;
+            }
+
+            /* as wide as the card, from its top, and its last part gone into the shade: a card less high than a 4:3 file
+               cuts its foot, or the whole of it would shrink and leave black at its sides */
+            .shot > :global(img) {
+                height: max(100%, 75cqw);
+                border-radius: 2px;
+                object-fit: contain;
+                mask-image: linear-gradient(#000 50cqw, transparent 64cqw);
+            }
+
+            .finish.pictured > .words {
+                --top: calc(44cqw + 0.25rem);
+                z-index: 1;
+                padding: var(--top) calc(1rem + 1px) 0.875rem;
+                border-radius: 2px;
+                background-image: linear-gradient(transparent calc(var(--top) - 2.75rem), rgb(10 10 10 / 0.34) calc(var(--top) - 1.4rem), rgb(10 10 10 / 0.78) var(--top), rgb(10 10 10 / 0.9));
+            }
+
+            /* the card's own tint of a press lies under the photo, so the words' layer has it */
+            .finish.pictured:active > .words, .finish.pictured[data-leaving] > .words {
+                box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 12%, transparent);
+                transition: none;
+            }
+        }
+
+        @container finishes (max-width: 16.99rem) {
+            .finish.pictured {
+                --fact: block;
+                --dot: none;
+            }
+        }
+    }
+
+    /* white on a bright sky is no mark: over a photo the focus line has a dark line on both its sides */
+    .finish.pictured:focus-visible::after {
+        position: absolute;
+        z-index: 2;
+        inset: 4px;
+        border: 2px solid var(--patch-ink);
+        box-shadow: 0 0 0 2px var(--patch-ground), inset 0 0 0 2px var(--patch-ground);
+        content: "";
+    }
+
+    /* the end card is one link line, not a race, in the middle of a box as tall as its row */
     .all {
-        align-self: flex-start;
+        align-self: stretch;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -58,19 +237,15 @@ const finishes = latestFinishes();
         border-radius: 2px;
         color: var(--text);
         font-weight: 600;
+        text-align: center;
         text-decoration: underline;
         text-underline-offset: 3px;
+        text-wrap: balance;
     }
 
     @media (hover: hover) {
         .all:hover {
             border-color: var(--text);
-        }
-    }
-
-    @media (max-width: 40rem) {
-        .card-rest {
-            margin-bottom: 0.4375rem;
         }
     }
 

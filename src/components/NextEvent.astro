@@ -23,19 +23,22 @@ const booked = nextEvents();
 const cards = booked.map((r, i) => ({
     href: raceHref(r.event),
     position: NEXT_EVENT.position.replace("{n}", String(i + 1)).replace("{total}", String(booked.length)),
-    lead: [countdown(r).replace(/^./, (first) => first.toUpperCase()), r.date].join(" · "),
+    when: countdown(r).replace(/^./, (first) => first.toUpperCase()),
+    date: r.date,
     name: r.name,
     sport: r.sport,
-    rest: [r.country, Number.isFinite(r.km) ? kmText(r.km) : null].filter(Boolean).join(" · "),
+    distance: Number.isFinite(r.km) ? kmText(r.km) : undefined,
+    country: r.country,
 }));
 ---
 <Deck id="next-event" heading={NEXT_EVENT.heading} trackLabel={NEXT_EVENT.track_label}
       prevLabel={NEXT_EVENT.prev_label} nextLabel={NEXT_EVENT.next_label} count={cards.length}>
     {cards.map((c) => (
-            <a class="deck-card ev tint-press" href={c.href}>
+            <a class="deck-card ev tint-press" href={c.href} draggable="false">
                 <EventTitle name={c.name} sport={c.sport}/>
-                <p class="card-lead">{c.lead}</p>
-                <p class="card-rest">{c.rest}<span class="sr-only"> · {c.position}</span></p>
+                {c.distance && <p class="card-far">{c.distance}</p>}
+                <p class="card-lead"><b>{c.when}</b> · {c.date}</p>
+                <p class="card-rest">{c.country}<span class="sr-only"> · {c.position}</span></p>
             </a>
     ))}
     <Fragment slot="empty">
@@ -58,6 +61,10 @@ const cards = booked.map((r, i) => ({
     }
 
     .card-rest {
+        margin: 0;
+        font-size: var(--small);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.5;
         color: var(--muted);
     }
 

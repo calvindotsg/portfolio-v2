@@ -785,7 +785,9 @@ describe("where every published figure comes from", () => {
 
         // the distance on an event's patch, as its organiser says it, where the race's own figure is another
         for (const {distance} of Object.values(PATCH_LOOKS)) {
-            if (distance !== undefined) expected.add(distance.replace(",", "").replace(" km", ""));
+            if (distance === undefined) continue;
+            const figure = distance.replace(",", "").replace(" km", "");
+            expected.add(figure).add(km(Number(figure)));  // and as a row of the ledger prints it
         }
 
         const unexplained: string[] = [];
