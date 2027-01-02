@@ -3,6 +3,7 @@ import {existsSync, readFileSync} from "node:fs";
 import {parseHTML} from "linkedom";
 import {describe, expect, it} from "vitest";
 
+import EventPatch from "../src/components/EventPatch.astro";
 import TrainingCells from "../src/components/TrainingCells.astro";
 import {PATCHES} from "../src/content/races";
 import {TRAINING} from "../src/content/training";
@@ -13,7 +14,7 @@ import {accountsOf, patchDistance} from "../src/lib/event-view";
 import {PATCH_LOOKS} from "../src/data/patch-looks";
 import {PALETTE, valueIn} from "../src/lib/palette";
 import {entriesOf, raceAnchor, type RaceEvent} from "../src/lib/race";
-import {describeYear, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
+import {describeYear, eventBox, LANES, trainingYear, TRAINING_YEARS, type Lane} from "../src/lib/training-year";
 import type {TrainingWeek} from "../src/lib/training";
 import {contrast} from "./helpers/contrast";
 import {decl, pageCss, parseRules} from "./helpers/css";
@@ -185,6 +186,25 @@ describe("a bar too short for its scale", () => {
         expect(fills.map((f) => f.classList.contains("some"))).toEqual([true, false]);
         const rule = parseRules(pageCss("dist/training/index.html")).find((r) => r.selectors.some((s) => s.startsWith(".some")));
         expect(parseFloat(decl(rule?.body ?? "", "min-width") ?? "0")).toBeGreaterThanOrEqual(1);
+    });
+});
+
+describe("a finished event before its recording is stored", () => {
+    const pending = race({date: "2026-03-02", advertised_km: 10, recordings: [], elapsed_time: undefined});
+    const recorded = race({});
+    const tour = [recorded, pending].map((leg) => ({...leg, tour: "Tour"}));
+    it.each([
+        {what: "no recording", events: [pending], noRow: true, noLink: true},
+        {what: "a recording", events: [recorded], noRow: false, noLink: false},
+        {what: "one recorded leg", events: tour, noRow: true, noLink: false},
+    ])("declares only the missing parts with $what", async ({events, noRow, noLink}) => {
+        const box = eventBox(entriesOf(events)[0], "2026-03-03");
+        expect(box.state).toBe("finished");
+        const html = await (await AstroContainer.create()).renderToString(EventPatch, {props: {box}});
+        const card = parseHTML(html).document.querySelector("article.patch")!;
+        const none = card.getAttribute("data-none")?.split(" ") ?? [];
+        expect(none.includes("recorded")).toBe(noRow);
+        expect(none.includes("strava")).toBe(noLink);
     });
 });
 

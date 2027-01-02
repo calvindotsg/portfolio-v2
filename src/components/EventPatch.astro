@@ -30,7 +30,7 @@ import {FLAGS, PATCH_LOOKS} from "../data/patch-looks";
 import {kmText} from "../lib/distance";
 import {goalForSport} from "../lib/goal";
 import {iconClass} from "../lib/icons";
-import {entryKm, raceAnchor} from "../lib/race";
+import {entryKm, raceAnchor, recordingsOf} from "../lib/race";
 import {accountsOf, linksOf, partsOf, patchDistance, stripOf} from "../lib/event-view";
 import {officialAccount} from "../lib/projection";
 import {eventDates, type EventBox} from "../lib/training-year";
@@ -57,10 +57,14 @@ const icon = iconClass(goalForSport(first.sport).goal_logo);
 const word = underWay ? TRAINING.tag_under_way : {finished: PATCHES.finished_name, booked: PATCHES.booked_label, dnf: PATCHES.dnf_line, cancelled: PATCHES.cancelled_label}[state];
 const says = TRAINING.patch_label.replace("{event}", look?.native ? `${entry.name} (${title})` : title).replace("{distance}", distance)
     .replace("{country}", first.country).replace("{sport}", TRAINING.lanes[lane].toLowerCase());
+/* One recorded leg gives a tour a link, but the Recorded row needs every leg. */
+const recorded = entry.legs.map((leg) => recordingsOf(leg).length > 0);
 /* a source with nothing to show is named, so a true absence is never read as a forgotten link */
 const none = [
     !entry.legs.some((leg) => leg.official) && "official",
     !first.official?.url && "results",
+    !recorded.every(Boolean) && "recorded",
+    !recorded.some(Boolean) && "strava",
 ].filter(Boolean).join(" ") || undefined;
 const row = form === "row";
 /* a tour has one box, and an address that names a later leg still finds it */
