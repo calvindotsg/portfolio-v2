@@ -52,7 +52,7 @@ async function days() {
         return race.end_date ?? race.date;
     }));
     const after = ends.filter((end) => end >= today).sort().slice(0, 1).map((end) => iso(Date.parse(end) + 24 * 3600_000));
-    return [...new Set([...after, `${Number(today.slice(0, 4)) + 1}-01-01`])];
+    return [...new Set([...after, `${Number(today.slice(0, 4)) + 1}-01-01`])].sort();
 }
 
 /** The checkout as it is now, uncommitted work included. The packages are links, and what a run caches stays in its copy. */
@@ -64,7 +64,7 @@ function copy(to) {
     }
     mkdirSync(join(to, "node_modules"));
     for (const name of readdirSync(join(root, "node_modules"))) {
-        if (name !== ".vite" && name !== ".astro") symlinkSync(join(root, "node_modules", name), join(to, "node_modules", name));
+        if (!name.startsWith(".") || name === ".bin" || name === ".pnpm") symlinkSync(join(root, "node_modules", name), join(to, "node_modules", name));
     }
     // tests/docs-drift.test.ts asks git for the file list
     writeFileSync(join(to, ".git"), `gitdir: ${git("rev-parse", "--absolute-git-dir")}`);
@@ -74,8 +74,8 @@ function copy(to) {
 async function suite(day, out) {
     const cwd = join(out, day);
     copy(cwd);
-    const env = {...process.env, GATE_DAY: day, NODE_OPTIONS: `--import ${join(cwd, "scripts/gate/dates.mjs")}`};
-    const child = spawn("pnpm", ["test", "--reporter=json", "--outputFile=suite.json"], {cwd, env, stdio: ["ignore", "pipe", "pipe"]});
+    const env = {...process.env, NO_COLOR: "1", GATE_DAY: day, NODE_OPTIONS: `--import ${join(cwd, "scripts/gate/dates.mjs")}`};
+    const child = spawn("pnpm", ["test", "--reporter=dot", "--reporter=json", "--outputFile=suite.json"], {cwd, env, stdio: ["ignore", "pipe", "pipe"]});
     let log = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (part) => { log += part; });
     await new Promise((done) => child.on("close", done));
@@ -87,6 +87,9 @@ async function suite(day, out) {
     for (const file of testResults) {
         if (file.status === "failed" && !file.assertionResults.some((test) => test.status === "failed")) failed.push({title: file.name, why: file.message});
     }
+    // the JSON report leaves out an error thrown outside a test
+    const stray = log.indexOf("Unhandled Errors");
+    if (stray >= 0) failed.push({title: `an error outside any test:\n${log.slice(stray, stray + 800)}`});
     if (!readFileSync(home, "utf8").includes(`<meta name="build-date" content="${day}"`)) failed.push({title: "the build is not of that day"});
     return {day, titles: tests.map((test) => test.title), failed};
 }
@@ -103,7 +106,7 @@ async function main() {
             if (title in REMINDERS && !first.has(REMINDERS[title])) first.set(REMINDERS[title], day);
         }
         for (const {title, why = ""} of others) console.log(`${day} FAIL ${title}\n  ${why.split("\n")[0].slice(0, 300)}`);
-        if (!others.length) console.log(`${day} ok`);
+        if (!others.length) console.log(`${day} suite ok`);
         red += others.length;
     }
     for (const [reason, day] of first) console.log(`note: a build on ${day} is red by design: ${reason}`);

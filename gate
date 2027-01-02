@@ -257,11 +257,13 @@ discovery() { local out rc left
 browser_pages() { node scripts/gate/browser.mjs --prove; }
 # The phone signs over each build dates.mjs leaves. Not in a subshell, for the reason over_dist gives.
 days_to_come() { local root="$PWD" day bad=0
-  node scripts/gate/dates.mjs "$LOG/days" || bad=1
+  node scripts/gate/dates.mjs "$LOG/days" > "$LOG/days.txt" 2>&1 || bad=1
   for day in "$LOG"/days/*; do
-    cd "$day" && over_dist "signs-${day##*/}" <<< "$(sign_runs | head -1)" || { bad=1; echo "${day##*/}: the signs above are of that day"; }
+    cd "$day" && over_dist "signs-${day##*/}" <<< "$(sign_runs | head -1)" || { bad=1
+      echo "${day##*/} FAIL signs: $(grep -hoE '^S[0-9]+ block' "$LOG/signs-${day##*/}"/* | sort | uniq -c | tr -s ' \n' ' ')" >> "$LOG/days.txt"; }
     cd "$root" || return 1
   done
+  cat "$LOG/days.txt"   # last, because a failed row shows its last lines only, and each day must be among them
   [ "$bad" = 0 ]
 }
 # A missing skill is "not run", which check() reports for a tool it cannot find: name the skill as the tool.
