@@ -3,7 +3,7 @@
 #
 #   ./gate              run every check this machine can
 #   GATE_RUNNER=linux   what the hosted Linux job runs (the shared workflow in calvindotsg/.github sets it)
-#   GATE_RUNNER=macos   what the hosted macOS job runs: nothing here needs macOS (plan § 3.6, Linux-able)
+#   GATE_RUNNER=macos   what the hosted macOS job runs: the one row Linux has no time for, days to come
 #
 # Last line: GATE <passed>/<total> failed=<n> notrun=<n> needs-calvin=<reason|none>
 # Exit 0 only with 0 failed, 0 not run, and nothing waiting on Calvin in CI.

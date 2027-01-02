@@ -84,12 +84,11 @@ async function suite(day, out) {
     const {testResults} = JSON.parse(readFileSync(join(cwd, "suite.json"), "utf8"));
     const tests = testResults.flatMap((file) => file.assertionResults);
     const failed = tests.filter((test) => test.status === "failed").map((test) => ({title: test.title, why: test.failureMessages[0]}));
-    for (const file of testResults) {
-        if (file.status === "failed" && !file.assertionResults.some((test) => test.status === "failed")) failed.push({title: file.name, why: file.message});
+    // the JSON report leaves out what fails outside a test: a file that does not load, a hook, a stray rejection
+    for (const heading of ["Failed Suites", "Unhandled Errors"]) {
+        const at = log.indexOf(heading);
+        if (at >= 0) failed.push({title: `outside any test, ${log.slice(at, at + 800)}`});
     }
-    // the JSON report leaves out an error thrown outside a test
-    const stray = log.indexOf("Unhandled Errors");
-    if (stray >= 0) failed.push({title: `an error outside any test:\n${log.slice(stray, stray + 800)}`});
     if (!readFileSync(home, "utf8").includes(`<meta name="build-date" content="${day}"`)) failed.push({title: "the build is not of that day"});
     if (code !== 0 && !failed.length) failed.push({title: `no test failed, and the run ended with exit ${code}:\n${log.slice(-800)}`});
     return {day, titles: tests.map((test) => test.title), failed};
