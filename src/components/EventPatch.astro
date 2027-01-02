@@ -1496,10 +1496,13 @@ const frame = {id: row ? id : undefined, "aria-labelledby": nameId && (look?.nat
             }
             if (row.contains(at) || at.closest("a, button, input, label, .full")) return;
             // a mouse's drag that selected words in this card ends in a click too, and its second click selects one. A hand that
-            // drifted takes a letter or two with it, and that is a press; so is any press of a finger.
+            // drifted up to 12 px takes a letter or two with it, and that is a press; so is any press of a finger.
             const words = getSelection();
-            if (from.mouse && (e.detail > 1 || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 6)
+            if (from.mouse && (e.detail > 1 || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 12)
                 && card.contains(words?.anchorNode ?? null) && words!.toString().trim().length > 2) return;
+            // a letter left selected would be dragged by the next press that drifts, and a drag makes no click: Chrome starts one
+            // at once on Linux and Windows, and after a moment on a Mac
+            if (from.mouse) words?.removeAllRanges();
             // the words that stand on a photo leave a strip of it under the row, and that is photo too
             const photo = [...card.querySelectorAll(":scope > .photo")].map((one) => one.getBoundingClientRect())
                 .some((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);

@@ -454,7 +454,8 @@ const rows = `(async () => { ${PAGE_TOOLS}
  * EVERY CARD OPENS AND CLOSES FROM ITS TOP: a real press on its photo, its name, its facts and its row, a finger's on a
  * phone, and Enter and Space on the row. It stays where it was pressed. A press in the opened part closes nothing, a drag
  * over the name selects it and no more, and the row at a phone's foot closes the card and shows its top again. A press
- * that moves 12 px on its way is a press: a thumb rolls. `first`: stop after the first card with a fault, which is all a
+ * that moves 12 px on its way is a press: a thumb rolls. A mouse's is stamped 200 ms long, so a Mac drags what is selected
+ * as Linux and Windows do at once. `first`: stop after the first card with a fault, which is all a
  * proof asks for.
  */
 async function cards(browser, first = false) {
@@ -474,7 +475,7 @@ async function cards(browser, first = false) {
         const r = text ? range.getClientRects()[0] : el.getBoundingClientRect();
         return {x: r.x + r.width / 2, y: r.y + r.height / (text ? 2 : 3), left: r.left, right: r.right};
     })()`);
-    const mouse = (type, x, y, buttons = 1) => browser.send("Input.dispatchMouseEvent", {type, x, y, button: "left", buttons, clickCount: 1});
+    const mouse = (type, x, y, buttons = 1, late = 0) => browser.send("Input.dispatchMouseEvent", {type, x, y, button: "left", buttons, clickCount: 1, timestamp: Date.now() / 1000 + late});
     const press = async ({x, y}, drift = 0) => {
         if (phone) {
             await browser.run('window.tapped = new Promise((done) => addEventListener("click", () => done(), {capture: true, once: true})); undefined');
@@ -485,8 +486,8 @@ async function cards(browser, first = false) {
             await browser.run("Promise.race([window.tapped, new Promise((done) => setTimeout(done, 60))])");
         } else {
             await mouse("mousePressed", x, y);
-            for (const share of drift ? [0.5, 1] : []) await mouse("mouseMoved", x + drift * share, y);
-            await mouse("mouseReleased", x + drift, y, 0);
+            for (const share of drift ? [0.5, 1] : []) await mouse("mouseMoved", x + drift * share, y, 1, 0.2);
+            await mouse("mouseReleased", x + drift, y, 0, drift ? 0.2 : 0);
         }
         await browser.run(`(async () => { ${drawn} })()`);
     };
@@ -856,6 +857,7 @@ const BREAKS = {
         {what: "a row that takes no press from a hand that moved", js: 'let x = 0; document.addEventListener("pointerdown", (e) => x = e.clientX, true); document.addEventListener("click", (e) => { if (e.target.closest(".more > summary") && Math.abs(e.clientX - x) > 6) e.preventDefault(); });', on: "/training/2026/"},
         {what: "an opened part that closes its card", js: 'for (const d of document.querySelectorAll(".more")) d.querySelector(".full").addEventListener("click", () => d.open = false);', on: "/training/2026/"},
         {what: "a photo whose foot closes nothing", width: 1280, js: 'document.addEventListener("click", (e) => { const row = e.target.closest("[data-event]")?.querySelector(".more[open] > summary"); if (row && !e.target.closest(".full") && e.clientY > row.getBoundingClientRect().bottom) e.stopPropagation(); }, true);', on: "/training/2026/"},
+        {what: "a press that leaves its letters selected", js: "Selection.prototype.removeAllRanges = () => {};", on: "/training/2026/"},
         {what: "a name that cannot be selected", css: "[data-event] { user-select: none !important; }", on: "/training/2026/"},
         {what: "a card with no row at its foot", width: PHONE, sport: "ride", css: ".shut { display: none !important; }", on: "/training/2026/"},
     ],
