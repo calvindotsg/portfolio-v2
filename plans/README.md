@@ -20,6 +20,8 @@ What follows is only what is **local**, and therefore cannot be derived from ups
 
 - **Completed plans move to [`done/`](done/README.md).** Upstream leaves them in place
   carrying a DONE status; this repo does not. The archive is exempt from the prose gates.
+  Most old plans were removed in January 2027. `git ls-tree --name-only c99544b plans/done/`
+  lists them, and `git show c99544b:plans/done/<file>` opens one.
 - **A finished run adds one table row here, and no log.** Its review, measurements and
   mutation runs go in its pull request. A rejected idea gets two lines at most, and a
   resolved item is removed. `tests/docs-drift.test.ts` holds both pages to a line limit.
