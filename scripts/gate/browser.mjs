@@ -118,11 +118,11 @@ async function show(browser, url, {width, theme = "light", text = "", lists = fa
     await browser.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: theme}, {name: "prefers-reduced-motion", value: "reduce"}]});
     await browser.send("Page.navigate", {url: "about:blank"});
     await browser.send("Page.navigate", {url});
-    for (let i = 0; ; i++) {
+    for (const from = Date.now(); ;) {
         const state = await browser.run("document.readyState + ' ' + location.href").catch(() => "");
         if (state === `complete ${url}`) break;
-        if (i > 200) throw new Error(`${url} did not finish loading in 20 s`);
-        await sleep(100);
+        if (Date.now() - from > 20_000) throw new Error(`${url} did not finish loading in 20 s`);
+        await sleep(10);
     }
     await browser.run(`(async () => {
         document.documentElement.style.fontSize = ${JSON.stringify(text)};
@@ -285,13 +285,14 @@ async function focus(browser) {
     return {count: reached.size, faults: faults.slice(0, 3).concat(faults.length > 3 ? [`and ${faults.length - 3} more`] : [])};
 }
 
-/** A link to one race on the wall of bibs that is gone comes to /training/#<race>, and must end on the race's own year. */
-async function oldLinks(browser) {
+/** A link to one race on the wall of bibs that is gone comes to /training/#<race>, and must end on the race's own year. `first`: stop at the first fault, which is all a proof asks for. */
+async function oldLinks(browser, path, first = false) {
     const faults = [];
     const here = await browser.run("location.origin + location.pathname");
     const races = readdirSync(join(DIST, "training"), {withFileTypes: true}).filter((d) => d.isDirectory() && /^\d{4}$/.test(d.name))
         .map((d) => [d.name, /id="(\d{4}-\d\d-\d\d-[^"]+)"/.exec(readFileSync(join(DIST, "training", d.name, "index.html"), "utf8"))?.[1]]).filter(([, id]) => id);
     for (const [year, id] of races) {
+        if (first && faults.length > 0) break;
         if (await browser.run("location.origin + location.pathname") !== here) await show(browser, here, {width: PHONE});
         await browser.run(`location.hash = ${JSON.stringify(id)}`);
         let at = "";
@@ -453,9 +454,10 @@ const rows = `(async () => { ${PAGE_TOOLS}
  * EVERY CARD OPENS AND CLOSES FROM ITS TOP: a real press on its photo, its name, its facts and its row, a finger's on a
  * phone, and Enter and Space on the row. It stays where it was pressed. A press in the opened part closes nothing, a drag
  * over the name selects it and no more, and the row at a phone's foot closes the card and shows its top again. A press
- * that moves 12 px on its way is a press: a thumb rolls.
+ * that moves 12 px on its way is a press: a thumb rolls. `first`: stop after the first card with a fault, which is all a
+ * proof asks for.
  */
-async function cards(browser) {
+async function cards(browser, first = false) {
     const faults = [];
     const phone = await browser.run(`innerWidth <= ${PHONE}`);
     const pick = (i, part = "") => `const card = [...document.querySelectorAll("[data-event]:has(> .more)")].filter((e) => e.checkVisibility())[${i}], more = card.querySelector(".more"), row = more.querySelector("summary"), part = ${JSON.stringify(part)};`;
@@ -475,10 +477,12 @@ async function cards(browser) {
     const mouse = (type, x, y, buttons = 1) => browser.send("Input.dispatchMouseEvent", {type, x, y, button: "left", buttons, clickCount: 1});
     const press = async ({x, y}, drift = 0) => {
         if (phone) {
+            await browser.run('window.tapped = new Promise((done) => addEventListener("click", () => done(), {capture: true, once: true})); undefined');
             await browser.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x, y}]});
             if (drift) await browser.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: x + drift, y}]});
             await browser.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
-            await sleep(60);
+            // the click follows the finger a moment later, and a tap that makes none gets 60 ms
+            await browser.run("Promise.race([window.tapped, new Promise((done) => setTimeout(done, 60))])");
         } else {
             await mouse("mousePressed", x, y);
             for (const share of drift ? [0.5, 1] : []) await mouse("mouseMoved", x + drift * share, y);
@@ -492,7 +496,7 @@ async function cards(browser) {
         await browser.send("Input.dispatchKeyEvent", {type: "keyUp", key: name, code: name === " " ? "Space" : name, windowsVirtualKeyCode: text.charCodeAt(0)});
         await browser.run(`(async () => { ${drawn} })()`);
     };
-    for (let i = 0; i < all; i++) {
+    for (let i = 0; i < all && !(first && faults.length > 0); i++) {
         const shut = () => browser.run(`(() => { ${pick(i)} more.open = false; getSelection().removeAllRanges(); })()`);
         await shut();
         for (const part of [".photo", ".title-name, .unearned-title", ".patch-date, .unearned-meta", ".more > summary"]) {
@@ -778,7 +782,7 @@ const CHECKS = {
     "patch gap": {views: [...["ride", "run", "swim"].map((sport) => ({width: PHONE, sport})), {width: 1280}], ask: (b) => b.run(patchGap), only: (path) => kindOf(path) === "training"},
     order: {views: [{width: PHONE}], ask: (b, path) => b.run(order(ORDER[kindOf(path)])), only: kindOf},
     rows: {views: [{width: PHONE}, {width: 1280}], ask: (b) => b.run(rows), only: (path) => kindOf(path) === "training"},
-    cards: {views: [{width: 1280}, {width: 800}, ...["ride", "run"].map((sport) => ({width: PHONE, sport}))], ask: (b) => b.run(`innerWidth > ${PHONE}`).then((wide) => wide ? cards(b) : withFinger(b, () => cards(b))),
+    cards: {views: [{width: 1280}, {width: 800}, ...["ride", "run"].map((sport) => ({width: PHONE, sport}))], ask: (b, path, first) => b.run(`innerWidth > ${PHONE}`).then((wide) => wide ? cards(b, first) : withFinger(b, () => cards(b, first))),
         only: (path) => kindOf(path) === "training"},
     print: {views: [{width: 1280}], ask: print, only: (path) => path === "/training/"},
     "print bars": {views: [{width: PHONE}], ask: printBars, only: (path) => path === "/" || path === "/design/"},
@@ -879,41 +883,46 @@ async function main() {
     const {server, at} = await serve();
     const words = ({width: w, theme = "light", text}) => `${w} px ${theme}${text ? `, text ${text}` : ""}`;
     let passed = 0;
-    const failed = [];
-    // Three browsers take the checks from one list, so the hosted job stays inside its five minutes. Each has its own
-    // profile, so a theme one stores is not another's. A check's lines are printed together, when it is done.
-    const queue = Object.entries(CHECKS);
-    const worker = async (browser) => {
-        for (let next; (next = queue.shift());) {
-            const [id, {views, ask, only}] = next;
-            const lines = [];
-            let looked = 0;
-            for (const path of pages.filter(only)) for (const view of views) {
-                await show(browser, at + path, view);
-                const {count, faults} = await ask(browser, path);
-                looked += count;
-                if (faults.length === 0) passed++;
-                else failed.push(`${id} ${path} at ${words(view)}: ${faults.join("; ")}`);
+    const failed = [], queue = [];
+    // Three browsers take the work from one list, a page at one width or one proof at a time, so the hosted job stays
+    // inside its five minutes. Each has its own profile, so a theme one stores is not another's. A check's lines are
+    // printed together, when its last part is done. The cards take the longest, so they go first.
+    for (const [id, {views, ask, only}] of Object.entries(CHECKS).sort(([a], [b]) => (b === "cards") - (a === "cards"))) {
+        const parts = [], proofs = [];
+        let looked = 0;
+        for (const path of pages.filter(only)) for (const view of views) parts.push(async (browser) => {
+            await show(browser, at + path, view);
+            const {count, faults} = await ask(browser, path);
+            looked += count;
+            if (faults.length === 0) passed++;
+            else failed.push(`${id} ${path} at ${words(view)}: ${faults.join("; ")}`);
+        });
+        for (const [i, {what, on, needs, ...broken}] of (process.argv.includes("--prove") ? BREAKS[id] : []).entries()) parts.push(async (browser) => {
+            const asked = on ? [on] : ["/", "/training/"];
+            const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
+            const put = [];
+            for (const path of asked) if (!needs || await has(path)) put.push(path);
+            for (const path of pages.filter(only).reverse()) if (put.length < asked.length && !put.includes(path) && await has(path)) put.push(path);
+            if (put.length === 0) failed.push(`${id} has no page to put ${what} on`);
+            proofs[i] = [];
+            for (const path of put) {
+                await show(browser, at + path, {...views[0], ...broken});
+                const {faults} = await ask(browser, path, true);
+                if (faults.length > 0) { passed++; proofs[i].push(`  ${what}, caught on ${path}: ${faults[0]}`); }
+                else failed.push(`${id} did not notice ${what} on ${path}`);
             }
+        });
+        let left = parts.length;
+        // a check with no page of its own still has to say so
+        if (left === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
+        for (const part of parts) queue.push(async (browser) => {
+            await part(browser);
+            if (--left > 0) return;
             if (looked === 0) failed.push(`${id} looked at nothing, so it proves nothing`);
-            lines.push(`${id}: ${looked} looked at`);
-            for (const {what, on, needs, ...broken} of process.argv.includes("--prove") ? BREAKS[id] : []) {
-                const asked = on ? [on] : ["/", "/training/"];
-                const has = async (path) => { await show(browser, at + path, views[0]); return browser.run(`!!document.querySelector(${JSON.stringify(needs)})`); };
-                const put = [];
-                for (const path of asked) if (!needs || await has(path)) put.push(path);
-                for (const path of pages.filter(only).reverse()) if (put.length < asked.length && !put.includes(path) && await has(path)) put.push(path);
-                if (put.length === 0) failed.push(`${id} has no page to put ${what} on`);
-                for (const path of put) {
-                    await show(browser, at + path, {...views[0], ...broken});
-                    const {faults} = await ask(browser, path);
-                    if (faults.length > 0) { passed++; lines.push(`  ${what}, caught on ${path}: ${faults[0]}`); }
-                    else failed.push(`${id} did not notice ${what} on ${path}`);
-                }
-            }
-            console.log(lines.join("\n"));
-        }
-    };
+            console.log([`${id}: ${looked} looked at`, ...proofs.flat()].join("\n"));
+        });
+    }
+    const worker = async (browser) => { for (let next; (next = queue.shift());) await next(browser); };
     const browsers = await Promise.all([1, 2, 3].map(() => open(browserPath)));
     try {
         await Promise.all(browsers.map(worker));

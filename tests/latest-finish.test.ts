@@ -214,6 +214,14 @@ describe("the deck as the home page ships it", () => {
         expect(booked.map((c) => text(c.querySelector(".card-rest")).split(" · ")[0])).toEqual(wanted.map((r) => r.country));
     });
 
+    it("shares with a booked card only classes a finish wears, or the day nothing is booked stops the deploy", () => {
+        const shared = /<style is:global>([\s\S]*?)<\/style>/.exec(readFileSync("src/components/Deck.astro", "utf8"))![1];
+        const names = new Set(parseRules(shared).flatMap((r) => r.selectors).map((s) => /^\.([\w-]+)/.exec(s.trim())?.[1]).filter(Boolean));
+        expect([...names], "the deck's shared rules were not read").toContain("card-lead");
+        const finishes = document.querySelector('[data-deck="latest-finish"]')!;
+        expect([...names].filter((name) => !finishes.querySelector(`.${name}`))).toEqual([]);
+    });
+
     it("lets no card of either row be dragged, or a mouse that slips in a press opens nothing", () => {
         const all = [...document.querySelectorAll(".deck .track > a, .deck .track > a img")];
         expect(all.length).toBeGreaterThan(cards.length);

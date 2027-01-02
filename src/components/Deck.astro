@@ -181,7 +181,9 @@ const total = more ? count - 1 : count;
 </script>
 
 <style is:global>
-    /* A CARD OF EITHER DECK, less what makes it its own: the box or the patch it stands on, and its colours. */
+    /* A CARD OF EITHER DECK, less what makes it its own: the box or the patch it stands on, and its colours.
+       Only classes a finish wears stand here: on a day with nothing booked, a rule for a booked card alone has no
+       wearer on any page, and the build's check for unused rules stops the deploy. */
     .deck-card {
         display: flex;
         flex-direction: column;
@@ -190,7 +192,7 @@ const total = more ? count - 1 : count;
         text-decoration: none;
     }
 
-    .card-far, .card-lead, .card-rest {
+    .card-far, .card-lead {
         margin: 0;
         font-variant-numeric: tabular-nums;
     }
@@ -199,11 +201,6 @@ const total = more ? count - 1 : count;
         font-size: 1.25rem;
         font-weight: 700;
         line-height: 1.3;
-    }
-
-    .card-rest {
-        font-size: var(--small);
-        line-height: 1.5;
     }
 
     @media (hover: hover) {
