@@ -75,7 +75,8 @@ export ASTRO_TELEMETRY_DISABLED=1
 
 LOG="$(mktemp -d "${TMPDIR:-/tmp}/gate.XXXXXX")" || exit 2
 SERVE_PID=""   # the a11y row's loopback server, stopped on any exit
-trap '[ -n "$SERVE_PID" ] && kill "$SERVE_PID" 2> /dev/null; rm -rf "$LOG"' EXIT
+AHEAD_PID=""   # the browser row, when it was started ahead of its turn, stopped on any exit
+trap 'kill $SERVE_PID $AHEAD_PID 2> /dev/null; rm -rf "$LOG"' EXIT
 passed=0 failed=0 notrun=0 n=0
 needs="none"
 
@@ -250,7 +251,15 @@ discovery() { local out rc left
 }
 # What only a browser can see (scripts/gate/browser.mjs says what). --prove breaks each check's subject on purpose, so a
 # check that stopped seeing fails here. Its last line is a count, held by suite.
-browser_pages() { node scripts/gate/browser.mjs --prove; }
+# The hosted job starts it as soon as dist/ is built, beside the rows before it: those mostly wait for a page to settle,
+# and the job has five minutes. Its own turn then waits for the end, and reads the same output and exit code. A Mac runs
+# it in its turn, so no more browsers are open there at once.
+BROWSER_PAGES="node scripts/gate/browser.mjs --prove"
+browser_pages_ahead() { [ "$RUNNER" = linux ] || return 0; $BROWSER_PAGES > "$LOG/ahead" 2>&1 & AHEAD_PID=$!; }
+browser_pages() { local rc
+  [ -n "$AHEAD_PID" ] || { $BROWSER_PAGES; return; }
+  wait "$AHEAD_PID"; rc=$?; AHEAD_PID=; cat "$LOG/ahead"; return "$rc"
+}
 # A missing skill is "not run", which check() reports for a tool it cannot find: name the skill as the tool.
 DESIGN_TOOL="design-skill-at-$DESIGN_SKILL"
 [ -f "$DESIGN_SKILL/scripts/slop_lint.py" ] && [ -f "$DESIGN_SKILL/scripts/a11y_check.mjs" ] && DESIGN_TOOL=node
@@ -264,6 +273,7 @@ check "pnpm install --frozen-lockfile" "linux" pnpm pnpm install --frozen-lockfi
 check "pnpm check"                     "linux" pnpm pnpm check
 check "pnpm eslint"                    "linux" pnpm pnpm eslint
 check "pnpm test (builds dist/)"       "linux" pnpm suite pnpm test
+browser_pages_ahead
 check "analytics id on every page"     "linux" ""   analytics
 check "dns: install requirements.txt"  "linux" uv   dns_install
 check "dns/test_filters.py"            "linux" uv   suite "$DNS_VENV/bin/python" dns/test_filters.py
